@@ -70,6 +70,11 @@ from pathlib import Path
 
 import numpy as np
 
+# Helpers and packaged inputs are read from the reviewed runtime KI.
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from swatplus_runtime import copy_writable_deck, require_external, swatplus_binary, xixian_inputs
+
 # ===========================================================================
 # PIN — the target case. Module constants, never environment-derived.
 # ===========================================================================
@@ -77,17 +82,17 @@ CASE_ID = "SITE:xixian"
 GAUGE_ID = "xixian_50225601"
 GAUGE_NAME = "息县"
 OBS_STCD = "50225601"
-OBS_FILE = Path("KISSPATH_DATA/china_water_level/淮河txt/息县.txt")
+_XIXIAN_DECK, OBS_FILE = xixian_inputs()
 OBS_SOURCE = "china_gaugeflux"
 TARGET_VAR = "streamflow at channel outlet (flo_out)"
 
 KI = Path(__file__).resolve().parent.parent
 TOOLS = KI / "tools"
-BIN = Path("KISSPATH_KI_ROOT/SWAT+/bin/swatplus_rev59")
+BIN = swatplus_binary()
 
 # The validated Xixian deck (33-station CMFD forcing, 78 HRUs, 33 channels).
 CASE_ROOT = Path("KISSPATH_OUTPUTS/swatplus_xixian_multista")
-BASE_DECK = CASE_ROOT / "TxtInOut"
+BASE_DECK = _XIXIAN_DECK
 PRISTINE_ROOT = CASE_ROOT / "_calib_pristine"
 PRISTINE_DECK = PRISTINE_ROOT / "TxtInOut"
 
@@ -309,13 +314,21 @@ def _ignore_outputs(_dirname, names):
     return drop
 
 
-def ensure_pristine() -> None:
+def ensure_pristine(workdir: Path) -> None:
     """One-time: snapshot the validated deck minus every output file.
 
     Built into a temp dir and moved into place atomically, so concurrent evals
     can race safely and a half-built snapshot is never visible.
     """
+    global PRISTINE_ROOT, PRISTINE_DECK
+    workdir = require_external(workdir, KI, BASE_DECK)
+    PRISTINE_ROOT = workdir / "calib_pristine"
+    PRISTINE_DECK = PRISTINE_ROOT / "TxtInOut"
     marker = PRISTINE_ROOT / ".ready"
+    for destination in (PRISTINE_ROOT, PRISTINE_DECK, marker):
+        resolved = require_external(destination, KI, BASE_DECK)
+        if not resolved.is_relative_to(workdir):
+            fail(1, "pristine directory escapes --workdir")
     if marker.exists():
         return
     if not BASE_DECK.is_dir():
@@ -323,7 +336,7 @@ def ensure_pristine() -> None:
     PRISTINE_ROOT.mkdir(parents=True, exist_ok=True)
     tmp = Path(tempfile.mkdtemp(prefix="_pristine_", dir=str(PRISTINE_ROOT)))
     try:
-        shutil.copytree(BASE_DECK, tmp / "TxtInOut", ignore=_ignore_outputs)
+        copy_writable_deck(BASE_DECK, tmp / "TxtInOut", ignore=_ignore_outputs)
         try:
             os.rename(tmp / "TxtInOut", PRISTINE_DECK)
         except OSError:
@@ -349,10 +362,13 @@ def build_eval_deck(workdir: Path) -> Path:
     """
     tag = os.environ.get("KDT_CALIB_EVAL_ID") or str(os.getpid())
     deck = workdir / "calib_evals" / f"eval_{tag}" / "TxtInOut"
+    require_external(deck.parent, KI, BASE_DECK)
+    if not deck.parent.resolve().is_relative_to(Path(workdir).resolve()):
+        fail(1, "evaluation directory escapes --workdir")
     if deck.parent.exists():
         shutil.rmtree(deck.parent, ignore_errors=True)
     deck.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(PRISTINE_DECK, deck, ignore=_ignore_outputs)
+    copy_writable_deck(PRISTINE_DECK, deck, ignore=_ignore_outputs)
     for name in OUTPUT_FILES:                    # belt and braces
         (deck / name).unlink(missing_ok=True)
     return deck
@@ -697,6 +713,10 @@ def main() -> None:
 
     workdir = Path(args.workdir).resolve()
     out_path = Path(args.out).resolve()
+    tmp = out_path.with_suffix(out_path.suffix + ".tmp")
+    require_external(workdir, KI, BASE_DECK)
+    require_external(out_path, KI, BASE_DECK)
+    require_external(tmp, KI, BASE_DECK)
     workdir.mkdir(parents=True, exist_ok=True)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.unlink(missing_ok=True)          # never leave a stale score readable
@@ -707,7 +727,7 @@ def main() -> None:
 
     vec, handed = load_requested()
 
-    ensure_pristine()
+    ensure_pristine(workdir)
     deck = build_eval_deck(workdir)
     deck_identity = verify_deck_is_target_case(deck)
 
@@ -757,7 +777,7 @@ def main() -> None:
         "target_proofs": [_target_proof(s, dates, split)],
     }
 
-    tmp = out_path.with_suffix(out_path.suffix + ".tmp")
+    require_external(tmp, KI, BASE_DECK)
     tmp.write_text(json.dumps(payload, indent=2, ensure_ascii=False))
     os.replace(tmp, out_path)                 # atomic: a partial file is never read
     print(json.dumps({k: payload[k] for k in payload if k != "__kdt__"}), flush=True)

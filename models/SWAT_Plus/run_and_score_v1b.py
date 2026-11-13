@@ -16,7 +16,6 @@ import pandas as pd
 
 ROOT      = "KISSPATH_ROOT"
 DECK      = Path(ROOT) / "models/SWAT+/knowledge_infrastructure/calib/run_txtinout"
-BINARY    = Path(ROOT) / "models/SWAT+/bin/swatplus_rev59"
 OBS       = Path(ROOT) / "data/obs/BB/51080_bengbu.txt"
 KI        = Path(ROOT) / "models/SWAT+/knowledge_infrastructure"
 OUTDIR    = Path(ROOT) / "models/SWAT+/detached/verify_1"
@@ -28,6 +27,9 @@ TXTINOUT  = OUTDIR / "run_txtinout"
 
 # Importing the KI's s9 tool must not leave tools/s9/__pycache__ in the KI.
 sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from swatplus_runtime import swatplus_binary
+BINARY = swatplus_binary()
 sys.path.insert(0, str(KI / "tools/s9"))
 sys.path.insert(0, "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect_multi_agent")
 sys.path.insert(0, "KISSPATH_INTERNAL_NOT_SHIPPED")
@@ -40,13 +42,16 @@ from auto_dissect_multi_agent.validators.standard_calval import compute_calval_m
 
 def require_external(path):
     """Reject a resolved write destination inside the read-only KI."""
-    resolved = os.path.realpath(path)
-    if os.path.commonpath([resolved, os.path.realpath(KI)]) == os.path.realpath(KI):
+    resolved = Path(path).resolve()
+    if resolved.is_relative_to(Path(KI).resolve()):
         raise ValueError(f"write destination is inside KI: {path}")
     return resolved
 
 
 def run_binary():
+    if not (DECK / "file.cio").is_file():
+        raise RuntimeError("Setup needed for Bengbu verifier: the validated reference deck "
+                           f"is not shipped; supply it at {DECK}")
     # force a genuine fresh run: a new copy of the deck, minus stale channel output
     if TXTINOUT.is_symlink():
         raise ValueError(f"run directory must not be a symlink: {TXTINOUT}")

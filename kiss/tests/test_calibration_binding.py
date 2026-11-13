@@ -106,11 +106,6 @@ def test_relative_runner_starts_the_reviewed_adapter_not_the_live_ki(adapter, tm
     assert make_run_model(spec, str(runtime), str(workdir))() == {"ran": "adapter"}
 
 
-# Waiting on the server: DSSAT names its runner through its own KI folder and HYPE
-# starts it there, so on a desktop both would run the live KI's unreviewed copy.
-SERVER_FIX_PENDING = {"DSSAT", "HYPE"}
-
-
 @pytest.mark.skipif(not (Path(__file__).resolve().parents[2] / "models").is_dir(),
                     reason="KI library not in this checkout")
 def test_shipped_contracts_pass_the_runner_check_as_projected(tmp_path):
@@ -129,7 +124,7 @@ def test_shipped_contracts_pass_the_runner_check_as_projected(tmp_path):
         except ValueError as error:
             assert "requires a subprocess runner" in str(error), name
             refused.add(name)
-    assert refused <= SERVER_FIX_PENDING
+    assert not refused
 
 
 def test_materialized_runtime_uses_reviewed_bytes_not_later_edits(adapter, tmp_path):

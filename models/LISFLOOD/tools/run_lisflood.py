@@ -20,7 +20,7 @@ Usage:
         --timeout 3600 \
         --check_only
 
-Engine: --lisflood-bin -> $LISFLOOD_BIN -> server default
+Engine: --lisflood-bin -> $LISFLOOD_BIN -> configured Python environment -> server default
 KISSPATH_HOME/miniconda3/envs/lisflood_pd2/bin/lisflood (same as preflight_check.py);
 only if that default does not exist, `lisflood` on PATH (announced). An explicit
 engine that is not an executable file is an error; no other engine is tried.
@@ -44,6 +44,7 @@ except ImportError:
 
 # Server default engine (same as preflight_check.py DEFAULT_BINARY / manifest binary.path)
 SERVER_LISFLOOD = "KISSPATH_HOME/miniconda3/envs/lisflood_pd2/bin/lisflood"
+CONFIGURED_PYTHON = Path("KISSPATH_PYTHON")
 TAIL_CHARS = 3000
 
 _VAR = re.compile(r"\$\(([^)]+)\)")
@@ -70,10 +71,20 @@ def resolve_lisflood_bin(cli_value=None):
     for label, cand in (("--lisflood-bin", cli_value),
                         ("$LISFLOOD_BIN", os.environ.get("LISFLOOD_BIN"))):
         if cand:
-            path = shutil.which(cand) if os.sep not in cand else cand
+            path = str(Path(cand).expanduser()) if "/" in cand or "\\" in cand else shutil.which(cand)
             if path and os.path.isfile(path) and os.access(path, os.X_OK):
                 return os.path.abspath(path), label
             raise RuntimeError(f"LISFLOOD engine from {label} is not an executable file: {cand}")
+    # kiss.toml binds this interpreter to the installed LISFLOOD environment.
+    # Windows pip launchers live in Scripts, alongside neither python nor python.exe.
+    if CONFIGURED_PYTHON.is_file():
+        env = CONFIGURED_PYTHON.parent
+        if env.name.lower() in ("bin", "scripts"):
+            env = env.parent
+        for candidate in (env / "Scripts" / "lisflood.exe", env / "bin" / "lisflood",
+                          env / "Scripts" / "lisflood", env / "lisflood.exe"):
+            if candidate.is_file() and os.access(candidate, os.X_OK):
+                return str(candidate.resolve()), "configured Python environment"
     if os.path.exists(SERVER_LISFLOOD):
         if os.path.isfile(SERVER_LISFLOOD) and os.access(SERVER_LISFLOOD, os.X_OK):
             return SERVER_LISFLOOD, "server default"

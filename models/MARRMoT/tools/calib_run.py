@@ -92,7 +92,14 @@ def _die(msg):
 def require_external(path):
     """Reject a resolved write destination inside the read-only KI."""
     resolved = os.path.realpath(path)
-    if os.path.commonpath([resolved, os.path.realpath(KI)]) == os.path.realpath(KI):
+    ki_root = os.path.realpath(KI)
+    try:
+        common = os.path.commonpath([resolved, ki_root])
+    except ValueError:
+        # realpath made both paths absolute. Different Windows drives/UNC shares
+        # cannot contain one another, and commonpath raises for that valid case.
+        return resolved
+    if os.path.normcase(common) == os.path.normcase(ki_root):
         raise ValueError(f"write destination is inside KI: {path}")
     return resolved
 

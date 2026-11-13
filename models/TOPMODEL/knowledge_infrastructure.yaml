@@ -24,12 +24,13 @@ pipeline:
   - s5_output_analysis
   - s6_calibration
 tools:
-  count: 5
+  count: 6
   files:
   - tools/calibrate_topmodel.py
   - tools/convert_forcing_to_topmodel.py
   - tools/generate_twi_subcat.py
   - tools/parse_topmodel_output.py
+  - tools/prepare_topmodel_build.py
   - tools/run_topmodel.py
 inputs:
   forcing:
@@ -97,7 +98,7 @@ validation:
     best_kge: 0.7422219530023484
     best_r: 0.7516193070423971
 summary:
-  total_tools: 5
+  total_tools: 6
   total_stage_docs: 7
   total_diagnostic_triplets: 19
   generated: '2026-08-15'

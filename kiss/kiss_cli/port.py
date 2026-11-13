@@ -1019,6 +1019,10 @@ def materialise(ki_root: Path, dest: Path, cfg, *, ki_target=None,
         new_text, n, unresolved = unsubstitute(text, cfg, ki_target=ki_target,
                                                server_layout=server_layout,
                                                own_package=own_package)
+        if rel.as_posix() == "calibration.yaml" and ki_target is not None:
+            from .calibration import project_runner_paths
+            new_text, runtime_paths = project_runner_paths(new_text, ki_target)
+            n += runtime_paths
         if any(TOKENS[r] in new_text for r in LEAK_ROLES if r in TOKENS):
             rep.undeliverable_files += 1
             rep.undeliverable.append(str(rel))

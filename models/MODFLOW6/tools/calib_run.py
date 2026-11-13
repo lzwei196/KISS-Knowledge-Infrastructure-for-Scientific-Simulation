@@ -67,13 +67,16 @@ calibration = 2019+2020 (24 pts), holdout = 2021 (12 pts).
 On ANY failure the metrics file is removed and the exit code is nonzero.
 """
 import argparse
+import ast
 import calendar
 import hashlib
 import importlib.util
 import json
 import math
 import os
+from pathlib import Path
 import re
+import shutil
 import sqlite3
 import sys
 import traceback
@@ -91,7 +94,8 @@ MODEL_ROOT = "KISSPATH_KI_ROOT/MODFLOW6"
 RUNNER_PY = os.path.join(MODEL_ROOT, "run_and_score.py")   # validated forward driver
 CONTRACT_YAML = os.path.join(KI, "calibration.yaml")       # sole source of declared numbers
 
-sys.path.insert(0, "KISSPATH_KI_TOOLS_COMMON")
+KTC = "KISSPATH_KI_TOOLS_COMMON"
+sys.path.insert(0, KTC)
 from ki_tools_common.metrics import all_metrics  # noqa: E402
 
 # --- TARGET CASE: pinned. `case_id`/`scored_obs` in the output are DERIVED from the
@@ -112,6 +116,8 @@ LAT, LON = 28.286, 117.177     # 贵溪市滨江镇 (Nominatim); CMFD 0.1deg -> 
 TOP_ELEV = 33.72               # land surface = yearbook elevation_m
 CMFD_DIR = "KISSPATH_FORCING/Data_forcing_01dy_010deg"
 MF6 = "KISSPATH_HOME/.local/share/flopy/bin/mf6"
+MF6_INSTALL = "KISSPATH_BINARIES/modflow6"
+CASE_INPUTS = os.path.join(KI, "test_cases", "GWSTN_360681210141", "inputs")
 
 SPINUP_YEARS = [2018]                 # warm-up on real CMFD, UNSCORED
 EVAL_YEARS = [2019, 2020, 2021]
@@ -152,12 +158,81 @@ SY_TOOL_LIMITS = (0.0, 0.5)   # hard limits s3/build_sto_package.py sys.exit(1)s
 RCH_RTOL = 1e-5               # flopy rcha free-format worst case ~3e-6; 3x headroom
 
 
-def _load_module(path, name):
+def _load_module(path, name, path_bindings=None):
     spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
     sys.modules[name] = mod
-    spec.loader.exec_module(mod)
+    if path_bindings is None:
+        spec.loader.exec_module(mod)
+    else:
+        # Reference-case files are deliberately byte-exact during projection.
+        # Bind only their known path literals in memory; never edit the input.
+        token = "KISS" + "PATH_"
+
+        class BindPaths(ast.NodeTransformer):
+            def visit_Constant(self, node):
+                if isinstance(node.value, str):
+                    if node.value in path_bindings:
+                        return ast.copy_location(ast.Constant(path_bindings[node.value]), node)
+                    if node.value.startswith(token):
+                        raise RuntimeError(f"Unbound path in packaged forward driver: {node.value}")
+                return node
+
+        tree = BindPaths().visit(ast.parse(Path(path).read_text(encoding="utf-8"), filename=path))
+        exec(compile(ast.fix_missing_locations(tree), path, "exec"), mod.__dict__)
     return mod
+
+
+def _explicit_file(variable):
+    value = os.environ.get(variable)
+    if value:
+        path = os.path.abspath(os.path.expanduser(value))
+        if not os.path.isfile(path):
+            raise RuntimeError(f"{variable} does not name a file: {path}")
+        return path
+    return None
+
+
+def resolve_mf6():
+    """Explicit executable, managed installation, server location, then PATH."""
+    explicit = _explicit_file("MF6_EXECUTABLE")
+    if explicit:
+        return explicit
+    root = Path(MF6_INSTALL)
+    binary = "mf6.exe" if os.name == "nt" else "mf6"
+    candidates = [root / binary, root / "bin" / binary, *sorted(root.glob(f"mf6*/bin/{binary}"))]
+    found = list(dict.fromkeys(str(p.resolve()) for p in candidates if p.is_file()))
+    if len(found) > 1:
+        raise RuntimeError("Multiple managed MODFLOW 6 executables; select one with MF6_EXECUTABLE: " + ", ".join(found))
+    if found:
+        return found[0]
+    if os.path.isfile(MF6):
+        return MF6
+    on_path = shutil.which("mf6")
+    if on_path:
+        return on_path
+    raise RuntimeError(f"MODFLOW 6 executable not found in {root} or {MF6}; configure MF6_EXECUTABLE")
+
+
+def load_forward_driver(workdir):
+    """Keep configured/server drivers; use the shipped station case on fresh projects."""
+    explicit = _explicit_file("MODFLOW6_FORWARD_DRIVER")
+    packaged = os.path.join(CASE_INPUTS, "run_and_score.py")
+    path = explicit or (RUNNER_PY if os.path.isfile(RUNNER_PY) else packaged)
+    if not os.path.isfile(path):
+        raise RuntimeError(f"MODFLOW6 forward driver missing: {path}; configure MODFLOW6_FORWARD_DRIVER")
+    bindings = None
+    if os.path.realpath(path) == os.path.realpath(packaged):
+        token = "KISS" + "PATH_"
+        bindings = {
+            token + "KI_ROOT/MODFLOW6/knowledge_infrastructure": KI,
+            token + "KI_TOOLS_COMMON": KTC,
+            token + "HOME/.local/share/flopy/bin/mf6": resolve_mf6(),
+            token + "KI_ROOT/MODFLOW6/detached/real_case": require_external(os.path.join(workdir, "forward_driver")),
+            token + "FORCING/Data_forcing_01dy_010deg": CMFD_DIR,
+            token + "OUTPUTS/yearbook_catalog/yearbook.db": resolve_obs_db(),
+        }
+    return _load_module(path, "mf6_real_case_runner", bindings)
 
 
 def _require(d, key, where):
@@ -176,8 +251,12 @@ def _close(a, b, tol):
 def resolve_obs_db():
     """The yearbook catalog has been relocated between /outputs/ and /outputs_disk1/
     in this environment; a missing DB raises rather than scoring nothing."""
+    explicit = _explicit_file("MODFLOW6_YEARBOOK_DB")
+    if explicit:
+        return explicit
     cands = [YB_DB_DEFAULT, YB_DB_DEFAULT.replace("/outputs/", "/outputs_disk1/"),
-             "KISSPATH_OUTPUTS_ALT/yearbook_catalog/yearbook.db"]
+             "KISSPATH_OUTPUTS_ALT/yearbook_catalog/yearbook.db",
+             os.path.join(CASE_INPUTS, "yearbook.db")]
     for c in cands:
         if os.path.exists(c):
             return c
@@ -524,7 +603,7 @@ def pin_site(rs, ss_value):
         raise RuntimeError(f"{RUNNER_PY} does not expose {missing}; its structure changed "
                            f"and build_and_run() can no longer be driven safely")
 
-    rs.STATION, rs.TOP_ELEV, rs.MF6, rs.CMFD_DIR = STATION, TOP_ELEV, MF6, CMFD_DIR
+    rs.STATION, rs.TOP_ELEV, rs.MF6, rs.CMFD_DIR = STATION, TOP_ELEV, resolve_mf6(), CMFD_DIR
     rs.LAT, rs.LON = LAT, LON
     rs.SPINUP_YEARS, rs.EVAL_YEARS = list(SPINUP_YEARS), list(EVAL_YEARS)
     rs.CAL_YEARS, rs.VAL_YEARS = [2019, 2020], [2021]
@@ -850,7 +929,13 @@ def score_months(obs, sim_month, month_keys, label):
 def require_external(path):
     """Reject a resolved write destination inside the read-only KI."""
     resolved = os.path.realpath(path)
-    if os.path.commonpath([resolved, os.path.realpath(KI)]) == os.path.realpath(KI):
+    ki_root = os.path.realpath(KI)
+    try:
+        common = os.path.commonpath([resolved, ki_root])
+    except ValueError:
+        # Absolute paths on different Windows drives/UNC shares are external.
+        return resolved
+    if os.path.normcase(common) == os.path.normcase(ki_root):
         raise ValueError(f"write destination is inside KI: {path}")
     return resolved
 
@@ -859,7 +944,7 @@ def validate_destinations(args):
     args.workdir = require_external(args.workdir)
     args.out = require_external(args.out)
     require_external(_out_tmp(args.out))
-    for relative in ("mf", "calib", "calib/" + CMFD_CACHE_NAME):
+    for relative in ("mf", "forward_driver", "calib", "calib/" + CMFD_CACHE_NAME):
         require_external(os.path.join(args.workdir, relative))
 
 
@@ -886,7 +971,7 @@ def main(args):
     obs, obs_prov = load_obs(db_path, obsdec)
     monthly_precip = ensure_forcing_cache(workdir)
 
-    rs = _load_module(RUNNER_PY, "mf6_real_case_runner")
+    rs = load_forward_driver(workdir)
     shim = pin_site(rs, params["ss"])
 
     build_params = {k: params[k] for k in ("frac", "lag", "cap", "cdrn", "base_chd",

@@ -41,10 +41,10 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _quincy_common import finite, noleap_doy  # noqa: E402
+from _quincy_common import co2_directory, finite, noleap_doy  # noqa: E402
 
 FLUXNET_SITES = Path("KISSPATH_OBS/fluxnet/sites")
-CO2_DIR = Path("KISSPATH_KI_ROOT/QUINCY/inputs/co2")
+CO2_DIR = co2_directory()
 FLX_COLS = ["TIMESTAMP_START", "SW_IN_F", "LW_IN_F", "TA_F", "VPD_F", "PA_F", "P_F", "WS_F", "CO2_F_MDS"]
 
 

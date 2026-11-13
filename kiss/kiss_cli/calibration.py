@@ -24,6 +24,7 @@ import re
 import shlex
 import shutil
 import sys
+import tempfile
 import time
 import uuid
 from pathlib import Path
@@ -493,6 +494,60 @@ def snapshot_adapter(project: Path, ki_name: str) -> AdapterSnapshot:
 _PYTHON_NAME = re.compile(r"python(?:[23](?:\.\d+)?)?(?:\.exe)?", re.IGNORECASE)
 
 
+def project_runner_paths(text: str, ki_path: str) -> tuple[str, int]:
+    """Bind a shipped own-KI runner to the later reviewed runtime copy.
+
+    Materialisation has already resolved the package's own paths. Only the
+    subprocess Python adapter and its exact KI cwd have runtime equivalents;
+    leave other commands, paths and arguments for the normal review checks.
+    Replace just scalar spans so contract comments and all other bytes survive.
+    """
+    import yaml
+    from yaml.nodes import MappingNode, ScalarNode, SequenceNode
+
+    def mapping(node):
+        if not isinstance(node, MappingNode):
+            return None
+        result = {}
+        for key, value in node.value:
+            if not isinstance(key, ScalarNode) or key.tag != "tag:yaml.org,2002:str" or key.value in result:
+                return None
+            result[key.value] = value
+        return result
+
+    def scalar(node):
+        return node.value if isinstance(node, ScalarNode) and node.tag == "tag:yaml.org,2002:str" else None
+
+    try:
+        # Aliases share source spans; changing one could change another field.
+        if any(getattr(event, "anchor", None) for event in yaml.parse(text)):
+            return text, 0
+        document = mapping(yaml.compose(text)) or {}
+    except yaml.YAMLError:
+        return text, 0
+    runner = mapping(document.get("runner")) or {}
+    command = runner.get("command")
+    if (scalar(runner.get("kind")) != "subprocess" or not isinstance(command, SequenceNode)
+            or len(command.value) < 2 or any(scalar(item) is None for item in command.value)):
+        return text, 0
+    interpreter, script = (scalar(item).replace("\\", "/") for item in command.value[:2])
+    if not _PYTHON_NAME.fullmatch(interpreter.rsplit("/", 1)[-1]):
+        return text, 0
+    own = str(ki_path).replace("\\", "/").rstrip("/")
+    if script not in (own + "/tools/calib_run.py", "{ki_path}/tools/calib_run.py",
+                      "tools/calib_run.py", "./tools/calib_run.py"):
+        return text, 0
+    replacements = []
+    if script == own + "/tools/calib_run.py":
+        replacements.append((command.value[1], "{ki_path}/tools/calib_run.py"))
+    cwd = scalar(runner.get("cwd"))
+    if cwd is not None and cwd.replace("\\", "/") == own:
+        replacements.append((runner["cwd"], "{ki_path}"))
+    for node, value in sorted(replacements, key=lambda item: item[0].start_mark.index, reverse=True):
+        text = text[:node.start_mark.index] + json.dumps(value) + text[node.end_mark.index:]
+    return text, len(replacements)
+
+
 def _runs_reviewed_runner(script: str, cwd) -> bool:
     """Whether a contract's runner script is the reviewed adapter in the runtime KI.
 
@@ -708,7 +763,7 @@ def run_project(*, project: Path, ki_name: str, ki_path: Path,
     """
     project = Path(project).resolve()
     ki_path = Path(ki_path).resolve()
-    from . import execution
+    from . import execution, paths
     # Capture once, before preparation: a new user turn cannot revive this one.
     env = execution.turn_environment(project, turn_id=turn_id)
     def stopped():
@@ -781,6 +836,9 @@ def run_project(*, project: Path, ki_name: str, ki_path: Path,
         "python": str(python) if python else None,
     }), encoding="utf-8")
     env = with_framework_env(env)
+    # Evaluations can import or explicitly py_compile helpers through paths
+    # bound to the live KI. Protect it in the worker and inherited children.
+    env = paths.without_ki_bytecode(env, Path(tempfile.gettempdir()) / "geoforge-pycache")
     if not getattr(sys, "frozen", False):
         package_root = str(Path(__file__).resolve().parents[1])
         env["PYTHONPATH"] = package_root + os.pathsep + env.get("PYTHONPATH", "")

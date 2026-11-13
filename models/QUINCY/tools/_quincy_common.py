@@ -26,6 +26,21 @@ ENGINE_DATA = ENGINE_ROOT / "src/data"
 LCTLIB = ENGINE_DATA / "lctlib_quincy_nlct14.def"
 TEMPLATE_NML = KI_DIR / "templates" / "qs.namelist.template"
 
+
+def co2_directory() -> Path:
+    """Use an explicit record, an existing runtime record, or the shipped case.
+
+    The case is read in place: running a tool must not stage files into the KI.
+    An explicit override remains authoritative even when it is missing.
+    """
+    override = os.environ.get("QUINCY_CO2_DIR")
+    if override:
+        return Path(override).expanduser().resolve()
+    runtime = Path("KISSPATH_KI_ROOT/QUINCY/inputs/co2")
+    if runtime.is_dir():
+        return runtime
+    return KI_DIR / "test_cases/co2_record/inputs/co2"
+
 # QUINCY PFT numbers (lctlib_quincy_nlct14.def header)
 PFT_IDS = {"BEM": 1, "BED": 2, "BDR": 3, "BDS": 4, "BNE": 5, "NE": 5, "BNS": 6, "NS": 6,
            "TEH": 7, "TRH": 8, "TEP": 9, "TRP": 10, "TEC": 11, "TRC": 12, "BSO": 13, "UAR": 14}

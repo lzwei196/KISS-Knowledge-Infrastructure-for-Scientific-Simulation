@@ -16,23 +16,16 @@ import sys
 import tempfile
 from pathlib import Path
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from swatplus_runtime import swatplus_binary, xixian_inputs
+
 
 MODEL_ID = "SWAT+"
 KI_DIR = Path(__file__).resolve().parent
-HYDRO_PYTHON = Path("KISSPATH_PYTHON_ENV/bin/python3")
-HYDRO_SITE_PACKAGES = Path(
-    "KISSPATH_PYTHON_ENV/lib/python3.12/site-packages"
-)
-PRIMARY_BINARY = Path(
-    "KISSPATH_KI_ROOT/SWAT_Plus/test_rev59/swatplus_rev59"
-)
-REV59_CANDIDATES = [
-    PRIMARY_BINARY,
-    Path(
-        "KISSPATH_OUTPUTS/chaohe_2000_2010_025deg/"
-        "swatplus_cn2_test/swatplus_rev59"
-    ),
-]
+HYDRO_PYTHON = Path("KISSPATH_PYTHON")
+if str(HYDRO_PYTHON).startswith("KISSPATH_"):
+    HYDRO_PYTHON = Path(sys.executable)
 TRIPLETS = KI_DIR / "diagnostics" / "triplets.yaml"
 RUN_TXTINOUT = KI_DIR / "calib" / "run_txtinout"
 REQUIRED_TXTINOUT_FILES = [
@@ -151,10 +144,7 @@ def check_dir(path: Path, label: str, critical: bool, require_nonempty: bool = T
 
 
 def choose_binary() -> Path:
-    for candidate in REV59_CANDIDATES:
-        if candidate.is_file():
-            return candidate
-    return PRIMARY_BINARY
+    return swatplus_binary()
 
 
 def check_binary_starts(binary: Path) -> bool:
@@ -218,13 +208,8 @@ def check_python_environment() -> None:
             True,
             "pass",
         )
-        add_check("data", HYDRO_SITE_PACKAGES.resolve(), True, "pass") if HYDRO_SITE_PACKAGES.is_dir() else add_check(
-            "data",
-            HYDRO_SITE_PACKAGES,
-            True,
-            "fail",
-            f"restore python_env site-packages at {HYDRO_SITE_PACKAGES}; see {TRIPLETS}",
-        )
+        # Successful imports below establish the configured environment's
+        # packages; Windows environments have no lib/python3.12/site-packages.
     else:
         add_check(
             "import",
@@ -272,6 +257,16 @@ def check_python_environment() -> None:
 
 
 def check_required_txtinout() -> None:
+    deck, observations = xixian_inputs()
+    for name in REQUIRED_TXTINOUT_FILES:
+        check_file(deck / name, f"Xixian calibration TxtInOut {name}", True)
+    check_file(observations, "Xixian calibration observations", True)
+    if not RUN_TXTINOUT.is_dir():
+        add_check("data", RUN_TXTINOUT, False, "fail",
+                  "Setup needed for the optional Bengbu verifier: its reference deck is not shipped. "
+                  "Supply that validated deck before running run_and_score_v1b.py. "
+                  "The Xixian calibration uses test_cases/xixian_50225601/inputs instead.")
+        return
     if not check_dir(RUN_TXTINOUT, "bundled calibration TxtInOut", True):
         return
     for name in REQUIRED_TXTINOUT_FILES:

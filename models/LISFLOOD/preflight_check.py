@@ -22,6 +22,7 @@ KI_DIR = Path(__file__).resolve().parent
 MANIFEST = KI_DIR / "knowledge_infrastructure.yaml"
 DIAGNOSTICS = KI_DIR / "diagnostics" / "triplets.yaml"
 DEFAULT_BINARY = Path("KISSPATH_HOME/miniconda3/envs/lisflood_pd2/bin/lisflood")
+CONFIGURED_PYTHON = Path("KISSPATH_PYTHON")
 # Separate env built from LISFLOOD's own environment.yml (py3.7, old xarray/dask);
 # needed ONLY for the official chunked-NetCDF test case inputs. GeoForge runs use
 # the env above, so this is a non-critical info check.
@@ -146,17 +147,30 @@ def check_binary(checks, binary):
 
 
 def run_env_python(binary):
+    binary = Path(binary)
     if binary.is_file():
         try:
-            first = binary.read_text(encoding="utf-8", errors="ignore").splitlines()[0]
+            with binary.open("rb") as stream:
+                first = stream.readline(4096).decode("utf-8", errors="ignore").strip()
             if first.startswith("#!"):
                 interpreter = Path(first[2:].strip().split()[0])
-                if interpreter.is_file():
+                if interpreter.name.lower().startswith("python") and interpreter.is_file():
                     return interpreter
-        except OSError:
+        except (OSError, IndexError):
             pass
-    fallback = binary.parent / "python"
-    return fallback if fallback.is_file() else None
+    env = binary.parent
+    if env.name.lower() in ("bin", "scripts"):
+        env = env.parent
+    # Use the configured interpreter only when it belongs to the selected engine;
+    # an explicit engine from another environment must retain its own dependencies.
+    configured_env = CONFIGURED_PYTHON.parent
+    if configured_env.name.lower() in ("bin", "scripts"):
+        configured_env = configured_env.parent
+    if CONFIGURED_PYTHON.is_file() and configured_env.resolve() == env.resolve():
+        return CONFIGURED_PYTHON
+    candidates = (binary.parent / "python.exe", binary.parent / "python",
+                  env / "python.exe", env / "bin" / "python")
+    return next((candidate for candidate in candidates if candidate.is_file()), None)
 
 
 def check_runtime_imports(checks, python_exe):

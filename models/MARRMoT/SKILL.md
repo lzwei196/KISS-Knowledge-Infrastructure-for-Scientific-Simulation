@@ -27,7 +27,7 @@
 | when you need | read | why |
 |---|---|---|
 | FIRST, always | `preflight_check.py` | run it (`python preflight_check.py`): proves env/binary/data are usable and emits a machine-readable `PREFLIGHT_REPORT=` line. Do not debug a run that never had a healthy environment. |
-| to run the pipeline stages | `tools/` (6 tools) | the executable pipeline. Read each tool's argparse (`--help`) before composing a command; SKILL.md's stage table says which tool serves which stage. |
+| to run the pipeline stages | `tools/` (7 tools) | the executable pipeline. Read each tool's argparse (`--help`) before composing a command; SKILL.md's stage table says which tool serves which stage. |
 | before running a stage | `docs/s*_*.md` (5 stage docs) | per-stage procedure, verification and traps — the how-to that SKILL.md's overview compresses. |
 | on ANY error, before debugging | `diagnostics/triplets.yaml` (20 entries) | symptom → diagnosis → remedy for this model's known failure modes. Check here FIRST; the answer usually exists. Never renumber or rewrite entries. |
 | to know what an output IS | `dag.yaml` | the model's identity: every output's medium, units, `validation_rank` (1 = the headline variable) and observability. Scoring and obs-binding read THIS — when asked 'what does this model predict', the dag is the answer, not a guess. |
@@ -44,7 +44,7 @@
 ### Executable tool index (projected — complete by construction)
 
 Every public tool in this KI, by exact path. What each is FOR lives in the
-human-written Tool Inventory above; `--help` on any of these prints its arguments.
+human-written Tool Inventory above; command-line tools accept `--help`, and import-only helpers are identified below.
 
 | tool (exact path) | invocation |
 |---|---|
@@ -52,10 +52,11 @@ human-written Tool Inventory above; `--help` on any of these prints its argument
 | `tools/calib_run_huaibin.py` | `KISSPATH_PYTHON_ENV/bin/python {KI}/tools/calib_run_huaibin.py --help` |
 | `tools/convert_forcing.py` | `KISSPATH_PYTHON_ENV/bin/python {KI}/tools/convert_forcing.py --help` |
 | `tools/convert_parameters.py` | `KISSPATH_PYTHON_ENV/bin/python {KI}/tools/convert_parameters.py --help` |
+| `tools/octave_runtime.py` | Import-only helper for managed Octave and MARRMoT runtime discovery; no command-line interface. |
 | `tools/parse_output.py` | `KISSPATH_PYTHON_ENV/bin/python {KI}/tools/parse_output.py --help` |
 | `tools/run_marrmot.py` | `KISSPATH_PYTHON_ENV/bin/python {KI}/tools/run_marrmot.py --help` |
 
-*6 public tools; `_`-prefixed helpers and packaging files excluded.*
+*7 public tools; `_`-prefixed helpers and packaging files excluded.*
 <!-- KI-TOOL-INDEX:END -->
 
 # MARRMoT Knowledge Infrastructure

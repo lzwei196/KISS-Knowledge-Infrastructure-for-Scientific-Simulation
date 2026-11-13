@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Preflight check for the QUINCY knowledge infrastructure (REAL engine qs.bin).
 
-Checks, before any site run: the engine binary exists, is executable, is the one the models
-DB names, and actually runs (built-in test_canopy self-test through tools/run_quincy_engine.py,
+Checks, before any site run: the engine binary exists, is executable, matches the models
+DB when that optional server registry is present, and actually runs (built-in test_canopy self-test through tools/run_quincy_engine.py,
 compared byte for byte with the build-log run = the KI's reference check, critical; test_radiation
 likewise, non-critical); dag.yaml (real engine) and the surrogate contract file exist; the engine data file
 (lctlib), the namelist template, the CO2 record and the engine source used for parameter-name
@@ -26,6 +26,11 @@ from pathlib import Path
 
 MODEL_ID = "QUINCY"
 KI_DIR = Path(__file__).resolve().parent
+# Importing the KI's own helper must not leave tools/__pycache__ in the KI.
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(KI_DIR / "tools"))
+from _quincy_common import co2_directory  # noqa: E402
+
 DIAG = KI_DIR / "diagnostics" / "triplets.yaml"
 _PY_ENV = Path("KISSPATH_PYTHON_ENV/bin/python")
 PYTHON = os.environ.get("KI_PYTHON") or (str(_PY_ENV) if _PY_ENV.exists() else sys.executable)
@@ -49,11 +54,26 @@ def check(kind, subject, critical, ok, fix=""):
 
 def db_binary():
     try:
-        con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True, timeout=5)
-        row = con.execute("select binary_path from models where id=?", (MODEL_ID,)).fetchone()
-        return row[0] if row else None
+        con = sqlite3.connect(DB.resolve().as_uri() + "?mode=ro", uri=True, timeout=5)
+        try:
+            row = con.execute("select binary_path from models where id=?", (MODEL_ID,)).fetchone()
+            return row[0] if row else None
+        finally:
+            con.close()
     except sqlite3.Error:
         return None
+
+
+def check_binary_registry(real):
+    # The server registry is not installed on Desktop. The executable and its
+    # native self-test remain required even when that optional registry is absent.
+    if not DB.is_file():
+        return check("data", f"optional server models DB: {DB}", False, False,
+                     "server registry absent; configure QUINCY_BIN and QUINCY_ENGINE_ROOT for this installation")
+    dbb = db_binary()
+    return check("binary", f"models DB binary_path == {real}", True,
+                 dbb is not None and os.path.realpath(dbb) == str(real),
+                 f"models DB says {dbb!r}; point models.binary_path at {real}")
 
 
 def main():
@@ -61,10 +81,8 @@ def main():
     real = Path(os.path.realpath(BINARY))
     ok_bin = check("binary", real, True, real.is_file() and os.access(real, os.X_OK),
                    f"engine missing or not executable at {real}; rebuild per {ENGINE_ROOT}/BUILD_LOG.md")
-    dbb = db_binary()
-    check("binary", f"models DB binary_path == {real}", True,
-          dbb is not None and os.path.realpath(dbb) == str(real),
-          f"models DB says {dbb!r}; point models.binary_path at {real} or set QUINCY_BIN")
+    check_binary_registry(real)
+    co2_dir = co2_directory()
     for path, label, crit in [
             (ENGINE_ROOT / "src/data/lctlib_quincy_nlct14.def", "engine PFT library (lctlib)", True),
             (ENGINE_ROOT / "src/data/fluxnet2_siteset_pft_info.csv", "engine FLUXNET site PFT list", True),
@@ -72,8 +90,8 @@ def main():
             (KI_DIR / "templates/qs.namelist.template", "namelist template", True),
             (KI_DIR / "dag.yaml", "dag.yaml (real engine contract)", True),
             (KI_DIR / "docs/surrogate/surrogate_quincy_analytic_dag.yaml", "SURROGATE contract (not QUINCY)", False),
-            (Path("KISSPATH_KI_ROOT/QUINCY/inputs/co2/co2_1901_2014.txt"), "CO2 record", True),
-            (Path("KISSPATH_KI_ROOT/QUINCY/inputs/co2/co2_annmean_mlo.txt"), "CO2 record (MLO)", True),
+            (co2_dir / "co2_1901_2014.txt", "CO2 record", True),
+            (co2_dir / "co2_annmean_mlo.txt", "CO2 record (MLO)", True),
             (Path("KISSPATH_OBS/fluxnet/sites"), "FLUXNET2015 sites (forcing + obs)", False)]:
         check("data", f"{label}: {path}", crit, path.exists(), f"restore {path}")
     for mod, crit in [("numpy", True), ("pandas", True), ("yaml", True), ("ki_tools_common.load_forcing", True),

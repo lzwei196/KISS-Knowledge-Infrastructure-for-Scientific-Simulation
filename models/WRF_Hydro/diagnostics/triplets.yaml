@@ -545,9 +545,9 @@
     error_pattern: 'EXIT CODE: 9|signal 9|Killed'
     detection_method: exit_code
   diagnosis:
-    root_cause: Large routing grid (2140×1768 = 3.8M cells) with 8+ MPI processes exceeds available memory
-    explanation: 'Each MPI process holds a full copy of several routing grid arrays in memory. For Bengbu
-      (121,330 km², 535×442 LSM, 2140×1768 routing at 250m), 8 processes need ~16 GB total. Systems with
+    root_cause: Large routing grid (millions of cells) with 8+ MPI processes exceeds available memory
+    explanation: 'Each MPI process holds a full copy of several routing grid arrays in memory. So memory grows with
+      routing cells × processes: a grid of a few million routing cells with 8 processes can need over 10 GB. Systems with
       limited free memory get OOM-killed. Reduce nproc or increase AGGFACTRT (coarser routing grid).
 
       '
@@ -562,7 +562,7 @@
     prevention: run_wrfhydro.py auto-detects memory and recommends nproc
   severity: fatal
   cross_references: []
-  seen_at: "2026-03-20"
+  seen_at: "2026-03-20, Bengbu (2140×1768 routing at 250 m, 8 processes, ~16 GB)"
 - id: dt_v007
   stage: s4_fulldom
   failure_domain: silent_error
@@ -781,7 +781,7 @@
   stage: s10_execution
   failure_domain: dependency_mismatch
   symptom:
-    description: Cold-start produces 237 mm/d surface runoff on first days — unrealistic spinup artifact
+    description: Cold-start produces extreme surface runoff (hundreds of mm/d) on first days — unrealistic spinup artifact
       from uniform soil moisture/temperature initialization.
     error_pattern: SFCRNOFF.*[0-9]{3}
     detection_method: value_comparison
@@ -789,7 +789,7 @@
     root_cause: Cold-start initializes soil moisture at field capacity and temperature uniformly. First
       rainfall events generate extreme runoff until soil state equilibrates (6-12 months).
     explanation: 'In cold-start mode, SMOIS=REFSMC and TSLB from TSK/TMN interpolation do not match climatological
-      soil state. First 1-6 months produce unrealistic runoff (237 mm/d Bengbu). Standard solution: discard
+      soil state. First 1-6 months produce unrealistic runoff. Standard solution: discard
       first 6-12 months as spinup. Unlike dt_019 (frozen soil crash), this occurs in any season but is
       most pronounced in wet seasons.
 
@@ -804,11 +804,11 @@
     - Set start date 6-12 months before analysis period
     - Discard output files from spinup months
     - 'Or: save RESTART at end of spinup, use for real run'
-    prevention: Always include spinup period; expect 237 mm/d artifact on day 1
+    prevention: Always include spinup period; expect a large runoff artifact in the first days
   severity: degraded
   cross_references:
   - dt_019
-  seen_at: "2026-03-20"
+  seen_at: "2026-03-20, Bengbu"
 - id: dt_v015
   stage: s1_domain
   failure_domain: silent_error
@@ -820,11 +820,11 @@
   diagnosis:
     root_cause: 0.25° resolution too coarse for basins < 10,000 km² — orographic precipitation and terrain
       runoff smoothed out
-    explanation: 'At 0.25° (~28km), small basins like Chaohe (8,783 km²) have only ~11 LSM cells. Mountainous
+    explanation: 'At 0.25° (~28km), a basin of ~9,000 km² has only ~11 LSM cells. Mountainous
       terrain is averaged, orographic precipitation enhancement is lost, and the basin''s hydrological
-      response is diluted. Bengbu (121,330 km², flat) works well at 0.25° because the landscape
-      scale matches the grid. Tested: Chaohe 0.25° gives a negative r, Q=6 m³/s vs VIC 27 m³/s (literature
-      31-47).
+      response is diluted. A large flat basin (~120,000 km²) can work at 0.25° because the landscape
+      scale matches the grid. A small mountain basin at 0.25° can give a negative r and only a small
+      fraction of the expected discharge.
 
       '
     affected_components:
@@ -839,7 +839,7 @@
     prevention: Pipeline auto-warns when basin has < 50 LSM cells
   severity: silent
   cross_references: []
-  seen_at: "2026-03-20"
+  seen_at: "2026-03-20, Chaohe"
 - id: dt_v016
   stage: s4_fulldom
   failure_domain: silent_error
@@ -851,8 +851,8 @@
   diagnosis:
     root_cause: Fixed stream_threshold doesn't scale with basin size or routing grid resolution
     explanation: 'At coarse routing grids (e.g., 0.25° with AGGFACTRT=4 → 7km routing cells), small basins
-      have very few routing cells (Chaohe: 170). Max FLOWACC=86, so threshold=100 produces zero channels.
-      Even threshold=20 gives only 29 cells with max order 2. Without channels, surface runoff can''t
+      have very few routing cells (a few hundred or fewer), so max FLOWACC can stay below a fixed threshold such as 100 and
+      no channels are made. Even a much lower threshold gives only a few channel cells of low stream order. Without channels, surface runoff can''t
       reach the outlet, and discharge is dominated by the GW bucket model.
 
       '
@@ -870,7 +870,7 @@
   severity: silent
   cross_references:
   - dt_v015
-  seen_at: "2026-03-20"
+  seen_at: "2026-03-20, Chaohe"
 - id: dt_v017
   stage: s10_execution
   failure_domain: silent_error
@@ -962,14 +962,14 @@
   stage: s1_domain
   failure_domain: silent_error
   symptom:
-    description: WRF-Hydro at 0.1° gives 3× more runoff than 0.25° for same basin — resolution affects
-      volume, not timing
+    description: WRF-Hydro at 0.1° can give clearly more runoff than 0.25° for same basin while event
+      timing stays poor
     error_pattern: Q_ratio.*0\.25|mean_Q.*differs
     detection_method: value_comparison
   diagnosis:
     root_cause: Coarse resolution smooths precipitation and terrain, reducing runoff generation
-    explanation: 'Chaohe at 0.1° gives Q=17.8 m³/s (ratio 0.77 to VIC) vs 0.25° Q=5.8 (ratio 0.25). Resolution
-      affects VOLUME (3× more at finer grid) but NOT event timing (r still near 0). Noah-MP absorbs all
+    explanation: 'A finer grid
+      can raise VOLUME (more precipitation captured) without fixing event timing (r can stay near 0 at both); check both on your run. Noah-MP absorbs all
       rainfall into soil at both resolutions — the missing storm peaks are a physics issue (Schaake infiltration),
       not resolution. The baseflow envelope rises with finer resolution because more precipitation is
       captured, but individual storm events are still damped by the infiltration scheme.
@@ -991,7 +991,7 @@
   cross_references:
   - dt_v015
   - dt_v018
-  seen_at: "2026-03-20"
+  seen_at: "2026-03-20, Chaohe"
 - id: dt_v021
   stage: s4_fulldom
   failure_domain: parameter_format
@@ -1027,8 +1027,8 @@
   stage: s8_forcing
   failure_domain: unit_conversion
   symptom:
-    description: SWDOWN far too high at the edges of the LCC grid after spatial interpolation (first seen as
-      1026+ W/m2 next to 200-400 W/m2 cells). Combined with 3-hour step-function temporal interpolation, causes sustained overheating
+    description: SWDOWN far too high at the edges of the LCC grid after spatial interpolation (above
+      1000 W/m2 next to cells of a few hundred W/m2). Combined with 3-hour step-function temporal interpolation, causes sustained overheating
       and Noah-MP energy balance instability.
     error_pattern: SWDOWN.*1[0-9]{3}
     detection_method: value_comparison
@@ -1036,10 +1036,10 @@
     root_cause: Spatial interpolation extrapolates at domain edges where the source grid subset does not
       fully cover the WRF-Hydro LCC domain
     explanation: 'When the WRF-Hydro LCC domain extends beyond the source cells that were read, a linear
-      interpolator extrapolates, producing SWDOWN values exceeding the physical maximum. For Bengbu
-      1km domain, edge cells received SWDOWN=1026 W/m2 when surrounding cells were 200-400 W/m2. Combined
-      with 3-hour constant blocks (not truly hourly interpolation), sustained high radiation caused Noah-MP
-      TG to exceed 600K. Physical max is 1361 W/m2 (solar constant at top of atmosphere).
+      interpolator extrapolates, producing SWDOWN values exceeding the physical maximum. Edge cells
+      can get SWDOWN above 1000 W/m2 while their neighbours have a few hundred. Combined
+      with 3-hour constant blocks (not truly hourly interpolation), sustained high radiation can push Noah-MP
+      TG above 600K. Physical max is 1361 W/m2 (solar constant at top of atmosphere).
 
       '
     affected_components:
@@ -1057,7 +1057,7 @@
   cross_references:
   - dt_v005
   - dt_v008
-  seen_at: "2026-03-20"
+  seen_at: "2026-03-20, Bengbu (1 km domain)"
 - id: dt_v023
   stage: s3_wrfinput
   failure_domain: runtime
@@ -1067,10 +1067,11 @@
     error_pattern: SMCRT fully depleted
     detection_method: log_match
   diagnosis:
-    root_cause: January cold start initializes soil moisture uniformly, but in continental winter climates
-      all moisture freezes. Noah-MP soil layer disaggregation requires non-zero liquid water.
+    root_cause: January cold start initializes soil moisture uniformly, but where the January soil is below freezing
+      all moisture can freeze. Noah-MP soil layer disaggregation requires non-zero liquid water.
     explanation: 'In cold-start mode, soil moisture (SMC) is initialized at reference moisture (REFSMC).
-      For January in continental basins (Bengbu at 33°N), soil temperature (TSLB) is below freezing. Noah-MP''s
+      If the initialized January soil temperature (TSLB) is below freezing, as is common in continental
+      basins, Noah-MP''s
       freeze/thaw routine converts all liquid water to ice (SICE=SMC, SH2O=0). When the vertical disaggregation
       step tries to redistribute liquid water across sub-layers, it encounters SMCRT=0 and fails with
       a fatal assertion. Starting in a warmer month (Apr-Jul) avoids this because some liquid water remains.
@@ -1091,7 +1092,7 @@
   severity: fatal
   cross_references:
   - dt_v014
-  seen_at: "2026-03-20"
+  seen_at: "2026-03-20, Bengbu"
 - id: dt_v024
   stage: s9_namelists
   failure_domain: dependency_mismatch
@@ -1484,43 +1485,43 @@
   stage: s9_calibration
   failure_domain: silent_error
   symptom:
-    description: 'Calibration explores smcmax_mult below ~0.88; runs complete and score normally, but
-      the soil has field capacity ABOVE porosity on part of the domain. No warning is emitted. WORSE THAN
+    description: 'Calibration explores smcmax_mult at or below the domain''s safe floor (max smcref/smcmax over land); runs complete and score normally, but
+      the soil has field capacity AT or ABOVE porosity on part of the domain. No warning is emitted. WORSE THAN
       SILENT: as declared the lever also gives a PHYSICALLY WRONG-SIGNED response — scaling only the LSM
-      porosity by 1.10 RAISES the 1981-1983 peak from 2416 to 5392 m3/s (max|dQ| 5285.60), when more porosity
+      porosity up (e.g. by 1.10) can sharply RAISE the simulated peak, when more porosity
       should mean more storage and a LOWER peak.'
   diagnosis:
     root_cause: 'smcmax_mult scales porosity only (smcmax / SOILPARM MAXSMC) and leaves the dependent
       limits smcref and smcwlt untouched, so a low multiplier inverts the required ordering smcwlt < smcref
-      < smcmax. At Wangjiaba max(smcref/smcmax)=0.8803 over land, so the KI template''s declared range
-      floor of 0.85 corrupts 10.5% of land cells (CLAY: smcref 0.4120 vs smcmax 0.3978), and hard_bounds
-      reach 0.7. The liveness probe displaces to the far range end, i.e. exactly 0.85 — the worst corner
-      — so measured sensitivity there (max|dQ| 3509 m3/s, above the basin''s own 2416 m3/s peak) conflates
+      < smcmax. smcmax_mult must stay strictly ABOVE the domain''s max(smcref/smcmax) over land;
+      a declared range floor below that (the KI template''s floor is 0.85, hard_bounds down to 0.7)
+      can corrupt part of the land cells (e.g. clay, where smcref is close to smcmax). The liveness probe
+      displaces to the far range end — the worst corner — so the sensitivity measured
+      there (it can exceed the basin''s own peak flow) conflates
       the parameter with the invalid state. SECOND, INDEPENDENT MECHANISM: the warm-start
-      restart carries SMC filled against the ORIGINAL porosity (95th pct SMC/smcmax = 0.911), so shrinking
-      smcmax leaves cells supersaturated at t=0 — 346/1976 land layer-cells at 0.85, 209 (10.6%) at the
-      ordering ''valid floor'' 0.8803, 162 at 0.89, 38 at 0.95, and 4 at both 1.0 and 1.10 (those 4 pre-exist
-      in the restart file, max ratio 2.14). A downward multiplier is therefore never clean under this
-      warm start; the upward branch adds none. THIRD FACET: hydro2dtbl.nc carries its own SMCMAX1/SMCREF1/SMCWLT1
+      restart carries SMC filled against the ORIGINAL porosity, so shrinking
+      smcmax can leave cells supersaturated at t=0, even at the ordering ''valid floor'' (check the restart
+      SMC against the new smcmax), and the restart file itself can already hold a few supersaturated cells.
+      A downward multiplier is therefore not clean under a warm start unless that check passes; the upward branch adds none. THIRD FACET: hydro2dtbl.nc carries its own SMCMAX1/SMCREF1/SMCWLT1
       (bit-equal to soil_properties smcmax) which the subsurface routing reads and which smcmax_mult never
-      touches, so every multiplier leaves the LSM and the routing disagreeing about porosity. NOTE the
-      binding ratio was derived from soil_properties.nc, the file this build never opens — derive it at
-      the EFFECTIVE address or it will be wrong on the next domain. MEASURED: scaling hydro2dtbl
-      SMCMAX1 by the same 1.10 (decks otherwise identical) gives max|dQ| = 1516.25 with the peak FALLING
-      to 2279.1 — the correct direction. So 71% of the apparent sensitivity is the LSM/routing porosity
+      touches, so every multiplier leaves the LSM and the routing disagreeing about porosity. Derive the
+      binding ratio at the EFFECTIVE address (the file the build actually opens; soil_properties.nc only
+      on a -DSPATIAL_SOIL build), or it will be wrong. Check: scaling hydro2dtbl
+      SMCMAX1 by the same factor (decks otherwise identical) should make the peak FALL — the correct direction —
+      and remove most of the apparent sensitivity; if it does, that part is the LSM/routing porosity
       disagreement, not the parameter.'
   remedy:
     action: 'SCALE hydro2dtbl.nc SMCMAX1 (and SMCREF1/SMCWLT1) TOGETHER WITH smcmax — without this the
-      lever fits an artifact and a calibration using it is invalid, which matters more than its bounds.
+      lever is calibrated to an artifact and a calibration using it is invalid, which matters more than its bounds.
       THEN: Declare the INVARIANT, not a number: cell-wise smcwlt < smcref < smcmax at the effective address,
       AND restart_SMC <= smcmax, AND hydro2dtbl SMCMAX1/SMCREF1/SMCWLT1 coherence. Evaluate it against
       the actual artifacts after apply_params and FAIL before the run; have the liveness probe call the
       same validator to choose a feasible displacement. One validator, two callers. Prefer scaling smcref/smcwlt
       (and rescaling the restart SMC) WITH smcmax — that removes the ordering and the supersaturation
       constraints together and makes the whole declared range usable; only if that is refused, derive
-      a per-domain floor and clamp. Do NOT hard-code 0.8803: it is domain- and warm-start-specific, and
-      a hand-written bound is another fixed address of the kind that has already been wrong four times.
+      a per-domain floor and clamp. Do NOT hard-code a floor from one domain: it is domain- and warm-start-specific,
+      and a hand-written bound is another fixed address that can go stale.
       Also note the probe''s ''far end from the default'' rule picked the physically invalid corner AND
       the weaker direction — probe BOTH feasible ends and report the larger.'
   severity: critical
-  seen_at: "2026-09-09, Wangjiaba"
+  seen_at: "2026-09-09, Wangjiaba (safe floor 0.8803)"

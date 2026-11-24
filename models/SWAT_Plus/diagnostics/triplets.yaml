@@ -663,7 +663,7 @@
     root_cause: Custom management.sch operations format incompatible with SWAT+ rev59
     explanation: 'The simplified generic_ag schedule (5 ops: till/plnt/fert/harv/skip) causes a segfault
       during the first timestep. The SWAT+ rev59 management reader expects a specific format for operation
-      data fields that our simplified version doesn''t match. LREW''s lrew_ag1 has 33 operations with
+      data fields that a simplified schedule doesn''t match. LREW''s lrew_ag1 has 33 operations with
       decision-table-based management. Using no_mgt for all land uses avoids the crash and is valid for
       hydrology-only runs.
 
@@ -777,8 +777,8 @@
   failure_domain: parameter_format
   symptom:
     description: SWAT+ generates thousands of subbasins (>2000) causing extremely slow execution or crash.
-      With channel_threshold=100 cells on 90m DEM for 9,000 km2 basin, 2,847 subbasins generated — 12x
-      slower than needed.
+      A threshold of ~100 cells on a 90m DEM for a basin of several thousand km2 can give thousands of
+      subbasins and a much slower run.
     error_pattern: ''
     detection_method: value_comparison
   diagnosis:
@@ -787,10 +787,10 @@
       density.
     explanation: 'The channel threshold controls the minimum contributing area required for a cell to
       be classified as a stream channel. Too low generates an unrealistically dense stream network with
-      thousands of tiny subbasins. Each subbasin creates routing overhead in SWAT+. For the Chaohe basin
-      (8,783 km2) at 90m DEM: threshold=100 gave 2,847 subbasins (358s runtime), threshold=5000 gave 28
-      subbasins (29s runtime) — a 12x speedup with scientifically adequate channel density (1% channel
-      cells, Strahler order 3). Scale threshold proportionally with basin area: ~5000 for >5000 km2, ~1000
+      thousands of tiny subbasins. Each subbasin creates routing overhead in SWAT+. Raising the threshold
+      (e.g. from 100 to 5000 cells at 90m DEM for a basin of several thousand km2) cuts the subbasin count
+      and the runtime sharply; then check that the channel network still has adequate density and
+      stream order. Scale threshold proportionally with basin area: ~5000 for >5000 km2, ~1000
       for <1000 km2.
 
       '
@@ -811,7 +811,7 @@
   severity: degraded
   cross_references:
   - dt_008
-  seen_at: "2026-03-19"
+  seen_at: "2026-03-19, Chaohe (2,847 -> 28 subbasins, 12x faster)"
 - id: dt_020
   stage: s10_water_quality
   failure_domain: silent_error
@@ -1404,7 +1404,7 @@
   stage: s9_output_parsing
   failure_domain: silent_error
   symptom:
-    description: WQ verifier against a China National guokongzhan (e.g. station 2258 Bengbu Sluice) reports
+    description: WQ verifier against a China National guokongzhan reports
       r<0.5 and large negative NSE on derived in-stream concentration, despite clean run and water balance.
       NH3-N PBIAS is hugely negative.
     error_pattern: ''
@@ -1416,8 +1416,8 @@
       yields ~0 mg/L in dry months (no baseflow/benthic/gate floor) so pattern correlation collapses;
       comparing TOTAL-N export to obs NH3-N adds a species mismatch.
     explanation: 'This is a domain mismatch, not calibration or a tool bug: no in-stream state variable
-      exists to fit, so parameter tuning cannot create the ~0.1 mg/L floor a real sluice holds. The reliable
-      KI output (loads) can still be fine (TP load PBIAS within Moriasi +/-40%).
+      exists to calibrate, so parameter tuning cannot create the ~0.1 mg/L floor a real sluice holds. The reliable
+      KI output (loads) can still be judged: use the Moriasi criterion for TP load, PBIAS within +/-40%.
 
       '
     affected_components:
@@ -1450,8 +1450,9 @@
       snap_pour_points, which relocates the pour point to the MAXIMUM flow-accumulation cell within that
       radius. Any outlet within 17 km of a larger channel is dragged downstream past confluences.
     explanation: 'snap_pour_points always moves DOWNSTREAM (toward higher accumulation), so an over-large
-      radius can never be conservative. At Zijingguan (Juma, published 1760 km2) it snapped 8 km NE and
-      delineated 1931 km2 (+10%). With snap_dist=0.01 deg at the true gauge cell: 1767.2 km2 (+0.4%).
+      radius can never be conservative. With a ~17 km radius the outlet can jump
+      several km and the basin grow noticeably; with snap_dist=0.01 deg at the true gauge cell the area
+      should come close — reject it if it is off by more than 5%.
 
       '
     affected_components:
@@ -1469,6 +1470,7 @@
   severity: silent
   cross_references:
   - dt_008
+  seen_at: "date not recorded, Zijingguan (Juma; +10% at 0.15 deg, +0.4% at 0.01 deg)"
 - id: dt_039
   symptom:
     description: SWAT+ runs but every HRU/subbasin behaves as if at sea level; station files (.pcp/.tmp)
@@ -1593,8 +1595,8 @@
   - dt_004
 - id: dt_043
   symptom:
-    description: CMFD forcing for a year contains more days than the calendar year (e.g. 396 days for
-      2003), or annual precipitation shifts when the requested period changes. Tmax == Tmin on every day.
+    description: CMFD forcing for a year contains more days than the calendar year (e.g. an extra
+      month), or annual precipitation shifts when the requested period changes. Tmax == Tmin on every day.
     error_pattern: ''
     detection_method: value_comparison
   diagnosis:
@@ -1603,8 +1605,8 @@
       2020). Years 2001-2012 silently absorbed a 2020 month. (2) The CMFD 01dy (daily) store carries only
       a daily MEAN temperature, so Tmax==Tmin; the 03hr store has the sub-daily samples needed for a real
       diurnal range.'
-    explanation: '(1) inflated 2003 precipitation from 511.7 to 530.2 mm/yr at Zijingguan and produced
-      396 daily records for a 365-day year. (2) collapses the diurnal range: Hargreaves PET (~ sqrt(Tmax-Tmin))
+    explanation: '(1) adds a whole extra month to each hit year: annual precipitation
+      is inflated and a year gets more daily records than it has days. (2) collapses the diurnal range: Hargreaves PET (~ sqrt(Tmax-Tmin))
       goes to ~0 and the temperature-index snowmelt loses its melt/freeze cycle, silently.
 
       '
@@ -1627,6 +1629,7 @@
   cross_references:
   - dt_003
   - dt_012
+  seen_at: "date not recorded, Zijingguan (2003: 396 days)"
 - id: dt_044
   symptom:
     description: SWAT+ over-predicts discharge and rchg_dp barely moves total volume. aquifer_yr.txt prints
@@ -1670,7 +1673,7 @@
   diagnosis:
     root_cause: 'Membership in cal_parms.cal is NECESSARY BUT NOT SUFFICIENT: the rev59 binary declares
       many parameter names it never actually applies from calibration.cal. Measured
-      by running the real binary once per parameter at an extreme value and md5-ing the 18-yr daily outlet
+      by running the real binary once per parameter at an extreme value and md5-ing the daily outlet
       series against the uncalibrated run. APPLIED: cn2, esco, epco, k, alpha, lat_ttime, flo_min. SILENT
       NO-OP: canmx, surlag, awc, delay, revap_co, slope_len, perco, dep_imp. Setting soil LYR1/LYR2 does
       NOT rescue awc. s6 previously wrote all of them, so a sweep over a no-op name explored nothing while
@@ -1732,8 +1735,8 @@
   - dt_045
 - id: dt_047
   symptom:
-    description: Daily SWAT+ NSE is stuck near its r^2 ceiling and the simulated flood peak arrives exactly
-      ONE DAY after the observed peak, no matter which parameters are swept. Shifting the simulated series
+    description: Daily SWAT+ NSE is stuck near its r^2 ceiling and the simulated flood peak arrives a day
+      or more after the observed peak, no matter which parameters are swept. Shifting the simulated series
       back one day would raise r a lot (do NOT do this — it is a fudge).
     error_pattern: ''
   diagnosis:
@@ -1741,12 +1744,12 @@
       are `bsn` objects — and EVERY bsn-object name is a calibration.cal no-op in rev59 (dt_045). So the
       routing could not be calibrated at all and sat at the shipped default msk_co1/msk_co2 = 0.75/0.25.
       Only the msk_co1:msk_co2 RATIO matters: SWAT+ normalises them, so 0.1/0.1 and 10/10 give bit-identical
-      output. Setting codes.bsn rte_cha=0 confirms the diagnosis by throwing the peak 2 days EARLY.'
+      output. Check: with codes.bsn rte_cha=0 the peak should move EARLY if channel routing is the cause.'
     evidence:
-    - Zijingguan 2023-08-01 flood carries 89.2% of the observed daily variance
-    - 'default msk: peak 08-02 (one day late), NSE_val equal to its r^2 ceiling'
-    - 'msk_co1=msk_co2, msk_x 0.1: peak 08-01 (on time), r_val and NSE_val both much higher'
-    - surq_lag (parameters.bsn) and hydrology.cha `mann` barely move the peak; rte_cha=0 moves it to 07-30
+    - one large flood can carry most of the observed daily variance, so its timing decides NSE
+    - 'default msk: check whether the peak is late and NSE_val sits at its r^2 ceiling'
+    - 'msk_co1=msk_co2, msk_x 0.1: peak can move onto the observed day, raising r_val and NSE_val'
+    - surq_lag (parameters.bsn) and hydrology.cha `mann` barely move the peak; check whether rte_cha=0 moves it early
     affected_tools:
     - tools/s6/generate_calibration_file.py
   remedy:
@@ -1761,27 +1764,27 @@
   cross_references:
   - dt_045
   - dt_046
-  seen_at: "date not recorded, Zijingguan (flood of 2023-08-01)"
+  seen_at: "date not recorded, Zijingguan (flood of 2023-08-01; default peak 1 day late)"
 - id: dt_048
   stage: s8_run
   failure_domain: dependency_mismatch
   symptom:
-    description: SWAT+ rev59 crashes ~0.8 s into a run, immediately after 'reading from wx station file',
+    description: SWAT+ rev59 crashes early in a run, immediately after 'reading from wx station file',
       on a LARGE basin (>~1e6 km2). It reads all the weather files fine, then dies before the daily loop.
       Small basins built by the SAME chain run cleanly.
     error_pattern: Attempting to allocate already allocated variable 'ob'|hyd_read_connect
     detection_method: log_match
   diagnosis:
     root_cause: 'object.cnt field overflow. write_object_cnt (s2/generate_hru_from_global.py) wrote each
-      column as f''{v:>12}'' with NO separator. A basin-scale ls_area/tot_area like 151683475.87 (=1.52M
-      km2 in ha) is EXACTLY 12 chars, so it fills its field and TOUCHES the neighbour: ''name''+''ls_area''+''tot_area''
+      column as f''{v:>12}'' with NO separator. A basin-scale ls_area/tot_area of 9 integer digits plus 2 decimals
+      (about 1e6 km2 and up, in ha) is EXACTLY 12 chars, so it fills its field and TOUCHES the neighbour: ''name''+''ls_area''+''tot_area''
       merge into one whitespace-delimited token. SWAT+ reads object.cnt list-directed, so every count
       shifts two fields left -> ''obj'' (total objects) is read as 0 -> hyd_read_connect.f90:176 allocates
-      ob(0)/re-derives and re-allocates -> ''already allocated ob''. Bengbu (115k km2, area 11572953.30
-      = 11 chars) had a leading space and never tripped it, so it was invisible until the Yangtze mainstem
-      @ Jiujiang (1.52M km2).'
+      ob(0)/re-derives and re-allocates -> ''already allocated ob''. A smaller basin (area in ha of 11 chars
+      or fewer) keeps a leading space and never trips it, so it only shows on very large basins (~1e6 km2
+      and up).'
     evidence:
-    - object.cnt data line had 19 whitespace tokens, not 21; token[1] = 'jiujiang151683475.87151683475.87'
+    - object.cnt data line had 19 whitespace tokens, not 21; token[1] = name, ls_area and tot_area run together with no space
     - space-separating name/ls_area/tot_area (21 tokens) -> binary runs to completion, exit 0
     - channel.con has the SAME cumulative-area overflow (gis_id+area merge for >1e8 ha channels) but is
       TOLERATED (run still completes) — object.cnt is the only fatal one
@@ -1799,6 +1802,7 @@
   severity: fatal
   cross_references:
   - dt_009
+  seen_at: "date not recorded, Jiujiang (Yangtze mainstem; area 151683475.87 ha; crash ~0.8 s in)"
 
 - id: dt_049
   stage: s10_water_quality
@@ -1816,7 +1820,7 @@
       unambiguous: swatplus/src/src/output_landscape_module.f90, type output_nutcarb_gain_loss,
       declares "real :: sedmin  !kg P/ha |mineral phosphorus leaving the landscape transported in
       sediment". The file''s own unit row cannot be trusted either — rev59 prints "----" for usle,
-      sedmin and tileno3. At Wangjiaba the mis-attribution inflated TN by roughly 40%.'
+      sedmin and tileno3. The mis-attribution can inflate TN a lot.'
     evidence:
     - 'output_landscape_module.f90:160  real :: sedmin = 0.  !kg P/ha  |mineral phosphorus ...'
     - 'basin_ls_day.txt unit row prints "----" for usle / sedmin / tileno3'
@@ -1833,6 +1837,7 @@
   severity: silent_wrong_result
   cross_references:
   - dt_050
+  seen_at: "date not recorded, Wangjiaba"
 
 - id: dt_050
   stage: s10_water_quality
@@ -1939,7 +1944,7 @@
   failure_domain: weather_wiring
   symptom:
     description: 'r ~ 0 with a smooth hydrograph but TUNABLE PBIAS; sim daily std far below obs
-      (e.g. 49 vs 191); sim peak an order of magnitude under obs (302 vs 3,370 m3/s) even though
+      (a fraction of it); sim peak an order of magnitude under obs even though
       heavy rain is present in the forcing files. The run completes without any error.'
     error_pattern: 'r ~ 0|smooth hydrograph|peak far below observed with no error'
     detection_method: "awk 'NR>2{print $3}' TxtInOut/weather-sta.cli | sort -u   (all 'null', or a single file, = broken)"
@@ -1953,8 +1958,7 @@
       forcing — it simulates weather from wgn statistics. Nothing fails: the run finishes,
       water-balance terms look plausible, and PBIAS can even be calibrated to near zero, which
       makes the defect invisible to score-chasing. Only pattern statistics (r, daily variance,
-      peaks) betray it. In one real basin, 209 mm of basin rain sat unread in 167 prepared
-      CMFD files while the model simulated Georgia climatology.'
+      peaks) betray it.'
     affected_tools: [s3/generate_weather_stations.py, s7/validate_txtinout.py]
   remedy:
     action: 'Run s3/generate_weather_stations.py after ANY deck regeneration; it derives

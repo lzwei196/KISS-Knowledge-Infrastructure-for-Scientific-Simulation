@@ -172,6 +172,11 @@ The option "numCPUs_parallelNumba" may take the following values:
                     Date of first time step in simulation
                 </comment>
             </textvar>
+            <textvar name="NumDaysSpinUp" value="0">
+                <comment>
+                Number of spin-up days (lisflood-model 5.x requires it; 0 keeps the 4.x behaviour of this case)
+                </comment>
+            </textvar>
             <textvar name="StepEnd" value="01/01/2018 00:00"/>
 
             <textvar name="ReportSteps" value="99999">
@@ -1393,6 +1398,11 @@ LFBINDING: MORE LOW-LEVEL CONTROL OVER MODEL IN- AND OUTPUT
                     Calendar day number of 1st day in model run
                     e.g. 1st of January: 1; 1st of June 151 (or 152 in leap year)
                     Needed to read out LAI tables correctly
+                </comment>
+            </textvar>
+            <textvar name="NumDaysSpinUp" value="$(NumDaysSpinUp)">
+                <comment>
+                Number of spin-up days (bound here because lisflood-model 5.x reads it from lfbinding)
                 </comment>
             </textvar>
 

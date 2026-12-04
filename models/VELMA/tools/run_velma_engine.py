@@ -61,7 +61,9 @@ import time
 import xml.etree.ElementTree as ET
 from datetime import date, timedelta
 
-DEFAULT_LAUNCHER = "KISSPATH_HOME/engine_builds_20261006/VELMA/run_velma_headless.sh"
+# Windows: the VELMA lock writes run_velma_headless.cmd (pinned JRE + JVelma.jar) beside the jar.
+DEFAULT_LAUNCHER = ("KISSPATH_BINARIES/VELMA/run_velma_headless.cmd" if os.name == "nt"
+                    else "KISSPATH_HOME/engine_builds_20261006/VELMA/run_velma_headless.sh")
 HUMUS_KEYS = ("humusCtoN", "initialHumusCarbon", "humusNmaxDecay")
 INPUTS = "/calibration/VelmaInputs.properties"
 CALIB = "/calibration/VelmaCalibration.properties"

@@ -1,0 +1,34 @@
+{
+  "test_case": "ANUGA dambreak (synthetic 800-triangle dam-break, 5 s)",
+  "engine": {
+    "name": "ANUGA",
+    "version": "4.2.0",
+    "binary": "the workspace Python interpreter of the ANUGA lock (kiss/locks/ANUGA/windows-x86_64.yaml, product kind package, module anuga)",
+    "source": "synthetic set-up after the ANUGA dam-break examples, written for this case",
+    "license": "inputs public domain; ANUGA Apache-2.0"
+  },
+  "ki": {
+    "model": "ANUGA"
+  },
+  "simulation": {
+    "mesh": "rectangular_cross(20, 10), 800 triangles",
+    "finaltime_s": 5.0,
+    "yieldstep_s": 0.5,
+    "runtime_seconds": "about 2 plus import"
+  },
+  "files": {
+    "inputs/dambreak.json": {
+      "bytes": 226,
+      "sha256": "1ad824360a6c1217729be969ac9275f748d9ba7012297f6ed07ca675f1e65f00"
+    },
+    "expected.json": {
+      "bytes": 2889,
+      "sha256": "106e9e871db4822dc2a2982ae159b8c91974a0b7c03b34550cd184247618aa5c"
+    }
+  },
+  "run": {
+    "cwd": "clean dir with dambreak.json",
+    "command": "python run_reference.py (domain set-up and evolve loop are in the script)",
+    "reference": "python run_reference.py"
+  }
+}

@@ -10,6 +10,9 @@ from . import ki_tree
 
 
 MARKER = ".geoforge-common.json"
+# `pip install <helpers>` builds in place and leaves build/lib/** (and dist/)
+# beside pyproject.toml; those copies are output, never what a KI imports.
+BUILD_OUTPUT = frozenset({"build", "dist"})
 
 
 def package_files(root: Path) -> dict[str, str]:
@@ -20,8 +23,9 @@ def package_files(root: Path) -> dict[str, str]:
     total = 0
     for entry in inventory.entries:
         name = entry.relative
-        if (name == MARKER or any(part == "__pycache__" or part.endswith(".egg-info")
-                                  for part in Path(name).parts)
+        parts = Path(name).parts
+        if (name == MARKER or parts[0] in BUILD_OUTPUT
+                or any(part == "__pycache__" or part.endswith(".egg-info") for part in parts)
                 or name.endswith((".pyc", ".pyo"))):
             continue
         if entry.kind == "link":

@@ -197,7 +197,8 @@ def test_builtin_final_result_uses_distinct_check_scope(builtin_case,monkeypatch
 def test_builtin_stopped_attempt_records_only_cancellation_not_prior_pass(tmp_path,monkeypatch):
     root=tmp_path/'install';root.mkdir()
     (root/'status.json').write_text(json.dumps({'ok':True,'steps':[{'name':'old','ok':True}]}))
-    monkeypatch.setattr(gui,'_run_install',lambda *a,**k:(_ for _ in ()).throw(install.InstallStopped('stopped')))
+    from kiss_cli import installer
+    monkeypatch.setattr(installer,'_run',lambda *a,**k:(_ for _ in ()).throw(install.InstallStopped('stopped')))
     gui.run_install(SimpleNamespace(name='M'),None,root,lambda _:None,tmp_path)
     status=json.loads((root/'status.json').read_text());rows=sh.history(root,'M')['records']
     assert not status['ok'] and rows[0]['outcome']=='cancelled'

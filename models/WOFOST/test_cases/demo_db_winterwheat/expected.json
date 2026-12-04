@@ -1,0 +1,64 @@
+{
+  "description": "Expected results for PCSE/WOFOST 7.2 water-limited (Wofost72_WLP_CWB) on the PCSE demo database: grid 31031 (Spain), crop 1 winter wheat, year 2000, the run pcse's own tests perform (pcse/tests/test_wofost72.py::TestWaterlimitedWinterWheat). inputs/pcse_dump.sql is the unmodified dump pcse ships (pcse/tests/test_data/pcse_dump.sql); it is loaded into a fresh pcse.db in the temp dir. Recorded from clean runs of the installed pcse 6.0.12; deterministic (two runs gave identical values).",
+  "engine_version": "pcse 6.0.12",
+  "simulation": {
+    "model": "Wofost72_WLP_CWB (water-limited, classic water balance)",
+    "grid_no": 31031,
+    "crop_no": 1,
+    "crop": "winter wheat, emergence 2000-01-01, run to maturity",
+    "year": 2000
+  },
+  "dates": {
+    "first_day": "2000-01-01",
+    "last_day": "2000-05-31",
+    "DOA": "2000-03-28",
+    "DOM": "2000-05-31"
+  },
+  "numeric_checks": [
+    {
+      "name": "n_days",
+      "expected": 152,
+      "tol": 0,
+      "why": "daily output records from emergence (2000-01-01) to maturity (2000-05-31)"
+    },
+    {
+      "name": "TWSO_kg_ha",
+      "expected": 7179.8045,
+      "tol": 7.2,
+      "why": "final total weight of storage organs (grain yield, kg/ha)"
+    },
+    {
+      "name": "TAGP_kg_ha",
+      "expected": 15261.754,
+      "tol": 15.3,
+      "why": "final total above-ground production (kg/ha); pcse.start_wofost's docstring quotes 15261.75 for this run"
+    },
+    {
+      "name": "LAIMAX",
+      "expected": 6.132713,
+      "tol": 0.0062,
+      "why": "maximum leaf area index over the season"
+    },
+    {
+      "name": "CTRAT_cm",
+      "expected": 22.457533,
+      "tol": 0.023,
+      "why": "cumulative crop transpiration (cm)"
+    },
+    {
+      "name": "benchmark_values_compared",
+      "expected": 1510,
+      "tol": 0,
+      "why": "values compared against the bundled wofost_unittest_benchmarks table (10 variables x benchmark days)"
+    },
+    {
+      "name": "benchmark_mismatches",
+      "expected": 0,
+      "tol": 0,
+      "why": "pcse's own test criterion: every benchmark value matches at pcse's per-variable precision (3/2/1 decimals)"
+    }
+  ],
+  "recorded_on": "2026-12-03",
+  "recorded_with": "pcse 6.0.12, Windows x86_64 lock build (kiss/locks/WOFOST/windows-x86_64.yaml)",
+  "provenance": "inputs/pcse_dump.sql = pcse/tests/test_data/pcse_dump.sql from the pcse 6.0.12 wheel pinned by the lock (sha256 5263a15a5d4a68f2e5b1f957300d1d3f51073a3e7db20bc6f9607f081c6face4), upstream https://github.com/ajwdewit/pcse (EUPL-1.2)."
+}

@@ -68,7 +68,7 @@ def test_provider_and_final_check_share_one_cancellation_generation(ready, monke
         monkeypatch.setitem(providers.PROVIDERS, "fixture", fake)
         monkeypatch.setattr(providers, "run", provider)
         want = "cli:fixture"
-    c.handler._stream_agent_setup({"model": "Demo", "provider": want})
+    c.handler._stream_agent_setup({"model": "Demo", "provider": want, "agent_mode": "direct"})
     job = setup_jobs.status(c.workroot, "Demo")
     assert job["state"] == "completed", (job, c.output)
     assert observed[0][:2] == (c.root, job["turn_id"])
@@ -94,7 +94,7 @@ def test_stop_between_final_pass_and_terminal_commit_revokes_readiness(ready, mo
         return result
 
     c.handler._record_agent_preflight = racing_final
-    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek"})
+    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek", "agent_mode": "direct"})
     assert setup_jobs.status(c.workroot, "Demo")["state"] == "cancelled"
     assert not saved_status(c)["ok"]
     assert saved_status(c)["runtime_identity"] is None
@@ -110,7 +110,7 @@ def test_prepare_exception_is_durable_and_does_not_leave_an_active_owner(ready, 
 
     monkeypatch.setattr(setup, "prepare", fail)
     for _ in range(2):
-        c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek"})
+        c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek", "agent_mode": "direct"})
         job = setup_jobs.status(c.workroot, "Demo")
         assert job["state"] == "failed" and "fixture disk failure" in job["detail"]
         assert not saved_status(c)["ok"]
@@ -153,7 +153,7 @@ def test_http_disconnect_reconnect_conflicts_and_stop_without_intact_ki(ready, m
     control = HTTPConnection(*server.server_address, timeout=10)
     try:
         stream.request("POST", "/api/setup-agent", body=json.dumps({
-            "model": "Demo", "provider": "api:deepseek"}))
+            "model": "Demo", "provider": "api:deepseek", "agent_mode": "direct"}))
         response = stream.getresponse()
         assert response.status == 200 and entered.wait(5)
         response.close()
@@ -162,7 +162,7 @@ def test_http_disconnect_reconnect_conflicts_and_stop_without_intact_ki(ready, m
         job = state["job"]
         assert code == 200 and job["state"] == "running"
         for route, payload in [
-            ("/api/setup-agent", {"model": "Demo", "provider": "api:deepseek"}),
+            ("/api/setup-agent", {"model": "Demo", "provider": "api:deepseek", "agent_mode": "direct"}),
             ("/api/setup-location", {"model": "Demo", "path": str(c.workroot / "other")}),
             ("/api/setup-resume", {"model": "Demo"}),
             ("/api/setup-upload?model=Demo&name=fixture.txt", {"fixture": "bytes"}),
@@ -211,7 +211,7 @@ def test_provider_error_is_named_instead_of_asking_for_a_repair_pass(ready, monk
     monkeypatch.setattr(api, "run", provider)
     monkeypatch.setattr(install, "run_preflight",
                         lambda *args, **kwargs: install.Step("preflight", False, "binary missing"))
-    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek"})
+    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek", "agent_mode": "direct"})
     job = setup_jobs.status(c.workroot, "Demo")
     assert job["state"] == "failed" and job["detail"] == failure
     assert failure in "".join(c.output) and "another repair pass" not in "".join(c.output)
@@ -223,7 +223,7 @@ def test_source_changed_during_setup_cannot_claim_completed(ready, monkeypatch):
         (c.ki.root / "SKILL.md").write_text("Changed source", encoding="utf-8")
         yield "Provider returned.\n"
     monkeypatch.setattr(api, "run", provider)
-    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek"})
+    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek", "agent_mode": "direct"})
     assert setup_jobs.status(c.workroot, "Demo")["state"] == "failed"
     assert not c.handler._status_for(c.ki)["can_run"]
     assert not any("verified and ready" in piece for piece in c.output)
@@ -250,7 +250,7 @@ def test_consumer_failure_keeps_lease_until_provider_really_exits(ready, monkeyp
         return True
     c.handler._chunk = broken_display
     worker = threading.Thread(target=c.handler._stream_agent_setup,
-                              args=({"model": "Demo", "provider": "api:deepseek"},))
+                              args=({"model": "Demo", "provider": "api:deepseek", "agent_mode": "direct"},))
     worker.start()
     try:
         assert entered.wait(5) and observed_stop.wait(5)
@@ -325,7 +325,7 @@ def test_stop_during_host_check_cannot_publish_pass(ready, monkeypatch, stage):
     monkeypatch.setattr(install, "run_preflight", preflight)
     if stage == "installation-only":
         monkeypatch.setattr(runnable, "check", probe)
-    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek",
+    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek", "agent_mode": "direct",
                                     "installation_only": stage == "installation-only"})
     assert setup_jobs.status(c.workroot, "Demo")["state"] == "cancelled"
     assert not saved_status(c)["ok"]

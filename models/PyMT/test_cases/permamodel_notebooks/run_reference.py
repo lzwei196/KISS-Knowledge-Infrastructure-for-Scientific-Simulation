@@ -12,9 +12,16 @@ GitHub are NOT part of this case).
 Each step is run through the KI's own tools/run_model.py. A second, literal run
 (one model object reused, exactly like the notebook) must give the same numbers.
 
+The installed plugin's default files (FrostNumber/, Ku/) are compared with the official
+0.2.3 copies in inputs/ as text: line endings are normalised first. The installed files
+(pip wheel and conda-forge build alike) are the upstream LF bytes recorded in
+manifest.json, but a git checkout of this library with core.autocrlf=true (Windows) turns
+the inputs/ copies into CRLF, and a byte comparison then failed although every parameter
+default is identical.
+
 Exit 0 PASS, 2 checks failed, 3 engine/dependency missing.
 Python lookup (an interpreter with pymt + pymt_permamodel): --pymt-bin -> $PYMT_BIN
--> python3 on PATH -> server default venv.
+-> $PYMT_PYTHON -> this interpreter -> python3 on PATH -> server default venv.
 """
 import argparse, hashlib, json, os, shutil, subprocess, sys, tempfile
 from pathlib import Path
@@ -68,15 +75,19 @@ def has_pymt(py):
     if not py or not Path(py).is_file():
         return False
     try:
-        r = subprocess.run([py, "-c", "import pymt, pymt_permamodel"],
+        # -X utf8: pymt_permamodel's model_metadata reads its YAML files with the locale codec,
+        # so under a non-UTF-8 console code page (GBK on Windows) the import itself fails
+        r = subprocess.run([py, "-X", "utf8", "-c", "import pymt, pymt_permamodel"],
                            capture_output=True, timeout=120)
         return r.returncode == 0
     except Exception:
         return False
 
 
-def sha(p):
-    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+def text_sha(p):
+    """sha256 of the file with CRLF normalised to LF (a Windows git checkout turns our
+    inputs/ copies into CRLF; the installed plugin files are the upstream LF bytes)."""
+    return hashlib.sha256(Path(p).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 
 
 def parse_tool_json(stdout):
@@ -92,7 +103,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--pymt-bin", help="python interpreter with pymt + pymt_permamodel")
     a = ap.parse_args()
-    cands = (a.pymt_bin, os.environ.get("PYMT_BIN"), shutil.which("python3"), _DEF)
+    # the interpreter running this script is a candidate too: under the Desktop the workspace runtime is
+    # the lock's conda environment (python.interpreter), which the acceptance hands over as PYMT_PYTHON
+    cands = (a.pymt_bin, os.environ.get("PYMT_BIN"), os.environ.get("PYMT_PYTHON"), sys.executable, shutil.which("python3"), _DEF)
     py = next((c for c in cands if has_pymt(c)), None)
     if not py:
         print("MISSING DEPENDENCY: no python with pymt + pymt_permamodel found "
@@ -101,17 +114,30 @@ def main():
     print(f"  python: {py}")
 
     run = Path(tempfile.mkdtemp(prefix="pymt_perma_"))
-    env = dict(os.environ, TMPDIR=str(run), PYTHONWARNINGS="ignore")
+    # PYTHONUTF8: pymt_permamodel's model_metadata reads its YAML files with the locale codec,
+    # which fails under a non-UTF-8 console code page (e.g. GBK on Windows).
+    env = dict(os.environ, TMPDIR=str(run), PYTHONWARNINGS="ignore", PYTHONUTF8="1")
     got, fails = {}, []
     try:
-        # 1) installed plugin defaults must be the official 0.2.3 files we ship
+        # 1) installed plugin defaults must be the official 0.2.3 files we ship (compared as
+        #    text, line endings normalised: a Windows checkout gives our copies CRLF)
         r = subprocess.run([py, "-c", "import pymt_permamodel,os;print(os.path.dirname(pymt_permamodel.__file__))"],
                            capture_output=True, text=True, env=env)
         inst = Path(r.stdout.strip()) / "data"
-        same = all((inst / f.relative_to(DEFAULTS)).is_file()
-                   and sha(inst / f.relative_to(DEFAULTS)) == sha(f)
-                   for f in DEFAULTS.rglob("*") if f.is_file())
-        got["plugin_defaults_match"] = 1 if same else 0
+        differ = []
+        for f in sorted(DEFAULTS.rglob("*")):
+            if not f.is_file():
+                continue
+            g = inst / f.relative_to(DEFAULTS)
+            if not g.is_file():
+                differ.append(f"{f.relative_to(DEFAULTS).as_posix()} (missing)")
+            elif text_sha(g) != text_sha(f):
+                differ.append(f.relative_to(DEFAULTS).as_posix())
+        got["plugin_defaults_match"] = 0 if differ else 1
+        if differ:
+            print("  installed plugin default files differ from inputs/: " + ", ".join(differ))
+        else:
+            print(f"  installed plugin defaults ({inst.parent.name}/data) match the official 0.2.3 files")
 
         # 2) each notebook step through the KI run tool, own fresh dir
         steps, ok_all = 0, True

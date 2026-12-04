@@ -59,11 +59,16 @@ import time
 from pathlib import Path
 
 DEFAULT_ENGINE_ROOT = "KISSPATH_HOME/engine_builds_20261006/wasp"  # engine build folder (holds wineprefix/)
+# Windows: the WASP lock installs EPA's WASP8 tree under the WASP prefix; the programs run natively and the
+# "prefix" below is that tree (what drive_c/WASP8 is inside the Linux Wine prefix).
+NATIVE_WINDOWS = os.name == "nt"
+WINDOWS_ROOT = "KISSPATH_BINARIES/WASP/WASP8"
 ENGINE_WIN = r"C:\WASP8\wasp\bin\waspccli.exe"
 EXTRACT_WIN = r"C:\WASP8\wasp\bin\BMD2_Extract.exe"
-ENGINE_REL = Path("drive_c/WASP8/wasp/bin/waspccli.exe")
-EXTRACT_REL = Path("drive_c/WASP8/wasp/bin/BMD2_Extract.exe")
-COMPONENTS_REL = Path("drive_c/WASP8/components.xml")
+_WASP8 = Path("") if NATIVE_WINDOWS else Path("drive_c/WASP8")
+ENGINE_REL = _WASP8 / "wasp/bin/waspccli.exe"
+EXTRACT_REL = _WASP8 / "wasp/bin/BMD2_Extract.exe"
+COMPONENTS_REL = _WASP8 / "components.xml"
 CLOSE_OUT = "run successfully closed out"
 KNOWN_ERROR = re.compile(r"^ERROR: Failed to locate time function, isc=\d+ tfindex=\d+\s*$")
 
@@ -84,6 +89,13 @@ def sha256(path):
 # ---------------------------------------------------------------- engine discovery
 def resolve_engine(args):
     """Return (wine, prefix, engine_exe, extract_exe) or exit 3 with a clear message."""
+    if NATIVE_WINDOWS:
+        root = Path(args.wineprefix or os.environ.get("WASP_WINEPREFIX") or os.environ.get("WASP_ENGINE_ROOT") or WINDOWS_ROOT).expanduser().absolute()
+        engine = root / ENGINE_REL
+        if not engine.is_file():
+            print(f"MISSING ENGINE: WASP engine not found: {engine} (WASP8 tree; set WASP_ENGINE_ROOT or install the WASP lock)", file=sys.stderr)
+            sys.exit(3)
+        return None, root, engine, root / EXTRACT_REL
     if args.wineprefix:
         prefix, src_p = args.wineprefix, "--wineprefix"
     elif os.environ.get("WASP_WINEPREFIX"):
@@ -124,8 +136,15 @@ def installed_version(prefix):
     return m.group(1).strip() if m else None
 
 
+def engine_command(wine, windows_path, native_exe):
+    """The command for one EPA program: through wine with its C: path on Linux, the executable itself on Windows."""
+    return [str(native_exe)] if NATIVE_WINDOWS else [wine, windows_path]
+
+
 def wine_env(prefix):
     env = dict(os.environ)
+    if NATIVE_WINDOWS:
+        return env
     env["WINEPREFIX"] = str(prefix)
     env["WINEDEBUG"] = "-all"
     env.pop("DISPLAY", None)
@@ -136,6 +155,8 @@ def wine_env(prefix):
 def _session_pids(sid):
     """PIDs of live processes whose session id is `sid` (read from /proc/<pid>/stat)."""
     pids = []
+    if NATIVE_WINDOWS:
+        return pids  # no /proc and no Wine helpers; the process handle is enough
     for d in os.listdir("/proc"):
         if not d.isdigit():
             continue
@@ -153,6 +174,11 @@ def _session_pids(sid):
 
 def _kill_session(sid):
     """Kill every process of our own child's session by explicit PID (TERM, then KILL)."""
+    if os.name == "nt":
+        # Windows has neither sessions nor /proc nor SIGKILL: end the child's process tree by PID
+        # (a child that already exited makes this a harmless no-op).
+        subprocess.run(["taskkill", "/PID", str(sid), "/T", "/F"], capture_output=True)
+        return
     for sig in (signal.SIGTERM, signal.SIGKILL):
         pids = _session_pids(sid)
         if not pids:
@@ -181,7 +207,7 @@ def run_bounded(cmd, cwd, env, timeout, log_path):
             try:
                 p.wait(timeout=30)
             except subprocess.TimeoutExpired:
-                os.kill(p.pid, signal.SIGKILL)
+                p.kill()
                 p.wait()
             return None, time.time() - t0
         except BaseException:  # Ctrl-C / SIGTERM (see _on_sigterm): never leave the engine running
@@ -266,7 +292,7 @@ def extract(wine, prefix, extract_exe, run_dir, bmd2, variables, segments, timeo
     lines += [str(len(variables))] + [f"'{v}'" for v in variables]
     ctl.write_text("\n".join(lines) + "\n")
     log_path = run_dir / "bmd2_extract.log"
-    rc, _ = run_bounded([wine, EXTRACT_WIN, ctl.name], run_dir, wine_env(prefix), timeout, log_path)
+    rc, _ = run_bounded(engine_command(wine, EXTRACT_WIN, extract_exe) + [ctl.name], run_dir, wine_env(prefix), timeout, log_path)
     log = log_path.read_text(errors="replace")
     if rc is None:
         fail(f"BMD2_Extract timed out after {timeout:.0f}s (processes killed); see {log_path}")
@@ -406,13 +432,13 @@ def main():
     if pre:
         fail(f"output files {pre} were copied in from the .wif folder; remove them or drop --copy-siblings", 2)
 
-    print(f"WASP engine : {engine} (wine {wine}, WINEPREFIX {prefix})")
+    print(f"WASP engine : {engine} (" + ("native Windows" if NATIVE_WINDOWS else f"wine {wine}, WINEPREFIX {prefix}") + ")")
     print(f"Run dir     : {run_dir}")
     log_path = run_dir / "waspccli_stdout.log"
     sj = Path(args.summary_json).expanduser().absolute() if args.summary_json else run_dir / "wasp_engine_summary.json"
     deadline = time.time() + args.timeout
     try:
-        rc, wall = run_bounded([wine, ENGINE_WIN, wif.name], run_dir, wine_env(prefix), args.timeout, log_path)
+        rc, wall = run_bounded(engine_command(wine, ENGINE_WIN, engine) + [wif.name], run_dir, wine_env(prefix), args.timeout, log_path)
     except KeyboardInterrupt:
         sj.write_text(json.dumps({"tool": "run_wasp_engine.py", "status": "failed",
                                   "problems": ["interrupted (Ctrl-C/SIGTERM); engine processes killed"],

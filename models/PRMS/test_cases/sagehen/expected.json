@@ -1,0 +1,65 @@
+{
+  "description": "Expected results for the official PRMS 6.0.0 sample project sagehen (Sagehen Creek watershed, California; temp_1sta/precip_1sta/ddsolrad/potet_jh/srunoff_smidx/strmflow_in_out, 128 HRUs). inputs/ are the unmodified distribution files (control/sagehen.control plus the seven input/ files it names). The runner shortens the simulation with PRMS's command line (-set end_time 1983,9,30,0,0,0; animation and per-HRU output switched off): 1980-10-01..1983-09-30, of which the first two water years are prms_warmup for the basin summary. Recorded from a clean run of the installed prms 6.0.0; deterministic.",
+  "engine_version": "6.0.0",
+  "command_line_overrides": [
+    "end_time 1983,9,30,0,0,0",
+    "aniOutON_OFF 0",
+    "nhruOutON_OFF 0",
+    "print_debug -1"
+  ],
+  "basinout_first_date": "1982-10-01",
+  "basinout_last_date": "1983-09-30",
+  "numeric_checks": [
+    {
+      "name": "statvar_rows",
+      "expected": 1095,
+      "tol": 0,
+      "why": "daily statvar records 1980-10-01..1983-09-30"
+    },
+    {
+      "name": "statvar_nvars",
+      "expected": 44,
+      "tol": 0,
+      "why": "nstatVars of the control file"
+    },
+    {
+      "name": "basinout_rows",
+      "expected": 365,
+      "tol": 0,
+      "why": "basinOut.csv: water year 1983 after 2 warm-up years"
+    },
+    {
+      "name": "basin_cfs_mean",
+      "expected": 26.586931506849314,
+      "tol": 0.05,
+      "why": "mean basin streamflow WY1983, cfs"
+    },
+    {
+      "name": "basin_cfs_max",
+      "expected": 232.6,
+      "tol": 0.5,
+      "why": "peak daily basin streamflow WY1983, cfs"
+    },
+    {
+      "name": "basin_cfs_last",
+      "expected": 9.965,
+      "tol": 0.02,
+      "why": "basin streamflow on 1983-09-30, cfs"
+    },
+    {
+      "name": "total_precip_in",
+      "expected": 168.491,
+      "tol": 0.05,
+      "why": "sagehen.out 'Total for run' precipitation, inches"
+    },
+    {
+      "name": "total_et_in",
+      "expected": 79.106,
+      "tol": 0.05,
+      "why": "sagehen.out 'Total for run' ET, inches"
+    }
+  ],
+  "recorded_on": "2026-12-03",
+  "recorded_with": "prms 6.0.0, Windows x86_64 lock build (kiss/locks/PRMS/windows-x86_64.yaml)",
+  "upstream": "USGS PRMS 6.0.0 distribution prms_6.0.0.zip, member prms_6.0.0/projects/sagehen (USGS, public domain; 'for illustrative and educational purposes only')"
+}

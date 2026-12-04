@@ -1,0 +1,44 @@
+{
+  "test_case": "WOFOST demo_db_winterwheat (PCSE demo database, grid 31031 winter wheat 2000, water-limited)",
+  "engine": {
+    "name": "pcse (PCSE/WOFOST 7.2)",
+    "version": "6.0.12",
+    "binary": "the workspace interpreter (import pcse)",
+    "source": "pcse 6.0.12 wheel, pcse/tests/test_data/pcse_dump.sql (https://github.com/ajwdewit/pcse)",
+    "license": "EUPL-1.2 (pcse and its test data)"
+  },
+  "ki": {
+    "model": "WOFOST"
+  },
+  "simulation": {
+    "start": "2000-01-01",
+    "end": "2000-05-31",
+    "model": "Wofost72_WLP_CWB",
+    "grid_no": 31031,
+    "crop_no": 1,
+    "days": 152,
+    "runtime_seconds": "about 1"
+  },
+  "files": {
+    "inputs/pcse_dump.sql": {
+      "bytes": 3538258,
+      "sha256": "5263a15a5d4a68f2e5b1f957300d1d3f51073a3e7db20bc6f9607f081c6face4"
+    },
+    "expected.json": {
+      "bytes": 2603,
+      "sha256": "85338dd6659bc9e1e7de8fb85fca33b1d6ef0e3c9c7274cdfc21d6b70a3fcdfa"
+    }
+  },
+  "run": {
+    "cwd": "fresh temp dir holding pcse_dump.sql (loaded into pcse.db there)",
+    "command": "python: Wofost72_WLP_CWB(...).run_till_terminate()",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "url": "https://files.pythonhosted.org/packages/78/e6/dd46f1d0e9aad4b8db1313e7aa8d097e555f80413946af4a1d8aaed8271d/pcse-6.0.12-py3-none-any.whl",
+    "sha256": "4ac170a4b7f06025590ef94677c07582c4a88b8fada4d4c189827d2b4cae34e4",
+    "members": [
+      "pcse/tests/test_data/pcse_dump.sql"
+    ]
+  }
+}

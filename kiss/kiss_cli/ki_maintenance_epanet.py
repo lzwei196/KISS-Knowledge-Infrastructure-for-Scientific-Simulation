@@ -28,8 +28,8 @@ MANIFEST = "knowledge_infrastructure.yaml"
 CASE = "test_cases/tutorial/inputs/tutorial.inp"
 CASE_SHA256 = "cb9e95ac7e23047c692a3218f019ccc0f824260e74a9b6e3593c8761628c0798"
 AST_PINS = {
-    PREFLIGHT: "f133ac41f9542b8b393c90f07a78fb3979290e7e9d604de773740c96abae757a",
-    RUNNER: "250288e74695694488e9590dcfef236f6d2a41997c916fca298a624c16f3a0d3",
+    PREFLIGHT: "2e901688674718cbff36908dc76d732a307ff01c6a8a9c24a5d3614965b46d0b",
+    RUNNER: "751a450ee19f0fc369de8c2e3e8c23f6f078806adcb03d8c9f1877d9a94e4ec6",
 }
 _LITERALS = (
     "KISSPATH_PYTHON_ENV/bin/python",
@@ -38,6 +38,10 @@ _LITERALS = (
     " into KISSPATH_PYTHON_ENV.",
     "KISSPATH_KI_ROOT/EPANET/source/repo/SRC_engines/build/src/run/runepanet",
     "KISSPATH_KI_ROOT/EPANET/source/repo/SRC_engines/build_fresh/src/run/runepanet",
+    "KISSPATH_BINARIES/EPANET/64bit/runepanet.exe",
+    "KISSPATH_BINARIES/runepanet.exe",
+    "KISSPATH_BINARIES/EPANET/64bit/epanet2.dll",
+    "KISSPATH_BINARIES/libepanet2.dll",
 )
 
 
@@ -130,15 +134,25 @@ def _manifest(raw, cfg, binary):
     return (text[:path.start_mark.index] + _literal(binary) + text[path.end_mark.index:]).encode("utf-8")
 
 
+def _engine_paths(cfg):
+    """The EPANET engine and its library: a hand-placed pair at the binaries root, or the files the
+    Windows lock extracts from the official release (EPANET/64bit/runepanet.exe beside epanet2.dll)."""
+    root = Path(cfg.roles["binaries"])
+    for folder, library_name in ((root, "libepanet2.dll"), (root / "EPANET" / "64bit", "epanet2.dll"), (root / "EPANET", "epanet2.dll")):
+        if (folder / "runepanet.exe").is_file():
+            return folder / "runepanet.exe", folder / library_name
+    return root / "runepanet.exe", root / "libepanet2.dll"
+
+
 def _projection(base, name, runtime_config, target_root):
     if name != "EPANET":
         raise ValueError("This exact path recipe applies only to EPANET")
     cfg, base = runtime_config, Path(base)
     _target(cfg, target_root)
-    binary = Path(cfg.roles["binaries"]) / "runepanet.exe"
-    library = Path(cfg.roles["binaries"]) / "libepanet2.dll"
+    binary, library = _engine_paths(cfg)
     case = paths_contract._ordinary(base / CASE)
-    if hashlib.sha256(case).hexdigest() != CASE_SHA256:
+    # The pin is the official tutorial's content; a Windows checkout may hold it with CRLF line ends.
+    if hashlib.sha256(case.replace(bytes([13, 10]), bytes([10]))).hexdigest() != CASE_SHA256:
         raise ValueError("EPANET official tutorial bytes changed")
     preflight, runner = (paths_contract._ordinary(base / name) for name in (PREFLIGHT, RUNNER))
     p_tree, r_tree = _recognized(preflight, PREFLIGHT, cfg), _recognized(runner, RUNNER, cfg)
@@ -218,8 +232,8 @@ def _runtime(cfg, target):
         "saved_config": _saved_config(cfg, target), "target_ki": str(target),
         "runtime_identity": software_verification.runtime_identity(cfg),
         "selected_python": paths_contract._file_identity(Path(cfg.python)),
-        "binary": paths_contract._file_identity(Path(cfg.roles["binaries"]) / "runepanet.exe"),
-        "library": paths_contract._file_identity(Path(cfg.roles["binaries"]) / "libepanet2.dll"),
+        "binary": paths_contract._file_identity(_engine_paths(cfg)[0]),
+        "library": paths_contract._file_identity(_engine_paths(cfg)[1]),
         "helper_root": str(helper), "helper_binding": binding, "helper_files": files,
         "helper_marker": paths_contract._file_identity(helper / helper_identity.MARKER),
         "installation_manifest": paths_contract._file_identity(manifest) if manifest.exists() else None,

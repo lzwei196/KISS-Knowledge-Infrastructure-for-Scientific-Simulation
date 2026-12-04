@@ -642,21 +642,24 @@
     error_pattern: "ValueError: zarr .* < 3 is not supported"
     detection_method: exception
   diagnosis:
-    root_cause: "tifffile.aszarr needs zarr >= 3, but zarr >= 3.2 removed zarr.core.chunk_grids.RegularChunkGrid, which tifffile still imports."
+    root_cause: "tifffile.aszarr and zarr must be a matching pair: tifffile<2025 reads through zarr 2.x (geotiff 0.2.10 itself pins zarr>=2.12,<2.13), tifffile 2025.1-2025.x needs zarr>=3,<3.2 (zarr 3.2 removed zarr.core.chunk_grids.RegularChunkGrid, which those tifffile releases import); any other pairing fails with the same message."
     explanation: >
       simfire's layers._make_data() reads the raster with geotiff.GeoTiff(...).read(),
-      which goes through tifffile.aszarr. Both zarr 2.x AND zarr 3.2+ raise the SAME
-      misleading message ("zarr 3.3.0 < 3 is not supported"), because tifffile reports the
-      version it found when the import guard fails for any reason. Verified 2026-08-09:
-      zarr 2.12.0 fails, 3.3.0 fails, 3.1.6 works.
-    affected_components: [geotiff, tifffile, zarr, simfire/utils/layers.py]
+      which goes through tifffile.aszarr. tifffile reports the zarr version it found
+      whenever its import guard fails for any reason, so zarr 2.x under a 2025 tifffile
+      AND zarr 3.2+ under a 2025 tifffile raise the SAME misleading message ("zarr 3.3.0 < 3
+      is not supported"). Verified 2026-08-09 on the Linux venv (tifffile 2025.x): zarr 2.12.0
+      fails, 3.3.0 fails, 3.1.6 works. Verified 2026-12-04 on Windows (CPython 3.11): upstream's
+      own closure tifffile 2023.8.12 + zarr 2.12.0 reads a two-band GeoTIFF correctly, provided
+      numcodecs<0.16 (0.16 removed numcodecs.blosc.cbuffer_sizes, which zarr 2.12 imports).
+    affected_components: [geotiff, tifffile, zarr, numcodecs, simfire/utils/layers.py]
   remedy:
-    action: "pip install 'zarr>=3,<3.2' in the SimFire venv."
+    action: "Install a matching pair in the SimFire environment: tifffile<2025 with zarr>=2.12,<3 and numcodecs<0.16 (the Windows lock pins tifffile 2023.8.12, zarr 2.12.0, numcodecs 0.15.2), or tifffile>=2025.1,<2026 with zarr>=3,<3.2."
     tool_to_run: null
     manual_steps:
-      - "The SimFire venv also needs rasterio and xarray, neither of which ships with it"
-      - "python preflight_check.py verifies all four"
-    prevention: "preflight_check.py imports zarr.core.chunk_grids.RegularChunkGrid explicitly."
+      - "The SimFire environment also needs rasterio and xarray, neither of which simfire declares"
+      - "python preflight_check.py performs the geotiff read and verifies all imports"
+    prevention: "preflight_check.py writes a two-band GeoTIFF with rasterio and reads it back through geotiff.GeoTiff(...).read() (the exact simfire path), so it holds for whichever pair is installed instead of asserting one zarr version."
   severity: fatal
   cross_references: [dt_020]
 

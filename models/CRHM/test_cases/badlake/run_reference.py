@@ -60,8 +60,12 @@ def main():
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(src, dst)
     out = run / "badlake_output.txt"
+    # CRHM labels and steps its civil dates through the C runtime (mktime/gmtime), so the
+    # host time zone shifts every timestamp; the KI run tool (tools/s5_execution/run_crhm.py)
+    # pins the engine to UTC0 for the same reason, and the expected values were recorded that way.
     cp = subprocess.run([binary, "badlake.prj", "-o", "badlake_output.txt"],
-                        cwd=run, capture_output=True, text=True, timeout=1200)
+                        cwd=run, capture_output=True, text=True, timeout=1200,
+                        env={**os.environ, "TZ": "UTC0"})
 
     fails = []
     if "End of model run" not in cp.stdout:

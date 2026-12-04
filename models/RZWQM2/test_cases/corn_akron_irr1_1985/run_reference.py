@@ -10,10 +10,15 @@ Only the temp run copy is changed, the same way the RZWQM2 Windows interface doe
   * IPNAMES.DAT and MZDSSAT.RZX get relative Linux paths instead of the C:\\RZWQM2\\... paths.
   * The Linux engine opens some files by UPPER-CASE name (IPNAMES.DAT, MZDSSAT.RZX,
     MZCER040.CUL, EXPDATA.DAT, EXPDSSAT.MZA); Windows does not care about case, Linux does,
-    so upper-case copies are made. File contents are not touched (except the path lines).
+    so upper-case copies are made. On a case-insensitive filesystem the upper-case name
+    already is the same file, so no copy is made there (shutil.copy would raise
+    SameFileError). File contents are not touched (except the path lines).
 
 Exit 0 PASS, 2 checks failed, 3 engine/dependency missing.
-Binary lookup: --rzwqm2-bin -> $RZWQM2_BIN -> which main_ryzen_patched -> server default.
+Binary lookup: --rzwqm2-bin -> $RZWQM2_BIN -> which main_ryzen_patched -> the KI's declared
+runtime for this platform (KISSPATH_BINARIES/rzwqm2/main_ryzen_patched on Linux,
+KISSPATH_BINARIES/rzwqm2/RZWQMrelease.exe on Windows). expected.json was recorded with the
+Linux 4.6 engine; a Windows run compares against those values and is not Windows acceptance.
 """
 import argparse, importlib.util, json, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
@@ -23,7 +28,8 @@ EXP = json.loads((HERE / "expected.json").read_text())
 KI = HERE.parents[1]
 RUN_TOOL = KI / "tools" / "s8_execution" / "run_rzwqm2.py"
 PARSE_TOOL = KI / "tools" / "s9_result_parsing" / "parse_ana_output.py"
-_DEF = "KISSPATH_BINARIES/rzwqm2/main_ryzen_patched"
+_DEF = ("KISSPATH_BINARIES/rzwqm2/RZWQMrelease.exe" if os.name == "nt"
+        else "KISSPATH_BINARIES/rzwqm2/main_ryzen_patched")   # the KI's declared runtime per platform
 SCEN = "Irr-1-85DS"
 ANA_VARS = ["precipitation", "irrigation", "actual_evaporation", "actual_transpiration",
             "runoff", "stored_soil_water", "biomass_above", "grain_yield", "lai",
@@ -35,6 +41,18 @@ def find_bin(arg):
         if c and Path(c).is_file() and os.access(c, os.X_OK):
             return c
     return None
+
+
+def _alias(src, dst):
+    """Upper-case alias for the case-sensitive Linux engine.
+
+    On a case-insensitive filesystem (Windows, default macOS) ``dst`` already names
+    the same file as ``src``; copying it onto itself would raise SameFileError.
+    """
+    if dst.exists() and os.path.samefile(src, dst):
+        return False
+    shutil.copy(src, dst)
+    return True
 
 
 def prepare(run):
@@ -54,7 +72,7 @@ def prepare(run):
     (sd / "mzdssat.rzx").unlink()
     (sd / "MZDSSAT.RZX").write_text(rz, encoding="latin-1")
     for f in ("mzcer040.cul", "expdata.dat", "expdssat.MZA"):
-        shutil.copy(sd / f, sd / f.upper())
+        _alias(sd / f, sd / f.upper())
 
 
 def read_massbal(fp):
@@ -72,7 +90,7 @@ def main():
     a = ap.parse_args()
     binp = find_bin(a.rzwqm2_bin)
     if not binp:
-        print("MISSING DEPENDENCY: RZWQM2 Linux engine main_ryzen_patched not found "
+        print(f"MISSING DEPENDENCY: RZWQM2 engine not found at the declared runtime {_DEF} "
               "(set RZWQM2_BIN or --rzwqm2-bin). NOT run.", file=sys.stderr)
         return 3
     for t in (RUN_TOOL, PARSE_TOOL):

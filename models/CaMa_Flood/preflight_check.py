@@ -11,6 +11,7 @@ PREFLIGHT_REPORT=<json>
 import json
 import os
 import subprocess
+import tempfile
 import sys
 
 MODEL_ID = "CaMa_Flood"
@@ -18,7 +19,8 @@ KI_DIR = os.path.dirname(os.path.abspath(__file__))
 DIAGNOSTICS = os.path.join(KI_DIR, "diagnostics", "triplets.yaml")
 
 CAMA_ROOT = "KISSPATH_BINARIES/cmf_v420_pkg"
-BINARY = os.path.join(CAMA_ROOT, "src", "MAIN_cmf")
+# Windows builds MAIN_cmf.exe from the CaMa_Flood lock into the same cmf_v420_pkg/src layout.
+BINARY = os.path.join(CAMA_ROOT, "src", "MAIN_cmf.exe" if os.name == "nt" else "MAIN_cmf")
 GLB_MAP = os.path.join(CAMA_ROOT, "map", "glb_15min")
 GPCC_CLIM = os.path.join(
     CAMA_ROOT, "map", "data", "ELSE_GPCC_coastmod_dayclm-1981-2010.one"
@@ -130,7 +132,7 @@ def check_binary_start(checks):
     try:
         result = subprocess.run(
             [BINARY],
-            cwd="/tmp",
+            cwd=tempfile.gettempdir(),  # an empty-ish directory without input_cmf.nam; /tmp does not exist on Windows
             capture_output=True,
             text=True,
             timeout=3,
@@ -277,16 +279,18 @@ def main():
     check_binary_start(checks)
     print()
 
-    check_dir(checks, GLB_MAP, "CaMa global river map", critical=True)
+    # The global river map, its climatology and the map-setup programs are not in the official
+    # package; they are the user's data. The engine above is the installation.
+    check_dir(checks, GLB_MAP, "CaMa global river map (user-supplied)", critical=False)
     for filename in GLOBAL_MAP_FILES:
         check_file(
             checks,
             os.path.join(GLB_MAP, filename),
             f"Global map file {filename}",
             kind="data",
-            critical=True,
+            critical=False,
         )
-    check_file(checks, GPCC_CLIM, "Runoff climatology", kind="data", critical=True)
+    check_file(checks, GPCC_CLIM, "Runoff climatology", kind="data", critical=False)
     print()
 
     for path in SETUP_BINARIES:
@@ -295,7 +299,7 @@ def main():
             path,
             f"Map setup binary {os.path.basename(path)}",
             kind="binary",
-            critical=True,
+            critical=False,
             executable=True,
         )
     print()

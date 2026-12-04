@@ -590,7 +590,9 @@ def tool_schemas(ki, *, setup_mode: bool = False,
             "description": (
                 "Update GeoForge's small project-status display at a meaningful "
                 "transition. Report only work actually reached. This records use "
-                "of the general KI; it does not create an adaptive KI harness."
+                "of the general KI; it does not create an adaptive KI harness. "
+                "A progress report does not pause setup: first use request_user_action "
+                "to persist the concrete action when human help is required."
             ),
             "input_schema": {"type": "object", "properties": {
                 "stage": {"type": "string", "enum": [
@@ -622,6 +624,30 @@ def tool_schemas(ki, *, setup_mode: bool = False,
         })
     if setup_mode:
         tools += [
+            {
+                "name": "propose_lock",
+                "description": (
+                    "Repair mode only. Submit a complete installation lock (YAML) for this KI "
+                    "on this host. GeoForge validates and lints it, proves it from an empty "
+                    "prefix with its deterministic runner, records the proof with a host receipt "
+                    "and installs from it. The result says proven, or exactly why not; fix the "
+                    "lock and submit again. This is the only way software gets installed in repair mode."
+                ),
+                "input_schema": {"type": "object", "additionalProperties": False,
+                    "properties": {"lock_yaml": {"type": "string", "minLength": 1, "maxLength": 262144}},
+                    "required": ["lock_yaml"]},
+            },
+            {
+                "name": "inspect_download",
+                "description": (
+                    "Repair mode only. GeoForge downloads one https URL once into the workspace "
+                    "lock cache and returns its sha256, size, kind and archive member list, so a "
+                    "lock can pin exactly those bytes. Nothing is extracted or executed."
+                ),
+                "input_schema": {"type": "object", "additionalProperties": False,
+                    "properties": {"url": {"type": "string", "minLength": 9, "maxLength": 2000}},
+                    "required": ["url"]},
+            },
             {
                 "name": "request_ki_repair",
                 "description": (
@@ -1611,6 +1637,28 @@ def _user_only_file(path: Path, project_root: Path) -> bool:
             (path.name == "manual-download-details.json" and path.parent.name == ".geoforge"))
 
 
+def _valid_setup_request_payload(payload) -> bool:
+    from . import setup
+    return (isinstance(payload, dict)
+            and all(isinstance(payload.get(key), str) and payload[key].strip()
+                    for key in ("kind", "title", "message"))
+            and payload["kind"] in setup.REQUEST_KINDS)
+
+
+def _has_waiting_setup_request(workroot: Path) -> bool:
+    """A real outstanding action, not a progress claim or a legacy default card."""
+    from . import setup
+    try:
+        raw = json.loads((Path(workroot) / setup.REQUEST_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    if not _valid_setup_request_payload(raw) or raw.get("status", "waiting") != "waiting":
+        return False
+    # The UI's projection also excludes completed history and obsolete requests.
+    current = setup.request(workroot, archive_obsolete=False)
+    return bool(_valid_setup_request_payload(current) and current.get("status") == "waiting")
+
+
 _KI_INSPECTION_TOOLS = frozenset({
     "read_ki_file", "list_ki_files", "search_diagnostics", "list_skills", "read_skill",
     "list_project_files", "read_project_file", "list_work_files", "read_work_file",
@@ -2439,11 +2487,44 @@ def _execute_tool(name: str, args: dict, ki, cfg, *, setup_mode: bool = False,
     if (project_mode or setup_mode) and name == "report_project_progress":
         from . import projectrun as _projectrun
         payload = dict(args or {})
+        if (setup_mode and payload.get("status") == "waiting_for_user"
+                and not _has_waiting_setup_request(workroot)):
+            raise ToolError("To pause setup, call request_user_action with the concrete kind, "
+                            "title and message first. A progress report does not create a user request.")
         if flow is not None and "stage" in payload:
             payload.pop("stage")        # plan v3 B5: the flow owns the stage; agents report status/summary
         state = _projectrun.report(progress_root, payload, source="api")
         note = "" if flow is None else "\n(the stage is tracked by GeoForge from the plan/approval/receipts; only status and summary were taken from your report)"
         return "Project status updated:\n" + json.dumps(state, indent=2) + note
+
+    if setup_mode and (setup_context or {}).get("lock_author") and name in {
+            "run_builtin_setup", "write_work_file", "replace_work_text", "run_setup_command"}:
+        raise ToolError(f"{name} is not available in repair mode: the agent authors a lock and submits it "
+                        "with propose_lock; GeoForge proves and installs it. Use inspect_download to hash a release.")
+
+    if setup_mode and name == "propose_lock":
+        if not isinstance(args, dict) or set(args) != {"lock_yaml"} or not isinstance(args["lock_yaml"], str):
+            raise ToolError("propose_lock accepts only lock_yaml")
+        callback = (setup_context or {}).get("propose_lock")
+        if not callable(callback):
+            raise ToolError("propose_lock requires an active repair-mode setup")
+        from . import install as _install
+        try:
+            with _install.cancellation_context(project_root, stop=stop, turn_id=turn_id):
+                return json.dumps(callback(args["lock_yaml"]), ensure_ascii=False)[-60000:]
+        except _install.InstallStopped as exc:
+            return str(exc)
+
+    if setup_mode and name == "inspect_download":
+        if not isinstance(args, dict) or set(args) != {"url"}:
+            raise ToolError("inspect_download accepts only url")
+        callback = (setup_context or {}).get("inspect_download")
+        if not callable(callback):
+            raise ToolError("inspect_download requires an active repair-mode setup")
+        try:
+            return json.dumps(callback(args["url"]), ensure_ascii=False)
+        except (ValueError, OSError) as exc:
+            raise ToolError(str(exc)) from None
 
     if setup_mode and name == "request_ki_repair":
         from . import setup_repair_bridge
@@ -2922,6 +3003,9 @@ def _execute_tool(name: str, args: dict, ki, cfg, *, setup_mode: bool = False,
 
     if setup_mode and name == "request_user_action":
         from . import projectrun as _projectrun, setup as _setup
+        if not _valid_setup_request_payload(args):
+            raise ToolError("request_user_action requires a supported kind and nonempty "
+                            "string title and message; no user request was saved.")
         doc = _setup.request_user(workroot, args)
         _projectrun.report(progress_root, {
             "stage": "software", "status": "waiting_for_user",
@@ -3499,6 +3583,19 @@ def run(prov: ApiProvider, ki, cfg, system: str, task: str,
                        error=str(out) if str(out).startswith(('ERROR:', 'DENIED', 'FAIL', 'PLAN NOT WRITTEN')) else None,
                        step=step, **read_metadata)
             results.append((call_id, out))
+            if (setup_mode and flow is None
+                    and not str(out).startswith(("ERROR:", "DENIED", "FAIL"))
+                    and (name == "request_user_action"
+                         or (name == "write_work_file"
+                             and (Path(cfg.root) / args["path"]).resolve()
+                             == (Path(cfg.root) / "setup-request.json").resolve()))
+                    and _has_waiting_setup_request(Path(cfg.root))):
+                # A persisted setup action ends this turn, including later calls
+                # in the same provider batch. Native CLI request files remain a
+                # supported route; prose/progress alone cannot stop the job.
+                yield f"\n[GeoForge: {prov.label} asked you a question; waiting for your answer]\n"
+                diagnostic('turn_end', reason='waiting_for_user', step=step)
+                return
             if name == "request_ki_repair" and setup_mode:
                 try:
                     repair_queued = json.loads(out).get("queued") is True

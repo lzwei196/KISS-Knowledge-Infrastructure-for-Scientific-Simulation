@@ -150,7 +150,9 @@ def check_python_interpreter() -> dict:
 
 def check_model_entrypoint() -> dict:
     subject = os.path.realpath(MODEL_ENTRYPOINT)
-    base = check_file(MODEL_ENTRYPOINT, "Model entrypoint", critical=True, executable=True)
+    # run_and_score.py lives on the author's server beside the KI and is not part of this package:
+    # its absence is reported, never a blocker for installing the model.
+    base = check_file(MODEL_ENTRYPOINT, "Model entrypoint (server-side, not shipped with the KI)", critical=False, executable=True)
     if base["status"] == "fail":
         base["subject"] = subject
         base["kind"] = "binary"
@@ -229,7 +231,8 @@ def main() -> None:
         if p.is_dir() or path.endswith("/"):
             planned.append((label, check_dir(p, label, critical=True, nonempty=True)))
         else:
-            planned.append((label, check_file(p, label, critical=True)))
+            # scenario data (Huai observations, CMFD forcing, DEMs, HYDAT) is the user's, not the install's
+            planned.append((label, check_file(p, label, critical=False)))
 
     for path, label in OPTIONAL_DATA:
         p = Path(path)

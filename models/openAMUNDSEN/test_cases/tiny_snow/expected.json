@@ -1,0 +1,95 @@
+{
+  "description": "Expected results for openAMUNDSEN on a synthetic 5x5 grid (100 m cells, 2000-2120 m, EPSG:32632, inputs/grids/dem_tiny_100.asc) forced by one station (inputs/meteo/stations.csv, st1.csv: hourly temp, precip, rel_hum, sw_in, wind_speed) for 2020-01-01 to 2020-01-10 (240 hourly steps): two 1 mm/h snowfall events on days 2 and 6-7 (60 kg m-2 per cell), then a warm spell from day 8 that melts part of the pack. Daily gridded output in memory; point time series written by the engine to results/.",
+  "engine_version": "openamundsen 1.2.1",
+  "simulation": {
+    "start": "2020-01-01",
+    "end": "2020-01-10",
+    "timestep": "h",
+    "steps": 240,
+    "grid": "5x5 cells, 100 m",
+    "stations": 1,
+    "runtime_seconds": "about 3"
+  },
+  "numeric_checks": [
+    {
+      "name": "n_timesteps",
+      "expected": 240.0,
+      "tol": 0,
+      "why": "hourly model steps"
+    },
+    {
+      "name": "roi_cells",
+      "expected": 25.0,
+      "tol": 0,
+      "why": "cells in the region of interest (whole 5x5 grid)"
+    },
+    {
+      "name": "swe_final_mean_kg_m2",
+      "expected": 50.3368537,
+      "tol": 0.05,
+      "why": "grid-mean snow water equivalent at the end (kg m-2)"
+    },
+    {
+      "name": "swe_final_max_kg_m2",
+      "expected": 50.6389885,
+      "tol": 0.05,
+      "why": "largest cell SWE at the end (kg m-2)"
+    },
+    {
+      "name": "snow_depth_final_mean_m",
+      "expected": 0.215963387,
+      "tol": 0.0003,
+      "why": "grid-mean snow depth at the end (m)"
+    },
+    {
+      "name": "gridded_days",
+      "expected": 10.0,
+      "tol": 0,
+      "why": "daily records in the gridded output"
+    },
+    {
+      "name": "precip_total_kg_m2",
+      "expected": 1500.0,
+      "tol": 0.01,
+      "why": "precipitation summed over all cells and days (kg m-2) = 25 cells x 60"
+    },
+    {
+      "name": "melt_total_kg_m2",
+      "expected": 544.54541,
+      "tol": 0.6,
+      "why": "snow melt summed over all cells and days (kg m-2)"
+    },
+    {
+      "name": "runoff_total_kg_m2",
+      "expected": 291.019073,
+      "tol": 0.3,
+      "why": "snowpack runoff summed over all cells and days (kg m-2)"
+    },
+    {
+      "name": "point_rows",
+      "expected": 240.0,
+      "tol": 0,
+      "why": "hourly rows in the point time-series CSV the engine wrote"
+    },
+    {
+      "name": "point_swe_max_kg_m2",
+      "expected": 61.315144,
+      "tol": 0.07,
+      "why": "largest SWE at the output point (kg m-2)"
+    },
+    {
+      "name": "point_swe_final_kg_m2",
+      "expected": 50.257454,
+      "tol": 0.05,
+      "why": "SWE at the output point at the end (kg m-2)"
+    }
+  ],
+  "finished_normally": "exit code 0 of run_reference.py: engine importable, output file(s) written, every anchor within tolerance",
+  "recorded_on": "2026-12-03",
+  "recorded_with": "openamundsen 1.2.1, Windows x86_64 lock build (kiss/locks/openAMUNDSEN/windows-x86_64.yaml)",
+  "provenance": {
+    "sample": "synthetic DEM, station metadata, forcing and config written for this case in openAMUNDSEN's documented input layout; not an upstream sample",
+    "license": "inputs: public domain (synthetic); openAMUNDSEN MIT"
+  },
+  "note": "Values recorded on Windows with the lock build on 2026-12-03 (two clean runs); the Linux server has not run this case yet."
+}

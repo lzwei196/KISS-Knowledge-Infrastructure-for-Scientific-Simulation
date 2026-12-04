@@ -1,0 +1,57 @@
+# dag.yaml's repo_url is the USDA-ARS download page, not a Git repository, so the
+# generic inference (build from repo_url at ref=version) can never apply here.
+kiss_manifest_version: 1
+model: RZWQM2
+binary_type: PE32
+verified: manual
+install_dir: rzwqm2
+
+# RZWQM2 is public-domain USDA-ARS software whose release is served only through a
+# registration form guarded by a CAPTCHA. GeoForge does not download it: the user
+# obtains the release and GeoForge verifies the executable they supply
+# (kiss/locks/RZWQM2/windows-x86_64.yaml, a manual lock: PE header, plausible size).
+acquire:
+  strategy: manual
+  url: https://www.ars.usda.gov/research/software/download/?softwareid=412&modecode=30-12-30-25
+  # Expected product inside the release: the console engine the KI's s8 stage runs.
+  # (The RZWQM2 Windows user interface is a different program and is not the engine.)
+  archive_member: RZWQMrelease.exe
+  exe: RZWQMrelease.exe
+  produces: RZWQMrelease.exe
+
+# Windows runs the PE executable directly from the scenario directory.
+system_deps: []
+python_deps: [numpy, pandas, xarray]
+
+data:
+  - role: static
+    name: a complete RZWQM2 scenario supplied by the user (ipnames.dat, cntrl.dat, rzwqm.dat, rzinit.dat,
+      plgen.dat, .met/.brk/.sno weather, DSSAT .RZX/.CUL/.ECO/.SPE crop files)
+    why: >-
+      The KI's s7/s10 tools copy a template scenario (template_bengbu/bengbu_wheat) and the preflight
+      checks for it. That template is a user-supplied, author-local project, not part of the official release
+      (its DATA example library holds other scenarios, e.g. Corn-Akron). Downloading the release therefore
+      does not satisfy this need; the user supplies their own scenario or an official DATA example.
+
+notes: >-
+  Deliberately manual. Expected download: the RZWQM2 Windows release package offered after registration
+  on the official page above (an installer or archive; the page shows no file name, so the archive's exact
+  name, size and SHA-256 are unverified here and are not claimed). Expected product: RZWQMrelease.exe,
+  installed at KISSPATH_BINARIES/rzwqm2/RZWQMrelease.exe, the one path preflight_check.py and
+  tools/s8_execution/run_rzwqm2.py use on Windows. The Linux engine main_ryzen_patched is a separate
+  runtime with its own path; renaming one executable to the other is never valid and is not a port.
+  No Windows installation or scientific run of RZWQM2 has been observed in this library; the Corn-Akron
+  test case's expected values were recorded with the Linux 4.6 engine and do not validate Windows output.
+  On Linux and macOS the shared copy of this file is only the legacy fallback for older apps: the KI's Linux
+  engine is the ELF main_ryzen_patched declared in knowledge_infrastructure.yaml, which this recipe does not cover.
+
+agent_hint: >-
+  RZWQMrelease.exe cannot be downloaded by GeoForge (registration form, CAPTCHA). If it is not already
+  present at KISSPATH_BINARIES/rzwqm2/RZWQMrelease.exe, write one structured download request pointing
+  the user at the official page above and asking for the release package or its RZWQMrelease.exe; do not
+  retry the page, do not look for copies outside the setup workspace, and do not claim the release contains
+  the Bengbu wheat template (it does not; the scenario is user-supplied). Never rename RZWQMrelease.exe to
+  main_ryzen_patched or vice versa, never fabricate scenario files to satisfy a file-existence check, and
+  never relax preflight_check.py. When the executable is present, verify it is a Windows PE, keep it at the
+  declared path and run the preflight; report what it returns. A passing preflight is a software probe
+  only, not scientific validation.

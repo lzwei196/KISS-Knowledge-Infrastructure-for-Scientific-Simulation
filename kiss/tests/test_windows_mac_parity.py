@@ -172,18 +172,17 @@ def test_tray_exit_stops_everything_first_and_exits_even_if_that_fails(monkeypat
     assert calls == ["stop", ("exit", 0), ("exit", 0), ("exit", 0)]
 
 
-def test_frozen_windows_app_gives_the_tray_exit_the_desktop_stop(monkeypatch, tmp_path):
-    import kiss_cli
-    from kiss_cli import app, gui
-    tray = SimpleNamespace(start=mock.Mock())
-    monkeypatch.setitem(sys.modules, "webview", None)       # the frozen Windows path
-    monkeypatch.setitem(sys.modules, "kiss_cli.windows_tray", tray)
-    monkeypatch.setattr(kiss_cli, "windows_tray", tray, raising=False)
+def test_frozen_windows_app_uses_embedded_host_without_external_browser(monkeypatch, tmp_path):
+    from kiss_cli import app, gui, windows_desktop
     monkeypatch.setattr(sys, "platform", "win32")
     monkeypatch.setattr(sys, "frozen", True, raising=False)
-    monkeypatch.setattr(gui, "serve", mock.Mock(return_value=0))
+    native = mock.Mock(return_value=0)
+    browser = mock.Mock(side_effect=AssertionError("external browser launch"))
+    monkeypatch.setattr(windows_desktop, "run", native)
+    monkeypatch.setattr(gui.webbrowser, "open", browser)
     assert app.run_app(tmp_path) == 0
-    assert tray.start.call_args.kwargs["on_exit"] is gui._stop_everything
+    native.assert_called_once_with(tmp_path, None)
+    browser.assert_not_called()
 
 
 def test_long_job_rule_uses_nohup_on_windows_even_with_a_foreign_setsid():

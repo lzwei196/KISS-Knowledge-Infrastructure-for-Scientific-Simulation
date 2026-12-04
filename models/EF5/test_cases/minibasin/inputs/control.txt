@@ -1,0 +1,67 @@
+# Synthetic EF5 mini-basin: 12 x 10 cells of 0.01 deg, one east-flowing channel (row 6 from the top) fed by
+# north/south hillslopes, outlet gauge at the east edge; 48 hourly steps (storm: uniform).
+[Basic]
+DEM=basic/dem.asc
+DDM=basic/ddm.asc
+FAM=basic/fam.asc
+PROJ=geographic
+ESRIDDM=true
+SELFFAM=true
+
+[PrecipForcing precip]
+TYPE=ASC
+UNIT=mm/h
+FREQ=1h
+LOC=precip
+NAME=precip_YYYYMMDDHH.asc
+
+[PETForcing pet]
+TYPE=ASC
+UNIT=mm/d
+FREQ=1d
+LOC=pet
+NAME=pet_YYYYMMDD.asc
+
+[Gauge outlet]
+LON=100.115
+LAT=30.045
+OUTPUTTS=TRUE
+
+[Basin basin]
+GAUGE=outlet
+
+[CrestParamSet crest]
+GAUGE=outlet
+WM=120.0
+B=0.6
+IM=2.0
+KE=1.0
+FC=8.0
+IWU=40.0
+
+[KWParamSet route]
+GAUGE=outlet
+UNDER=1.0
+LEAKI=0.05
+TH=8
+ISU=0.0
+ALPHA=3.0
+BETA=0.6
+ALPHA0=1.5
+
+[Task run]
+STYLE=SIMU
+MODEL=CREST
+ROUTING=KW
+BASIN=basin
+PRECIP=precip
+PET=pet
+OUTPUT=output
+PARAM_SET=crest
+ROUTING_PARAM_SET=route
+TIMESTEP=1h
+TIME_BEGIN=201506010000
+TIME_END=201506022300
+
+[Execute]
+TASK=run

@@ -162,12 +162,194 @@ def component_sources(library_root: Path, bundled_root: Path | None = None) -> d
     for name, present in (
             ("models", True), ("manifests", True),
             ("shared_tools", (root / "ki_tools_common/ki_tools_common/__init__.py").is_file()),
-            ("data_kis", (root / "kiss/data_kis").is_dir())):
+            ("data_kis", (root / "kiss/data_kis").is_dir()),
+            ("locks", (root / "kiss/locks").is_dir())):
         pinned = bool(meta and present)
         out[name] = {"state": "snapshot" if pinned else "bundled_fallback",
                      "tree_sha": trees.get(name) if pinned else None,
                      "source_commit": commit if pinned else None}
     return out
+
+
+#: Third-party Python packages KI preflights import through the workspace
+#: interpreter, with the distribution name that provides each module. A lock
+#: that installs the model but pins none of these leaves the KI's own
+#: preflight failing on ``import x`` (observed with GLM on 2026-11-28).
+# Imports no Windows install can satisfy from PyPI and that the KI preflights make optional there
+# (cfunits needs the UDUNITS-2 C library); a lock is not uncovered for lacking them.
+OPTIONAL_IMPORTS_ON_WINDOWS = {"cfunits"}
+
+PREFLIGHT_IMPORT_DISTRIBUTIONS = {
+    "numpy": "numpy", "pandas": "pandas", "xarray": "xarray", "netCDF4": "netcdf4", "cftime": "cftime",
+    "matplotlib": "matplotlib", "scipy": "scipy", "geopandas": "geopandas", "shapely": "shapely",
+    "rasterio": "rasterio", "rioxarray": "rioxarray", "fiona": "fiona", "pyproj": "pyproj", "yaml": "pyyaml", "flopy": "flopy",
+    "sklearn": "scikit-learn", "h5py": "h5py", "pyswmm": "pyswmm", "swmm": "swmm-toolkit", "osgeo": "gdal",
+    "dask": "dask", "seaborn": "seaborn", "requests": "requests", "pint": "pint", "PIL": "pillow",
+    # reference cases (test_cases/*/run_reference.py) import these beyond the preflight
+    "pytest": "pytest", "cv2": "opencv-python", "gmsh": "gmsh", "meshio": "meshio", "whitebox": "whitebox",
+    "pyarrow": "pyarrow", "cfunits": "cfunits", "discretize": "discretize", "geoana": "geoana",
+    "mosartwmpy": "mosartwmpy", "pysteps": "pysteps", "porepy": "porepy", "simpeg": "simpeg", "pygimli": "pygimli",
+    "xmipy": "xmipy", "modflowapi": "modflowapi",
+    # 2026-11-28: names KI preflights check as quoted strings (VIC rasterstats found by the Desktop run)
+    "anuga": "anuga",
+    "aquacrop": "aquacrop",
+    "badlands": "badlands",
+    "esmpy": "esmpy",
+    "gempy_viewer": "gempy-viewer",
+    "hydrocnhs": "hydrocnhs",
+    "landlab": "landlab",
+    "lxml": "lxml",
+    "numba": "numba",
+    "oggm": "oggm",
+    "openamundsen": "openamundsen",
+    "pyaez": "pyaez",
+    "pyflowline": "pyflowline",
+    "pymatsolver": "pymatsolver",
+    "pypardiso": "pypardiso",
+    "pywr": "pywr",
+    "rasterstats": "rasterstats",
+    "ribasim": "ribasim",
+    "superflexpy": "superflexpy",
+    "swmmanywhere": "swmmanywhere",
+    "topoflow": "topoflow",
+    "triangle": "triangle",
+    "wsimod": "wsimod",
+    "h5netcdf": "h5netcdf",
+}
+_QUOTED_NAME = re.compile(r"""["']([A-Za-z_][A-Za-z0-9_]*)(?:\.[A-Za-z0-9_.]+)?["']""")
+
+
+_IMPORT_STATEMENT = re.compile(r"^\s*(?:import|from)\s+([A-Za-z_][A-Za-z0-9_]*)", re.M)
+_IMPORT_CALL = re.compile(r"\w*import\w*\s*\(((?:[^()]|\([^()]*\))*)\)")
+# check_import_any(["rasterio", "osgeo.gdal"], ...): the KI accepts any one of the quoted names.
+_IMPORT_ANY_CALL = re.compile(r"\w*import_any\w*\s*\(\s*[\[(]([^\])]*)[\])]")
+
+
+def preflight_import_alternatives(text: str) -> list[set[str]]:
+    """Groups of module names a preflight accepts as alternatives (one pinned member covers the group)."""
+    return [set(_QUOTED_NAME.findall(call.group(1))) for call in _IMPORT_ANY_CALL.finditer(text)]
+
+
+def _import_check_names(text: str) -> tuple[set[str], set[str]]:
+    """Quoted names inside import checks, split by whether the check is critical."""
+    optional, required = set(), set()
+    for call in _IMPORT_CALL.finditer(text):
+        names = set(_QUOTED_NAME.findall(call.group(1)))
+        flat = call.group(1).replace(" ", "")
+        # critical=False, or critical only off Windows (GEOtop: osgeo.gdal has no PyPI wheel there): the KI
+        # itself says the Windows install is complete without the import
+        is_optional = "critical=False" in flat or any(
+            marker in flat for marker in ('critical=os.name!="nt"', "critical=os.name!='nt'",
+                                          'critical=(os.name!="nt")', "critical=(os.name!='nt')"))
+        (optional if is_optional else required).update(names)
+    return optional, required
+
+
+def preflight_optional_distributions(text: str) -> set[str]:
+    """Distributions a KI preflight checks only as optional (critical=False): HexWatershed's pyflowline.
+
+    A manifest may still list them under python_deps; an installation the lock drives is
+    complete without them, so the dependency check must not fail for their absence.
+    """
+    optional, required = _import_check_names(text)
+    return {PREFLIGHT_IMPORT_DISTRIBUTIONS[n].lower() for n in optional - required if n in PREFLIGHT_IMPORT_DISTRIBUTIONS}
+
+
+def preflight_third_party_imports(text: str) -> set[str]:
+    """Module names a KI preflight checks through its interpreter, from the quoted names it uses.
+
+    A name checked only with ``critical=False`` (HexWatershed's pyflowline) is the KI's own
+    statement that the install is complete without it, so it is not an import the lock must pin.
+    """
+    optional, required = _import_check_names(text)
+    # Modules the preflight itself imports (``import yaml`` inside a check, GemPy) run in the
+    # same workspace interpreter as the quoted names it probes, so they are pins as well.
+    stated = {m.group(1) for m in _IMPORT_STATEMENT.finditer(text)}
+    return {name for name in set(_QUOTED_NAME.findall(text)) | stated
+            if name in PREFLIGHT_IMPORT_DISTRIBUTIONS and not (name in optional and name not in required)}
+
+
+def _pinned_distributions(lock) -> set[str]:
+    names = set()
+    for pin in lock.python_requirements or []:
+        names.add(re.split(r"[=<>!~\[ ;@]", pin, 1)[0].strip().lower().replace("_", "-"))
+    return names
+
+
+def review_locks(root: Path) -> dict:
+    """Keep only readable locks in a library tree and say which KI contracts disagree with them.
+
+    An installation lock is the unit of installation (stage 2). A file under
+    ``kiss/locks`` that is not a valid lock is removed from the snapshot and
+    recorded, so a later lookup can never install from it. A kept lock whose
+    product file the KI's own ``preflight_check.py`` never names is reported:
+    the KI changed its paths since the lock was written, and installing from
+    the lock would pass the host's verdict while the KI looks elsewhere.
+    """
+    from . import ki_lock
+    rejected: list[dict] = []
+    mismatched: list[dict] = []
+    uncovered: list[dict] = []
+    kept = 0
+    locks_root = Path(root) / "kiss" / "locks"
+    if not locks_root.is_dir():
+        return {"kept": 0, "rejected": rejected, "mismatched": mismatched, "uncovered_imports": uncovered, "present": False}
+    for path in sorted(locks_root.glob("*/*.yaml")):
+        relative = path.relative_to(root).as_posix()
+        try:
+            lock = ki_lock.load(path, allow_draft=True)
+        except (ki_lock.LockError, OSError, ValueError) as error:
+            rejected.append({"path": relative, "detail": str(error)[:300]})
+            path.unlink()
+            continue
+        if lock.model != path.parent.name:
+            rejected.append({"path": relative, "detail": f"lock names model {lock.model!r} in the {path.parent.name} directory"})
+            path.unlink()
+            continue
+        kept += 1
+        preflight = Path(root) / "models" / lock.model / "preflight_check.py"
+        if not preflight.is_file():
+            continue
+        try:
+            raw_text = preflight.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        pinned = _pinned_distributions(lock)
+        if lock.product.kind == "package" and lock.product.module:
+            # A package lock builds its product from the pinned source archive: the module is provided.
+            pinned.add(str(lock.product.module).lower().replace("_", "-"))
+        if lock.python_interpreter:
+            # A lock that carries its own environment (conda packages as artifacts)
+            # provides the packages as files, not as pip pins: read their names.
+            for artifact in [*lock.artifacts, *lock.toolchain]:
+                filename = PurePosixPath(artifact.url.split("?", 1)[0]).name.lower()
+                pinned.add(filename.split("-", 1)[0].replace("_", "-"))
+        # A name offered as one of several alternatives (check_import_any) is covered when any
+        # alternative is pinned: ForeFire reads rasters with rasterio or GDAL, and rasterio is pinned.
+        covered_by_alternative = set()
+        for group in preflight_import_alternatives(raw_text):
+            if any(PREFLIGHT_IMPORT_DISTRIBUTIONS.get(name) in pinned for name in group):
+                covered_by_alternative |= group
+        missing = sorted(m for m in preflight_third_party_imports(raw_text)
+                         if PREFLIGHT_IMPORT_DISTRIBUTIONS[m] not in pinned and m not in OPTIONAL_IMPORTS_ON_WINDOWS
+                         and m not in covered_by_alternative)
+        if missing:
+            uncovered.append({"path": relative, "model": lock.model, "modules": missing,
+                              "detail": f"models/{lock.model}/preflight_check.py imports {', '.join(missing)} but the lock pins "
+                                        f"{len(pinned)} Python package(s); the workspace interpreter will fail those imports"})
+        if lock.product.kind != "file" or not lock.product.path:
+            continue
+        product_name = PurePosixPath(lock.product.path.replace("\\", "/")).name
+        text = raw_text.lower()
+        # KIs spell the executable without its Windows suffix or compose it at
+        # run time (``with_suffix(".exe")``), and the installer aliases the lock
+        # product onto the KI's declared path; the stem is what must agree.
+        stem = PurePosixPath(product_name).stem.lower()
+        if product_name.lower() not in text and stem not in text:
+            mismatched.append({"path": relative, "model": lock.model, "product": lock.product.path,
+                               "detail": f"models/{lock.model}/preflight_check.py never names the lock's product {product_name!r}; "
+                                         "the KI's paths may have changed since the lock was written"})
+    return {"kept": kept, "rejected": rejected, "mismatched": mismatched, "uncovered_imports": uncovered, "present": True}
 
 
 def _snapshot_content_hash(root: Path) -> str:
@@ -342,21 +524,25 @@ def _guidance_fingerprint(library_root: Path) -> str:
 
 
 def _file_digest(path: Path) -> str:
+    from .ki_guard import _io
     digest = hashlib.sha256()
-    with path.open("rb") as handle:
+    with _io(path).open("rb") as handle:
         for block in iter(lambda: handle.read(1 << 20), b""):
             digest.update(block)
     return digest.hexdigest()
 
 
 def _file_digests(path: Path) -> dict[str, str]:
+    from .ki_guard import _io
     out: dict[str, str] = {}
-    if not path.is_dir():
+    physical_root = _io(path)
+    if not physical_root.is_dir():
         return out
-    for item in sorted(path.rglob("*"), key=lambda value: value.as_posix()):
+    for item in sorted(physical_root.rglob("*"), key=lambda value: value.as_posix()):
         if not (item.is_file() or item.is_symlink()):
             continue
-        rel = item.relative_to(path).as_posix()
+        # The I/O prefix is never part of a snapshot's relative file identity.
+        rel = item.relative_to(physical_root).as_posix()
         if item.is_symlink():
             out[rel] = "link:" + os.readlink(item)
         else:
@@ -448,6 +634,9 @@ class UpdateManager:
             }),
             "source_url": REPOSITORY_URL,
             "branch": self.branch,
+            # A saved result describes a previous process's check, not a new
+            # connection attempt. Keep its evidence visible with that context.
+            "report_from_previous_session": bool(previous),
             # A previous session's callback outcome cannot describe the new
             # process. Its constructor root is the actual loaded catalogue.
             "activation": None, "previous_activation": prior_activation,
@@ -557,10 +746,11 @@ class UpdateManager:
             # source. Its old error is not a finding from the new attempt.
             self._previous_refusal = self._report.get("refused") or {}
             self._set(state="checking", started_at=time.time(), checked_at=None,
+                report_from_previous_session=False,
                 summary="Checking the main KI revision…", source_commit=None,
                 network_route=None, error=None, refused=None, validation_failure=None,
                 activation=None, report_persistence_error=None,
-                ki_verification=[], added=[], updated=[], removed=[], changes=[],
+                ki_verification=[], rejected_packages=[], lock_review=None, added=[], updated=[], removed=[], changes=[],
                 warning_count=0, warnings=[], package_count=None, unchanged_count=0,
                 archive_sha256=None, archive_cache_reused=None,
                 progress={"stage": "check_main", "checked": None, "total": None, "current": None})
@@ -925,11 +1115,14 @@ class UpdateManager:
         return report
 
     def _extract(self, archive: Path, destination: Path) -> None:
-        destination.mkdir(parents=True, exist_ok=True)
+        from .ki_guard import _io
+        # Keep archive identities and containment checks in logical paths;
+        # only filesystem calls need the extended Windows spelling.
+        _io(destination).mkdir(parents=True, exist_ok=True)
         files = 0
         total = 0
         symlinks: list[tuple[Path, str]] = []
-        with zipfile.ZipFile(archive) as bundle:
+        with zipfile.ZipFile(_io(archive)) as bundle:
             for info in bundle.infolist():
                 parts = PurePosixPath(info.filename).parts
                 if len(parts) < 3:
@@ -937,7 +1130,9 @@ class UpdateManager:
                 rel: PurePosixPath | None = None
                 if parts[1] in {"models", "ki_tools_common"}:
                     rel = PurePosixPath(*parts[1:])
-                elif len(parts) >= 4 and parts[1] == "kiss" and parts[2] in {"manifests", "data_kis"}:
+                elif len(parts) >= 4 and parts[1] == "kiss" and parts[2] in {"manifests", "data_kis", "locks"}:
+                    rel = PurePosixPath(*parts[1:])
+                elif len(parts) == 3 and parts[1] == "kiss" and parts[2] == "platform_support.yaml":
                     rel = PurePosixPath(*parts[1:])
                 if rel is None or info.is_dir():
                     continue
@@ -948,16 +1143,17 @@ class UpdateManager:
                 if files > MAX_ARCHIVE_FILES or total > MAX_EXTRACTED_BYTES:
                     raise RuntimeError("the extracted KI update exceeds the safe size limit")
                 target = destination.joinpath(*rel.parts)
-                target.parent.mkdir(parents=True, exist_ok=True)
+                physical_target = _io(target)
+                physical_target.parent.mkdir(parents=True, exist_ok=True)
                 mode = info.external_attr >> 16
                 if stat.S_ISLNK(mode):
                     link = bundle.read(info).decode("utf-8", errors="strict")
                     symlinks.append((target, link))
                     continue
-                with bundle.open(info) as source, target.open("wb") as output:
+                with bundle.open(info) as source, physical_target.open("wb") as output:
                     shutil.copyfileobj(source, output, length=1 << 20)
                 if mode & 0o111:
-                    target.chmod(target.stat().st_mode | 0o111)
+                    physical_target.chmod(physical_target.stat().st_mode | 0o111)
 
         # Create links only after normal files are present.  A KI archive may
         # use relative links for shared helpers, but it may never escape the
@@ -979,11 +1175,14 @@ class UpdateManager:
             # target creates a link that cannot be traversed even when the
             # directory exists. Use the already-validated native Path spelling
             # while preserving a relative link and its actual target type.
-            target.symlink_to(link_path, target_is_directory=resolved.is_dir())
+            _io(target).symlink_to(link_path, target_is_directory=_io(resolved).is_dir())
 
     def _validate(self, root: Path) -> tuple[int, int, list[dict]]:
         self._reference_case_summary = None
         self._ki_verification = []
+        # Locks first: an unreadable lock file is dropped before the content
+        # hash is taken, and every kept lock is checked against its KI's paths.
+        self._lock_review = review_locks(root)
         before = _snapshot_content_hash(root)
         common = root / "ki_tools_common"
         if not (common / "ki_tools_common/__init__.py").is_file() or not (common / "pyproject.toml").is_file():
@@ -1053,7 +1252,11 @@ class UpdateManager:
                            total=len(catalog), current=None)
         if before != _snapshot_content_hash(root):
             raise RuntimeError("KI snapshot changed during verification; activation refused")
-        if package_failures:
+        # Stage 7: per-package acceptance. Rejected packages are recorded with
+        # their reasons and ride along inactive; the accepted ones activate.
+        # Only a snapshot with nothing acceptable is refused as a whole.
+        self._rejected_packages = package_failures
+        if package_failures and len(package_failures) >= len(catalog):
             preview = "; ".join(f"{item['ki']}: published KDT verification required before activation: "
                                 f"{item['detail']}" for item in package_failures[:3])
             raise SnapshotValidationError(f"{len(package_failures)} KI package(s) rejected. {preview}",
@@ -1094,6 +1297,7 @@ class UpdateManager:
         self._reference_case_summary = None
         self._published_origin = None
         self._ki_verification = []
+        self._rejected_packages = []
         if not self._activation_unresolved:
             self._activation = None
         try:
@@ -1243,6 +1447,8 @@ class UpdateManager:
                     "validation_policy": _validation_policy(),
                     "reference_cases": getattr(self, "_reference_case_summary", None),
                     "ki_verification": self._ki_verification,
+                    "rejected_packages": getattr(self, "_rejected_packages", []),
+                    "lock_review": getattr(self, "_lock_review", None),
                     "publication_acceptance": published_acceptance._seal_snapshot(incoming,
                         origin=self._published_origin, rows=self._ki_verification, revision=revision),
                     "warning_count": warning_count, "warnings": warnings,
@@ -1299,6 +1505,8 @@ class UpdateManager:
                     components=component_sources(snapshot),
                     reference_cases=getattr(self, "_reference_case_summary", None),
                     ki_verification=self._ki_verification,
+                    rejected_packages=getattr(self, "_rejected_packages", []),
+                    lock_review=getattr(self, "_lock_review", None),
                     activation=self._activation,
                     windows_overlay=retained_overlay, **diff)
             except Exception as error:

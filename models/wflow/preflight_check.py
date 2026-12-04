@@ -16,9 +16,17 @@ from pathlib import Path
 MODEL_ID = "wflow"
 HYDROCRAFT_ROOT = Path("KISSPATH_ROOT")
 KI_DIR = Path(__file__).resolve().parent
-JULIA_BIN = HYDROCRAFT_ROOT / "model" / "julia-1.10.7" / "bin" / "julia"
-JULIA_ENV = KI_DIR / "julia"
-WFLOW_RUNNER = JULIA_ENV / "wflow_runner.jl"
+# Windows: the wflow lock unpacks the portable Julia 1.10.7 under KISSPATH_BINARIES/wflow and instantiates this KI's
+# julia/Project.toml + Manifest.toml into env/ with a prefix-local depot; every Julia call needs JULIA_DEPOT_PATH.
+if os.name == "nt":
+    JULIA_BIN = Path("KISSPATH_BINARIES/wflow/julia-1.10.7/bin/julia.exe")
+    JULIA_ENV = Path("KISSPATH_BINARIES/wflow/env")
+    JULIA_DEPOT = Path("KISSPATH_BINARIES/wflow/depot")
+else:
+    JULIA_BIN = HYDROCRAFT_ROOT / "model" / "julia-1.10.7" / "bin" / "julia"
+    JULIA_ENV = KI_DIR / "julia"
+    JULIA_DEPOT = None
+WFLOW_RUNNER = KI_DIR / "julia" / "wflow_runner.jl"
 PYTHON_ENV = HYDROCRAFT_ROOT / "python_env" / "bin" / "python"
 TRIPLETS = KI_DIR / "diagnostics" / "triplets.yaml"
 
@@ -78,12 +86,16 @@ def check_dir(path, label, critical=True, must_be_nonempty=True):
 
 def check_command(cmd, subject, kind, critical, fix, timeout=30, ok_returncodes=(0,), detail_label=""):
     try:
+        env = os.environ.copy()
+        if JULIA_DEPOT is not None:
+            env["JULIA_DEPOT_PATH"] = str(JULIA_DEPOT)
         result = subprocess.run(
             [str(c) for c in cmd],
             cwd=str(KI_DIR),
             text=True,
             capture_output=True,
             timeout=timeout,
+            env=env,
         )
     except FileNotFoundError as exc:
         return add_check(kind, subject, critical, False, fix, f"{detail_label}{exc}")

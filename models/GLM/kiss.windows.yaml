@@ -1,0 +1,26 @@
+# Windows installation recipe carried inside the KI package; keep kiss/manifests/GLM.yaml (the legacy shared copy) equal.
+kiss_manifest_version: 1
+model: GLM
+binary_type: PE32
+verified: partial
+install_dir: glm
+
+# The proven Windows lock (kiss/locks/GLM/windows-x86_64.yaml) installs the official glm-aed 3.3.5 Windows archive,
+# pinned to the commit that published it, and pins the Python closure the KI preflight imports.
+acquire:
+  strategy: download
+  url: https://raw.githubusercontent.com/AquaticEcoDynamics/glm-aed/15f761bc79609db792bad75329192616c7cfcb4c/binaries/windows/glm_3.3.5.zip
+  sha256: e9474b23257921b44ef72f966208bd02b8dadd650154bb11a492115b36a4c340
+  produces: bin/glm.exe
+
+python_deps: [numpy, pandas, xarray, netCDF4, geopandas, shapely, matplotlib]
+system_deps: []
+
+reference_case: bin/glm.exe --help
+
+notes: >-
+  Installed from the proven Windows lock. The preflight resolves KISSPATH_BINARIES/glm/bin/glm.exe and imports numpy,
+  pandas, xarray, netCDF4, geopandas, shapely and matplotlib from the workspace interpreter; the lock pins that closure.
+  The VERSION file and the Sparkling Lake example directory are source-build artefacts the official archive does not
+  carry; the preflight treats them as warnings on Windows. Lake forcing, observations and HydroLAKES data are a separate
+  matter, as on Linux.

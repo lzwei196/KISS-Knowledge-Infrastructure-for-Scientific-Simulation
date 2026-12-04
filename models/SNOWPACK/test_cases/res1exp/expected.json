@@ -1,0 +1,79 @@
+{
+  "description": "Expected results for the SNOWPACK 'res1exp' example (doc/examples of the Snowpack 3.7.0 distribution): research-mode simulation of the flat Weissfluhjoch MST96 study plot (2540 m, SLF) driven by the MST96.smet half-hourly meteorology from 1995-10-30, run with -e 1995-12-15T00:00 (45 days instead of the example's full winter to 1996-06-17) so the case finishes in seconds. Outputs: output/MST96_res.smet (3-hourly time series, HS_mod/SWE/...), output/MST96_res.pro (3-hourly profiles), output/MST96_res.ini. inputs/ are the unmodified upstream files.",
+  "engine_version": "SNOWPACK 3.7.0 (Snowpack-3.7.0-x86_64 installer)",
+  "config": "cfgfiles/io_res1exp.ini",
+  "end_date": "1995-12-15T00:00",
+  "stdout_contains": "FINISHED running SLF RESEARCH Snowpack Model",
+  "result_files": [
+    "output/MST96_res.smet",
+    "output/MST96_res.pro",
+    "output/MST96_res.ini"
+  ],
+  "numeric_checks": [
+    {
+      "name": "ts_rows",
+      "file": "output/MST96_res.smet",
+      "reduce": "n_rows",
+      "expected": 353,
+      "tol": 0,
+      "why": "3-hourly records 1995-11-01T00:30 .. 1995-12-15T00:00"
+    },
+    {
+      "name": "max_hs_mod_cm",
+      "file": "output/MST96_res.smet",
+      "reduce": "max",
+      "expected": 66.818,
+      "tol": 0.1,
+      "why": "peak modelled snow height, cm",
+      "field": "HS_mod"
+    },
+    {
+      "name": "last_hs_mod_cm",
+      "file": "output/MST96_res.smet",
+      "reduce": "last",
+      "expected": 53.487,
+      "tol": 0.1,
+      "why": "modelled snow height on 1995-12-15, cm",
+      "field": "HS_mod"
+    },
+    {
+      "name": "last_swe_kgm2",
+      "file": "output/MST96_res.smet",
+      "reduce": "last",
+      "expected": 134.534,
+      "tol": 0.2,
+      "why": "snow water equivalent on 1995-12-15, kg/m2",
+      "field": "SWE"
+    },
+    {
+      "name": "mean_swe_kgm2",
+      "file": "output/MST96_res.smet",
+      "reduce": "mean",
+      "expected": 89.0334,
+      "tol": 0.15,
+      "why": "mean SWE over the period, kg/m2",
+      "field": "SWE"
+    },
+    {
+      "name": "last_tss_mod_C",
+      "file": "output/MST96_res.smet",
+      "reduce": "last",
+      "expected": -14.9,
+      "tol": 0.05,
+      "why": "modelled surface temperature on 1995-12-15, degC",
+      "field": "TSS_mod"
+    },
+    {
+      "name": "pro_profiles",
+      "file": "output/MST96_res.pro",
+      "reduce": "count_prefix",
+      "expected": 354,
+      "tol": 0,
+      "why": "profile records (0500 date lines) in the PRO file",
+      "prefix": "0500,"
+    }
+  ],
+  "recorded_on": "2026-12-03",
+  "recorded_with": "SNOWPACK 3.7.0, Windows x86_64 lock build (kiss/locks/SNOWPACK/windows-x86_64.yaml)",
+  "provenance": "doc/examples/cfgfiles/io_res1exp.ini, doc/examples/input/MST96.smet and MST96.sno of the Snowpack-3.7.0-x86_64.exe distribution (WSL/SLF, LGPL-3). The Linux server has not run this case yet."
+}

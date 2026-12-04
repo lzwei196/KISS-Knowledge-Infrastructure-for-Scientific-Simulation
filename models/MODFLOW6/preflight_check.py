@@ -225,7 +225,7 @@ def check_required_data():
         ),
     ]
     for path, label in required_data_files:
-        check_file(path, label, critical=True)
+        check_file(path, label, critical=False)   # global datasets are the user's data, not the install
 
     # Preserve the legacy common HydroCraft data probes as noncritical checks.
     check_dir("KISSPATH_OBS", "Observation data", critical=False)

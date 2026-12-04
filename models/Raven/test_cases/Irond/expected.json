@@ -1,0 +1,64 @@
+{
+  "description": "Expected results for Raven's official Irondequoit Creek tutorial model (RavenTutorialFiles/Irond: GR4J emulation of Irondequoit Creek, NY; one subbasin, one HRU, 366 daily steps from 2000-01-01). inputs/ are the unmodified tutorial files. Recorded from a clean run of the official Raven v4.1 Win64 executable; deterministic (two runs give identical CSVs).",
+  "engine_version": "4.1",
+  "model_prefix": "Irond",
+  "stdout_contains": "Successful Simulation",
+  "hydrograph_file": "output/run1_Hydrographs.csv",
+  "hydrograph_rows": 367,
+  "flow_column": "Irondequoit [m3/s]",
+  "numeric_checks": [
+    {
+      "name": "peak_sim_flow_m3s",
+      "file": "output/run1_Hydrographs.csv",
+      "column": "Irondequoit [m3/s]",
+      "reduce": "max",
+      "expected": 33.161,
+      "tol": 0.05,
+      "why": "peak simulated daily flow at the Irondequoit outlet"
+    },
+    {
+      "name": "mean_sim_flow_m3s",
+      "file": "output/run1_Hydrographs.csv",
+      "column": "Irondequoit [m3/s]",
+      "reduce": "mean",
+      "expected": 4.3695,
+      "tol": 0.005,
+      "why": "mean simulated flow over the 367 output rows (t=0..366)"
+    },
+    {
+      "name": "final_total_storage_mm",
+      "file": "output/run1_WatershedStorage.csv",
+      "column": "Total [mm]",
+      "reduce": "last",
+      "expected": 860.927,
+      "tol": 0.5,
+      "why": "total watershed storage on the final day"
+    },
+    {
+      "name": "final_cum_outflow_mm",
+      "file": "output/run1_WatershedStorage.csv",
+      "column": "Cum. Outflow [mm]",
+      "reduce": "last",
+      "expected": 425.005,
+      "tol": 0.5,
+      "why": "cumulative outflow over the run"
+    },
+    {
+      "name": "final_mb_error_mm",
+      "file": "output/run1_WatershedStorage.csv",
+      "column": "MB Error [mm]",
+      "reduce": "last",
+      "expected": 0.0,
+      "tol": 1e-06,
+      "why": "mass balance closes"
+    }
+  ],
+  "recorded_on": "2026-12-03",
+  "recorded_with": "Raven 4.1 (official Win64 release, build Dec 8 2025), Windows x86_64 lock build (kiss/locks/Raven/windows-x86_64.yaml)",
+  "upstream": {
+    "archive": "https://raven.uwaterloo.ca/files/RavenTutorialFiles.zip",
+    "sha256": "0544b97e394d077f0d8cf614def2af41f47f78d8cf3eec89829b5ca57fec91bd",
+    "folder": "RavenTutorialFiles/Irond"
+  },
+  "note": "hydrograph_rows counts DATA rows (time 0..366); output files carry the :RunName prefix run1_. The Linux server has not run this case yet."
+}

@@ -1,0 +1,97 @@
+{
+  "test_case": "MODFLOW6 twri01 (official example ex-gwf-twri01)",
+  "engine": {
+    "name": "MODFLOW 6",
+    "version": "6.6.3",
+    "binary": "mf6",
+    "source": "MODFLOW 6 6.6.3 release archive, examples/ex-gwf-twri01",
+    "license": "USGS software, public domain (CC0)"
+  },
+  "ki": {
+    "model": "MODFLOW6"
+  },
+  "simulation": {
+    "problem": "TWRI three-aquifer problem (McDonald and Harbaugh 1988)",
+    "grid": "5 layers x 15 rows x 15 columns",
+    "stress_periods": 1,
+    "period_length_s": 86400,
+    "state": "steady"
+  },
+  "files": {
+    "inputs/ex-gwf-twri01.chd": {
+      "bytes": 881,
+      "sha256": "915557f986f2a21add4a481fd8cd32870a4e07305343b30049e5f9a2e8ffe6fc"
+    },
+    "inputs/ex-gwf-twri01.dis": {
+      "bytes": 491,
+      "sha256": "a94386eebe8af158e109aa4e273e9bd6da6108c029d2e31788bd29d5430087f1"
+    },
+    "inputs/ex-gwf-twri01.drn": {
+      "bytes": 521,
+      "sha256": "be283f498d0fd6ec76343431dcb6bb951c0cd604e5ca5969ae2523c8236e252f"
+    },
+    "inputs/ex-gwf-twri01.ic": {
+      "bytes": 166,
+      "sha256": "aeba8f2585031db80677f7f3d88cc2a5bbfc57ec2698c4cb97fee0dd6c94934a"
+    },
+    "inputs/ex-gwf-twri01.ims": {
+      "bytes": 300,
+      "sha256": "9e203d02e5bc62252745e7a911bf47a26ab13882b33e423dcf3fb5f5e13bac0b"
+    },
+    "inputs/ex-gwf-twri01.nam": {
+      "bytes": 394,
+      "sha256": "b266ef928ba7bc76d08773d9a35f959d148146ad3916ffe07d91986b2ac6075e"
+    },
+    "inputs/ex-gwf-twri01.npf": {
+      "bytes": 610,
+      "sha256": "ee54d1000e73a6298cc0b3b14a4a189bc9da3d92c74a6b6c3425b2ec849a13a0"
+    },
+    "inputs/ex-gwf-twri01.oc": {
+      "bytes": 241,
+      "sha256": "16862828aa62f80a15b1d5b2dac1e769dde56ca2219ce99d6231570ed35243e7"
+    },
+    "inputs/ex-gwf-twri01.rcha": {
+      "bytes": 186,
+      "sha256": "5219d2188a71ec796592c27c6b349f86d75d5e54f31780f4aa7d79c39da30a1d"
+    },
+    "inputs/ex-gwf-twri01.tdis": {
+      "bytes": 236,
+      "sha256": "0547edaeee32f57ccaa6676171efc05e71c94459b3615b62a7d31069e4048682"
+    },
+    "inputs/ex-gwf-twri01.wel": {
+      "bytes": 558,
+      "sha256": "69238bb9d015ee49e7cdf6457a1a9c57d4dd591a7de5266d174646264a33f9ec"
+    },
+    "inputs/mfsim.nam": {
+      "bytes": 336,
+      "sha256": "84974ebfc53333f6eeaf40c786b694a4b8fd4d80a64b7d488cff1fe1ac140d24"
+    },
+    "expected.json": {
+      "bytes": 1756,
+      "sha256": "b90f6089519670d23273646670f15a6800e37999a95c1b6992e1e69c191b38fa"
+    }
+  },
+  "run": {
+    "cwd": "clean dir holding the inputs/ files",
+    "command": "mf6",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "url": "https://github.com/MODFLOW-ORG/modflow6/releases/download/6.6.3/mf6.6.3_win64.zip",
+    "sha256": "5cd334ca71b495354319f779a9a0400091e8d8926e5a59b81756b369ca946b03",
+    "members": [
+      "mf6.6.3_win64/examples/ex-gwf-twri01/mfsim.nam",
+      "mf6.6.3_win64/examples/ex-gwf-twri01/ex-gwf-twri01.nam",
+      "mf6.6.3_win64/examples/ex-gwf-twri01/ex-gwf-twri01.tdis",
+      "mf6.6.3_win64/examples/ex-gwf-twri01/ex-gwf-twri01.dis",
+      "mf6.6.3_win64/examples/ex-gwf-twri01/ex-gwf-twri01.npf",
+      "mf6.6.3_win64/examples/ex-gwf-twri01/ex-gwf-twri01.ic",
+      "mf6.6.3_win64/examples/ex-gwf-twri01/ex-gwf-twri01.chd",
+      "mf6.6.3_win64/examples/ex-gwf-twri01/ex-gwf-twri01.drn",
+      "mf6.6.3_win64/examples/ex-gwf-twri01/ex-gwf-twri01.wel",
+      "mf6.6.3_win64/examples/ex-gwf-twri01/ex-gwf-twri01.rcha",
+      "mf6.6.3_win64/examples/ex-gwf-twri01/ex-gwf-twri01.oc",
+      "mf6.6.3_win64/examples/ex-gwf-twri01/ex-gwf-twri01.ims"
+    ]
+  }
+}

@@ -13,9 +13,12 @@ from pathlib import Path
 
 MODEL_ID = "HydroTrend"
 KI_DIR = Path(__file__).resolve().parent
-MODEL_ROOT = KI_DIR.parent
+# Linux server layout: <model>/ki/HydroTrend (this KI), <model>/bin/hydrotrend, <model>/source/repo.
+# Windows: the HydroTrend lock builds csdms-contrib/hydrotrend v3.1.4 (version banner 3.0.5) with the pinned
+# WinLibs gcc into the workspace prefix: KISSPATH_BINARIES/HydroTrend/bin/hydrotrend.exe, source under source/repo.
+MODEL_ROOT = Path("KISSPATH_BINARIES/HydroTrend") if os.name == "nt" else KI_DIR.parent
 SOURCE_DIR = MODEL_ROOT / "source" / "repo"
-BINARY = MODEL_ROOT / "bin" / "hydrotrend"
+BINARY = Path("KISSPATH_BINARIES/HydroTrend/bin/hydrotrend.exe") if os.name == "nt" else MODEL_ROOT / "bin" / "hydrotrend"
 DIAGNOSTICS = KI_DIR / "diagnostics" / "triplets.yaml"
 
 

@@ -1,0 +1,61 @@
+{
+  "description": "Expected results for a SYNTHETIC RAPID case written for this KI (RAPID's own tests download multi-GB Zenodo datasets): five reaches, 11 and 12 joining into 13, 13 and 14 into the outlet 15 (rapid_connect.csv, space-delimited as tools/build_connectivity.py writes it; riv_bas_id.csv lists all five), Muskingum k = 9000/7200/14400/10800/18000 s and x = 0.20/0.25/0.30/0.15/0.30 (k.csv, x.csv), and five days of 3-hourly lateral inflow volume in Vlat.nc (m3_riv, m3 per ZS_TauR = 10800 s): 0.05 mm per step of baseflow plus a storm of 6 mm per step peaking at step 8 (Gaussian, sigma 2.5 steps; reaches 12 and 14 lag 1 and 2 steps) over catchments of 120/85/60/150/40 km2. The namelist is written by tools/generate_namelist.py (IS_opt_run 1, IS_opt_routing 1, ZS_TauM 432000, ZS_dtM 86400, ZS_TauR 10800, ZS_dtR 900, no Qinit) and the engine runs through tools/run_rapid.py. The outlet hydrograph should peak a few steps after the storm and pass almost all inflow volume within the five days; Qout must equal an independent numpy implementation of RAPID's Muskingum scheme to float32 precision.",
+  "engine_version": "RAPID main@83145101 (c-h-david/rapid 83145101ac8b49b8269e330cfc1372876fce8d7d), PETSc 3.13.6, serial",
+  "simulation": {
+    "ZS_TauM": 432000,
+    "ZS_dtM": 86400,
+    "ZS_TauR": 10800,
+    "ZS_dtR": 900,
+    "outlet": 15
+  },
+  "result_files": [
+    "Qout.nc"
+  ],
+  "numeric_checks": [
+    {
+      "name": "n_time",
+      "expected": 40,
+      "tol": 0,
+      "why": "one Qout record per ZS_TauR over ZS_TauM (432000 / 10800)"
+    },
+    {
+      "name": "n_rivid",
+      "expected": 5,
+      "tol": 0,
+      "why": "every reach of riv_bas_id.csv is routed"
+    },
+    {
+      "name": "outlet_peak_m3s",
+      "expected": 209.5518,
+      "tol": 0.01,
+      "why": "peak discharge at the outlet reach 15, m3/s"
+    },
+    {
+      "name": "outlet_peak_step",
+      "expected": 12,
+      "tol": 0,
+      "why": "the outlet peaks 4 steps (12 h) after the storm peak at step 8"
+    },
+    {
+      "name": "outlet_mean_m3s",
+      "expected": 41.5407,
+      "tol": 0.005,
+      "why": "mean outlet discharge over the 40 steps, m3/s"
+    },
+    {
+      "name": "outlet_volume_fraction",
+      "expected": 0.99629,
+      "tol": 0.0001,
+      "why": "outlet volume over ZS_TauM / total lateral inflow volume (the rest is still in storage)"
+    },
+    {
+      "name": "max_abs_diff_vs_numpy_m3s",
+      "expected": 0.0,
+      "tol": 0.001,
+      "why": "largest |Qout - numpy Muskingum| over all reaches and steps, m3/s (Qout is float32)"
+    }
+  ],
+  "recorded_on": "2026-12-04",
+  "recorded_with": "Windows x86_64 lock build (kiss/locks/RAPID/windows-x86_64.yaml): rapid.exe 'RAPID: 83145101'; observed max |Qout - numpy| 6.6e-06 m3/s",
+  "provenance": "inputs written for this case (no upstream sample small enough to ship); generating formulas in README.md"
+}

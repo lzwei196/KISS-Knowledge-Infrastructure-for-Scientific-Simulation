@@ -1,0 +1,71 @@
+{
+  "description": "Expected results for GEOtop's official 1D test ColdelaPorte (tests/1D/ColdelaPorte: Col de Porte, French Alps, 1325 m; PointSim with energy and water balance, 12 soil layers, hourly steps for 01/08/1993 00:00..23:00). inputs/ are the unmodified repository files geotop.inpts and meteo/GEOtop_CDP_0001.txt. The repository ships reference outputs (output-tabs-SE27XX/) from GEOtop 2.x on Linux; the final soil temperatures recorded here are identical to them. Recorded from a clean run of the installed geotop 3.0; deterministic.",
+  "engine_version": "GEOtop 3.0 (branch v3.0, commit 1f1fc5afc7a4b0b9daacef181d8be21a8dac47cb)",
+  "stdout_contains": "End of simulation!",
+  "output_files": [
+    "_SUCCESSFUL_RUN",
+    "output-tabs/ground0001.txt",
+    "output-tabs/surface0001.txt",
+    "output-tabs/discharge.txt"
+  ],
+  "ground_last_date": "01/08/1993 23:00",
+  "numeric_checks": [
+    {
+      "name": "ground_rows",
+      "expected": 24,
+      "tol": 0,
+      "why": "initial state + 23 hourly rows in ground0001.txt"
+    },
+    {
+      "name": "surface_rows",
+      "expected": 23,
+      "tol": 0,
+      "why": "hourly rows in surface0001.txt"
+    },
+    {
+      "name": "discharge_rows",
+      "expected": 23,
+      "tol": 0,
+      "why": "hourly rows in discharge.txt"
+    },
+    {
+      "name": "soil_temp_100mm_final",
+      "expected": 12.43897,
+      "tol": 0.02,
+      "why": "soil temperature at 100 mm, 23:00, degC (upstream reference 12.438970)"
+    },
+    {
+      "name": "soil_temp_200mm_final",
+      "expected": 9.296982,
+      "tol": 0.02,
+      "why": "soil temperature at 200 mm, 23:00, degC (upstream reference 9.296982)"
+    },
+    {
+      "name": "soil_temp_500mm_final",
+      "expected": 2.443643,
+      "tol": 0.02,
+      "why": "soil temperature at 500 mm, 23:00, degC (upstream reference 2.443643)"
+    },
+    {
+      "name": "soil_temp_100mm_max",
+      "expected": 16.742581,
+      "tol": 0.02,
+      "why": "daily maximum soil temperature at 100 mm, degC"
+    },
+    {
+      "name": "tsurface_max",
+      "expected": 31.982445,
+      "tol": 0.05,
+      "why": "daily maximum surface temperature, degC"
+    },
+    {
+      "name": "tsurface_final",
+      "expected": 11.477936,
+      "tol": 0.05,
+      "why": "surface temperature at 23:00, degC"
+    }
+  ],
+  "recorded_on": "2026-12-03",
+  "recorded_with": "geotop 3.0 (1f1fc5af), Windows x86_64 lock build (kiss/locks/GEOtop/windows-x86_64.yaml)",
+  "upstream": "github.com/geotopmodel/geotop commit 1f1fc5afc7a4b0b9daacef181d8be21a8dac47cb, tests/1D/ColdelaPorte (GPL-3.0)"
+}

@@ -93,7 +93,16 @@ for value in json.loads(sys.argv[1]):
         requirement = Requirement(value)
         if requirement.marker and not requirement.marker.evaluate():
             continue
-        version = metadata.version(requirement.name)
+        try:
+            version = metadata.version(requirement.name)
+        except metadata.PackageNotFoundError:
+            # A manifest may name the import (cosipy, yaml) while the distribution
+            # is called differently (cosipymodel, PyYAML): resolve through the
+            # installed top-level modules before calling it missing.
+            providers = metadata.packages_distributions().get(requirement.name.replace('-', '_')) or []
+            if not providers:
+                raise
+            version = metadata.version(providers[0])
         if requirement.url:
             failures.append(value + ': direct-source identity requires explicit verification')
         elif requirement.specifier and not requirement.specifier.contains(version, prereleases=True):
@@ -123,8 +132,21 @@ runtime area. Their evidence is separate from scientific model results.
     data_check = runtime_data.check(man, cfg)
     if not data_check.ok:
         failures.append(data_check.detail)
-    if man.python_deps:
-        argv = [cfg.python, "-c", _REQUIREMENT_PROBE, json.dumps(man.python_deps)]
+    import os
+    from . import ki_updates
+    # Packages no Windows install can provide and the KI's preflight makes optional there (cfunits),
+    # and packages the preflight itself checks only as optional (HexWatershed's pyflowline).
+    skip = set(ki_updates.OPTIONAL_IMPORTS_ON_WINDOWS) if os.name == "nt" else set()
+    try:
+        skip |= ki_updates.preflight_optional_distributions(
+            (Path(cfg.root) / "ki" / "preflight_check.py").read_text(encoding="utf-8", errors="replace"))
+    except OSError:
+        pass
+    skip = {s.lower().replace("_", "-") for s in skip}
+    python_deps = [d for d in (man.python_deps or [])
+                   if str(d).split("==")[0].strip().lower().replace("_", "-") not in skip]
+    if python_deps:
+        argv = [cfg.python, "-c", _REQUIREMENT_PROBE, json.dumps(python_deps)]
         env = paths.with_python_runtime(cfg.python, paths.with_ki_tools_common(cfg, {}))
         rc, output = install._run(argv, cwd=cfg.root, timeout=60, env=env)
         commands.append(f"{cfg.python} [declared Python requirement metadata check]")

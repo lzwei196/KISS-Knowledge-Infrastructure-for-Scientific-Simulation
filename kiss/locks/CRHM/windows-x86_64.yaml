@@ -1,0 +1,157 @@
+kiss_lock_version: 1
+model: CRHM
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-11-22'
+provenance:
+  method: 'hand-written build lock from the official crhmcode repository (srlabUsask,
+    master head a41bf5af of 2026-07-07): the upstream GCC Makefile needs the Boost
+    1.73 headers (shared_ptr and Spirit Classic, header-only) and the spdlog submodule
+    (header-only), which the commit archive does not carry, so both are pinned as
+    separate archives (the spdlog commit the submodule points at). The build step
+    compiles exactly the Makefile''s *_OBJS lists (not the unlisted hype and *_old
+    sources) with the pinned WinLibs g++ in one invocation and links statically; product
+    recorded by lock_prove. `crhm.exe -h` prints usage and exits 1 by design'
+  upstream: https://github.com/srlabUsask/crhmcode
+  commit: a41bf5afd82c9df43e7bf7d845b3f0c28c9708f8
+  spdlog_submodule: https://github.com/gabime/spdlog commit eb3220622e73a4889eee355ffa37972b3cac3df5
+  boost: https://archives.boost.io/release/1.73.0/source/boost_1_73_0.7z (headers
+    only are unpacked)
+  proved:
+    date: '2026-11-22'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+toolchain:
+- name: 7zr
+  kind: file
+  url: https://github.com/ip7z/7zip/releases/download/26.03/7zr.exe
+  sha256: ad4c82fadcbdf93c03b4fc440f300509c7d60c5c2f4d183e35d9d70d6957037d
+  size: 602624
+  member: 7zr.exe
+- name: winlibs
+  kind: archive
+  extract: false
+  url: https://github.com/brechtsanders/winlibs_mingw/releases/download/16.2.0posix-14.0.0-ucrt-r1/winlibs-x86_64-posix-seh-gcc-16.2.0-mingw-w64ucrt-14.0.0-r1.7z
+  sha256: 9714f9e55905000ec2a066ae033abdfe8c93083a925e3fe015d3c7cc4bb1c918
+  member: winlibs.7z
+  size: 110115225
+artifacts:
+- name: crhmcode-source
+  kind: archive
+  url: https://github.com/srlabUsask/crhmcode/archive/a41bf5afd82c9df43e7bf7d845b3f0c28c9708f8.zip
+  sha256: 563fe7b219f0b50b3606682d351d4b1c4a8ef263fa2bdf1b28d56891d53382d7
+  size: 21363063
+  extract: true
+  strip_components: 1
+  into: source/crhmcode
+- name: spdlog-source
+  kind: archive
+  url: https://github.com/gabime/spdlog/archive/eb3220622e73a4889eee355ffa37972b3cac3df5.zip
+  sha256: b7570488bdd94ab6d3653bc324d8ed7976d9f3a2f035eb2e969ebcaad3b0d5c7
+  size: 413603
+  extract: true
+  strip_components: 1
+  into: source/spdlog
+- name: boost-headers
+  kind: archive
+  url: https://archives.boost.io/release/1.73.0/source/boost_1_73_0.7z
+  sha256: d2e7501bb04fe7abc09aa93f013ae997604286a882da1bd36ddd96ea1163ea71
+  size: 93033877
+  extract: false
+  member: boost_1_73_0.7z
+  into: source/boost
+build:
+  steps:
+  - command:
+    - $PREFIX/.toolchain/7zr/7zr.exe
+    - x
+    - $PREFIX/.toolchain/winlibs/winlibs.7z
+    - -o$PREFIX/.toolchain/winlibs
+    - -y
+    timeout: 900
+  - command:
+    - $PREFIX/.toolchain/7zr/7zr.exe
+    - x
+    - $PREFIX/source/boost/boost_1_73_0.7z
+    - -o$PREFIX/source/boost
+    - -y
+    - -bso0
+    - -bsp0
+    - boost_1_73_0/boost/*
+    timeout: 1800
+  - command:
+    - $PYTHON
+    - -I
+    - -c
+    - "import pathlib, re, subprocess\nroot = pathlib.Path('$PREFIX_POSIX/source/crhmcode/crhmcode')\n\
+      boost = pathlib.Path('$PREFIX_POSIX/source/boost/boost_1_73_0')\nspdlog = pathlib.Path('$PREFIX_POSIX/source/spdlog/include')\n\
+      gxx = '$PREFIX_POSIX/.toolchain/winlibs/mingw64/bin/g++.exe'\nraw = (root /\
+      \ 'Makefile').read_text(encoding='utf-8', errors='replace')\nmk = re.sub(chr(92)\
+      \ + chr(92) + '[ ' + chr(9) + ']*' + chr(13) + '?' + chr(10), ' ', raw)  # join\
+      \ backslash continuations\nobjs = []\nfor m in re.finditer(r'^(\\w+_OBJS)\\\
+      s*=\\s*(.*)$', mk, re.M):\n    objs += [o[:-2] for o in m.group(2).split() if\
+      \ o.endswith('.o')]\nby_stem = {}\nfor p in (root / 'src').rglob('*.cpp'):\n\
+      \    if '/libs/' not in p.as_posix():\n        by_stem.setdefault(p.stem, []).append(p)\n\
+      missing = [o for o in objs if o not in by_stem]\nassert not missing, missing\n\
+      sources = [by_stem[o][0].as_posix() for o in objs]\nresponse = root / 'sources.rsp'\n\
+      response.write_text(chr(10).join(sources) + chr(10))\nincludes = ['-I.', '-Isrc',\
+      \ '-I' + boost.as_posix(), '-I' + spdlog.as_posix(), '-Isrc/core', '-Isrc/macro',\n\
+      \            '-Isrc/modules/waterquality', '-Isrc/modules/newmodules', '-Isrc/modules/coremodules',\
+      \ '-Isrc/gcc']\nout = pathlib.Path('$PREFIX_POSIX/bin')\nout.mkdir(exist_ok=True)\n\
+      subprocess.run([gxx, '-std=c++14', '-O2', '-D', 'ACTIVE_LOG_LEVEL=2', '-w',\
+      \ *includes, '-static', '-static-libgcc',\n                '-static-libstdc++',\
+      \ '@' + response.as_posix(), '-o', (out / 'crhm.exe').as_posix()], check=True,\
+      \ cwd=root)\nprint(len(sources), 'translation units compiled and linked into\
+      \ bin/crhm.exe')\n"
+    timeout: 3600
+    env:
+      SOURCE_DATE_EPOCH: '1700000000'
+  reproducible: false
+  reason: g++ embeds build paths and the Boost/spdlog header tree; the product is
+    verified by its usage probe
+product:
+  path: bin/crhm.exe
+  verify: probe
+  version_probe:
+  - -h
+  expect_output: -h - Display this message
+  probe_timeout: 60
+  observed_example:
+    sha256: f96c7f24ba910e2aea435e9a26e3a6f71dba11b22229a45acee4a8cc7d5692e2
+    size: 9427380
+  observed_probe_output: "\tYYYYMMDD - YYYY MM DD hh mm\n\n\t-f OUTPUT_FORMAT - Select\
+    \ the file format for the output.\n\t\tValid formats are:\n\t\tSTD - Standard\
+    \ output format. Sutable for a spreadsheet.\n\t\tOBS - Observation file .obs format.\
+    \ Sutable for reading with CRHM GUI.\n\n\t-o PATH - Specify a location to place\
+    \ the output file generated.\n\n\t-d DELIMITER - Specify a single character delimiter\
+    \ to use when generating file output. \n"
+python:
+  requirements:
+  - affine==3.0.1
+  - attrs==26.1.0
+  - certifi==2026.11.20
+  - cftime==1.6.6.1
+  - click-plugins==1.1.1.2
+  - click==8.5.1
+  - cligj==0.7.2
+  - contourpy==1.3.3
+  - cycler==0.12.1
+  - fonttools==4.69.1
+  - geopandas==1.2.0
+  - kiwisolver==1.5.1
+  - matplotlib==3.11.2
+  - netCDF4==1.7.5.1.post1
+  - numpy==2.4.6
+  - packaging==26.4
+  - pandas==3.1.1
+  - pillow==13.0.0
+  - pyogrio==0.13.0
+  - pyparsing==3.3.3
+  - pyproj==3.7.2
+  - python-dateutil==4.0.0
+  - rasterio==1.4.4
+  - shapely==2.2.0
+  - tzdata==2026.6
+  - xarray==2026.9.0
+  resolved_with: "pip dry-run report on CPython 3.11.0 win-amd64, 2026-11-28; closure of the KI preflight's imports (geopandas, matplotlib, netCDF4, numpy, pandas, rasterio, xarray) and the manifest's python_deps, versions shared with the other locks; proved 2026-11-28 on Windows 10 AMD64: the pins installed into a fresh venv (pip check ok) and the imports succeeded"

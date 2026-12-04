@@ -1,0 +1,12 @@
+{
+  "nrows": 20,
+  "ncols": 20,
+  "dx_m": 100.0,
+  "outlet_bottom_edge_index": 10,
+  "K_sp": 0.0001,
+  "m_sp": 0.5,
+  "n_sp": 1.0,
+  "dt_yr": 1000.0,
+  "n_steps": 50,
+  "uplift_m_per_yr": 0.001
+}

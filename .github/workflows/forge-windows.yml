@@ -1,0 +1,153 @@
+name: Forge Windows locks
+
+# Stage 4 of the install stabilisation plan: build each locked model once on a
+# clean runner, publish the product tree as a byte-pinned release asset, and
+# prove every proven lock on a machine that has never seen it.
+#
+# Nothing here edits the library. The forged prebuilt lock is uploaded as a
+# release asset and a workflow artifact; a maintainer reviews and commits it
+# to kiss/locks/<MODEL>/windows-x86_64.prebuilt.yaml.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag that receives the forged assets
+        required: true
+        default: forge-windows-2026-11
+      models:
+        description: Build locks to forge (comma separated); empty forges every build lock
+        required: false
+        default: DSSAT
+      prove_all:
+        description: Also prove every proven lock on the clean runner
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      forge: ${{ steps.plan.outputs.forge }}
+      prove: ${{ steps.plan.outputs.prove }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: List build locks and proven locks for windows-x86_64
+        id: plan
+        shell: bash
+        run: |
+          python -m pip install --quiet pyyaml
+          python - "${{ inputs.models }}" <<'EOF' >> "$GITHUB_OUTPUT"
+          import json, sys
+          sys.path.insert(0, "kiss")
+          from pathlib import Path
+          from kiss_cli import ki_lock
+          wanted = [m.strip() for m in sys.argv[1].split(",") if m.strip()]
+          forge, prove = [], []
+          for d in sorted(Path("kiss/locks").iterdir()):
+              path = d / "windows-x86_64.yaml"
+              if not path.is_file():
+                  continue
+              lock = ki_lock.load(path, allow_draft=True)
+              if lock.proven:
+                  prove.append(d.name)
+              if lock.proven and lock.build and lock.product.kind == "file" and (not wanted or d.name in wanted):
+                  forge.append(d.name)
+          print("forge=" + json.dumps(forge))
+          print("prove=" + json.dumps(prove))
+          EOF
+
+  forge:
+    needs: plan
+    if: ${{ needs.plan.outputs.forge != '[]' }}
+    runs-on: windows-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ${{ fromJSON(needs.plan.outputs.forge) }}
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install the lock runner's dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --quiet pyyaml
+          if ($LASTEXITCODE -ne 0) { throw 'cannot install pyyaml' }
+
+      - name: Build once from the proven lock and package the product tree
+        shell: pwsh
+        run: |
+          python tools/forge.py --model "${{ matrix.model }}" --prefix "$env:RUNNER_TEMP\forge\${{ matrix.model }}" `
+            --cache "$env:RUNNER_TEMP\forge-cache" --out forge-out --tag "${{ inputs.tag }}" --repository "${{ github.repository }}"
+          if ($LASTEXITCODE -ne 0) { throw 'forge failed; see forge-out/forge-report-*.json' }
+
+      - name: Attach the asset, its checksum and the draft prebuilt lock to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${{ inputs.tag }}" forge-out/*.zip forge-out/*.zip.sha256 forge-out/*.prebuilt.yaml --clobber
+
+      - name: Prove the prebuilt lock from the published asset and record it
+        shell: pwsh
+        run: |
+          # A second, independent download of what was just published; --record turns the draft into a proven lock.
+          python tools/lock_prove.py --lock-file "forge-out/${{ matrix.model }}.windows-x86_64.prebuilt.yaml" `
+            --prefix "$env:RUNNER_TEMP\prove\${{ matrix.model }}" --cache "$env:RUNNER_TEMP\prove-cache" `
+            --record --report "forge-out/prove-${{ matrix.model }}.json"
+          if ($LASTEXITCODE -ne 0) { throw 'the published asset did not prove the prebuilt lock' }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: forge-${{ matrix.model }}
+          path: |
+            forge-out/*.prebuilt.yaml
+            forge-out/*.json
+            forge-out/*.sha256
+          if-no-files-found: error
+
+  prove-all-locks:
+    needs: plan
+    if: ${{ inputs.prove_all && needs.plan.outputs.prove != '[]' }}
+    runs-on: windows-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ${{ fromJSON(needs.plan.outputs.prove) }}
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install the lock runner's dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --quiet pyyaml
+          if ($LASTEXITCODE -ne 0) { throw 'cannot install pyyaml' }
+      - name: Prove the committed lock on a machine that has never seen it
+        shell: pwsh
+        run: |
+          python -m venv "$env:RUNNER_TEMP\prove-venv"
+          python tools/lock_prove.py --model "${{ matrix.model }}" --prefix "$env:RUNNER_TEMP\prove\${{ matrix.model }}" `
+            --cache "$env:RUNNER_TEMP\prove-cache" --python "$env:RUNNER_TEMP\prove-venv\Scripts\python.exe" `
+            --install-python-requirements --report "prove-${{ matrix.model }}.json"
+          if ($LASTEXITCODE -ne 0) { throw 'lock did not reproduce on the clean runner' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prove-${{ matrix.model }}
+          path: prove-${{ matrix.model }}.json
+          if-no-files-found: error

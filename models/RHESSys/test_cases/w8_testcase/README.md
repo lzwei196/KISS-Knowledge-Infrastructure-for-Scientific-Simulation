@@ -33,8 +33,10 @@ It may change results slightly against an engine built from clean upstream code.
 KISSPATH_PYTHON_ENV/bin/python run_reference.py [--rhessys-bin PATH] [--keep]
 ```
 Binary lookup: `--rhessys-bin` -> `$RHESSYS_BIN` -> `which rhessys7.4` -> server default path.
+Expected file: `expected.<os>-<arch>.json` for the running platform when present (Windows x86_64:
+`expected.windows-x86_64.json`), else `expected.json` (Linux recording); the run prints which one.
 The script copies `inputs/` to a fresh temp dir, runs the official `TestCase.Rmd` command line
-through the KI tool `tools/run_rhessys.py`, checks `expected.json`, and deletes the temp dir.
+through the KI tool `tools/run_rhessys.py`, checks the expected file, and deletes the temp dir.
 Exit 0 = PASS, 2 = checks failed, 3 = engine missing. A run takes about 10 seconds.
 
 Official command (from `TestCase.Rmd`):
@@ -46,7 +48,7 @@ rhessys7.4 -t tecfiles/tec.test -w worldfiles/w8TC.world -whdr worldfiles/w8TC.h
 (The Rmd writes `-svalt 1.083102 1.193924,` with a stray comma; the engine reads both forms the same.
 The KI tool run and a direct run of the Rmd line gave byte-identical output files.)
 
-## Expected results
+## Expected results (Linux recording, `expected.json`)
 Values come from our own clean runs (two runs, byte-identical output). Checks (tolerance 1e-5 relative):
 - finished normally: return code 0 and RHESSys's end line `time cost = ... seconds`
 - 4018 daily rows in basin and growth output, first day 1989-10-01, last day 2000-09-30
@@ -66,6 +68,69 @@ saturation deficit -0.82%, root-zone storage -5.87%, LAI -4.32%, snowpack +0.20%
 about -22%. `TestCase.Rmd` gives no pass limit for these. The likely cause is that the base was made
 with a different code version and/or the local edit above; this was not checked further (no engine
 rebuild). `run_reference.py` prints these differences on every run, for information.
+
+## Windows (lock build): platform recording `expected.windows-x86_64.json`
+
+The Windows lock (`kiss/locks/RHESSys/windows-x86_64.yaml`) builds the same commit `f9d1bbf`
+with the engine edit above, using the pinned MSYS2 UCRT64 gcc 16.2 and MSYS2 netCDF.
+`run_reference.py` picks the expected file by platform: `expected.<os>-<arch>.json`
+(`expected.windows-x86_64.json` here, from `sys.platform` and `platform.machine()`) when it
+exists, else `expected.json`, which stays the Linux server recording and is unchanged.
+
+### What differs on Windows and why
+Against the Linux recording, 11 of the 15 anchors agree to 1e-5 relative (precipitation, ET,
+snowpack, LAI, soil and litter carbon, dates and counts); four do not:
+
+| anchor | Linux (`expected.json`) | Windows | relative |
+|---|---|---|---|
+| streamflow total, mm | 6604.366734 | 6604.184487 | -2.8e-5 |
+| peak daily streamflow, mm | 86.573992 | 89.110940 | +2.9e-2 |
+| mean saturation deficit, mm | 1348.855929 | 1349.007979 | +1.1e-4 |
+| final plant carbon, kgC/m2 | 70.581598 | 70.580677 | -1.3e-5 |
+
+- The Windows numbers are identical when the C sources are compiled at -O0, -O1 and -O2
+  (2026-12-01), so compiler reassociation or contraction is not the cause: x86-64 SSE2 double
+  arithmetic is IEEE-exact on both platforms. They are also bit-identical run to run (26 runs of
+  the unfixed and fixed engines on 2026-12-04 gave the same sha256 for `test_basin.daily` and
+  `test_grow_basin.daily`; `rand()` is not on the W8 path). The remaining platform difference, and
+  the most likely cause, is the C math library: `exp`, `log` and `pow` in the Windows UCRT and in
+  glibc are each accurate to about 1 ulp but are not bit-identical, and RHESSys calls them in every
+  daily soil-moisture, drainage, snowmelt and photosynthesis step for 12 simulated years. (Not
+  proven by swapping libraries; the Linux engine could not be rebuilt here.)
+- The ulp-level differences accumulate in the slow states (saturation deficit +0.15 mm on 1349 mm,
+  plant carbon -0.9 gC/m2 on 70.6 kgC/m2) and are amplified once by a threshold: the peak day is the
+  1996-02-07 rain-on-snow flood (64 + 50 mm of rain, the snowpack falls from 159 to 57 to 6 mm in
+  three days). How much of the pack melts on that day decides the peak, so the day gets +2.54 mm on
+  Windows while the 11-year total changes by only -0.18 mm: water moves between neighbouring days, it
+  is not created. The official base output (`reference/base_basin_daily.csv`) gives 88.20 mm for
+  that day; the Linux recording's maximum is 86.57 mm.
+- RHESSys's own WaterBalanceTest (max 3-day mean |error| < 1e-5 mm) passes on both platforms
+  (Windows 2.0e-6, Linux 2.3e-6): both engines close the water balance, they are two self-consistent
+  trajectories of the same model. The platform file therefore keeps the same 1e-5 relative
+  tolerances as `expected.json` (nothing was widened) and records the Linux value beside each check
+  (`linux_expected`, `windows_minus_linux_rel`) so the drift stays visible.
+
+### Engine fix carried by the Windows lock (2026-12-04)
+The unfixed Windows engine exited with `STATUS_HEAP_CORRUPTION` (0xC0000374) in 5 of 12 runs, at
+teardown after the complete simulation or, rarely, right after `Beginning Simulation`; the output
+files of the crashed runs were byte-identical to the others. Cause (an upstream bug in the pinned
+commit `f9d1bbf`; upstream fixed the same three lines on develop in `de5694e`, 2026-11-20):
+`rhessys/util/params.c`, `getStrParam` and `getStrWorldfile` allocate `malloc(strlen(value))` for the
+returned string and `sscanf(value, "%s", outStr)` also stores the terminator, a one-byte heap overrun on
+every string parameter read. glibc's chunk slack hides it on Linux; the Windows heap detects it when the
+byte lands in the next block's header. Diagnosed with gdb's debug heap ("Heap block ... modified at ...
+past requested size of 3") and a canary allocator (5 one-byte tail overruns per run, all from these two
+functions, none elsewhere in 27.4 million allocations). The lock's build step 3 now applies
+`malloc(sizeof(char) * (sLen + 1))` (3 places, the same edit as upstream `de5694e`); the fixed engine
+exited 0 in 12 of 12 runs with output byte-identical to the unfixed engine's. The Linux server engine
+was built from the unfixed source; the fix changes allocation sizes only and left the Windows output
+unchanged, so the Linux recording stays valid.
+
+### Recording
+`expected.windows-x86_64.json` was recorded on 2026-12-04 from two `run_reference.py` runs of the fixed
+lock engine from a copy of the case outside the library (identical anchors at full double precision;
+12 direct runs of the same engine gave byte-identical output files). `manifest.json` lists both expected
+files with sha256 and size of their repository (LF) bytes, like `inputs/` and `reference/`.
 
 ## KI gaps (status 2026-10-06)
 

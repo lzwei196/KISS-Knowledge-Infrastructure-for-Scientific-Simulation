@@ -1,0 +1,21 @@
+Path: {WD: '.', Modules: ''}
+WaterSystem:
+  StartDate: 2001/01/01
+  EndDate: 2002/12/31
+  DataLength: 730
+  NumSubbasins: 1
+  Outlets: [Sub1]
+  NodeGroups: []
+  RainfallRunoff: GWLF
+  Routing: Lohmann
+  ABM: null
+RainfallRunoff:
+  Sub1:
+    Inputs: {Area: 5000.0, Latitude: 45.0, S0: 2, U0: 10, SnowS: 5}
+    Pars: {CN2: 75, IS: 0.05, Res: 0.05, Sep: 0.02, Alpha: 0.9, Beta: 0.1, Ur: 10,
+      Df: 0.3, Kc: 1.0}
+Routing:
+  Sub1:
+    Sub1:
+      Inputs: {FlowLength: 0, InstreamControl: false}
+      Pars: {GShape: 2.0, GScale: 1.0, Velo: null, Diff: null}

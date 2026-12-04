@@ -9,6 +9,32 @@ Independent installation check: runnable (pe) — FATAL ERROR: in construct_comm
 
 Reported executable: `<workspace>\binaries\RHESSys\source\repo\rhessys\rhessys7.4.exe`.
 
+## Lock (2026-12-01)
+
+`kiss/locks/RHESSys/windows-x86_64.yaml` is the installation now: it builds commit
+`f9d1bbf8d1` (2024-03-05), the source the KI's W8 reference case
+(`test_cases/w8_testcase`) was recorded from, not the RHESSys-7.4 tag the agent
+route below names (365 commits older, without the root-decomposition routines).
+The build uses the pinned MSYS2 UCRT64 gcc 16.2, winflexbison 2.5.25 for the
+output-filter parser, the upstream `bin/dynamic_field_lookup.py` generator and the
+MSYS2 netCDF import library; the netCDF/HDF5/curl DLL closure is copied beside
+`binaries/RHESSys/source/repo/rhessys/rhessys7.4.exe`. One compatibility object
+supplies POSIX `strndup` and flex's `yywrap`; sources compile with `-std=gnu99`
+(MinGW hides POSIX declarations under strict `-std=c99`) and `-fpermissive` for
+the legacy pointer diagnostics gcc 14+ made errors. The lock also applies the one
+reference-engine edit the case README documents (`canopy_stratum_daily_F.c`: the
+day branch zeroed the night variable); upstream develop still carries the typo.
+`rhessys7.4.exe -version` prints `RHESSys Version: 5.14.3`. The preflight reads the
+lock path on Windows; `RHESSYS_BIN` overrides it for the reference case.
+
+Heap fix (2026-12-04): the lock also patches `rhessys/util/params.c` (`getStrParam`,
+`getStrWorldfile`, 3 allocations of `strlen(value)` bytes that `sscanf` then overruns
+by one byte with the terminator; upstream fixed the same lines on develop in `de5694e`).
+Without it the Windows heap ended 5 of 12 W8 runs with `STATUS_HEAP_CORRUPTION`
+(0xC0000374); the fix leaves the output bytes unchanged. The W8 case compares Windows
+runs with its own recording, `test_cases/w8_testcase/expected.windows-x86_64.json`
+(see that README, 'Windows').
+
 ## Recipe and fixes
 
 Read [`../kiss.windows.yaml`](../kiss.windows.yaml) for the executable contract, pinned sources and dependencies. The same recipe is retained in the legacy shared manifest for older GeoForge versions.

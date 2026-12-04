@@ -1,0 +1,39 @@
+kiss_lock_version: 1
+model: EPIC
+platform: windows
+architecture: x86_64
+status: manual
+generated: '2026-11-29'
+provenance:
+  method: 'hand-written manual lock (stage 6 route): the EPIC 1102 console executable epic1102-official_release.exe is distributed by the Texas
+    A&M Blackland Research Center through its software page (registration/licence form), so the user supplies the executable and the host verifies
+    it structurally (PE, plausible size), records its bytes and places it under the EPIC prefix; the KI''s tools/_common.py and preflight resolve
+    it there first on Windows and launch it natively (no Wine)'
+  upstream: https://epicapex.tamu.edu/
+  release: EPIC 1102 (epic1102-official_release.exe, the console build the KI documents)
+toolchain: []
+artifacts:
+- name: epic1102
+  kind: manual
+  filename: epic1102-official_release.exe
+  url: https://epicapex.tamu.edu/software/
+  accept:
+    pe: true
+    min_size: 500000
+build:
+  steps: []
+product:
+  path: epic1102-official_release.exe
+  verify: probe
+  runtime_closure: []
+  probe_timeout: 25
+python:
+  requirements:
+  - numpy==2.4.6
+  - packaging==26.4
+  - pandas==3.1.1
+  - python-dateutil==4.0.0
+  - PyYAML==6.0.4
+  - tzdata==2026.6
+  - xarray==2026.9.0
+  resolved_with: "pip dry-run report on CPython 3.11.0 win-amd64, 2026-11-29; closure of the KI preflight's imports (numpy, xarray, yaml) and the manifest's python_deps, versions shared with the other locks; proved 2026-11-29 on Windows 10 AMD64: the pins installed into a fresh venv (pip check ok) and the imports succeeded"

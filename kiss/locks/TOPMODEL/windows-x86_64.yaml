@@ -1,0 +1,654 @@
+kiss_lock_version: 1
+model: TOPMODEL
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-11-28'
+provenance:
+  method: hand-written from the KI's legacy manifest (pinned NOAA-OWP commit, the Makefile's three C sources compiled
+    directly with pinned WinLibs UCRT GCC, linked without a PE timestamp; the build was observed byte-identical
+    across two directories); product recorded by lock_prove
+  upstream: https://github.com/NOAA-OWP/topmodel
+  commit: 7e193d3fb3d94ffec448b04bcbe0b5d01c53bb36
+  proved:
+    date: '2026-11-21'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+  environment: 'conda-forge environment added 2026-11-28 because the KI preflight imports osgeo and PyPI has no
+    Windows GDAL wheel: micromamba 1.5.12 create --dry-run --json --no-rc --override-channels -c conda-forge python=3.11
+    gdal numpy pandas pyyaml pip; 77 packages, 248 MB, each pinned by URL and sha256; the former pip pins are dropped
+    because the environment provides them'
+toolchain:
+- name: micromamba
+  kind: file
+  url: https://github.com/mamba-org/micromamba-releases/releases/download/1.5.12-0/micromamba-win-64.exe
+  sha256: 3c2642b581d7fb00b4c8da0cae483276a2afca2b542740d8f5fde51448207727
+  size: 9155584
+  member: micromamba.exe
+- name: 7zr
+  kind: file
+  url: https://github.com/ip7z/7zip/releases/download/26.03/7zr.exe
+  sha256: ad4c82fadcbdf93c03b4fc440f300509c7d60c5c2f4d183e35d9d70d6957037d
+  size: 602624
+  member: 7zr.exe
+- name: winlibs
+  kind: archive
+  extract: false
+  url: https://github.com/brechtsanders/winlibs_mingw/releases/download/16.2.0posix-14.0.0-ucrt-r1/winlibs-x86_64-posix-seh-gcc-16.2.0-mingw-w64ucrt-14.0.0-r1.7z
+  sha256: 9714f9e55905000ec2a066ae033abdfe8c93083a925e3fe015d3c7cc4bb1c918
+  member: winlibs.7z
+  size: 110115225
+artifacts:
+- name: conda:libexpat
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libexpat-2.11.0-h5461014_0.conda
+  sha256: 3821f2020adeeb3f9f43d25a160f97f062b75406cc66e651af62620eaeccd53b
+  size: 76121
+  member: .mamba/pkgs/libexpat-2.11.0-h5461014_0.conda
+- name: conda:ucrt
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/ucrt-10.0.26100.0-h57928b3_0.conda
+  sha256: 3005729dce6f3d3f5ec91dfc49fc75a0095f9cd23bab49efb899657297ac91a5
+  size: 694692
+  member: .mamba/pkgs/ucrt-10.0.26100.0-h57928b3_0.conda
+- name: conda:llvm-openmp
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/llvm-openmp-23.1.6-ha52be66_0.conda
+  sha256: 3b5aeda26c74ed70b42503a7c3a407eec772df0b265c821a2bcda399a8589c8e
+  size: 343612
+  member: .mamba/pkgs/llvm-openmp-23.1.6-ha52be66_0.conda
+- name: conda:libwinpthread
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libwinpthread-12.0.0.r688.g6b2176247.1-h57928b3_0.conda
+  sha256: bab5558663cb0e964988b859abd69d0f2380b6ea9f140495ab543e51af13635d
+  size: 34475
+  member: .mamba/pkgs/libwinpthread-12.0.0.r688.g6b2176247.1-h57928b3_0.conda
+- name: conda:vcomp14
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/vcomp14-14.52.37029-h54d7a3b_45.conda
+  sha256: 8307d1893da5f6b56bac3c8068e775c08875f3569a97ab9219d33eb3c4015d36
+  size: 166858
+  member: .mamba/pkgs/vcomp14-14.52.37029-h54d7a3b_45.conda
+- name: conda:vc14_runtime
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/vc14_runtime-14.52.37029-hfcedb63_45.conda
+  sha256: fc56758530ae98573f0caf9a1270a4e2c77f3c53a2662bac5a6ccd0998f5c94b
+  size: 836810
+  member: .mamba/pkgs/vc14_runtime-14.52.37029-hfcedb63_45.conda
+- name: conda:vc
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/vc-14.5-h17caf24_45.conda
+  sha256: e83597d881e95543a990396fb619a622c722f05e1e3c3371d248c74950659233
+  size: 18381
+  member: .mamba/pkgs/vc-14.5-h17caf24_45.conda
+- name: conda:icu
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/icu-79.1-h5112557_0.conda
+  sha256: f5ffc5548ff51e7fb8949eca909b919ff465401f8d8a79f5fec1d11f9d27b832
+  size: 16937940
+  member: .mamba/pkgs/icu-79.1-h5112557_0.conda
+- name: conda:snappy
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/snappy-1.3.1-hc23be69_2.conda
+  sha256: 1db196cb4fa3ea79c6c7d6e2435e6673ba0432dda83a18c95c59c45969d6bb58
+  size: 69935
+  member: .mamba/pkgs/snappy-1.3.1-hc23be69_2.conda
+- name: conda:xerces-c
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/xerces-c-3.3.0-hac47afa_3.conda
+  sha256: 3fe6814b7acbd373943ef5c679ccd082c6d8cdc7982798e2dcf9b4eb57a4b339
+  size: 3587935
+  member: .mamba/pkgs/xerces-c-3.3.0-hac47afa_3.conda
+- name: conda:muparser
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/muparser-2.3.5-h5112557_1.conda
+  sha256: 65c4ae59ba5b4b557b4ce79632fb0d01cdcfe0894ed742d9f129442353de7b4a
+  size: 164026
+  member: .mamba/pkgs/muparser-2.3.5-h5112557_1.conda
+- name: conda:libwebp-base
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libwebp-base-1.6.0-h4d5522a_1.conda
+  sha256: 4470d98d3178b0d45492eed4808afe421d2e7808352b8d06c2dc29166b75d94d
+  size: 278886
+  member: .mamba/pkgs/libwebp-base-1.6.0-h4d5522a_1.conda
+- name: conda:libiconv
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libiconv-1.18-hc1393d2_3.conda
+  sha256: 35e04e3ddac7720fc7c550a1c9f998604299d6a7bd1f3ec9b2825d825061daa2
+  size: 694899
+  member: .mamba/pkgs/libiconv-1.18-hc1393d2_3.conda
+- name: conda:lzo
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/lzo-2.10-h6a83c73_1003.conda
+  sha256: e26c855c4b5d797ba5a9e96a6392d58676981660849b99fdb939aee3164e8323
+  size: 165289
+  member: .mamba/pkgs/lzo-2.10-h6a83c73_1003.conda
+- name: conda:uriparser
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/uriparser-0.9.8-h5a68840_0.conda
+  sha256: ed0eed8ed0343d29cdbfaeb1bfd141f090af696547d69f91c18f46350299f00d
+  size: 49181
+  member: .mamba/pkgs/uriparser-0.9.8-h5a68840_0.conda
+- name: conda:libhwy
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libhwy-1.4.0-h2419aca_2.conda
+  sha256: 1025cfd41fde07c7b99020ac0e177bf20b2b95c9268b0d27a6b016677333ec36
+  size: 567801
+  member: .mamba/pkgs/libhwy-1.4.0-h2419aca_2.conda
+- name: conda:libbrotlicommon
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libbrotlicommon-1.2.1-hf02afa3_1.conda
+  sha256: ed187235399123ab072168af25ecf8be23f6d1e513a007c35b8bd2942d12eb8d
+  size: 82173
+  member: .mamba/pkgs/libbrotlicommon-1.2.1-hf02afa3_1.conda
+- name: conda:tk
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/tk-8.6.13-h967ab96_4.conda
+  sha256: f19618a3a82cc483dacf1c70a30367ee7b0c7e71b90f1f80e14feff44fbd3688
+  size: 3782376
+  member: .mamba/pkgs/tk-8.6.13-h967ab96_4.conda
+- name: conda:libzlib
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libzlib-1.3.2-hfd05255_3.conda
+  sha256: 0629c2cc0404d3bb29d6baa7b4ba62da80797015e86de050db81ea5a07050527
+  size: 58529
+  member: .mamba/pkgs/libzlib-1.3.2-hfd05255_3.conda
+- name: conda:libsqlite
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libsqlite-3.54.1-hf5d6505_101.conda
+  sha256: 1f7ddd7d9383cf6ab6ee5a3a84e07a679a8539edc0ddd05fe476ff08142bf742
+  size: 1333137
+  member: .mamba/pkgs/libsqlite-3.54.1-hf5d6505_101.conda
+- name: conda:liblzma
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/liblzma-5.8.3-hfd05255_1.conda
+  sha256: d36c4a1e1f80fd08e18a407e03622ff2f34dfdd022da6488ad19603dea19e6d5
+  size: 105809
+  member: .mamba/pkgs/liblzma-5.8.3-hfd05255_1.conda
+- name: conda:libffi
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libffi-3.7.0-h3d046cb_1.conda
+  sha256: 613e8077c5cca5df7fe84ade7d5050301bee3c6c4c450ffe61d34a349ab4f11c
+  size: 49992
+  member: .mamba/pkgs/libffi-3.7.0-h3d046cb_1.conda
+- name: conda:bzip2
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/bzip2-1.0.8-h0ad9c76_10.conda
+  sha256: 04767466ee9227c9c57ab2c6503e0149177d34111c7418d2f420297acb1eb229
+  size: 55919
+  member: .mamba/pkgs/bzip2-1.0.8-h0ad9c76_10.conda
+- name: conda:yaml
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/yaml-0.2.7-h7a3f0e1_0.conda
+  sha256: 0f6245b75da86ad79924a4189c0588852a8a1c124f6b579cb7483c1496780d1e
+  size: 64284
+  member: .mamba/pkgs/yaml-0.2.7-h7a3f0e1_0.conda
+- name: conda:lz4-c
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/lz4-c-1.11.1-h6a83c73_0.conda
+  sha256: 2a24b345cf469865d5d84d6daf4cc7b02cf135af1f88041c3933ac58ca523139
+  size: 170769
+  member: .mamba/pkgs/lz4-c-1.11.1-h6a83c73_0.conda
+- name: conda:libjpeg-turbo
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libjpeg-turbo-3.2.1-hfd05255_0.conda
+  sha256: 195be7b2ff1eeff02b31cf366437a38d84560c2f6c4facd56b2969024f50957f
+  size: 990502
+  member: .mamba/pkgs/libjpeg-turbo-3.2.1-hfd05255_0.conda
+- name: conda:libdeflate
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libdeflate-1.26-h1a1d4e4_0.conda
+  sha256: f51f28e894579387a531c53d97e058642ecfb232c4cb156c43c9121a9044f3d8
+  size: 157539
+  member: .mamba/pkgs/libdeflate-1.26-h1a1d4e4_0.conda
+- name: conda:lerc
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/lerc-4.3.0-hd936e49_0.conda
+  sha256: e96230bcb2e65df55c14c52ef2cbd5b688482fbb8760de59688879edcdfa3679
+  size: 174409
+  member: .mamba/pkgs/lerc-4.3.0-hd936e49_0.conda
+- name: conda:geos
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/geos-3.15.1-he7359fe_0.conda
+  sha256: fc28a4209882a254a8892dce1b4ac2d51bcfa2a02a21d7cf8c3d4fe00d75122b
+  size: 2080003
+  member: .mamba/pkgs/geos-3.15.1-he7359fe_0.conda
+- name: conda:libpython
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libpython-3.11.18-hfb4101e_0_cpython.conda
+  sha256: fff7c3fabec2d58a50ad9692d86fbc3c13bb27c006cc1e34884a195c3fb2fe4d
+  size: 49160
+  member: .mamba/pkgs/libpython-3.11.18-hfb4101e_0_cpython.conda
+- name: conda:libpsl
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libpsl-0.23.1-h4dcadd6_2.conda
+  sha256: 298fc481b7fb42aae5c4fec7a24074fe5784775afd02a9231ddd2e543a7d7510
+  size: 73493
+  member: .mamba/pkgs/libpsl-0.23.1-h4dcadd6_2.conda
+- name: conda:libbrotlienc
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libbrotlienc-1.2.1-he2a975b_1.conda
+  sha256: 09fb371c65cea8a0b81870dd08d012b5280ce85ef614293641dd0c748897bdc1
+  size: 253370
+  member: .mamba/pkgs/libbrotlienc-1.2.1-he2a975b_1.conda
+- name: conda:libbrotlidec
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libbrotlidec-1.2.1-h84f9c24_1.conda
+  sha256: 55a5c6ed5b70f92abee4761462b79179ddfd8aed79594bcc7dfd1e7eb6db6be3
+  size: 34689
+  member: .mamba/pkgs/libbrotlidec-1.2.1-h84f9c24_1.conda
+- name: conda:zlib
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/zlib-1.3.2-hfd05255_3.conda
+  sha256: 5a0b55df66ff07b4342e04967cef69f8bf348f6a0fb1cc1eca741c7b015dfe77
+  size: 851288
+  member: .mamba/pkgs/zlib-1.3.2-hfd05255_3.conda
+- name: conda:zstd
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/zstd-1.5.7-h534d264_7.conda
+  sha256: ca7daae4f218a11fab82cc2857f0ea518ec3f46acec60490485347a4c22c6b3e
+  size: 387535
+  member: .mamba/pkgs/zstd-1.5.7-h534d264_7.conda
+- name: conda:libkml
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libkml-1.3.0-h68a222c_1023.conda
+  sha256: 6b2c6506dc7d7bb3bc4128d575e4ae6c2cf18d3f9828a4be331e0b5e49edf108
+  size: 1668156
+  member: .mamba/pkgs/libkml-1.3.0-h68a222c_1023.conda
+- name: conda:libpng
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libpng-1.6.59-hdc8cecf_0.conda
+  sha256: 36050852deae6edc98d7b71489b8d07254e2753c69bd524bf5784927cd1f0b2c
+  size: 385760
+  member: .mamba/pkgs/libpng-1.6.59-hdc8cecf_0.conda
+- name: conda:sqlite
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/sqlite-3.54.1-hdb435a2_101.conda
+  sha256: 85a65ea6663d9c52daaab3e6090429b716298add9b5f77f8b4d9640bf4074869
+  size: 446461
+  member: .mamba/pkgs/sqlite-3.54.1-hdb435a2_101.conda
+- name: conda:libxml2-16
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libxml2-16-2.15.4-hff74698_2.conda
+  sha256: 644c4dacc70fdeba91fb073789d9efbcdb2442d389c0489764f0dede226a8849
+  size: 515719
+  member: .mamba/pkgs/libxml2-16-2.15.4-hff74698_2.conda
+- name: conda:pcre2
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/pcre2-10.47-h8466c1e_1.conda
+  sha256: d8e9ea26b52a09d880d1e5371830c8dd5b4c099a6db64dbdf8236440744b7499
+  size: 993241
+  member: .mamba/pkgs/pcre2-10.47-h8466c1e_1.conda
+- name: conda:librttopo
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/librttopo-1.1.0-h11614bb_24.conda
+  sha256: af8cab153ca1bca967a650a5ed8cb60e98bf776f231d2c137ab0234203147742
+  size: 476313
+  member: .mamba/pkgs/librttopo-1.1.0-h11614bb_24.conda
+- name: conda:libjxl
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libjxl-0.13.0-h932607e_0.conda
+  sha256: 70ab2aa13da58f8071708b8c277066f7f11cb23c7478e0a9846e140176bdfc20
+  size: 1211440
+  member: .mamba/pkgs/libjxl-0.13.0-h932607e_0.conda
+- name: conda:minizip
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/minizip-4.2.2-hdc83b33_1.conda
+  sha256: ea378e49e567baede08d298f43718f14833f8c0ae6066660e4d6b62f6e936f99
+  size: 128690
+  member: .mamba/pkgs/minizip-4.2.2-hdc83b33_1.conda
+- name: conda:libtiff
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libtiff-4.7.2-hef6d50c_2.conda
+  sha256: 61a557e19917a459f871471ca523b93973372ebf01a97e5802b56d069a2789b8
+  size: 1014608
+  member: .mamba/pkgs/libtiff-4.7.2-hef6d50c_2.conda
+- name: conda:blosc
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/blosc-1.21.7-h8d774de_2.conda
+  sha256: 057a299a43b66b7ff73a4fd4f72ae3dacd554245a5d1cd73d7d561ac2dfaee01
+  size: 50376
+  member: .mamba/pkgs/blosc-1.21.7-h8d774de_2.conda
+- name: conda:libxml2
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libxml2-2.15.4-hf08daa0_2.conda
+  sha256: 0679c5b2c00c2f11ce416de0e88a4bfb5a9f8a511cff30d9d33d442b3d55cea9
+  size: 43654
+  member: .mamba/pkgs/libxml2-2.15.4-hf08daa0_2.conda
+- name: conda:freexl
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/freexl-2.0.0-h037be62_3.conda
+  sha256: 32cb8a3f4c818bccf88bd82f1959f4a62f700234a0639009fc24b81aa5201b25
+  size: 86923
+  member: .mamba/pkgs/freexl-2.0.0-h037be62_3.conda
+- name: conda:libxml2-devel
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libxml2-devel-2.15.4-hf08daa0_2.conda
+  sha256: b49b6f055e95e904c19b4781314acd2c45955b5b98c31a066bd08c1d011ab498
+  size: 123443
+  member: .mamba/pkgs/libxml2-devel-2.15.4-hf08daa0_2.conda
+- name: conda:libhwloc
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libhwloc-2.15.0-default_hae90fe0_1001.conda
+  sha256: 240368b73a984a1812dab5f7964ed03304950ad97466cd7ee347df9cc707629d
+  size: 2417452
+  member: .mamba/pkgs/libhwloc-2.15.0-default_hae90fe0_1001.conda
+- name: conda:tcm
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/tcm-1.6.0-hdd624b6_0.conda
+  sha256: ffda49aa5fd28059ada2eb12699098186ba105c6b590fd89052b8fe271c47fef
+  size: 58727
+  member: .mamba/pkgs/tcm-1.6.0-hdd624b6_0.conda
+- name: conda:tbb
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/tbb-2023.2.0-hdd624b6_0.conda
+  sha256: 9942aa1c88b823753e50d24ef3c860ef13a90ac67e66f6fa5b5eb07c702d9bc6
+  size: 163081
+  member: .mamba/pkgs/tbb-2023.2.0-hdd624b6_0.conda
+- name: conda:mkl
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/mkl-2026.2.1-h5461014_12.conda
+  sha256: a6823789357589448fe0c2103cb4a433bbad7de78392a2d7b65caafdeedd3e92
+  size: 117880285
+  member: .mamba/pkgs/mkl-2026.2.1-h5461014_12.conda
+- name: conda:libblas
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libblas-3.11.0-12_h8455456_mkl.conda
+  sha256: a117e7309c4f2875bb26030fddea63fd13274c8bc6c21a69594edc3b6818911d
+  size: 67033
+  member: .mamba/pkgs/libblas-3.11.0-12_h8455456_mkl.conda
+- name: conda:libcblas
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libcblas-3.11.0-12_h2a3cdd5_mkl.conda
+  sha256: 503eff44c41bd9191be87ac75bd02ad2cf3e19a6e93ae61bd6fda3d21ef6326d
+  size: 67586
+  member: .mamba/pkgs/libcblas-3.11.0-12_h2a3cdd5_mkl.conda
+- name: conda:liblapack
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/liblapack-3.11.0-12_hf9ab0e9_mkl.conda
+  sha256: 0f349662d7641df1031978baae58fa2a24eadd6b219f5cca03e293baf1e12b3b
+  size: 79667
+  member: .mamba/pkgs/liblapack-3.11.0-12_hf9ab0e9_mkl.conda
+- name: conda:ca-certificates
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/ca-certificates-2026.11.20-h4c7d964_0.conda
+  sha256: 9e92b9ee484d3042c22db7d6b731f57e821c96f793c05531b37fd714c6041d48
+  size: 123558
+  member: .mamba/pkgs/ca-certificates-2026.11.20-h4c7d964_0.conda
+- name: conda:python_abi
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/python_abi-3.11-9_cp311.conda
+  sha256: bcfbad269758f4617035314fe379ee655bc2d9db5282e7a00d61450b7cefa3cf
+  size: 6770
+  member: .mamba/pkgs/python_abi-3.11-9_cp311.conda
+- name: conda:tzdata
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/tzdata-2026e-h5d301ff_0.conda
+  sha256: 2b7ca858879f183ce2dcc65b300f48a0133d5430550f35b23d80d405a0788dbf
+  size: 119208
+  member: .mamba/pkgs/tzdata-2026e-h5d301ff_0.conda
+- name: conda:openssl
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/openssl-3.6.5-hf411b9b_0.conda
+  sha256: bc44625e0c6d83f3e02b5f6adc01e0e3ca7001d3d94e24959591a57f5a011b9a
+  size: 9402647
+  member: .mamba/pkgs/openssl-3.6.5-hf411b9b_0.conda
+- name: conda:libssh2
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libssh2-1.11.1-h734d217_2.conda
+  sha256: 6c86faed4e898e4f55b212dd68393b15f5d047285d95ae7faf406d4237ca74a8
+  size: 300342
+  member: .mamba/pkgs/libssh2-1.11.1-h734d217_2.conda
+- name: conda:krb5
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/krb5-1.22.2-h719d79b_2.conda
+  sha256: 63ff03324e903eb01a715ccf357df56d66224e61952fd6615d86490ebefb3285
+  size: 753425
+  member: .mamba/pkgs/krb5-1.22.2-h719d79b_2.conda
+- name: conda:libarchive
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libarchive-3.8.11-gpl_hcdebe0b_101.conda
+  sha256: 0b2ae9d57b06893cb0aec8175927a6574bd0c87fedfefdf6e5d0ec4d416f20e1
+  size: 1165729
+  member: .mamba/pkgs/libarchive-3.8.11-gpl_hcdebe0b_101.conda
+- name: conda:python
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/python-3.11.18-hb12b558_0_cpython.conda
+  sha256: 41633e2654177e21e5a903cb3bfffa5f048f12c702e3b3069abff278becc931a
+  size: 18466810
+  member: .mamba/pkgs/python-3.11.18-hb12b558_0_cpython.conda
+- name: conda:libcurl
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libcurl-8.23.0-hbbc124c_1.conda
+  sha256: 060150a24accc4cb13d9b8b7ae051c844eb05c6cc247616913234c27a93b8f19
+  size: 419962
+  member: .mamba/pkgs/libcurl-8.23.0-hbbc124c_1.conda
+- name: conda:proj
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/proj-9.9.0-hd30e2cd_1.conda
+  sha256: c389c09ba963c2e9288b77dab3ee817dc3edd4aeabd534d945c0760c9db14108
+  size: 3211672
+  member: .mamba/pkgs/proj-9.9.0-hd30e2cd_1.conda
+- name: conda:libspatialite
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libspatialite-5.1.0-gpl_h78c30c2_24.conda
+  sha256: c3866a5c2491b6e18ea6c837ea668a837520a3260652bc5896921e4f90a30845
+  size: 10434881
+  member: .mamba/pkgs/libspatialite-5.1.0-gpl_h78c30c2_24.conda
+- name: conda:libgdal-core
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libgdal-core-3.13.3-h9224c5a_13.conda
+  sha256: f3b7ca1bf80a5779ff465de11e8b2df53886187708d23c6cbdefbdc1e706a624
+  size: 11747738
+  member: .mamba/pkgs/libgdal-core-3.13.3-h9224c5a_13.conda
+- name: conda:packaging
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/packaging-26.4-pyhc364b38_0.conda
+  sha256: 168392f26ecbcf0156efa425ac730d19466ccffad55b15cb90b7f19683b18a31
+  size: 123480
+  member: .mamba/pkgs/packaging-26.4-pyhc364b38_0.conda
+- name: conda:setuptools
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/setuptools-84.2.1-pyhe730653_0.conda
+  sha256: 17add609d1a31c874e39a03935072be59bcafb06d42383eceabea746d12e6025
+  size: 567436
+  member: .mamba/pkgs/setuptools-84.2.1-pyhe730653_0.conda
+- name: conda:wheel
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/wheel-0.48.0-pyhd8ed1ab_0.conda
+  sha256: ba64b29b6d418024cb565081a1799262cb2780d2534ff4c14f76aa858c4286cd
+  size: 34528
+  member: .mamba/pkgs/wheel-0.48.0-pyhd8ed1ab_0.conda
+- name: conda:pip
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/pip-26.2.2-pyh8b19718_2.conda
+  sha256: 27543e132e4f80285e638a08d6d90de631227186ba96901e1e069fa587d9e62f
+  size: 1076882
+  member: .mamba/pkgs/pip-26.2.2-pyh8b19718_2.conda
+- name: conda:python-tzdata
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/python-tzdata-2026.6-pyh5ded981_0.conda
+  sha256: bb29725d0d84f5e98f221f2f0afbad4a44cd67b016ab48388592c940bbd75a5e
+  size: 141245
+  member: .mamba/pkgs/python-tzdata-2026.6-pyh5ded981_0.conda
+- name: conda:python-dateutil
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/python-dateutil-4.0.0-pyh5ded981_0.conda
+  sha256: 8038f7048c97299f7fe7c8ce957da65b8ada9839afd0f66e345d3096082da975
+  size: 90142
+  member: .mamba/pkgs/python-dateutil-4.0.0-pyh5ded981_0.conda
+- name: conda:pyyaml
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/pyyaml-6.0.3-py311h5b24874_4.conda
+  sha256: 9add35bbce3b21fa726f6185a3779a221aecfb2662f1b82cf821adfdddc3adbd
+  size: 205917
+  member: .mamba/pkgs/pyyaml-6.0.3-py311h5b24874_4.conda
+- name: conda:numpy
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/numpy-2.4.6-py311h65cb7f3_0.conda
+  sha256: cd26f615140d0ed557f8927947ca62c181d55ddbe418eebd24bd06cd32fb3938
+  size: 7807344
+  member: .mamba/pkgs/numpy-2.4.6-py311h65cb7f3_0.conda
+- name: conda:pandas
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/pandas-3.1.1-np2py311hd01f973_0.conda
+  sha256: 48408468bab47199c51829aa8e952a4f822a95a018d56b88e8e2346f171b9638
+  size: 15941431
+  member: .mamba/pkgs/pandas-3.1.1-np2py311hd01f973_0.conda
+- name: conda:gdal
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/gdal-3.13.3-np2py311hed11cb4_13.conda
+  sha256: 10e4904e8ac0dd6c08edd0643e7cc69ab118d969fbc41bd153e1133fb7c24a01
+  size: 2361333
+  member: .mamba/pkgs/gdal-3.13.3-np2py311hed11cb4_13.conda
+- name: source
+  kind: archive
+  url: https://github.com/NOAA-OWP/topmodel/archive/7e193d3fb3d94ffec448b04bcbe0b5d01c53bb36.zip
+  sha256: ea8171aa9413d9dba1828137d7df341c8b8d8e9780d5136264fdefbbdc757433
+  size: 88518413
+  strip_components: 1
+build:
+  steps:
+  - command:
+    - $PYTHON
+    - -I
+    - -c
+    - 'import pathlib, sys
+
+
+      root = pathlib.Path(sys.argv[1])
+
+
+      (root / ''explicit.txt'').write_text(sys.argv[2].replace('' '', chr(10)) + chr(10), encoding=''utf-8'')
+
+
+      print(sys.argv[2].count('' '') + 1, ''lines written'')
+
+      '
+    - $PREFIX
+    - '@EXPLICIT https://conda.anaconda.org/conda-forge/win-64/libexpat-2.11.0-h5461014_0.conda#43d708327c448e8cf7299a92c7fbe96e
+      https://conda.anaconda.org/conda-forge/win-64/ucrt-10.0.26100.0-h57928b3_0.conda#71b24316859acd00bdb8b38f5e2ce328
+      https://conda.anaconda.org/conda-forge/win-64/llvm-openmp-23.1.6-ha52be66_0.conda#e0c499c8655924f238a57a8ea0a73845
+      https://conda.anaconda.org/conda-forge/win-64/libwinpthread-12.0.0.r688.g6b2176247.1-h57928b3_0.conda#a1b8ebbb78e979c42b2bdd97ad7756e0
+      https://conda.anaconda.org/conda-forge/win-64/vcomp14-14.52.37029-h54d7a3b_45.conda#5ceb5f8cf8403a5dfd3788cbda700d5f
+      https://conda.anaconda.org/conda-forge/win-64/vc14_runtime-14.52.37029-hfcedb63_45.conda#8cb05bbd5cc17baa32ea8f470bfd3a82
+      https://conda.anaconda.org/conda-forge/win-64/vc-14.5-h17caf24_45.conda#f3789be3cf3d9001ab367af9796e3536 https://conda.anaconda.org/conda-forge/win-64/icu-79.1-h5112557_0.conda#43d97d03202776ff8cc7019ee3a90179
+      https://conda.anaconda.org/conda-forge/win-64/snappy-1.3.1-hc23be69_2.conda#1546db745cb5b660efb896f7e5a3291c
+      https://conda.anaconda.org/conda-forge/win-64/xerces-c-3.3.0-hac47afa_3.conda#81c80e80cff0f65b4c72f05de8eb8bd6
+      https://conda.anaconda.org/conda-forge/win-64/muparser-2.3.5-h5112557_1.conda#3084e08306d71a87b785efae1fa22564
+      https://conda.anaconda.org/conda-forge/win-64/libwebp-base-1.6.0-h4d5522a_1.conda#35a9475e4cc999d52921f57c181979fc
+      https://conda.anaconda.org/conda-forge/win-64/libiconv-1.18-hc1393d2_3.conda#a8a2abdf0f901bc4779d9b7be0845921
+      https://conda.anaconda.org/conda-forge/win-64/lzo-2.10-h6a83c73_1003.conda#3678b093a471615102e97124f37b233f
+      https://conda.anaconda.org/conda-forge/win-64/uriparser-0.9.8-h5a68840_0.conda#28b4cf9065681f43cc567410edf8243d
+      https://conda.anaconda.org/conda-forge/win-64/libhwy-1.4.0-h2419aca_2.conda#b0d36103583d2ed7b29aeb6344014c8b
+      https://conda.anaconda.org/conda-forge/win-64/libbrotlicommon-1.2.1-hf02afa3_1.conda#d861cd49b1929c3ece1392d3001406f6
+      https://conda.anaconda.org/conda-forge/win-64/tk-8.6.13-h967ab96_4.conda#dd9eb33c99d352b6356f86964d6040f7
+      https://conda.anaconda.org/conda-forge/win-64/libzlib-1.3.2-hfd05255_3.conda#5d2ff29d465097458cc3ff6569151991
+      https://conda.anaconda.org/conda-forge/win-64/libsqlite-3.54.1-hf5d6505_101.conda#3fd1cac4336c12f2fb5545a999d7e9b6
+      https://conda.anaconda.org/conda-forge/win-64/liblzma-5.8.3-hfd05255_1.conda#880a0c8549479b198af21ba5dc49b109
+      https://conda.anaconda.org/conda-forge/win-64/libffi-3.7.0-h3d046cb_1.conda#ceb38b0ba900847d8da4289c3c8e5708
+      https://conda.anaconda.org/conda-forge/win-64/bzip2-1.0.8-h0ad9c76_10.conda#c3301c058362f340100d91cd8be0393f
+      https://conda.anaconda.org/conda-forge/win-64/yaml-0.2.7-h7a3f0e1_0.conda#42f57087b6e28c9299e6ae1b62f63833
+      https://conda.anaconda.org/conda-forge/win-64/lz4-c-1.11.1-h6a83c73_0.conda#f3ca617a13c94f0c16ce6ba6f305f6cb
+      https://conda.anaconda.org/conda-forge/win-64/libjpeg-turbo-3.2.1-hfd05255_0.conda#e2b8d430d6cde5e940c0d02c257273e0
+      https://conda.anaconda.org/conda-forge/win-64/libdeflate-1.26-h1a1d4e4_0.conda#43e13c654b8489df50c2cb25f0f39470
+      https://conda.anaconda.org/conda-forge/win-64/lerc-4.3.0-hd936e49_0.conda#e9efa6120ceef3462a696241bff89673
+      https://conda.anaconda.org/conda-forge/win-64/geos-3.15.1-he7359fe_0.conda#f63fde39fb2e58b1464d25e0e343a1af
+      https://conda.anaconda.org/conda-forge/win-64/libpython-3.11.18-hfb4101e_0_cpython.conda#76c0a473ef605b1a84a23dfec9413568
+      https://conda.anaconda.org/conda-forge/win-64/libpsl-0.23.1-h4dcadd6_2.conda#d6e5f08fbad364cf336d6106ad88b69c
+      https://conda.anaconda.org/conda-forge/win-64/libbrotlienc-1.2.1-he2a975b_1.conda#64792d4b094bcc2e10136e0891c1f4f1
+      https://conda.anaconda.org/conda-forge/win-64/libbrotlidec-1.2.1-h84f9c24_1.conda#eeaffe52bd2d143eed7e8766886bb13e
+      https://conda.anaconda.org/conda-forge/win-64/zlib-1.3.2-hfd05255_3.conda#945092a9bc1d0f250f7d5ecf51ecd471
+      https://conda.anaconda.org/conda-forge/win-64/zstd-1.5.7-h534d264_7.conda#e4ac308c39d6d0e131154976da67cf3b
+      https://conda.anaconda.org/conda-forge/win-64/libkml-1.3.0-h68a222c_1023.conda#b44e0d9eb84c6c086d809787aab0a1da
+      https://conda.anaconda.org/conda-forge/win-64/libpng-1.6.59-hdc8cecf_0.conda#05145e03eb7b7f4ad2e0575454061c87
+      https://conda.anaconda.org/conda-forge/win-64/sqlite-3.54.1-hdb435a2_101.conda#28476a29e87ce5edb991774a687b5166
+      https://conda.anaconda.org/conda-forge/win-64/libxml2-16-2.15.4-hff74698_2.conda#a461fbcddf1402c4329c068c92fd5c1b
+      https://conda.anaconda.org/conda-forge/win-64/pcre2-10.47-h8466c1e_1.conda#009af999dbe2d1db36a37187a4ca4eb4
+      https://conda.anaconda.org/conda-forge/win-64/librttopo-1.1.0-h11614bb_24.conda#ebcd9331f72e355f3774ed5f0bd0b6a6
+      https://conda.anaconda.org/conda-forge/win-64/libjxl-0.13.0-h932607e_0.conda#8cb26823ff425029a12676d1d47f7070
+      https://conda.anaconda.org/conda-forge/win-64/minizip-4.2.2-hdc83b33_1.conda#08101c2ed7f91f83798aa142b964d338
+      https://conda.anaconda.org/conda-forge/win-64/libtiff-4.7.2-hef6d50c_2.conda#acfa7054a9840fa9549b5747dc129a60
+      https://conda.anaconda.org/conda-forge/win-64/blosc-1.21.7-h8d774de_2.conda#3eec36ca6e14ebedee87f67d141b79f8
+      https://conda.anaconda.org/conda-forge/win-64/libxml2-2.15.4-hf08daa0_2.conda#63e10a4ca6a450da947027c5381f9c61
+      https://conda.anaconda.org/conda-forge/win-64/freexl-2.0.0-h037be62_3.conda#d6a473b8aa7f4c9a2e8d6dbfe4dac331
+      https://conda.anaconda.org/conda-forge/win-64/libxml2-devel-2.15.4-hf08daa0_2.conda#093ce766ed8cdd66c877f9cf68f78d28
+      https://conda.anaconda.org/conda-forge/win-64/libhwloc-2.15.0-default_hae90fe0_1001.conda#b679b0f76b152d40294fa4e43cabfd4a
+      https://conda.anaconda.org/conda-forge/win-64/tcm-1.6.0-hdd624b6_0.conda#ca64cdb067b5845d0768b2fbc82e9561
+      https://conda.anaconda.org/conda-forge/win-64/tbb-2023.2.0-hdd624b6_0.conda#5cfb003378f08df9cb7fe5b6372af11e
+      https://conda.anaconda.org/conda-forge/win-64/mkl-2026.2.1-h5461014_12.conda#6efafa883cef3ce2f58872eb301a77db
+      https://conda.anaconda.org/conda-forge/win-64/libblas-3.11.0-12_h8455456_mkl.conda#6f197e5d13911bed4d3f441baee498cb
+      https://conda.anaconda.org/conda-forge/win-64/libcblas-3.11.0-12_h2a3cdd5_mkl.conda#67a23d03967bdd9c470be8c231012890
+      https://conda.anaconda.org/conda-forge/win-64/liblapack-3.11.0-12_hf9ab0e9_mkl.conda#925341f86ad64c94f5dcefefae52e4a8
+      https://conda.anaconda.org/conda-forge/noarch/ca-certificates-2026.11.20-h4c7d964_0.conda#b2198f236b3c75a75814abbac27f687c
+      https://conda.anaconda.org/conda-forge/noarch/python_abi-3.11-9_cp311.conda#18e91a03be08122180f208723e42a52e
+      https://conda.anaconda.org/conda-forge/noarch/tzdata-2026e-h5d301ff_0.conda#abccc3810d2b97e570dee487f2b46e38
+      https://conda.anaconda.org/conda-forge/win-64/openssl-3.6.5-hf411b9b_0.conda#f002ec2237836867bfd3d1299a6005da
+      https://conda.anaconda.org/conda-forge/win-64/libssh2-1.11.1-h734d217_2.conda#4a9af6c75147b7a0e8c33911ba7fe8d0
+      https://conda.anaconda.org/conda-forge/win-64/krb5-1.22.2-h719d79b_2.conda#93f5a01dec294a2228f757fe2f3432d4
+      https://conda.anaconda.org/conda-forge/win-64/libarchive-3.8.11-gpl_hcdebe0b_101.conda#0ee5278fb1090068259e718bfa5d56db
+      https://conda.anaconda.org/conda-forge/win-64/python-3.11.18-hb12b558_0_cpython.conda#dd543157c94f64c7fce96044d5bfcaf5
+      https://conda.anaconda.org/conda-forge/win-64/libcurl-8.23.0-hbbc124c_1.conda#27006b7852660d7d1e8cad08ebf321a2
+      https://conda.anaconda.org/conda-forge/win-64/proj-9.9.0-hd30e2cd_1.conda#16717a611bb61fa715a9dd48531b4b9e
+      https://conda.anaconda.org/conda-forge/win-64/libspatialite-5.1.0-gpl_h78c30c2_24.conda#d9ba148ee8b64e174081b669013c57d4
+      https://conda.anaconda.org/conda-forge/win-64/libgdal-core-3.13.3-h9224c5a_13.conda#80a96b27f57575c88b4e17e2b13da6a6
+      https://conda.anaconda.org/conda-forge/noarch/packaging-26.4-pyhc364b38_0.conda#df83250ef4f2a8c4ed3a3fea9f13f96f
+      https://conda.anaconda.org/conda-forge/noarch/setuptools-84.2.1-pyhe730653_0.conda#d41f95b8f1553165b2cc2f37162dac9c
+      https://conda.anaconda.org/conda-forge/noarch/wheel-0.48.0-pyhd8ed1ab_0.conda#9a2124517bfd5d792e0f7b86eefdfeb8
+      https://conda.anaconda.org/conda-forge/noarch/pip-26.2.2-pyh8b19718_2.conda#475fb40617684d16415f574187bc974b
+      https://conda.anaconda.org/conda-forge/noarch/python-tzdata-2026.6-pyh5ded981_0.conda#cddcce875e2021c3a5b9dbecffb70d92
+      https://conda.anaconda.org/conda-forge/noarch/python-dateutil-4.0.0-pyh5ded981_0.conda#32ce63457e76085c204f2db1ec8fef01
+      https://conda.anaconda.org/conda-forge/win-64/pyyaml-6.0.3-py311h5b24874_4.conda#ce48b658d7201d2eeba2b8cd027f9d94
+      https://conda.anaconda.org/conda-forge/win-64/numpy-2.4.6-py311h65cb7f3_0.conda#ef5c1dedd943abfb0b80112ba46d4ab8
+      https://conda.anaconda.org/conda-forge/win-64/pandas-3.1.1-np2py311hd01f973_0.conda#15cb68c9588d342342bef938ce4f1e5e
+      https://conda.anaconda.org/conda-forge/win-64/gdal-3.13.3-np2py311hed11cb4_13.conda#6b763dc1152beb0bb5d348996f29636d'
+    timeout: 120
+  - command:
+    - $PREFIX/.toolchain/micromamba/micromamba.exe
+    - create
+    - -y
+    - -p
+    - $PREFIX/env
+    - --no-rc
+    - --offline
+    - --override-channels
+    - -f
+    - $PREFIX/explicit.txt
+    env:
+      MAMBA_ROOT_PREFIX: $PREFIX/.mamba
+      CONDA_PKGS_DIRS: $PREFIX/.mamba/pkgs
+      CONDARC: ''
+      MAMBARC: ''
+    timeout: 1800
+  - command:
+    - $PREFIX/.toolchain/7zr/7zr.exe
+    - x
+    - $PREFIX/.toolchain/winlibs/winlibs.7z
+    - -o$PREFIX/.toolchain/winlibs
+    - -y
+    timeout: 900
+  - command:
+    - $PREFIX/.toolchain/winlibs/mingw64/bin/gcc.exe
+    - -std=c99
+    - -O2
+    - -I
+    - include
+    - -Wl,--no-insert-timestamp
+    - -ffile-prefix-map=$PREFIX=.
+    - -ffile-prefix-map=$PREFIX_POSIX=.
+    - -o
+    - run_bmi.exe
+    - src/main.c
+    - src/bmi_topmodel.c
+    - src/topmodel.c
+    - -lm
+    timeout: 900
+    env:
+      SOURCE_DATE_EPOCH: '1700000000'
+product:
+  path: run_bmi.exe
+  probe_timeout: 60
+  sha256: 967e95889564850c5673c9793e827b07698e7140be4b9c0e9db7c0c518c667d9
+  size: 89054
+python:
+  interpreter: env/python.exe

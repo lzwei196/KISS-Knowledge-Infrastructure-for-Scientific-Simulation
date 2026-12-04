@@ -1,0 +1,39 @@
+{
+  "test_case": "Landlab fastscape_20x20 (synthetic FlowAccumulator + FastscapeEroder landscape)",
+  "engine": {
+    "name": "Landlab",
+    "version": "2.10.1",
+    "binary": "the workspace Python interpreter of the Landlab lock (kiss/locks/Landlab/windows-x86_64.yaml, product kind package, module landlab)",
+    "source": "synthetic initial topography and parameters written for this case",
+    "license": "inputs public domain; Landlab MIT"
+  },
+  "ki": {
+    "model": "Landlab"
+  },
+  "simulation": {
+    "grid": "20x20 nodes, dx 100 m, 324 core nodes",
+    "steps": 50,
+    "dt_yr": 1000,
+    "components": "FlowAccumulator(D8, DepressionFinderAndRouter), FastscapeEroder",
+    "runtime_seconds": "about 2"
+  },
+  "files": {
+    "inputs/initial_topography.txt": {
+      "bytes": 4190,
+      "sha256": "c4497010b586a08e4ca7dccc29274dbafe24cff8aabba12cb187263f7ff895b8"
+    },
+    "inputs/params.json": {
+      "bytes": 206,
+      "sha256": "9434b50465950669d87fb602dc692e0906c756cb77c25233f0e4e868b04da96e"
+    },
+    "expected.json": {
+      "bytes": 3028,
+      "sha256": "c4ac8265e4b77476719962308decc0de46ce6ae7251df809b67098e22da9cef8"
+    }
+  },
+  "run": {
+    "cwd": "clean dir with initial_topography.txt and params.json",
+    "command": "python run_reference.py (the model loop is in the script)",
+    "reference": "python run_reference.py"
+  }
+}

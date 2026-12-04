@@ -1,0 +1,107 @@
+kiss_lock_version: 1
+model: BIOME_BGC
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-11-29'
+provenance:
+  method: hand-written from the Biome-BGC 4.2 final source release. NTSG's own file
+    server (files.ntsg.umt.edu/models/biomebgc-4.2.tar.gz, sha256 ae4572696851c20610548269c1ed3b7aa4fe502b0b82c51a29c5689340215f80)
+    serves it over plain http only, so the lock pins the GitHub mirror bpbond/Biome-BGC
+    at commit f80d386d6d79 ('Code for Biome-BGC 4.2', 2014-12-23), whose 108 files
+    were compared byte for byte with the NTSG tarball on 2026-11-29 (all identical,
+    82 source files included). The core library and the pointbgc program are compiled
+    in one gcc call with the pinned WinLibs toolchain (the makefiles' -O3 -std=c99
+    flags; VERS/USER/HOST defines fixed instead of whoami/hostname) and the executable
+    lands as bgc-src/bgc.exe where the KI preflight expects KISSPATH_BINARIES/biome-bgc/bgc-src/bgc,
+    next to the release's ini, epc and metdata folders the preflight also checks;
+    product recorded by lock_prove
+  upstream: https://www.umt.edu/numerical-terradynamic-simulation-group/project/biome-bgc.php
+  release: Biome-BGC 4.2 final (biomebgc-4.2.tar.gz)
+  mirror: https://github.com/bpbond/Biome-BGC
+  proved:
+    date: '2026-11-29'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+toolchain:
+- name: 7zr
+  kind: file
+  url: https://github.com/ip7z/7zip/releases/download/26.03/7zr.exe
+  sha256: ad4c82fadcbdf93c03b4fc440f300509c7d60c5c2f4d183e35d9d70d6957037d
+  size: 602624
+  member: 7zr.exe
+- name: winlibs
+  kind: archive
+  extract: false
+  url: https://github.com/brechtsanders/winlibs_mingw/releases/download/16.2.0posix-14.0.0-ucrt-r1/winlibs-x86_64-posix-seh-gcc-16.2.0-mingw-w64ucrt-14.0.0-r1.7z
+  sha256: 9714f9e55905000ec2a066ae033abdfe8c93083a925e3fe015d3c7cc4bb1c918
+  member: winlibs.7z
+  size: 110115225
+artifacts:
+- name: source
+  kind: archive
+  url: https://github.com/bpbond/Biome-BGC/archive/f80d386d6d79.zip
+  sha256: 960e7dca32c7f4f0fca6596b05e278df4f9818d616f5adba2d0245dec5f180bf
+  size: 1301808
+  extract: true
+  strip_components: 1
+  into: bgc-src
+build:
+  reason: gfortran 16.2 embeds absolute source paths in runtime location strings and
+    ignores -ffile-prefix-map for them (verified for DSSAT 2026-11-17); the executable
+    is accepted by PE header, runtime closure and its startup banner
+  reproducible: false
+  steps:
+  - command:
+    - $PREFIX/.toolchain/7zr/7zr.exe
+    - x
+    - $PREFIX/.toolchain/winlibs/winlibs.7z
+    - -o$PREFIX/.toolchain/winlibs
+    - -y
+    timeout: 900
+  - command:
+    - $PYTHON
+    - -I
+    - -c
+    - 'import pathlib, subprocess, sys
+
+      gcc = sys.argv[1]
+
+      root = pathlib.Path(sys.argv[2])
+
+      src = root / ''src''
+
+      sources = sorted((src / ''bgclib'').glob(''*.c'')) + sorted(p for p in (src
+      / ''pointbgc'').glob(''*.c'') if p.name != ''restart_diff.c'')
+
+      cmd = [gcc, ''-O3'', ''-std=c99'', ''-I'', str(src / ''include''), ''-DVERS="4.2"'',
+      ''-DUSER="geoforge"'', ''-DHOST="windows"'', *map(str, sources), ''-o'', str(root
+      / ''bgc.exe''), ''-lm'']
+
+      subprocess.run(cmd, check=True)
+
+      print(''bgc.exe built from'', len(sources), ''C files'')
+
+      '
+    - $PREFIX/.toolchain/winlibs/mingw64/bin/gcc.exe
+    - $PREFIX/bgc-src
+    env:
+      SOURCE_DATE_EPOCH: '1700000000'
+    timeout: 900
+product:
+  path: bgc-src/bgc.exe
+  version_probe:
+  - -V
+  expect_output: BiomeBGC version
+  probe_timeout: 60
+  verify: probe
+  runtime_closure: []
+  observed_example:
+    sha256: 9fbea71a7cf45c97d5761ac5a02178d69b01f47b69e334b9559228ba9e76e2a7
+    size: 230536
+  observed_probe_output: BiomeBGC version 4.2 (built Nov 14 2023 22:13:20 by geoforge
+    on windows)
+python:
+  requirements:
+  - numpy==2.4.6
+  resolved_with: "pip dry-run report on CPython 3.11.0 win-amd64, 2026-11-29; closure of the KI preflight's imports (numpy) and the manifest's python_deps, versions shared with the other locks; proved 2026-11-29 on Windows 10 AMD64: the pins installed into a fresh venv (pip check ok) and the imports succeeded"

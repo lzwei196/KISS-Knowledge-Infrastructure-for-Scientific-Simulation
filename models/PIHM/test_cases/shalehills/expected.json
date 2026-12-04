@@ -1,0 +1,88 @@
+{
+  "description": "Expected results for MM-PIHM's official Flux-PIHM example ShaleHills (input/ShaleHills: Shale Hills Critical Zone Observatory, 535 elements, 20 river segments, Noah LSM, 60 s model step), run for the first 7 days of the shipped period (2008-10-20 00:00 .. 2008-10-27 00:00, daily output). inputs/ShaleHills/ShaleHills.para is the upstream file with only its END line changed from 2010-01-01 00:00 to 2008-10-27 00:00; all other inputs are unmodified. Recorded from a clean run of the installed flux-pihm 1.0.0 (OpenMP build).",
+  "engine_version": "MM-PIHM v1.0.0 (flux-pihm)",
+  "first_date": "2008-10-21 00:00",
+  "last_date": "2008-10-27 00:00",
+  "output_files": [
+    "output/run/ShaleHills.river.flx1.txt",
+    "output/run/ShaleHills.gw.txt"
+  ],
+  "numeric_checks": [
+    {
+      "name": "river_rows",
+      "expected": 7,
+      "tol": 0,
+      "why": "daily rows 2008-10-21..2008-10-27"
+    },
+    {
+      "name": "river_segments",
+      "expected": 20,
+      "tol": 0,
+      "why": "river segments of the ShaleHills mesh"
+    },
+    {
+      "name": "gw_rows",
+      "expected": 7,
+      "tol": 0,
+      "why": "daily groundwater rows"
+    },
+    {
+      "name": "gw_elements",
+      "expected": 535,
+      "tol": 0,
+      "why": "triangular elements of the mesh"
+    },
+    {
+      "name": "river_flow_max_day1",
+      "expected": 0.121253,
+      "tol": 0.0013,
+      "why": "largest segment channel flux on day 1, m3/s"
+    },
+    {
+      "name": "outlet_flow_day1",
+      "expected": 0.109118,
+      "tol": 0.0012,
+      "why": "channel flux of the last (outlet) segment on day 1, m3/s"
+    },
+    {
+      "name": "outlet_flow_day7",
+      "expected": 0.001941,
+      "tol": 0.0001,
+      "why": "outlet channel flux on day 7, m3/s"
+    },
+    {
+      "name": "outlet_flow_mean",
+      "expected": 0.018295714285714287,
+      "tol": 0.0002,
+      "why": "mean outlet channel flux over the 7 days, m3/s"
+    },
+    {
+      "name": "gw_mean_day7",
+      "expected": 0.12405619081532712,
+      "tol": 0.0013,
+      "why": "mean groundwater storage over the elements on day 7, m"
+    },
+    {
+      "name": "gw_max_day7",
+      "expected": 1.867924,
+      "tol": 0.02,
+      "why": "maximum groundwater storage on day 7, m"
+    }
+  ],
+  "upstream_reference": {
+    "file": "MM-PIHM-1.0.0/output/ShaleHillsTestRun/ShaleHills.river.flx1.dat (binary, full 2008-10-20..2010-01-01 run by the authors)",
+    "river_flow_max_day1_to_7": [
+      0.1208813,
+      0.00784321,
+      0.00398093,
+      0.00229246,
+      0.00147226,
+      0.00133543,
+      0.00187532
+    ],
+    "note": "informational: the Windows build's day-1..7 maxima agree with these within about 2 percent"
+  },
+  "recorded_on": "2026-12-03",
+  "recorded_with": "flux-pihm 1.0.0, Windows x86_64 lock build (kiss/locks/PIHM/windows-x86_64.yaml)",
+  "upstream": "github.com/PSUmodeling/MM-PIHM tag v1.0.0, input/ShaleHills + input/vegprmt.tbl (MIT licence)"
+}

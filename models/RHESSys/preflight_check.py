@@ -14,10 +14,10 @@ from pathlib import Path
 MODEL_ID = "RHESSys"
 KI_DIR = Path(__file__).resolve().parent
 DIAGNOSTICS = KI_DIR / "diagnostics" / "triplets.yaml"
-RHESSYS_BINARY = Path(
-    "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/"
-    "RHESSys/source/repo/rhessys/rhessys7.4"
-)
+# Windows: the RHESSys lock builds the pinned source under binaries/RHESSys/source/repo (install_dir RHESSys) and
+# names the executable with the makefile's version suffix; its netCDF/HDF5 DLLs sit beside it.
+RHESSYS_BINARY = (Path("KISSPATH_BINARIES/RHESSys/source/repo/rhessys/rhessys7.4.exe") if os.name == "nt"
+                  else Path("KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/RHESSys/source/repo/rhessys/rhessys7.4"))
 
 
 def report_check(kind: str, subject: str, critical: bool, passed: bool, fix: str = "") -> dict:

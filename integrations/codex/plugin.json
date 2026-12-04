@@ -1,0 +1,13 @@
+{
+  "name": "geoforge",
+  "version": "0.2.0",
+  "description": "Inspect local GeoForge projects and available runtime capabilities.",
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json",
+  "interface": {
+    "displayName": "GeoForge",
+    "shortDescription": "Inspect local scientific projects and runtime capabilities",
+    "category": "Productivity",
+    "capabilities": ["Read"]
+  }
+}

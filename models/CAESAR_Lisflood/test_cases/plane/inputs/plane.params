@@ -1,0 +1,80 @@
+# HAIL-CAESAR parameter file: synthetic tilted plane, hydrology only
+dem_read_extension:            asc
+dem_write_extension:           asc
+read_path:                     ./
+write_path:                    ./
+read_fname:                    plane
+write_fname:                   plane_timeseries.dat
+timeseries_save_interval:      60
+
+hydroindex_file:               none
+rainfall_data_file:            rain.txt
+grain_data_file:               none
+bedrock_data_file:             none
+bedrock_layer_on:              no
+
+min_time_step:                 0
+max_time_step:                 3600
+run_time_start:                0
+max_run_duration:              11
+memory_limit:                  1
+
+transport_law:                 wilcock
+max_tau_velocity:              5
+active_layer_thickness:        0.1
+chann_lateral_erosion:         10
+erosion_limit:                 0.02
+suspended_sediment_on:         no
+read_in_graindata_from_file:   no
+
+lateral_erosion_on:            no
+lateral_erosion_const:         0.001
+edge_smoothing_passes:         30
+downstream_cell_shift:         3
+lateral_cross_chan_smoothing:  0.0001
+
+hydro_model_only:              yes
+topmodel_m_value:              0.01
+in_out_difference:             5
+min_q_for_depth_calc:          0.001
+max_q_for_depth_calc:          5
+water_depth_erosion_threshold: 0.01
+slope_on_edge_cell:            0.02
+evaporation_rate:              0.0
+courant_number:                0.7
+froude_num_limit:              0.8
+mannings_n:                    0.04
+hflow_threshold:               0.0001
+
+rainfall_data_on:              yes
+rain_data_time_step:           60
+spatial_var_rain:              no
+num_unique_rain_cells:         1
+spatially_complex_rainfall_on: no
+interpolation_method:          cubic
+generate_artificial_rainfall:  no
+
+vegetation_on:                 no
+grass_grow_rate:               0.0
+vegetation_crit_shear:         5.0
+veg_erosion_prop:              0.1
+
+creep_rate:                    0.0025
+slope_failure_thresh:          45
+soil_erosion_rate:             0.0
+soil_j_mean_depends:           yes
+call_muddpile_model:           no
+
+raster_output_interval:        180
+write_waterdepth_file:         yes
+waterdepth_outfile_name:       WaterDepths
+write_elev_file:               no
+write_elevation_file:          Elevations
+write_grainsize_file:          no
+grainsize_file:                Grainz
+write_elevdiff_file:           no
+elevdiff_outfile_name:         ElevationDiff
+raingrid_fname_out:            raindata_grid
+
+debug_print_cycle:             no
+debug_write_raingrid:          no

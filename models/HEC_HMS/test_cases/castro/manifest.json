@@ -1,0 +1,86 @@
+{
+  "test_case": "HEC_HMS castro (official sample project, run Current)",
+  "engine": {
+    "name": "HEC-HMS",
+    "version": "4.14",
+    "binary": "HEC-HMS-4.14/jre/bin/java.exe (hms.jar, headless Jython compute)",
+    "source": "USACE HEC-HMS 4.14 portable package, samples.zip/castro",
+    "license": "US Government work, public domain"
+  },
+  "ki": {
+    "model": "HEC_HMS"
+  },
+  "simulation": {
+    "run": "Current",
+    "basin": "Castro 1 (4 subbasins, 2 reaches, junction Outlet)",
+    "precipitation": "GageWts (Thiessen weights, 10-min gage Fire Dept.)",
+    "control": "Jan73: 16 January 1973 03:00 .. 12:55, 5 min"
+  },
+  "files": {
+    "inputs/castro/castro.dsc": {
+      "bytes": 500,
+      "sha256": "7ff60ea12dfe1f3ae892afc5758101da2e0cfb281257a6ebe33738a1c0e2c599"
+    },
+    "inputs/castro/castro.dss": {
+      "bytes": 127784,
+      "sha256": "67f5518b126f0303c0aa038ff6e654d76edfd23fec1dcc6f9fa23ea07dfdfb5c"
+    },
+    "inputs/castro/castro.gage": {
+      "bytes": 1107,
+      "sha256": "06ed4d330ed3903f69e49e1144f1190f84ea16fb3badd3c7251558340aad2538"
+    },
+    "inputs/castro/castro.hms": {
+      "bytes": 818,
+      "sha256": "5ffa9187768590cda9671642f108c6b47aca46970e5d879c40d6ee7052e0ace8"
+    },
+    "inputs/castro/castro.pdata": {
+      "bytes": 446,
+      "sha256": "a23ef4af4f14c930b710382eb3ec185f0e40c9ab4ba3bce9c6f88bf94712cdb1"
+    },
+    "inputs/castro/castro.run": {
+      "bytes": 1080,
+      "sha256": "8edf1f2cd5745b09d01d4c846fbd43a1b8d32df1d9de9bc6f30dcee125e063dd"
+    },
+    "inputs/castro/Castro_1.basin": {
+      "bytes": 7400,
+      "sha256": "0f032ea50c6462374211f8e7724c8ca32af9e7013e0af61104a41e4b4a71aff8"
+    },
+    "inputs/castro/Castro_2.basin": {
+      "bytes": 6494,
+      "sha256": "3e8505e55288143d509be9e4e190dff861a06a5d733047b9bf5f846bb2f071a7"
+    },
+    "inputs/castro/GageWts.met": {
+      "bytes": 2112,
+      "sha256": "3a33273d768d677e6bc344b9c0114ef28049c55604fdafcad10720835115ff39"
+    },
+    "inputs/castro/Jan73.control": {
+      "bytes": 299,
+      "sha256": "1237d9e6801a60df11187c612057df80a465bb6d64840d36069e286cb1e24574"
+    },
+    "expected.json": {
+      "bytes": 2294,
+      "sha256": "6edf25422a1466099f64f6a12c781365b6efe12fe3bce37002a84d3007c068e0"
+    }
+  },
+  "run": {
+    "cwd": "clean dir holding castro/ (the project folder)",
+    "command": "java ... hms.Hms -script compute_castro.py  (Project.open + computeRun('Current') + DSS read; see run_reference.py)",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "url": "https://github.com/HydrologicEngineeringCenter/hec-downloads/releases/download/1.0.47/HEC-HMS_414_Portable.zip",
+    "sha256": "b22cc931e08cad9cab1a248a2f7ef95881e95f3d4e476cb8a750d01ca5c847ea",
+    "members": [
+      "HEC-HMS-4.14/samples.zip -> samples/castro/castro.hms",
+      "samples/castro/castro.run",
+      "samples/castro/castro.gage",
+      "samples/castro/castro.pdata",
+      "samples/castro/castro.dsc",
+      "samples/castro/castro.dss",
+      "samples/castro/Castro_1.basin",
+      "samples/castro/Castro_2.basin",
+      "samples/castro/GageWts.met",
+      "samples/castro/Jan73.control"
+    ]
+  }
+}

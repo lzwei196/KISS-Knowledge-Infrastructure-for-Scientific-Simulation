@@ -39,6 +39,8 @@ from pathlib import Path
 # ---------------------------------------------------------------------------
 RUN_DIR = ""
 MHM_BINARY = os.path.join(os.environ.get("HYDROCRAFT_ROOT", "KISSPATH_ROOT"), "model/mhm/mhm")
+if os.name == "nt":  # the Windows lock product
+    MHM_BINARY = os.environ.get("MHM_BINARY", "KISSPATH_BINARIES/mHM/build/mhm.exe")
 TIMEOUT = 3600  # seconds
 
 if len(sys.argv) > 1:

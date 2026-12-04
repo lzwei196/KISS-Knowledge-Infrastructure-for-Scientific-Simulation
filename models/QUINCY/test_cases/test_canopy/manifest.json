@@ -1,0 +1,45 @@
+{
+  "test_case": "QUINCY test_canopy (built-in canopy self-test of the standalone engine)",
+  "engine": {
+    "name": "QUINCY",
+    "version": "qs-open-access 2851ba3120a268fbdf7947537c12c071493b1735",
+    "binary": "qs.bin",
+    "source": "https://git.bgc-jena.mpg.de/quincy-model/qs-open-access",
+    "license": "BSD-3-Clause (ICON-Land licence)"
+  },
+  "ki": {
+    "model": "QUINCY"
+  },
+  "simulation": {
+    "mode": "test_canopy self-test",
+    "sweeps": "PAR 100..1600, VPD, potential soil water, 8 PFTs",
+    "forcing": "none"
+  },
+  "files": {
+    "inputs/lctlib_quincy_nlct14.def": {
+      "bytes": 17517,
+      "sha256": "bfb84cc840560d452a953d395d2ad313f953b94ec901f9b0d7248743e20a9242"
+    },
+    "inputs/qs.namelist": {
+      "bytes": 51,
+      "sha256": "8c18eb3cfef86367a302550e9757433c9e71b28a87683d17fc5fdf201bde99e6"
+    },
+    "expected.json": {
+      "bytes": 3610,
+      "sha256": "06e80f2b8a235d7ca120099777be44fcc62aa424cde4b609095285d949ec9b88"
+    }
+  },
+  "run": {
+    "cwd": "clean dir with qs.namelist and lctlib_quincy_nlct14.def",
+    "command": "qs.bin",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "url": "https://git.bgc-jena.mpg.de/quincy-model/qs-open-access/-/archive/2851ba3120a268fbdf7947537c12c071493b1735/qs-open-access-2851ba3120a268fbdf7947537c12c071493b1735.zip",
+    "sha256": "814a7f14640d8982b641afccaca30160fb1a1b9575318cfbce888d5ddea71cf9",
+    "members": [
+      "qs-open-access-2851ba3120a268fbdf7947537c12c071493b1735/src/data/lctlib_quincy_nlct14.def"
+    ],
+    "note": "qs.namelist is written for this case (3 lines selecting quincy_model_name = 'test_canopy')"
+  }
+}

@@ -1,0 +1,125 @@
+kiss_lock_version: 1
+model: APSIM
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-12-01'
+provenance:
+  method: 'hand-written build lock for APSIM Next Generation from source: the last
+    ApsimX master commit that targets .NET 8 (9b1e6c5eac, 2026-05-25; the next commit
+    moved the projects to a newer framework, the KI''s contract is the net8.0 build)
+    is compiled with the pinned .NET 8 SDK (Microsoft''s portable win-x64 zip, SHA-512
+    published in the 8.0 release metadata). Only the projects the command-line tool
+    needs are extracted (APSIM.Cli and its references); NuGet packages are restored
+    from nuget.org at install time into the prefix and removed afterwards. The apphost
+    needs the runtime: DOTNET_ROOT points at the lock''s SDK (probe_env; the KI preflight
+    and run tool set it on Windows). product recorded by lock_prove'
+  upstream: https://github.com/APSIMInitiative/ApsimX
+  commit: 9b1e6c5eac8de2326c8d0ff7e79d7e2319e39454
+  dotnet_sdk: 8.0.428 (sha512 cce1dc5cfb2c5b73ddd9d3658f6009deb85be3a58dbec44a6dfe3910bb32b044ad2fc6bb28c77aded70c73270a204d207fe790dcb82ffca6c7b42c1335b51c21
+    in release-metadata/8.0/releases.json)
+  not_pinned: the NuGet package closure (restored at install time; the projects carry
+    no packages.lock.json)
+  nuget_audit: 'disabled for the build (-p:NuGetAudit=false): APSIM.Cli treats warnings
+    as errors and the pinned commit''s MessagePack 3.1.4 carries two published advisories
+    (NU1902), which upstream resolved later by dropping the package; the pinned code
+    is built as it was'
+  proved:
+    date: '2026-12-01'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+toolchain:
+- name: dotnet
+  kind: archive
+  url: https://builds.dotnet.microsoft.com/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-win-x64.zip
+  sha256: 3528049a139fa0e336e340c82c1266532f497a4ba439747eca647078691c49c5
+  size: 285304526
+  extract: true
+artifacts:
+- name: source
+  kind: archive
+  url: https://github.com/APSIMInitiative/ApsimX/archive/9b1e6c5eac8de2326c8d0ff7e79d7e2319e39454.zip
+  sha256: 0167f1c717d21aba615776fb3e5faed06211e7864100be1361556bdc0ecc9b20
+  size: 494839474
+  extract: true
+  strip_components: 1
+  into: source/repo
+  only:
+  - APSIM.Cli
+  - APSIM.Core
+  - APSIM.Shared
+  - APSIM.Interop
+  - APSIM.Documentation
+  - Models
+  - DeepCloner.Core
+  - packages
+  - NuGet.config
+  - LICENSE.md
+build:
+  reason: the .NET build embeds module version ids and PDB paths; the executable is
+    accepted by PE header and its command-line help probe
+  reproducible: false
+  steps:
+  - command:
+    - $PREFIX/.toolchain/dotnet/dotnet.exe
+    - build
+    - -c
+    - Release
+    - $PREFIX/source/repo/APSIM.Cli/APSIM.Cli.csproj
+    - -nologo
+    - -v
+    - minimal
+    - -p:NuGetAudit=false
+    - -p:UseSharedCompilation=false
+    env:
+      DOTNET_ROOT: $PREFIX/.toolchain/dotnet
+      DOTNET_CLI_HOME: $PREFIX/.dotnet-home
+      NUGET_PACKAGES: $PREFIX/.nuget
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1'
+      DOTNET_NOLOGO: '1'
+      DOTNET_GENERATE_ASPNET_CERTIFICATE: '0'
+      MSBUILDDISABLENODEREUSE: '1'
+      DOTNET_CLI_UI_LANGUAGE: en
+    timeout: 5400
+  - command:
+    - $PYTHON
+    - -I
+    - -c
+    - "import pathlib, shutil, sys\nprefix = pathlib.Path(sys.argv[1])\nfor rel in\
+      \ ('.nuget', '.dotnet-home'):\n    target = prefix / rel\n    if target.exists():\n\
+      \        shutil.rmtree(target, ignore_errors=True)\n        print('removed',\
+      \ rel)\nfor obj in (prefix / 'source' / 'repo').glob('*/obj'):\n    shutil.rmtree(obj,\
+      \ ignore_errors=True)\nprint('build intermediates removed; bin/Release/net8.0\
+      \ kept')\n"
+    - $PREFIX
+    timeout: 600
+product:
+  path: source/repo/bin/Release/net8.0/apsim.exe
+  version_probe:
+  - --help
+  expect_output: (?s)apsim 1\.0\.0.*run\s+Run one or more files
+  probe_env:
+    DOTNET_ROOT: $PREFIX/.toolchain/dotnet
+  probe_timeout: 120
+  verify: probe
+  runtime_closure: []
+  observed_example:
+    sha256: f22d41d8b49adaceab97d1fd466c356e7f1851e75f527f2a9f06b7878ef836a9
+    size: 151552
+  observed_probe_output: "apsim 1.0.0\nCopyright (C) 2026 apsim\n\n  run         Run\
+    \ one or more files\n\n  document    Document one or more files\n\n  import  \
+    \    Import an old .apsim file\n\n  help        Display more information on a\
+    \ specific command.\n\n  version     Display version information."
+python:
+  requirements:
+  - numpy==2.4.6
+  - packaging==26.4
+  - pandas==3.1.1
+  - python-dateutil==4.0.0
+  - tzdata==2026.6
+  - xarray==2026.9.0
+  resolved_with: 'pip dry-run report on CPython 3.11.0 win-amd64, 2026-12-01; closure
+    of the KI preflight''s imports (numpy, pandas, xarray) and the manifest''s python_deps,
+    versions shared with the other locks; proved 2026-12-01 on Windows 10 AMD64: the
+    pins installed into a fresh venv (pip check ok) and the imports succeeded'

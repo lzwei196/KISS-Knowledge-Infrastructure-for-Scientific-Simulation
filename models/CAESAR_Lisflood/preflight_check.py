@@ -18,6 +18,9 @@ HYDRO_PYTHON = Path("KISSPATH_PYTHON_ENV/bin/python")
 PYTHON = HYDRO_PYTHON if HYDRO_PYTHON.exists() else Path(sys.executable)
 TRIPLETS = KI_DIR / "diagnostics" / "triplets.yaml"
 BOSCASTLE_DATA = SOURCE_REPO / "test" / "input_data" / "boscastle" / "boscastle_input_data"
+# The pinned HAIL-CAESAR v1.0 archive carries no test data; the Boscastle case is a user-supplied
+# example, not an installation requirement.
+BOSCASTLE_CRITICAL = False
 
 
 checks = []
@@ -240,13 +243,13 @@ def main():
         check_file(KI_DIR / "tools" / tool, f"KI tool {tool}", critical=True)
         check_python_syntax(KI_DIR / "tools" / tool, critical=True)
 
-    check_dir(BOSCASTLE_DATA, "Boscastle shipped input data", critical=True)
+    check_dir(BOSCASTLE_DATA, "Boscastle example input data (user-supplied)", critical=BOSCASTLE_CRITICAL)
     for data_file in (
         "boscastle_test_72hr_50m_u.params",
         "boscastle_square_50m.asc",
         "boscastle_72hr_rain_u.txt",
     ):
-        check_file(BOSCASTLE_DATA / data_file, f"Boscastle {data_file}", critical=True)
+        check_file(BOSCASTLE_DATA / data_file, f"Boscastle {data_file}", critical=BOSCASTLE_CRITICAL)
 
     check_file(TRIPLETS, "diagnostic triplets", critical=False)
 

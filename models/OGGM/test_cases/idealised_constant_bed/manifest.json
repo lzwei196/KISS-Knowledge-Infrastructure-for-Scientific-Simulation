@@ -1,0 +1,43 @@
+{
+  "test_case": "OGGM idealised_constant_bed (dummy_constant_bed + LinearMassBalance, FluxBasedModel 500 years)",
+  "engine": {
+    "name": "oggm",
+    "version": "1.6.3",
+    "binary": "the workspace interpreter (import oggm)",
+    "source": "set-up from oggm/tests/funcs.py and oggm/tests/test_numerics.py in the oggm 1.6.3 wheel (https://github.com/OGGM/oggm); inputs are synthetic",
+    "license": "BSD-3-Clause (OGGM)"
+  },
+  "ki": {
+    "model": "OGGM"
+  },
+  "simulation": {
+    "bed": "rectangular, 3000 m -> 1000 m over 200 x 100 m, width 300 m",
+    "mass_balance": "LinearMassBalance ELA 2600 m",
+    "model": "FluxBasedModel fixed_dt 10 d",
+    "years": 500,
+    "runtime_seconds": "about 3"
+  },
+  "files": {
+    "inputs/idealised_bed.json": {
+      "bytes": 414,
+      "sha256": "caeb8595e114277f0f4c23b01be4fec77fc3ce10076717c46381bc1cb14103bf"
+    },
+    "expected.json": {
+      "bytes": 2379,
+      "sha256": "5c8d3b73b0159494d29bae88097b6da5f125e1592c9c9f49282d7e4bb19f7333"
+    }
+  },
+  "run": {
+    "cwd": "fresh temp dir holding idealised_bed.json",
+    "command": "python: FluxBasedModel(...).run_until(500)",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "url": "https://files.pythonhosted.org/packages/9b/e0/81d33554996f65b09c6e9cc9063662c70d72f8dd3bf354215ceef9af926d/oggm-1.6.3-py3-none-any.whl",
+    "sha256": "52a1b2e73a85d9c129e3604a505f7a8dcd291c1f40131456f74878e07b5e67c3",
+    "members": [
+      "oggm/tests/funcs.py",
+      "oggm/tests/test_numerics.py"
+    ]
+  }
+}

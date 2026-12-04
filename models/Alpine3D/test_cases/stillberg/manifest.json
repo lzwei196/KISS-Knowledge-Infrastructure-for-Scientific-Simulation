@@ -1,0 +1,152 @@
+{
+  "test_case": "Alpine3D stillberg (upstream Stillberg/Dischma example, first 15 days of winter 2014/15)",
+  "engine": {
+    "name": "Alpine3D",
+    "version": "3.2.0",
+    "binary": "alpine3d",
+    "source": "https://gitlabext.wsl.ch/snow-models/alpine3d (Alpine3d-3.2.0-x86_64.exe)",
+    "license": "LGPL-3"
+  },
+  "ki": {
+    "model": "Alpine3D"
+  },
+  "simulation": {
+    "start": "2014-10-01T01:00",
+    "end": "2014-10-16T00:00",
+    "grid": "17 x 17 cells, 100 m, CH1903",
+    "stations": 10,
+    "poi": "9_13 (2131 m)",
+    "threads": "1 ebalance + 1 snowpack"
+  },
+  "files": {
+    "inputs/input/meteo/DAV.smet": {
+      "bytes": 380467,
+      "sha256": "11bc0dd0f773b8caf6a8b91c06a81a36c49c4a98c5ace2a592537f73f5d9c6c3"
+    },
+    "inputs/input/meteo/DAV2.smet": {
+      "bytes": 397955,
+      "sha256": "7dd79d87c4b4b3f33f01d50b41f9f721c7f1bc46146056bffafd0044c2b8a684"
+    },
+    "inputs/input/meteo/DAV3.smet": {
+      "bytes": 397954,
+      "sha256": "2d33d63635bd064364d341d30822079a2fe0f47a4f6bf4b1d3593376d125ee62"
+    },
+    "inputs/input/meteo/DAV4.smet": {
+      "bytes": 358629,
+      "sha256": "dc336462525cd9489cf6fcdb37db91b63ed683f6e4ee08033c436af314254bb6"
+    },
+    "inputs/input/meteo/DAV5.smet": {
+      "bytes": 358628,
+      "sha256": "206b1215ffd86227a1f943e1a0b691de8ed5410394453c3474ed4fa577c72aed"
+    },
+    "inputs/input/meteo/FLU2.smet": {
+      "bytes": 397957,
+      "sha256": "d1867bbb24b1a54a213fa98c50642e6286a0a73b71626a20a4dc960a49081d7d"
+    },
+    "inputs/input/meteo/KLO3.smet": {
+      "bytes": 397957,
+      "sha256": "5fd3931ed504e5e7e540614a15f74911cdfddfd8c37f8f4bccdbce9843fdf0ee"
+    },
+    "inputs/input/meteo/STB2.smet": {
+      "bytes": 349904,
+      "sha256": "7dd38a220ed98d0df0746b657a27b4ca9589d24deec79a8923cf0622351932c3"
+    },
+    "inputs/input/meteo/WFJ.smet": {
+      "bytes": 341143,
+      "sha256": "5d6b8bdfd2b7b907477d94bbb5bd5c4abee8b7e4c9bc299f18b2a1e269b06aa0"
+    },
+    "inputs/input/meteo/WFJ2.smet": {
+      "bytes": 397964,
+      "sha256": "b1258aa76ae38e0e722e96d3f2e3b232cd64a047f70c3c68aaa07aae7f854d7d"
+    },
+    "inputs/input/snowfiles/dischma_10332.sno": {
+      "bytes": 1169,
+      "sha256": "af82cf11d343d9a6ceef5994e65d7636a9e8666b0f7cfa2686cb3c014ff04bf1"
+    },
+    "inputs/input/snowfiles/dischma_10351.sno": {
+      "bytes": 1175,
+      "sha256": "c0a27d42f33d9d1d0adf97bc3d949f531897a0813e87f0a964bf2e6259c2ea3d"
+    },
+    "inputs/input/snowfiles/dischma_10832.sno": {
+      "bytes": 1168,
+      "sha256": "f0d7ca1d15a2e0aca08f81a527e337ae1f94c7aebd2f628090956da9ecbf18cb"
+    },
+    "inputs/input/snowfiles/dischma_10851.sno": {
+      "bytes": 1174,
+      "sha256": "d46e92ef3fe0c92329c2b9148522fd8031c8d59e588dd7286b222fcd2399318f"
+    },
+    "inputs/input/snowfiles/dischma_10852.sno": {
+      "bytes": 1184,
+      "sha256": "2f34c8df4349ff79464e4ce79b6fc7341db354a5597a344f693a60f5ff3c2cf1"
+    },
+    "inputs/input/snowfiles/dischma_11551.sno": {
+      "bytes": 1162,
+      "sha256": "7202e53c6a1d65f159ead2cb2dec2f9c8c3c26c17846bf62ab45ed119a02499b"
+    },
+    "inputs/input/snowfiles/dischma_11552.sno": {
+      "bytes": 1172,
+      "sha256": "ad0252fe4d663585e1eec0bc3bd8c602a3f07ed18cce3be378080890efaf608b"
+    },
+    "inputs/input/snowfiles/dischma_12432.sno": {
+      "bytes": 1173,
+      "sha256": "1e6fe868e5b3be66a87fbdd8e90c170cc8cbe2e5e2077e6ac69b52c11c8bdc5b"
+    },
+    "inputs/input/snowfiles/dischma_12433.sno": {
+      "bytes": 1173,
+      "sha256": "6468765badf1c698724f1f5bfa8bbc8ab79ab1e011b60c28ba2d5ed86692c7cd"
+    },
+    "inputs/input/snowfiles/dischma_12451.sno": {
+      "bytes": 1179,
+      "sha256": "3c4a585a6f0ccf694261dcd41beea967cd5a2418ba30269610762a4aa06722e6"
+    },
+    "inputs/input/snowfiles/dischma_12452.sno": {
+      "bytes": 1189,
+      "sha256": "c40b62f1da996db925e9f6d474e78b8a78c2df679578b8f1304d76e0ebc585ad"
+    },
+    "inputs/input/snowfiles/dischma_12651.sno": {
+      "bytes": 1180,
+      "sha256": "f4ebba0dc32add2e3578a84caa98175aaccd931f4ad62d44ff0bcb15596b6c53"
+    },
+    "inputs/input/snowfiles/dischma_12652.sno": {
+      "bytes": 1190,
+      "sha256": "15d237501efb9c4754a002202e25988251b70f839b1c3b88e9d9e0ba70b80650"
+    },
+    "inputs/input/surface-grids/dischma.dem": {
+      "bytes": 1601,
+      "sha256": "5b61bb2489b914fcf438cce1359891913e483b7db6f88c88c68e64103f8ac08a"
+    },
+    "inputs/input/surface-grids/dischma.lus": {
+      "bytes": 3886,
+      "sha256": "2d5d94bec1ab3b5fa608f974743953aea3d0ccc3936318f00593f7783f6fbefa"
+    },
+    "inputs/input/surface-grids/dischma.poi": {
+      "bytes": 231,
+      "sha256": "cb0c8b3b4cb92923af9abe0abedb719b387dda57f61dc72a24b8150f7efe55c7"
+    },
+    "inputs/setup/io.ini": {
+      "bytes": 4765,
+      "sha256": "673d8824b06cf8546ac76e727efe1ef9b251bc5d153bb00531eb17ed36f7f0f6"
+    },
+    "expected.json": {
+      "bytes": 3903,
+      "sha256": "354496c1ee4ab3ee1d691547809769d4ac7ac0f314ed181a61a97f791ecdd5ad"
+    }
+  },
+  "run": {
+    "cwd": "setup/ inside a clean copy of inputs/, with output/grids and output/snowfiles created",
+    "command": "alpine3d --iofile=./io.ini --enable-eb --np-ebalance=1 --np-snowpack=1 --startdate=2014-10-01T01:00 --enddate=2014-10-16T00:00",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "url": "https://gitlabext.wsl.ch/api/v4/projects/11/packages/generic/alpine3d/3.2.0/Alpine3d-3.2.0-x86_64.exe",
+    "sha256": "300c211c79aee15e8d823308c202e09745125e3ff619a52ef82586fdfa7dd13e",
+    "members": [
+      "doc/examples/Stillberg/setup/io.ini",
+      "doc/examples/Stillberg/input/meteo/*.smet (10)",
+      "doc/examples/Stillberg/input/snowfiles/*.sno (13)",
+      "doc/examples/Stillberg/input/surface-grids/dischma.dem",
+      "doc/examples/Stillberg/input/surface-grids/dischma.lus",
+      "doc/examples/Stillberg/input/surface-grids/dischma.poi"
+    ]
+  }
+}

@@ -1,0 +1,108 @@
+kiss_lock_version: 1
+model: wflow
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-11-29'
+provenance:
+  method: 'hand-written Julia-runtime lock: the official portable Julia 1.10.7 win64
+    zip (julialang-s3, sha256 from the release''s checksum file) is unpacked under
+    the wflow prefix, and the KI''s own Julia environment (models/wflow/julia/Project.toml
+    + Manifest.toml, which pins Wflow 1.1.0-dev at git tree 2a5f2588 of Deltares/Wflow.jl
+    and every dependency by version and tree hash) is written into env/ and instantiated
+    with Pkg into a prefix-local depot; Pkg verifies each package''s tree hash, so
+    the install is pinned although it downloads at install time like a pip install.
+    Product recorded by lock_prove'
+  upstream: https://github.com/Deltares/Wflow.jl
+  julia: https://julialang.org/downloads/ (1.10.7 win64 portable)
+  note: the KI's install_wflow_pkg.sh added Wflow from GitHub master; the Manifest
+    it produced is the pin. The preflight and tools resolve julia.exe, the env and
+    JULIA_DEPOT_PATH under KISSPATH_BINARIES/wflow on Windows
+  proved:
+    date: '2026-11-29'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+toolchain: []
+artifacts:
+- name: julia
+  kind: archive
+  url: https://julialang-s3.julialang.org/bin/winnt/x64/1.10/julia-1.10.7-win64.zip
+  sha256: 7863d4e40450cd98c4d3da5f2f496f0dba8987238a8522d05b93f8884872520a
+  size: 179225563
+  extract: true
+  strip_components: 0
+build:
+  reason: Pkg.instantiate downloads the Manifest's packages (tree-hash verified) and
+    precompiles them; the depot is not byte-reproducible
+  reproducible: false
+  steps:
+  - command:
+    - $PYTHON
+    - -I
+    - -c
+    - "import base64, json, pathlib, sys, zlib\nenv = pathlib.Path(sys.argv[1])\n\
+      env.mkdir(parents=True, exist_ok=True)\nfiles = json.loads(zlib.decompress(base64.b64decode(sys.argv[2])).decode('utf-8'))\n\
+      for name, text in files.items():\n    (env / name).write_text(text, encoding='utf-8',\
+      \ newline=chr(10))\nprint('wrote', ', '.join(files), 'into', env)\n"
+    - $PREFIX/env
+    - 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
+    timeout: 120
+  - command:
+    - $PREFIX/julia-1.10.7/bin/julia.exe
+    - --project=$PREFIX/env
+    - -e
+    - using Pkg; Pkg.instantiate(); Pkg.precompile(); using Wflow; println("Wflow
+      ", pkgversion(Wflow))
+    env:
+      JULIA_DEPOT_PATH: $PREFIX/depot
+      JULIA_PKG_PRECOMPILE_AUTO: '0'
+      JULIA_NUM_THREADS: '4'
+    timeout: 5400
+product:
+  path: julia-1.10.7/bin/julia.exe
+  verify: probe
+  version_probe:
+  - --project=../../env
+  - -e
+  - using Wflow; print("Wflow ", pkgversion(Wflow))
+  expect_output: Wflow 1\.1\.0-dev
+  probe_env:
+    JULIA_DEPOT_PATH: $PREFIX/depot
+  probe_timeout: 600
+  runtime_closure:
+  - env/Manifest.toml
+  observed_example:
+    sha256: 2ea2e0f6cc9d30ac908931d5397da93b92f4823c0943d6f4df422bc0fadbaf09
+    size: 168864
+  observed_probe_output: Wflow 1.1.0-dev
+python:
+  requirements:
+  - affine==3.0.1
+  - attrs==26.1.0
+  - certifi==2026.11.20
+  - cftime==1.6.6.1
+  - click-plugins==1.1.1.2
+  - click==8.5.1
+  - cligj==0.7.2
+  - contourpy==1.3.3
+  - cycler==0.12.1
+  - fonttools==4.69.1
+  - geopandas==1.2.0
+  - kiwisolver==1.5.1
+  - matplotlib==3.11.2
+  - netCDF4==1.7.5.1.post1
+  - numpy==2.4.6
+  - packaging==26.4
+  - pandas==3.1.1
+  - pillow==13.0.0
+  - pyogrio==0.13.0
+  - pyparsing==3.3.3
+  - pyproj==3.7.2
+  - python-dateutil==4.0.0
+  - PyYAML==6.0.4
+  - rasterio==1.4.4
+  - scipy==1.17.1
+  - shapely==2.2.0
+  - tzdata==2026.6
+  - xarray==2026.9.0
+  resolved_with: "pip dry-run report on CPython 3.11.0 win-amd64, 2026-11-29; closure of the KI preflight's imports (geopandas, matplotlib, netCDF4, numpy, pandas, rasterio, scipy, shapely, xarray, yaml) and the manifest's python_deps, versions shared with the other locks; proved 2026-11-29 on Windows 10 AMD64: the pins installed into a fresh venv (pip check ok) and the imports succeeded"

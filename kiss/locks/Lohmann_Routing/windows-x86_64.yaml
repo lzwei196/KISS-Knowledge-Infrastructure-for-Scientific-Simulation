@@ -1,0 +1,86 @@
+kiss_lock_version: 1
+model: Lohmann_Routing
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-11-29'
+provenance:
+  method: 'hand-written: the UW-Hydro VIC_Routing source (Lohmann routing, Fortran
+    77) built statically with the pinned WinLibs gfortran in the Makefile''s object
+    order, as the VIC lock already builds it in its own prefix; the KI preflight expects
+    KISSPATH_BINARIES/route_1.0/src/rout, so the source unpacks at the prefix root
+    and the product is src/rout.exe; product recorded by lock_prove'
+  upstream: https://github.com/UW-Hydro/VIC_Routing
+  commit: ee66188668154538b2605b001e78141d6b855deb
+  proved:
+    date: '2026-11-29'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+toolchain:
+- name: 7zr
+  kind: file
+  url: https://github.com/ip7z/7zip/releases/download/26.03/7zr.exe
+  sha256: ad4c82fadcbdf93c03b4fc440f300509c7d60c5c2f4d183e35d9d70d6957037d
+  size: 602624
+  member: 7zr.exe
+- name: winlibs
+  kind: archive
+  extract: false
+  url: https://github.com/brechtsanders/winlibs_mingw/releases/download/16.2.0posix-14.0.0-ucrt-r1/winlibs-x86_64-posix-seh-gcc-16.2.0-mingw-w64ucrt-14.0.0-r1.7z
+  sha256: 9714f9e55905000ec2a066ae033abdfe8c93083a925e3fe015d3c7cc4bb1c918
+  member: winlibs.7z
+  size: 110115225
+artifacts:
+- name: vic-routing-source
+  kind: archive
+  url: https://github.com/UW-Hydro/VIC_Routing/archive/ee66188668154538b2605b001e78141d6b855deb.zip
+  sha256: bbab1a403a3489f0233565c3170e5ed06567c49f7bac5ad791d0b8f2b000748d
+  size: 21658
+  extract: true
+  strip_components: 1
+build:
+  reason: gfortran 16.2 embeds absolute source paths in runtime location strings and
+    ignores -ffile-prefix-map for them (verified for DSSAT 2026-11-17); the executable
+    is accepted by PE header, runtime closure and its startup banner
+  reproducible: false
+  steps:
+  - command:
+    - $PREFIX/.toolchain/7zr/7zr.exe
+    - x
+    - $PREFIX/.toolchain/winlibs/winlibs.7z
+    - -o$PREFIX/.toolchain/winlibs
+    - -y
+    timeout: 900
+  - command:
+    - $PREFIX/.toolchain/winlibs/mingw64/bin/gfortran.exe
+    - -O
+    - -ffixed-line-length-none
+    - -fallow-argument-mismatch
+    - -w
+    - -static
+    - rout.f
+    - make_convolution.f
+    - init_routines.f
+    - read_routines.f
+    - unit_hyd_routines.f
+    - write_routines.f
+    - -o
+    - rout.exe
+    cwd: src
+    env:
+      SOURCE_DATE_EPOCH: '1700000000'
+    timeout: 900
+product:
+  path: src/rout.exe
+  version_probe: []
+  expect_output: USAGE:\s+rout <infile>
+  probe_timeout: 60
+  verify: probe
+  runtime_closure: []
+  observed_example:
+    sha256: 68997ada0539256dc14e9adea917074cc956abf40d1fcf43f821670f5f8614b2
+    size: 751910
+  observed_probe_output: 'USAGE:  rout <infile>'
+python:
+  requirements: []
+  resolved_with: to be pinned with tools/lock_pin_python.py

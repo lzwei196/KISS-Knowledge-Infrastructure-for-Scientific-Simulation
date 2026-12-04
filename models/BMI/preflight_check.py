@@ -11,7 +11,9 @@ HYDRO_PYTHON = "KISSPATH_PYTHON_ENV/bin/python"
 # installed only in this venv. BMI_HEAT_PYTHON selects which interpreter this
 # preflight checks (same name the official test case uses); it does not change
 # what other tools run with. A bad override fails; there is no silent fallback.
-HEAT_PYTHON_DEFAULT = "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/BMI/venv/bin/python"
+# Windows: the BMI lock installs bmipy and the bmi-heat example package into the workspace interpreter itself.
+HEAT_PYTHON_DEFAULT = ("KISSPATH_PYTHON" if os.name == "nt"
+                       else "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/BMI/venv/bin/python")
 HEAT_PYTHON = os.environ.get("BMI_HEAT_PYTHON") or HEAT_PYTHON_DEFAULT
 PROBE_TIMEOUT = 180
 

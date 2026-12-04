@@ -14,7 +14,7 @@ from pathlib import Path
 MODEL_ID = "Ribasim"
 KI_DIR = Path(__file__).resolve().parent
 HYDRO_PYTHON = Path("KISSPATH_PYTHON_ENV/bin/python")
-JULIA_BIN = Path("KISSPATH_BINARIES/julia-1.12.5/bin/julia")
+JULIA_BIN = Path("KISSPATH_BINARIES/julia-1.12.5/bin/julia" + (".exe" if os.name == "nt" else ""))
 JULIA_PROJECT = KI_DIR / "julia"
 JULIA_DEPOT = KI_DIR.parent / "julia_depot"
 DIAGNOSTICS = KI_DIR / "diagnostics" / "triplets.yaml"
@@ -173,6 +173,9 @@ def known_ribasim_binary_candidates() -> list[Path]:
         candidates.append(Path(which))
 
     model_dir = KI_DIR.parent
+    if os.name == "nt":
+        # The official Windows CLI archive, as the installation lock places it.
+        candidates.append(Path("KISSPATH_BINARIES/Ribasim/bin/ribasim.exe"))
     candidates.extend(
         [
             KI_DIR / "ribasim",
@@ -339,11 +342,13 @@ def main() -> None:
     else:
         julia_ok = False
         reason_text = "Julia executable is missing or not executable"
+    # On Windows the lock installs the official Ribasim CLI, which carries its own Julia runtime;
+    # a separate Julia at a fixed path is a source-build need, so there its absence is reported, not fatal.
     add_check(
         checks,
         kind="binary",
         subject=os.path.realpath(JULIA_BIN),
-        critical=True,
+        critical=os.name != "nt",
         passed=julia_ok,
         fix=recovery_hint(f"install/fix Julia runtime at {JULIA_BIN}: {reason_text}"),
     )

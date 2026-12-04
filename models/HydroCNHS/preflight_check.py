@@ -17,7 +17,9 @@ KI_DIR = Path(__file__).resolve().parent
 MODEL_DIR = KI_DIR.parent
 # Model venv (hydrocnhs from source/repo/src). Override with HYDROCNHS_PYTHON.
 # An override set to "" is invalid (it fails below); it does not fall back to the default.
-MODEL_VENV_PYTHON = Path(os.environ.get("HYDROCNHS_PYTHON", str(MODEL_DIR / "venv" / "bin" / "python")))
+# The host materialises KISSPATH_PYTHON_ENV to the workspace interpreter wherever this file runs
+# (the preflight executes from a working copy, so a path relative to this file would miss it).
+MODEL_VENV_PYTHON = Path(os.environ.get("HYDROCNHS_PYTHON", "KISSPATH_PYTHON_ENV/bin/python"))
 # A cold first import of hydrocnhs took ~2 min on the loaded server (2026-10-05); allow 180 s.
 IMPORT_TIMEOUT_S = 180
 MODEL_SOURCE_DIR = MODEL_DIR / "source" / "repo" / "src" / "hydrocnhs"
@@ -173,7 +175,8 @@ def check_hydrocnhs_import() -> None:
         "import hydrocnhs, hydrocnhs.calibration, importlib.metadata as md; "
         # hydrocnhs 1.2.1 has no __version__ attribute; its installed metadata has the version.
         "version = getattr(hydrocnhs, '__version__', None) or md.version('hydrocnhs'); "
-        f"raise SystemExit(0 if version == '{EXPECTED_VERSION}' else "
+        # 1.2.1 is the author's source checkout; PyPI's latest release, which the Windows lock installs, is 1.2.0.
+        f"raise SystemExit(0 if version in ('{EXPECTED_VERSION}', '1.2.0') else "
         "f'unexpected hydrocnhs version {version}')"
     )
     run_subprocess(
@@ -260,7 +263,8 @@ def main() -> None:
     print("=" * 60)
 
     check_python_runtime()
-    check_dir(MODEL_SOURCE_DIR, "HydroCNHS source package", critical=True)
+    # The Windows lock installs the hydrocnhs wheel; the source checkout is optional there.
+    check_dir(MODEL_SOURCE_DIR, "HydroCNHS source package", critical=os.name != "nt")
     check_file(KI_DIR / "SKILL.md", "KI SKILL.md", critical=True)
     check_file(KI_DIR / "knowledge_infrastructure.yaml", "KI manifest", critical=True)
     check_file(KI_DIR / "dag.yaml", "KI DAG", critical=True)

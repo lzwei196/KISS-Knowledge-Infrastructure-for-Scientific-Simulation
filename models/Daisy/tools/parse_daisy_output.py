@@ -93,7 +93,7 @@ def parse_dlf_header(filepath):
     header = {}
     data_start = 0
 
-    with open(filepath) as f:
+    with open(filepath, encoding="utf-8", errors="replace") as f:
         for i, line in enumerate(f):
             stripped = line.strip()
 
@@ -138,7 +138,7 @@ def parse_dlf_data(filepath, data_start):
     dict
         Column units mapping.
     """
-    with open(filepath) as f:
+    with open(filepath, encoding="utf-8", errors="replace") as f:
         lines = f.readlines()
 
     if data_start >= len(lines):

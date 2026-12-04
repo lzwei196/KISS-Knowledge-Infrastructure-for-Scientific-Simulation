@@ -147,7 +147,7 @@ def test_explicit_goal_enters_provider_even_when_initial_and_final_checks_pass(p
 def test_no_intent_preserves_early_pass_and_no_provider_or_case_record(ready, monkeypatch):
     c = ready; install_spies(monkeypatch)
     monkeypatch.setattr(api, "run", lambda *a, **kw: pytest.fail("existing early-pass route"))
-    c.handler._stream_agent_setup({"model":"Demo","provider":"api:deepseek"})
+    c.handler._stream_agent_setup({"model":"Demo","provider":"api:deepseek", "agent_mode": "direct"})
     assert setup_jobs.status(c.workroot, "Demo")["state"] == "completed"
     assert setup_intent.state(c.root) is None
 

@@ -16,6 +16,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -327,11 +328,172 @@ def resolve_shared_libs(binary_path):
     return found
 
 
-def run_ef5(binary_path, control_path, timeout=3600, cwd=None):
+def windows_done_markers(control_path, sections=None):
+    """results.json of every executed task (OUTPUT resolved the way the engine sees it), in
+    [Execute] order; with no TASK= list, every task in file order.
+
+    The official EF5 1.2.3 win64 build (the one the Windows lock installs) writes results.json
+    into a task's OUTPUT dir as its last act and then never returns from main, so a plain
+    subprocess.run waits forever. On Windows run_ef5 waits for these files instead of for the
+    exit, the way the portable minibasin reference case does. Linux builds exit by themselves."""
+    if sections is None:
+        sections = parse_control_file(control_path)
+    tasks = {s.get("_name", "").strip().lower(): s for s in sections.values() if s.get("_type") == "task"}
+    run_names = executed_task_names(sections)
+    order = [n for n in run_names if n in tasks] if run_names else list(tasks)
+    markers = []
+    for n in dict.fromkeys(order):
+        od = resolve_path(tasks[n].get("output", ""), control_path)
+        if od:
+            markers.append(os.path.abspath(os.path.join(od, "results.json")))
+    return markers
+
+
+def _file_state(path):
+    """(mtime_ns, size) of path, or None when it does not exist."""
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    return (st.st_mtime_ns, st.st_size)
+
+
+EF5_WINDOW_CLASS = "EF5Class"
+
+
+def ef5_window_log(pid):
+    """Text of the log pane of the EF5 window owned by process `pid`, LF line ends, or None when
+    the process has no such window (not Windows, no window yet, or the text cannot be read).
+
+    The official EF5 1.2.3 win64 build is a GUI-subsystem program: the log the Linux build prints
+    to stdout ("INFO: Executing task ...", "ERROR: ...", final "Done!") goes to a RichEdit control
+    of a window titled "Ensemble Framework For Flash Flood Forecasting"; stdout stays empty, the
+    per-step clock is shown in a separate status control, and the window stays open after "Done!"
+    until a person closes it."""
+    if os.name != "nt":
+        return None
+    try:
+        import ctypes
+        import ctypes.wintypes as wt
+        user32 = ctypes.windll.user32
+        cb_t = ctypes.WINFUNCTYPE(ctypes.c_bool, wt.HWND, wt.LPARAM)
+        user32.EnumWindows.argtypes = [cb_t, wt.LPARAM]
+        user32.EnumChildWindows.argtypes = [wt.HWND, cb_t, wt.LPARAM]
+        user32.GetWindowThreadProcessId.argtypes = [wt.HWND, ctypes.POINTER(wt.DWORD)]
+        user32.GetClassNameW.argtypes = [wt.HWND, wt.LPWSTR, ctypes.c_int]
+        user32.SendMessageTimeoutW.argtypes = [wt.HWND, wt.UINT, wt.WPARAM, wt.LPARAM, wt.UINT, wt.UINT,
+                                               ctypes.POINTER(wt.DWORD)]
+        user32.SendMessageTimeoutW.restype = wt.LPARAM
+
+        def class_of(h):
+            buf = ctypes.create_unicode_buffer(64)
+            user32.GetClassNameW(h, buf, 64)
+            return buf.value
+
+        tops, kids = [], []
+
+        def on_top(h, _):
+            p = wt.DWORD(0)
+            user32.GetWindowThreadProcessId(h, ctypes.byref(p))
+            if p.value == pid and class_of(h) == EF5_WINDOW_CLASS:
+                tops.append(h)
+            return True
+
+        def on_kid(h, _):
+            kids.append(h)
+            return True
+
+        user32.EnumWindows(cb_t(on_top), 0)
+        if not tops:
+            return None
+        for h in tops:
+            user32.EnumChildWindows(h, cb_t(on_kid), 0)
+        WM_GETTEXT, WM_GETTEXTLENGTH, SMTO_ABORTIFHUNG = 0x000D, 0x000E, 0x0002
+        texts = []
+        for h in kids:
+            n = wt.DWORD(0)
+            if not user32.SendMessageTimeoutW(h, WM_GETTEXTLENGTH, 0, 0, SMTO_ABORTIFHUNG, 2000, ctypes.byref(n)):
+                continue
+            buf = ctypes.create_unicode_buffer(n.value + 1)
+            got = wt.DWORD(0)
+            user32.SendMessageTimeoutW(h, WM_GETTEXT, n.value + 1, ctypes.cast(buf, ctypes.c_void_p).value,
+                                       SMTO_ABORTIFHUNG, 2000, ctypes.byref(got))
+            texts.append((class_of(h).lower().startswith("richedit"), len(buf.value), buf.value))
+        if not texts:
+            return ""
+        # the log pane is the RichEdit control (the Static one shows "Current Timestep: ...")
+        return max(texts)[2].replace("\r\n", "\n")
+    except Exception:          # any ctypes/user32 failure: the caller falls back to the file markers
+        return None
+
+
+def run_ef5_windows(cmd, cwd, env, markers, timeout, grace=1.0, poll=0.2):
+    """Windows run of the engine: start it and wait until it exits by itself, OR its window log
+    ends with the final "Done!" line, OR every marker file is new or rewritten since the start;
+    then give it `grace` seconds to flush and stop the process that still lingers. The window log
+    (see ef5_window_log) stands in for the stdout the GUI build never writes.
+
+    Returns a dict: returncode, stdout, stderr, elapsed, stopped (the process was killed),
+    finished ("Done!" seen or every marker fresh), markers_fresh (every marker new or rewritten),
+    windowed (the window log was read and is returned as stdout). A finished run whose markers are
+    all fresh counts as exit 0; one that logged "Done!" without them is exit 1 (its ERROR: lines
+    are in stdout). A kill at `timeout` is -1 with "Timeout after ..." like the Linux path."""
+    before = {m: _file_state(m) for m in markers}
+
+    def markers_fresh():
+        return bool(markers) and all(_file_state(m) not in (None, before[m]) for m in markers)
+
+    start = time.time()
+    finished = stopped = False
+    log = None
+    with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+        proc = subprocess.Popen(cmd, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=err)
+        while time.time() - start < timeout:
+            if proc.poll() is not None:
+                break
+            text = ef5_window_log(proc.pid)
+            if text is not None:
+                log = text
+            if markers_fresh() or (log is not None and log.rstrip().endswith("Done!")):
+                time.sleep(grace)
+                finished = True
+                break
+            time.sleep(poll)
+        if proc.poll() is None:
+            text = ef5_window_log(proc.pid)      # final text, before the window goes away
+            if text is not None:
+                log = text
+            proc.kill()
+            proc.wait(timeout=30)
+            stopped = True
+        elapsed = time.time() - start
+        out.seek(0)
+        err.seek(0)
+        stdout = out.read().decode(errors="replace")
+        stderr = err.read().decode(errors="replace")
+    windowed = bool(log) and not stdout.strip()
+    if windowed:
+        stdout = log
+    fresh = markers_fresh()
+    if not stopped:
+        rc = proc.returncode
+    elif finished:
+        rc = 0 if fresh else 1
+    else:
+        rc = -1
+        stderr = (stderr + "\n" if stderr else "") + f"Timeout after {timeout}s"
+    return {"returncode": rc, "stdout": stdout, "stderr": stderr, "elapsed": elapsed, "stopped": stopped,
+            "finished": finished, "markers_fresh": fresh, "windowed": windowed or stopped}
+
+
+def run_ef5(binary_path, control_path, timeout=3600, cwd=None, details=None):
     """
     Run EF5 binary and capture output.
 
-    Returns (returncode, stdout, stderr, elapsed_seconds)
+    Returns (returncode, stdout, stderr, elapsed_seconds). On Windows, `details` (a dict, if
+    given) receives run_ef5_windows's result, in particular "windowed": the engine was the GUI
+    build whose log was read from its window (validate_output then takes results.json as the
+    proof that the simulation ran, since that log has no per-step lines).
     """
     if cwd is None:
         cwd = os.path.dirname(os.path.abspath(control_path))
@@ -350,6 +512,19 @@ def run_ef5(binary_path, control_path, timeout=3600, cwd=None):
 
     start = time.time()
     try:
+        if os.name == "nt":
+            # The official win64 build is a GUI program that never returns after its final "Done!":
+            # wait for that line (or results.json of every executed task), stop the process and use
+            # its window log as stdout (see run_ef5_windows). Linux keeps the plain run below.
+            markers = windows_done_markers(control_path)
+            res = run_ef5_windows(cmd, cwd, env, markers, timeout)
+            if details is not None:
+                details.update(res)
+            if res["stopped"]:
+                what = "finished" if res["finished"] else "did not finish"
+                print(f"[run_ef5] EF5 {what} but did not exit (the official win64 build keeps its "
+                      f"window open after 'Done!'); stopped it after {res['elapsed']:.1f}s")
+            return res["returncode"], res["stdout"], res["stderr"], res["elapsed"]
         result = subprocess.run(
             cmd,
             capture_output=True,
@@ -693,8 +868,13 @@ def zero_step_window_errors(control_path, sections=None):
     return errs
 
 
-def validate_output(control_path, stdout, stderr, returncode, run_start=None, pre_state=None):
-    """Validate EF5 output after run."""
+def validate_output(control_path, stdout, stderr, returncode, run_start=None, pre_state=None,
+                    windowed=False):
+    """Validate EF5 output after run.
+
+    windowed: the engine was the Windows GUI build (run_ef5_windows); `stdout` is then its window
+    log, which has no per-step lines, so the fresh results.json each task writes into its OUTPUT
+    dir (with missingQPE/missingQPF = 0) is the proof that its simulation ran."""
     messages = []
 
     if returncode != 0:
@@ -893,18 +1073,46 @@ def validate_output(control_path, stdout, stderr, returncode, run_start=None, pr
                             f"(only housekeeping files or nothing)")
 
     # ONE proof that a stepping task ran: its own stdout section shows >= 1 post-warm-up step line.
+    # Windows GUI build (windowed): the log has no step lines; a fresh results.json per task instead.
     sections_out = split_stdout_by_task(stdout)
+    if windowed and not (stdout or "").strip():
+        messages.append("[WARNING] the engine's window log could not be read, so its 'Executing task' "
+                        "lines cannot be checked; results.json of each task is the proof instead")
     pos = 0
     for n in order:
         sec = tasks[n]
         style = sec.get("style", "").strip().lower()
         # match this execution to the next "Executing task <n>" section, in order
         idx = next((i for i in range(pos, len(sections_out)) if sections_out[i][0] == n), None)
-        if idx is None:
+        if idx is None and not (windowed and not (stdout or "").strip()):
             messages.append(f"[ERROR] EF5 stdout has no 'Executing task {sec.get('_name')}' line for this execution")
             continue
-        pos = idx + 1
+        if idx is not None:
+            pos = idx + 1
         if style not in STDOUT_STEPPING_STYLES:
+            continue
+        if windowed:
+            od = resolve_path(sec.get("output", ""), control_path)
+            rj = os.path.join(od, "results.json") if od else ""
+            if not rj or not os.path.isfile(rj) or not _changed(rj):
+                messages.append(f"[ERROR] Task {sec.get('_name')} wrote no fresh results.json in its OUTPUT dir; "
+                                f"the Windows build logs no step lines, so that file is the proof the "
+                                f"simulation ran (see ERROR: lines above, if any)")
+                continue
+            try:
+                res = json.loads(Path(rj).read_text(errors="ignore"))
+            except ValueError:
+                res = None
+            if not isinstance(res, dict):
+                messages.append(f"[ERROR] results.json of task {sec.get('_name')} is not valid JSON")
+                continue
+            bad = {k: res[k] for k in ("missingQPE", "missingQPF") if res.get(k)}
+            if bad:
+                messages.append(f"[ERROR] results.json of task {sec.get('_name')} reports missing forcing "
+                                f"{bad} — EF5 used zeros for those steps; the run is not valid")
+            else:
+                messages.append(f"[OK] results.json of task {sec.get('_name')} is fresh (missingQPE=0, "
+                                f"missingQPF=0); the Windows build logs no per-step lines")
             continue
         times = step_times(sections_out[idx][1])
         if style != "basin_avg" and times:
@@ -1037,7 +1245,8 @@ def main():
     print("=" * 60)
     pre_state = snapshot_outputs(args.control)
     run_start = time.time()
-    returncode, stdout, stderr, elapsed = run_ef5(args.binary, args.control, args.timeout)
+    details = {}
+    returncode, stdout, stderr, elapsed = run_ef5(args.binary, args.control, args.timeout, details=details)
 
     print(f"\nEF5 completed in {elapsed:.1f}s with exit code {returncode}")
     if stdout:
@@ -1052,7 +1261,7 @@ def main():
     print("POST-RUN VALIDATION")
     print("=" * 60)
     msgs = validate_output(args.control, stdout, stderr, returncode, run_start=run_start,
-                           pre_state=pre_state)
+                           pre_state=pre_state, windowed=details.get("windowed", False))
     for m in msgs:
         print(m)
 

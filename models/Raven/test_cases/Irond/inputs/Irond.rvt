@@ -1,0 +1,8 @@
+:Gauge
+  :Latitude 43.21
+  :Longitude -77.57
+  :Elevation 172
+  :RedirectToFile IrondGauge.rvt
+:EndGauge
+#
+:RedirectToFile IrondObserved.rvt

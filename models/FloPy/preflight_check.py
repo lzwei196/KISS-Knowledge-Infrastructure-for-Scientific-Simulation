@@ -15,7 +15,10 @@ from pathlib import Path
 MODEL_ID = "FloPy"
 KI_DIR = Path(__file__).resolve().parent
 PYTHON_ENV = Path("KISSPATH_PYTHON_ENV/bin/python")
-MF6_BINARY = Path("KISSPATH_HOME/.local/share/flopy/bin/mf6")
+# Linux: flopy's get-modflow location in the author's home. Windows: the FloPy lock places the
+# official MODFLOW 6 win64 release under binaries/FloPy/mf6.
+MF6_BINARY = (Path("KISSPATH_BINARIES/FloPy/mf6/mf6.6.3_win64/bin/mf6.exe") if os.name == "nt"
+              else Path("KISSPATH_HOME/.local/share/flopy/bin/mf6"))
 TRIPLETS = KI_DIR / "diagnostics" / "triplets.yaml"
 
 

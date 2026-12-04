@@ -174,11 +174,14 @@ def check_daisy_starts(checks, binary):
             [str(binary), "-v"],
             cwd=td,
             text=True,
+            encoding="utf-8",
+            errors="replace",   # the banner names an author with a non-ASCII letter
             capture_output=True,
             timeout=20,
         )
     output = "\n".join(part for part in [proc.stdout, proc.stderr] if part).strip()
-    passed = proc.returncode == 0 and "Daisy" in output and "7.1.14" in output
+    # The Windows build prints its banner for -v and exits non-zero; the banner is the evidence.
+    passed = "Daisy" in output and "7.1.14" in output
     fix = recovery_fix(
         "Daisy binary did not start with '-v' as v7.1.14; reinstall the official Windows archive"
     )

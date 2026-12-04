@@ -1,0 +1,87 @@
+kiss_lock_version: 1
+model: Ribasim
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-11-21'
+provenance:
+  method: hand-written from the Deltares Ribasim official Windows CLI release archive
+    (a self-contained Julia application, 2233 files); product recorded by lock_prove
+  upstream: https://github.com/Deltares/Ribasim
+  release: v2026.1.0-rc2
+  version_note: '2026-11-28: re-pinned from v2026.2.0-rc1 to v2026.1.0-rc2, the release
+    the KI''s reference case was recorded with; the newer core solves the same model
+    with 3e-7 deviations in the tracer source sums and 3e-4 m3 in total precipitation,
+    outside the official asserts'' tolerances.'
+  proved:
+    date: '2026-11-28'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+toolchain: []
+artifacts:
+- name: ribasim-windows
+  kind: archive
+  url: https://github.com/Deltares/Ribasim/releases/download/v2026.1.0-rc2/ribasim_windows.zip
+  sha256: 0555c37f0fb41f02f590661dba6de37ceb015425a63861b12b4e38b4859793b2
+  size: 432749913
+  extract: true
+  strip_components: 1
+product:
+  path: bin/ribasim.exe
+  version_probe:
+  - --version
+  expect_output: 2026\.1\.0
+  probe_timeout: 300
+  runtime_closure:
+  - bin/libjulia.dll
+  observed_probe_output: ribasim 2026.1.0-rc2
+  sha256: eeed80c79cb0e820a55be8e4effb011a667f9bd1fcbe557a24c45f4fd8205407
+  size: 681608
+python:
+  requirements:
+  - annotated-types==0.8.0
+  - certifi==2026.11.20
+  - cftime==1.6.6.1
+  - contourpy==1.3.3
+  - cycler==0.12.1
+  - datacompy==1.2.0
+  - fonttools==4.69.1
+  - geopandas==1.2.0
+  - h5netcdf==1.8.3
+  - h5py==3.16.0
+  - Jinja2==3.1.6
+  - kiwisolver==1.5.1
+  - MarkupSafe==3.0.4
+  - matplotlib==3.11.2
+  - mypy_extensions==1.2.0
+  - netCDF4==1.7.5.1.post1
+  - numpy==2.4.6
+  - ordered-set==4.1.0
+  - packaging==26.4
+  - pandas==3.1.0
+  - pandera==0.36.0
+  - pillow==13.0.0
+  - polars-runtime-32==2.1.0
+  - polars==2.1.0
+  - pyarrow==26.0.1
+  - pydantic==2.14.4
+  - pydantic_core==2.50.5
+  - pyogrio==0.13.0
+  - pyparsing==3.3.3
+  - pyproj==3.7.2
+  - python-dateutil==4.0.0
+  - ribasim==2025.5.0
+  - shapely==2.2.0
+  - tomli==2.5.0
+  - tomli_w==1.2.0
+  - typeguard==4.6.1
+  - typing-inspect==0.9.0
+  - typing-inspection==0.4.5
+  - typing_extensions==4.16.0
+  - tzdata==2026.6
+  - xarray==2026.9.0
+  resolved_with: 'pip dry-run report on CPython 3.11.0 win-amd64, 2026-11-28; closure
+    of the KI preflight''s imports (geopandas, netCDF4, numpy, pandas, pyarrow, ribasim,
+    shapely, xarray) and the manifest''s python_deps, versions shared with the other
+    locks; proved 2026-11-28 on Windows 10 AMD64: the pins installed into a fresh
+    venv (pip check ok) and the imports succeeded'

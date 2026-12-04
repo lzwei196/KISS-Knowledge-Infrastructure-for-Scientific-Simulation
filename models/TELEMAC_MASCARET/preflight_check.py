@@ -10,10 +10,17 @@ import sys
 MODEL_ID = "TELEMAC-MASCARET"
 KI_DIR = os.path.dirname(os.path.abspath(__file__))
 PYTHON_ENV = "KISSPATH_PYTHON_ENV/bin/python"
-TELEMAC_ROOT = "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/TELEMAC_MASCARET/source/repo"
+# Windows: the TELEMAC_MASCARET lock builds the same tree (serial, builds/main_gfortran_release) under
+# binaries/TELEMAC_MASCARET/source/repo; CMake puts the module DLLs beside telemac2d.exe in bin/ and the
+# import libraries in lib/.
+IS_WINDOWS = os.name == "nt"
+EXE = ".exe" if IS_WINDOWS else ""
+LIB_SUFFIX = ".dll" if IS_WINDOWS else ".so"
+TELEMAC_ROOT = ("KISSPATH_BINARIES/TELEMAC_MASCARET/source/repo" if IS_WINDOWS
+                else "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/TELEMAC_MASCARET/source/repo")
 TELEMAC_BUILD = os.path.join(TELEMAC_ROOT, "builds", "main_gfortran_release")
-TELEMAC_BIN = os.path.join(TELEMAC_BUILD, "bin", "telemac2d")
-TELEMAC_LIB = os.path.join(TELEMAC_BUILD, "lib")
+TELEMAC_BIN = os.path.join(TELEMAC_BUILD, "bin", "telemac2d" + EXE)
+TELEMAC_LIB = os.path.join(TELEMAC_BUILD, "bin" if IS_WINDOWS else "lib")
 TELEMAC_RUNNER = os.path.join(TELEMAC_ROOT, "scripts", "python3", "telemac2d.py")
 SYSTEL_CFG = os.path.join(TELEMAC_BUILD, "systel.cfg")
 T2D_DICO = os.path.join(TELEMAC_ROOT, "sources", "telemac2d", "telemac2d.dico")
@@ -111,6 +118,8 @@ def check_binary_starts():
 
     env = os.environ.copy()
     env["LD_LIBRARY_PATH"] = TELEMAC_LIB + os.pathsep + env.get("LD_LIBRARY_PATH", "")
+    if IS_WINDOWS:
+        env["PATH"] = TELEMAC_LIB + os.pathsep + env.get("PATH", "")
     result = subprocess.run(
         [TELEMAC_BIN, "--help"],
         stdout=subprocess.PIPE,
@@ -129,7 +138,10 @@ def check_binary_starts():
             "fail",
             f"Set LD_LIBRARY_PATH={TELEMAC_LIB}:$LD_LIBRARY_PATH and check {TRIPLETS}.",
         )
-    elif "TELEMAC2D" in output or "LISTING OF TELEMAC2D" in output:
+    elif ("TELEMAC2D" in output or "LISTING OF TELEMAC2D" in output
+          or (IS_WINDOWS and "FORTRAN 2003" in output)):
+        # the Windows build prints the TELEMAC-2D banner (2D VERSION ... FORTRAN 2003) before it stops on
+        # the missing dictionary
         add_check("run", subject, True, "pass")
     else:
         tail = " ".join(output.strip().splitlines()[-3:])[:400]
@@ -157,6 +169,9 @@ def check_runner_help():
 
     env = os.environ.copy()
     env["HOMETEL"] = TELEMAC_ROOT
+    # TELEMAC guesses builds/<git branch>_gfortran_release without BUILD_DIR; an archive install
+    # (the Windows lock) has no git branch, so the build directory is named explicitly
+    env["BUILD_DIR"] = TELEMAC_BUILD
     env["SYSTELCFG"] = SYSTEL_CFG
     env["PATH"] = os.path.dirname(TELEMAC_RUNNER) + os.pathsep + env.get("PATH", "")
     env["LD_LIBRARY_PATH"] = TELEMAC_LIB + os.pathsep + env.get("LD_LIBRARY_PATH", "")
@@ -214,8 +229,8 @@ def main():
 
     check_file(TELEMAC_BIN, "TELEMAC telemac2d executable", critical=True, executable=True)
     check_dir(TELEMAC_LIB, "TELEMAC shared-library directory", critical=True)
-    for lib in ("libtelemac2d.so", "libbief.so", "libspecial.so"):
-        check_file(os.path.join(TELEMAC_LIB, lib), lib, critical=True)
+    for lib in ("libtelemac2d", "libbief", "libspecial"):
+        check_file(os.path.join(TELEMAC_LIB, lib + LIB_SUFFIX), lib + LIB_SUFFIX, critical=True)
     check_file(SYSTEL_CFG, "TELEMAC systel.cfg", critical=True)
     check_file(T2D_DICO, "TELEMAC-2D dictionary", critical=True)
     check_runner_help()

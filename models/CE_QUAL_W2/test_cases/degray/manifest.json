@@ -136,8 +136,8 @@
     }
   },
   "run": {
-    "cwd": "clean dir with inputs flattened (InputFiles/* copied up) and Windows path prefixes stripped",
-    "command": "w2_v5 (reads w2_con.csv from cwd)",
+    "cwd": "Linux: clean dir with inputs flattened (InputFiles/* copied up) and Windows path prefixes stripped. Windows: clean dir with the distribution layout as shipped plus the empty output folders the configuration names (DeGrayFish_habitat, DeGraydiag); the GUI-subsystem w2_v5.exe is watched through snp.opt/w2.err and ended by the runner",
+    "command": "w2_v5 (reads w2_con.csv from cwd; Windows: w2_v5.exe from the PSU v5 archive)",
     "reference": "python run_reference.py"
   }
 }

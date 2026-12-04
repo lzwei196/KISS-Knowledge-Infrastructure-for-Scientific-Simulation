@@ -147,6 +147,30 @@ def test_generated_metadata_does_not_change_identity(tmp_path):
     assert setup.prepare_common(cfg, source) == first
 
 
+@pytest.mark.parametrize("output", ["build/lib/helper.py", "dist/helper-1.0.tar.gz"])
+def test_pip_build_output_beside_the_helpers_is_not_a_local_change(tmp_path, output):
+    # `pip install <helpers>` builds in place; a real one left 313 build/lib/** copies.
+    source = snapshot(tmp_path / "source")
+    cfg = config(tmp_path / "work")
+    target = setup.prepare_common(cfg, source)
+    built = target / output
+    built.parent.mkdir(parents=True)
+    built.write_text("LOCAL = True\n")
+    helper_identity.checked_marker(target)
+    assert setup.prepare_common(cfg, source) == target
+
+
+def test_a_build_folder_inside_the_helper_sources_is_still_checked(tmp_path):
+    source = snapshot(tmp_path / "source")
+    cfg = config(tmp_path / "work")
+    target = setup.prepare_common(cfg, source)
+    nested = target / "sub" / "build" / "helper.py"
+    nested.parent.mkdir(parents=True)
+    nested.write_text("LOCAL = True\n")
+    with pytest.raises(ValueError, match="changed locally"):
+        helper_identity.checked_marker(target)
+
+
 @pytest.mark.parametrize("legacy", [False, True])
 def test_active_binding_changes_fail_before_repointing_even_when_no_tokens(tmp_path, legacy):
     source = snapshot(tmp_path / "source")

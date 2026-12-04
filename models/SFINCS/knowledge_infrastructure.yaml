@@ -14,6 +14,7 @@ package:
   binary:
     path: KISSPATH_BINARIES/sfincs/bin/sfincs
     type: ELF
+    path_windows: KISSPATH_BINARIES/SFINCS/source/repo/bin/sfincs.exe
 pipeline:
   stages:
   - s1_domain_skill

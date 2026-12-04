@@ -7,7 +7,7 @@ Provider: DeepSeek through GeoForge's installation-only HTTP/agent workflow; thi
 
 Independent installation check: runnable (pe) — ran — still working after 25s (--version)
 
-Reported executable: `<workspace>\binaries\HYPE\HYPE.exe`.
+Reported executable: `<workspace>\binaries\hype\hype_5_35_0_exe\HYPE_nobutton_DA.exe` (lock product since 2026-11-29; the 2026-09-06 observation ran HYPE.exe).
 
 ## Recipe and fixes
 

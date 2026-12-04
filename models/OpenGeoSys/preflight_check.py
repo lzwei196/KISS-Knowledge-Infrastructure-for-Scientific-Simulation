@@ -54,6 +54,9 @@ def real_subject(path: Path) -> str:
 
 
 def manifest_binary_path() -> Path:
+    if os.name == "nt":
+        # The ogs wheel installs its console launcher into the environment's Scripts directory.
+        return Path("KISSPATH_PYTHON_ENV/Scripts/ogs.exe")
     manifest = KI_DIR / "knowledge_infrastructure.yaml"
     if not manifest.is_file():
         return DEFAULT_OGS_BINARY
@@ -175,6 +178,9 @@ def check_binary_starts(binary: Path) -> bool:
 
 
 def interpreter_from_shebang(script: Path) -> Path:
+    if os.name == "nt":
+        # A Windows console launcher has no shebang; the wheel lives in the KI environment.
+        return HYDROCRAFT_PYTHON
     try:
         first = script.read_text(encoding="utf-8", errors="ignore").splitlines()[0]
     except (IndexError, OSError):

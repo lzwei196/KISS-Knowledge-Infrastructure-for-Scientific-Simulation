@@ -1,0 +1,179 @@
+{
+  "test_case": "Lohmann_Routing alderson (VIC_Routing Ohio sample network, synthetic 1990 runoff pulse routed to ALDERSON)",
+  "engine": {
+    "name": "Lohmann routing (rout)",
+    "version": "UW-Hydro/VIC_Routing ee66188668154538b2605b001e78141d6b855deb",
+    "binary": "rout",
+    "source": "https://github.com/UW-Hydro/VIC_Routing",
+    "license": "no licence file in the upstream repository (UW Hydrology sample code and data)"
+  },
+  "ki": {
+    "model": "Lohmann_Routing"
+  },
+  "simulation": {
+    "start": "1990-01-01",
+    "end": "1990-12-31",
+    "station": "ALDERSON (col 76, row 30), 29 upstream cells",
+    "velocity_m_s": 1.5,
+    "diffusivity_m2_s": 800,
+    "cell_size_m": 12500,
+    "forcing": "synthetic daily runoff: 1 mm/day baseflow, 20 mm/day runoff on 11-13 April 1990"
+  },
+  "files": {
+    "inputs/flux/fluxes_37.5625_-80.3125": {
+      "bytes": 13860,
+      "sha256": "660911bcbd5080c8328d7328cfad425a05de0fb47125172f9fd791ed2892fff2"
+    },
+    "inputs/flux/fluxes_37.5625_-80.4375": {
+      "bytes": 13860,
+      "sha256": "660911bcbd5080c8328d7328cfad425a05de0fb47125172f9fd791ed2892fff2"
+    },
+    "inputs/flux/fluxes_37.6875_-80.3125": {
+      "bytes": 13860,
+      "sha256": "660911bcbd5080c8328d7328cfad425a05de0fb47125172f9fd791ed2892fff2"
+    },
+    "inputs/flux/fluxes_37.6875_-80.4375": {
+      "bytes": 13860,
+      "sha256": "660911bcbd5080c8328d7328cfad425a05de0fb47125172f9fd791ed2892fff2"
+    },
+    "inputs/flux/fluxes_37.6875_-80.5625": {
+      "bytes": 13860,
+      "sha256": "660911bcbd5080c8328d7328cfad425a05de0fb47125172f9fd791ed2892fff2"
+    },
+    "inputs/flux/fluxes_37.8125_-80.1875": {
+      "bytes": 13860,
+      "sha256": "660911bcbd5080c8328d7328cfad425a05de0fb47125172f9fd791ed2892fff2"
+    },
+    "inputs/flux/fluxes_37.8125_-80.3125": {
+      "bytes": 13860,
+      "sha256": "660911bcbd5080c8328d7328cfad425a05de0fb47125172f9fd791ed2892fff2"
+    },
+    "inputs/flux/fluxes_37.8125_-80.4375": {
+      "bytes": 13860,
+      "sha256": "660911bcbd5080c8328d7328cfad425a05de0fb47125172f9fd791ed2892fff2"
+    },
+    "inputs/flux/fluxes_37.9375_-80.0625": {
+      "bytes": 13860,
+      "sha256": "660911bcbd5080c8328d7328cfad425a05de0fb47125172f9fd791ed2892fff2"
+    },
+    "inputs/flux/fluxes_37.9375_-80.1875": {
+      "bytes": 13860,
+      "sha256": "660911bcbd5080c8328d7328cfad425a05de0fb47125172f9fd791ed2892fff2"
+    },
+    "inputs/flux/fluxes_37.9375_-80.3125": {
+      "bytes": 13860,
+      "sha256": "660911bcbd5080c8328d7328cfad425a05de0fb47125172f9fd791ed2892fff2"
+    },
+    "inputs/flux/fluxes_38.0625_-79.9375": {
+      "bytes": 13860,
+      "sha256": "660911bcbd5080c8328d7328cfad425a05de0fb47125172f9fd791ed2892fff2"
+    },
+    "inputs/flux/fluxes_38.0625_-80.0625": {
+      "bytes": 13860,
+      "sha256": "660911bcbd5080c8328d7328cfad425a05de0fb47125172f9fd791ed2892fff2"
+    },
+    "inputs/flux/fluxes_38.0625_-80.1875": {
+      "bytes": 13860,
+      "sha256": "660911bcbd5080c8328d7328cfad425a05de0fb47125172f9fd791ed2892fff2"
+    },
+    "inputs/flux/fluxes_38.0625_-80.3125": {
+      "bytes": 13860,
+      "sha256": "660911bcbd5080c8328d7328cfad425a05de0fb47125172f9fd791ed2892fff2"
+    },
+    "inputs/flux/fluxes_38.1875_-79.8125": {
+      "bytes": 13860,
+      "sha256": "660911bcbd5080c8328d7328cfad425a05de0fb47125172f9fd791ed2892fff2"
+    },
+    "inputs/flux/fluxes_38.1875_-79.9375": {
+      "bytes": 13860,
+      "sha256": "660911bcbd5080c8328d7328cfad425a05de0fb47125172f9fd791ed2892fff2"
+    },
+    "inputs/flux/fluxes_38.1875_-80.0625": {
+      "bytes": 13860,
+      "sha256": "660911bcbd5080c8328d7328cfad425a05de0fb47125172f9fd791ed2892fff2"
+    },
+    "inputs/flux/fluxes_38.1875_-80.1875": {
+      "bytes": 13860,
+      "sha256": "660911bcbd5080c8328d7328cfad425a05de0fb47125172f9fd791ed2892fff2"
+    },
+    "inputs/flux/fluxes_38.3125_-79.6875": {
+      "bytes": 13860,
+      "sha256": "660911bcbd5080c8328d7328cfad425a05de0fb47125172f9fd791ed2892fff2"
+    },
+    "inputs/flux/fluxes_38.3125_-79.8125": {
+      "bytes": 13860,
+      "sha256": "660911bcbd5080c8328d7328cfad425a05de0fb47125172f9fd791ed2892fff2"
+    },
+    "inputs/flux/fluxes_38.3125_-79.9375": {
+      "bytes": 13860,
+      "sha256": "660911bcbd5080c8328d7328cfad425a05de0fb47125172f9fd791ed2892fff2"
+    },
+    "inputs/flux/fluxes_38.3125_-80.0625": {
+      "bytes": 13860,
+      "sha256": "660911bcbd5080c8328d7328cfad425a05de0fb47125172f9fd791ed2892fff2"
+    },
+    "inputs/flux/fluxes_38.4375_-79.6875": {
+      "bytes": 13860,
+      "sha256": "660911bcbd5080c8328d7328cfad425a05de0fb47125172f9fd791ed2892fff2"
+    },
+    "inputs/flux/fluxes_38.4375_-79.8125": {
+      "bytes": 13860,
+      "sha256": "660911bcbd5080c8328d7328cfad425a05de0fb47125172f9fd791ed2892fff2"
+    },
+    "inputs/flux/fluxes_38.4375_-79.9375": {
+      "bytes": 13860,
+      "sha256": "660911bcbd5080c8328d7328cfad425a05de0fb47125172f9fd791ed2892fff2"
+    },
+    "inputs/flux/fluxes_38.5625_-79.5625": {
+      "bytes": 13860,
+      "sha256": "660911bcbd5080c8328d7328cfad425a05de0fb47125172f9fd791ed2892fff2"
+    },
+    "inputs/flux/fluxes_38.5625_-79.6875": {
+      "bytes": 13860,
+      "sha256": "660911bcbd5080c8328d7328cfad425a05de0fb47125172f9fd791ed2892fff2"
+    },
+    "inputs/flux/fluxes_38.5625_-79.8125": {
+      "bytes": 13860,
+      "sha256": "660911bcbd5080c8328d7328cfad425a05de0fb47125172f9fd791ed2892fff2"
+    },
+    "inputs/oh.flowd": {
+      "bytes": 18892,
+      "sha256": "d74c6a2e4d23f519142570520ee3f264de58f60ab304bf35801743bd6c046f3b"
+    },
+    "inputs/oh.fract": {
+      "bytes": 18116,
+      "sha256": "13dec2adaf3013cbfd38ea391e99796001deb08d184e5dea4a6f0669dc075e1b"
+    },
+    "inputs/oh.uh_all": {
+      "bytes": 140,
+      "sha256": "d30f60098ec8e94e555ec19b34251ec56eb8e459a7df69c8af6fee955cba00f6"
+    },
+    "inputs/rout.inp": {
+      "bytes": 441,
+      "sha256": "8fbda143e1ba580f17cdc2f004001e820c24d552c981b74561351f5b2b9b4791"
+    },
+    "inputs/stn.txt": {
+      "bytes": 39,
+      "sha256": "c389e6a2c27e5df34848863a86bbb50fc39a9ddc637504fb6dc73a90f62bc227"
+    },
+    "expected.json": {
+      "bytes": 3173,
+      "sha256": "4659d462b4ffb021b096c999cd1e188434feacc699fe64c4b31e7cc7c7446879"
+    }
+  },
+  "run": {
+    "cwd": "clean dir with the inputs and an empty out/",
+    "command": "rout rout.inp",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "url": "https://github.com/UW-Hydro/VIC_Routing/archive/ee66188668154538b2605b001e78141d6b855deb.zip",
+    "sha256": "bbab1a403a3489f0233565c3170e5ed06567c49f7bac5ad791d0b8f2b000748d",
+    "members": [
+      "VIC_Routing-ee66188668154538b2605b001e78141d6b855deb/samp_inputs/oh.flowd",
+      "VIC_Routing-ee66188668154538b2605b001e78141d6b855deb/samp_inputs/oh.fract",
+      "VIC_Routing-ee66188668154538b2605b001e78141d6b855deb/samp_inputs/oh.uh_all"
+    ],
+    "note": "flux/fluxes_* (29 files), stn.txt and rout.inp are written for this case (synthetic forcing, see README)"
+  }
+}

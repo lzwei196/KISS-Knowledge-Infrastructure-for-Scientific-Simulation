@@ -1,0 +1,55 @@
+kiss_lock_version: 1
+model: PRMS
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-11-21'
+provenance:
+  method: hand-written from the USGS PRMS 6.0.0 Windows distribution (bin/prms.exe
+    plus the documentation, sample projects and source shipped in the same archive;
+    the executable reports its missing control file when started without one, which
+    is the start-up probe the KI preflight also uses); product recorded by lock_prove
+  upstream: https://water.usgs.gov/water-resources/software/PRMS/
+  release: 6.0.0
+  proved:
+    date: '2026-11-21'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+toolchain: []
+artifacts:
+- name: prms-6.0.0-windows
+  kind: archive
+  url: https://water.usgs.gov/water-resources/software/PRMS/prms_6.0.0.zip
+  sha256: 052e9b0dd178b9cbdbe83aace1275fb5a572f389becb2d61d354ea8dcf80a4ef
+  size: 82794691
+  extract: true
+  strip_components: 1
+product:
+  path: bin/prms.exe
+  version_probe: []
+  expect_output: 'read_control: Couldn''t open control'
+  probe_timeout: 60
+  sha256: dac689571525079b500f80b3931d5fbea05b0da279360d3e3089ffdb6aefd639
+  size: 2727424
+  observed_probe_output: 'read_control: Couldn''t open control'
+python:
+  requirements:
+  - certifi==2026.11.20
+  - contourpy==1.3.3
+  - cycler==0.12.1
+  - fonttools==4.69.1
+  - geopandas==1.2.0
+  - kiwisolver==1.5.1
+  - matplotlib==3.11.2
+  - numpy==2.4.6
+  - packaging==26.4
+  - pandas==3.1.1
+  - pillow==13.0.0
+  - pyogrio==0.13.0
+  - pyparsing==3.3.3
+  - pyproj==3.7.2
+  - python-dateutil==4.0.0
+  - shapely==2.2.0
+  - tzdata==2026.6
+  - xarray==2026.9.0
+  resolved_with: "pip dry-run report on CPython 3.11.0 win-amd64, 2026-11-28; closure of the KI preflight's imports (geopandas, matplotlib, numpy, pandas, xarray) and the manifest's python_deps, versions shared with the other locks; proved 2026-11-28 on Windows 10 AMD64: the pins installed into a fresh venv (pip check ok) and the imports succeeded"

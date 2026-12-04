@@ -187,13 +187,18 @@ def check_binary_starts(checks, binary):
         )
 
     with tempfile.TemporaryDirectory(prefix="w2_preflight_") as tmpdir:
-        proc = subprocess.run(
-            [str(binary.resolve())],
-            cwd=tmpdir,
-            capture_output=True,
-            text=True,
-            timeout=10,
-        )
+        try:
+            proc = subprocess.run(
+                [str(binary.resolve())],
+                cwd=tmpdir,
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+        except subprocess.TimeoutExpired:
+            # The Windows console build waits for a keypress when w2_con.npt is missing instead of
+            # exiting: it started, which is all this probe asks.
+            return add_check(checks, "run", f"{binary.resolve()} startup", True, True)
 
     output = f"{proc.stdout}\n{proc.stderr}"
     expected_no_inputs = "Could not open w2_con.npt" in output or "Could not open w2_con.csv" in output

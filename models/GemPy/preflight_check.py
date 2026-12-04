@@ -242,7 +242,9 @@ def check_triplets_yaml(checks: list[dict]) -> None:
     try:
         import yaml
 
-        loaded = yaml.safe_load(TRIPLETS.read_text())
+        loaded = yaml.safe_load(TRIPLETS.read_text(encoding="utf-8"))
+        if isinstance(loaded, dict):   # the KI writes triplets under a top-level key
+            loaded = next((v for v in loaded.values() if isinstance(v, list)), [])
         ok = isinstance(loaded, list) and len(loaded) > 0
         detail = f"{len(loaded) if isinstance(loaded, list) else 0} triplets"
     except Exception as exc:

@@ -12,8 +12,9 @@ MODEL_ID = "PyAEZ"
 KI_DIR = Path(__file__).resolve().parent
 MODEL_SCRIPT = KI_DIR / "tools" / "run_pyaez.py"
 PYTHON = Path("KISSPATH_PYTHON_ENV/bin/python")
-PYTHON_WITH_GDAL = Path("KISSPATH_PYTHON_ENV/bin/python_with_gdal")
-SOURCE_REPO = KI_DIR.parent / "source" / "repo"
+# Windows installs GDAL and pyaez from the PyAEZ lock into the configured conda environment: the interpreter itself imports osgeo.
+PYTHON_WITH_GDAL = PYTHON if os.name == "nt" else Path("KISSPATH_PYTHON_ENV/bin/python_with_gdal")
+SOURCE_REPO = Path("KISSPATH_BINARIES/PyAEZ/source/pyaez-src") if os.name == "nt" else KI_DIR.parent / "source" / "repo"
 DIAGNOSTICS = KI_DIR / "diagnostics" / "triplets.yaml"
 
 

@@ -1,0 +1,43 @@
+{
+  "test_case": "FloPy chd_well_10x10 (synthetic MODFLOW 6 model: 10 x 10 confined layer, CHD boundaries, one well)",
+  "engine": {
+    "name": "flopy + MODFLOW 6 (mf6)",
+    "version": "flopy 3.11.0, mf6 6.6.3",
+    "binary": "mf6 (mf6.6.3_win64/bin/mf6.exe from the lock) run by flopy in the workspace interpreter",
+    "source": "synthetic model written for this case; MODFLOW 6.6.3 distribution https://github.com/MODFLOW-ORG/modflow6",
+    "license": "MODFLOW 6 public domain (USGS); flopy CC0-1.0"
+  },
+  "ki": {
+    "model": "FloPy"
+  },
+  "simulation": {
+    "grid": "1 layer, 10 rows, 10 columns, 100 m cells",
+    "k_m_d": 10.0,
+    "chd": "west 12 m, east 8 m",
+    "well": "-500 m3/d at row 5 column 5",
+    "periods": "1 steady state",
+    "runtime_seconds": "about 1"
+  },
+  "files": {
+    "inputs/model.json": {
+      "bytes": 523,
+      "sha256": "482aeb0af00c9b58f8967977c95c186f94187332d0ea538bc315fe44633c57e5"
+    },
+    "expected.json": {
+      "bytes": 2238,
+      "sha256": "8b9f5e650faaa395efb9694055c1703e49fd2a0f2578bd8b51a60df3c36bd4ca"
+    }
+  },
+  "run": {
+    "cwd": "fresh temp dir where flopy writes the MF6 input files",
+    "command": "mf6",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "url": "https://github.com/MODFLOW-ORG/modflow6/releases/download/6.6.3/mf6.6.3_win64.zip",
+    "sha256": "5cd334ca71b495354319f779a9a0400091e8d8926e5a59b81756b369ca946b03",
+    "members": [
+      "mf6.6.3_win64/bin/mf6.exe (the engine; the inputs are synthetic)"
+    ]
+  }
+}

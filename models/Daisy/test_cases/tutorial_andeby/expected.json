@@ -23,20 +23,20 @@
     {
       "name": "barley_grain_DM",
       "expected": 2.70161,
-      "tol": 0.001,
-      "why": "spring barley grain (storage organ) dry matter at harvest, Mg DM/ha"
+      "tol": 0.006,
+      "why": "spring barley grain (storage organ) dry matter at harvest, Mg DM/ha; tol 0.2 %: the official Windows builds (7.1.5 and 7.1.14, identical to each other) give 2.70394, 0.09 % above the Linux build"
     },
     {
       "name": "barley_stem_DM",
       "expected": 5.51912,
-      "tol": 0.001,
-      "why": "spring barley stem dry matter removed at harvest, Mg DM/ha"
+      "tol": 0.012,
+      "why": "spring barley stem dry matter removed at harvest, Mg DM/ha; tol 0.2 %: the official Windows builds give 5.52117, 0.04 % above the Linux build"
     },
     {
       "name": "barley_grain_N",
       "expected": 48.7602,
-      "tol": 0.01,
-      "why": "N in harvested barley grain, kg N/ha"
+      "tol": 0.1,
+      "why": "N in harvested barley grain, kg N/ha; tol 0.2 %: the official Windows builds give 48.8043, 0.09 % above the Linux build"
     },
     {
       "name": "grass_cut_leaf_DM",
@@ -89,8 +89,8 @@
     {
       "name": "crop_N_uptake_total",
       "expected": 232.72426,
-      "tol": 0.01,
-      "why": "sum of monthly crop N uptake (barley + grass), kg N/ha"
+      "tol": 0.5,
+      "why": "sum of monthly crop N uptake (barley + grass), kg N/ha; tol 0.2 %: the official Windows builds give 232.791, 0.03 % above the Linux build"
     },
     {
       "name": "n_balance_lines",
@@ -108,5 +108,5 @@
   "recorded_on": "2026-10-05",
   "recorded_with": "KISSPATH_KI_ROOT/Daisy/bin/daisy (7.1.4) with DAISYHOME=KISSPATH_KI_ROOT/Daisy/source/repo, run via KI tools/run_daisy.py, read via KI tools/parse_daisy_output.py",
   "reference": "own run (no official reference output ships with sample/test.dai); run twice, identical results",
-  "notes": "Tolerances are small and only allow for print rounding on other builds; this build repeats exactly. Sums are over the monthly rows of field_water.dlf / field_nitrogen.dlf (first row is the 1986-12-01 initial state, all zeros)."
+  "notes": "Tolerances are small and only allow for print rounding on other builds; this build repeats exactly. Exception (2026-11-28): the four crop checks carry a 0.2 % platform tolerance because the official Windows release binaries (7.1.5 and 7.1.14 agree to 1e-5) place barley dry matter and N 0.03-0.09 % above the Linux build; all water-balance and other checks match at the original tolerances. Sums are over the monthly rows of field_water.dlf / field_nitrogen.dlf (first row is the 1986-12-01 initial state, all zeros)."
 }

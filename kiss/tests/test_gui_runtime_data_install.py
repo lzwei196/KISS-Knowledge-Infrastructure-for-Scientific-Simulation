@@ -15,7 +15,8 @@ def test_gui_setup_data_acquisition_follows_engine_and_requires_explicit_existin
     def engine(*a,**kw):events.append('engine');return install.Step('acquire',engine_ok,'fixture engine'),None
     monkeypatch.setattr(install,'acquire',engine)
     def placement(*a,**kw):events.append('existing');return {'state':'placed','notes':[],'managed_binary':str(c.root/'binaries/Demo/bin/model')}
-    monkeypatch.setattr(gui,'_place_selected_existing_install',placement)
+    from kiss_cli import installer
+    monkeypatch.setattr(installer,'_place_selected_existing_install',placement)
     def prepare(man,cfg,*,allow_acquire,env=None):
         events.append(('data',allow_acquire))
         if allow_acquire:

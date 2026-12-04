@@ -31,8 +31,11 @@ DIAGNOSTICS = KI_DIR / "diagnostics" / "triplets.yaml"
 PYTHON_ENV = Path(os.environ.get("VIC_PYTHON", "KISSPATH_PYTHON_ENV/bin/python"))
 VIC_EXE = Path(os.environ.get(
     "VIC_EXE", "KISSPATH_BINARIES/VIC-5.1.0/vic/drivers/classic/vic_classic.exe"))
-ROUT_EXE = Path(os.environ.get("VIC_ROUT_EXE", "KISSPATH_BINARIES/route_1.0/src/rout"))
-CAMA_EXE = Path(os.environ.get("CAMA_EXE", "KISSPATH_BINARIES/cmf_v420_pkg/src/MAIN_cmf"))
+# Windows installs all three executables from the VIC lock under the VIC-5.1.0 prefix (routing and CaMa-Flood beside VIC).
+ROUT_EXE = Path(os.environ.get("VIC_ROUT_EXE", "KISSPATH_BINARIES/VIC-5.1.0/route_1.0/src/rout.exe" if os.name == "nt"
+                               else "KISSPATH_BINARIES/route_1.0/src/rout"))
+CAMA_EXE = Path(os.environ.get("CAMA_EXE", "KISSPATH_BINARIES/VIC-5.1.0/cmf_v420_pkg/src/MAIN_cmf.exe" if os.name == "nt"
+                               else "KISSPATH_BINARIES/cmf_v420_pkg/src/MAIN_cmf"))
 
 TRIPLETS_FIX = f"Check {DIAGNOSTICS} for known recovery steps."
 

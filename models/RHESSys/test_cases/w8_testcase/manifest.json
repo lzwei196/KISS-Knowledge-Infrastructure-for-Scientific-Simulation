@@ -92,6 +92,20 @@
     "reference/testing_filter.yml": {
       "bytes": 1060,
       "sha256": "68e4872e94df782d912d628eb5b635c92e13957077f48485d8f6abcc086949a8"
+    },
+    "expected.json": {
+      "bytes": 4437,
+      "sha256": "bfd6a7ddd53421ceae540e8c22dab4e5a6df6703d62843383264a26f3821e8fc"
+    },
+    "expected.windows-x86_64.json": {
+      "bytes": 7356,
+      "sha256": "d44b485061e3582881b1ccb867af718f1f7f4ba930375d81bc716ce6c77f5317"
     }
+  },
+  "expected": {
+    "selection": "run_reference.py uses expected.<os>-<arch>.json for the running platform when present, else expected.json",
+    "expected.json": "Linux x86_64 server recording (2026-10-05)",
+    "expected.windows-x86_64.json": "Windows x86_64 lock-build recording (2026-12-04); see README 'Windows'",
+    "hashes": "sha256/bytes of the repository (LF) bytes, as for inputs/ and reference/; a Windows checkout with core.autocrlf shows text files with CRLF"
   }
 }

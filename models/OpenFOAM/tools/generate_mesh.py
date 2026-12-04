@@ -34,6 +34,11 @@ import os
 import subprocess
 import sys
 
+try:   # the KI's own etc/bashrc environment (Windows: blueCFD-Core's, set directly)
+    from .run_openfoam import build_env, resolve_program
+except ImportError:
+    from run_openfoam import build_env, resolve_program
+
 
 FOAM_HEADER = """FoamFile
 {{
@@ -176,7 +181,13 @@ def write_block_mesh_dict(case_dir, content):
 def run_blockmesh(case_dir, foam_bashrc=None):
     """Run blockMesh utility."""
     env = os.environ.copy()
-    if foam_bashrc and os.path.isfile(foam_bashrc):
+    if os.name == "nt" and foam_bashrc and os.path.isfile(foam_bashrc):
+        env = build_env(foam_bashrc)
+        proc = subprocess.run(
+            [resolve_program("blockMesh", env), "-case", case_dir],
+            capture_output=True, text=True, env=env, timeout=120
+        )
+    elif foam_bashrc and os.path.isfile(foam_bashrc):
         cmd = f"source {foam_bashrc} && blockMesh -case {case_dir}"
         proc = subprocess.run(
             ["bash", "-c", cmd],
@@ -197,7 +208,13 @@ def run_blockmesh(case_dir, foam_bashrc=None):
 def run_checkmesh(case_dir, foam_bashrc=None):
     """Run checkMesh utility."""
     env = os.environ.copy()
-    if foam_bashrc and os.path.isfile(foam_bashrc):
+    if os.name == "nt" and foam_bashrc and os.path.isfile(foam_bashrc):
+        env = build_env(foam_bashrc)
+        proc = subprocess.run(
+            [resolve_program("checkMesh", env), "-case", case_dir],
+            capture_output=True, text=True, env=env, timeout=120
+        )
+    elif foam_bashrc and os.path.isfile(foam_bashrc):
         cmd = f"source {foam_bashrc} && checkMesh -case {case_dir}"
         proc = subprocess.run(
             ["bash", "-c", cmd],

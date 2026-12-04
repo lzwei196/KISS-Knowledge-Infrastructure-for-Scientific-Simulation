@@ -23,6 +23,12 @@ KI_TOOLS_SOURCE = REPO / "ki_tools_common"
 
 trust_datas, trust_binaries, trust_hidden = collect_all("truststore")
 netcdf_datas, netcdf_binaries, netcdf_hidden = collect_all("netCDF4")
+# Include the native raster reader and its GDAL/PROJ data, without optional
+# plotting or command-line entry points.
+raster_datas, raster_binaries, raster_hidden = collect_all(
+    "rasterio", include_py_files=False,
+    filter_submodules=lambda name: name != "rasterio.plot" and not name.startswith("rasterio.rio"),
+)
 certifi_datas = collect_data_files("certifi")
 calibration_datas = []
 for distribution in ("numpy", "PyYAML", "spotpy", "pymoo", "moocore"):
@@ -73,7 +79,7 @@ harness_hidden = [
 a = Analysis(
     [str(SOURCE / "kiss_entry.py")],
     pathex=[str(SOURCE), str(KI_TOOLS_SOURCE)],
-    binaries=[*trust_binaries, *netcdf_binaries, *calibration_binaries],
+    binaries=[*trust_binaries, *netcdf_binaries, *raster_binaries, *calibration_binaries],
     datas=[
         (str(SOURCE / "kiss_cli" / "web"), "kiss_cli/web"),
         # Launched by the configured Python beside execution.__file__, outside PYZ.
@@ -87,14 +93,18 @@ a = Analysis(
         (str(SOURCE / "vendor" / "agent-calibration-framework"),
          "agent-calibration-framework"),
         (str(SOURCE / "manifests"), "kiss/manifests"),
+        # Stage 2 locks are the unit of installation; without them the app has nothing to install from.
+        (str(SOURCE / "locks"), "kiss/locks"),
+        (str(SOURCE / "platform_support.yaml"), "kiss"),
         (str(REPO / "release-manifest.json"), "."),
         (str(REPO / "DESKTOP_CHANGELOG.md"), "."),
         *trust_datas,
         *netcdf_datas,
+        *raster_datas,
         *certifi_datas,
         *calibration_datas,
     ],
-    hiddenimports=[*trust_hidden, *netcdf_hidden, *calibration_hidden, *harness_hidden],
+    hiddenimports=[*trust_hidden, *netcdf_hidden, *raster_hidden, *calibration_hidden, *harness_hidden],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],

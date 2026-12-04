@@ -1,0 +1,44 @@
+{
+  "test_case": "AquaCrop tunis_wheat (one wheat season on aquacrop's bundled Tunis climate)",
+  "engine": {
+    "name": "aquacrop (AquaCrop-OSPy)",
+    "version": "3.0.12",
+    "binary": "the workspace interpreter (import aquacrop)",
+    "source": "aquacrop 3.0.12 wheel, aquacrop/data/tunis_climate.txt (https://github.com/aquacropos/aquacrop)",
+    "license": "MIT (aquacrop and its bundled data)"
+  },
+  "ki": {
+    "model": "AquaCrop"
+  },
+  "simulation": {
+    "start": "1979-10-01",
+    "end": "1980-05-31",
+    "crop": "Wheat planted 10/01",
+    "soil": "SandyLoam, initial water content FC",
+    "irrigation": "soil moisture threshold 70 % TAW",
+    "days": 244,
+    "runtime_seconds": "about 1"
+  },
+  "files": {
+    "inputs/tunis_climate.txt": {
+      "bytes": 236759,
+      "sha256": "5da8ee184e107ba1e37a842ec024987c042fb715463dcbcb5d591c3e2b701ccd"
+    },
+    "expected.json": {
+      "bytes": 2990,
+      "sha256": "09e1aeae8a39b6652df062f039b8de8ad19334f53c23e53b5d29b79c2fa75e1c"
+    }
+  },
+  "run": {
+    "cwd": "fresh temp dir holding tunis_climate.txt",
+    "command": "python: AquaCropModel(...).run_model(till_termination=True)",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "url": "https://files.pythonhosted.org/packages/7a/95/7154cf6eed26c99e0c39d4fcdaa675f89a036eb6ba1c04a2c03492e4ab2a/aquacrop-3.0.12-py3-none-any.whl",
+    "sha256": "3a7d6d96ad2034160b45096d2dd301216e0e6c0defc03d1556353286b6c1dc26",
+    "members": [
+      "aquacrop/data/tunis_climate.txt"
+    ]
+  }
+}

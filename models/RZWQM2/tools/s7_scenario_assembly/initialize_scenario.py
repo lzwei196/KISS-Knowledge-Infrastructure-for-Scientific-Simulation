@@ -36,8 +36,10 @@ from datetime import datetime
 # INPUTS
 # ---------------------------------------------------------------------------
 # Canonical template: KISSPATH_HOME/RZWQM2/RZWQM2/template_bengbu/
-# This is a clean Bengbu wheat project with all required files, DSSAT databases,
-# and pre-patched Linux binary. ALL new projects should start by copying this.
+# A clean Bengbu wheat project with all required files and DSSAT databases. It is a
+# USER-SUPPLIED scenario (author-local, not part of the official USDA-ARS release);
+# the engine lives at the platform's declared runtime (see run_rzwqm2.py), not here.
+# ALL new projects should start by copying this.
 PROJECT_PATH = "KISSPATH_HOME/RZWQM2/RZWQM2/template_bengbu/"  # Template project root
 TEMPLATE_NAME = "bengbu_wheat"  # Scenario dir inside PROJECT_PATH to copy from
 NEW_NAME = ""           # New scenario name (REQUIRED)

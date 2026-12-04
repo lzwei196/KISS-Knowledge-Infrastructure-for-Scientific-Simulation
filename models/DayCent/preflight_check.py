@@ -19,12 +19,13 @@ MODEL_NAME = "DayCent (DDcentEVI rev 491)"
 KI_DIR = Path(__file__).resolve().parent
 DIAGNOSTICS = KI_DIR / "diagnostics" / "triplets.yaml"
 
+# Windows installs the user-supplied DayCent programs from the DayCent manual lock under the DayCent prefix.
 BIN_DIR = Path(
-    "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect_multi_agent/"
-    "_work_v2/DayCent/source/repo/Linux_Version_491"
+    "KISSPATH_BINARIES/DayCent" if os.name == "nt"
+    else "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect_multi_agent/_work_v2/DayCent/source/repo/Linux_Version_491"
 )
-DDCENT = BIN_DIR / "DDcentEVI_rev491"
-DDLIST = BIN_DIR / "DDlist100_rev491"
+DDCENT = BIN_DIR / ("DDcentEVI_rev491.exe" if os.name == "nt" else "DDcentEVI_rev491")
+DDLIST = BIN_DIR / ("DDlist100_rev491.exe" if os.name == "nt" else "DDlist100_rev491")
 
 PYTHONPATH_ROOTS = [
     "KISSPATH_KI_ROOT",

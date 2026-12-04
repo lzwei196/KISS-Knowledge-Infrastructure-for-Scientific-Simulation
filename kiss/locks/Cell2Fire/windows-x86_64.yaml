@@ -1,0 +1,58 @@
+kiss_lock_version: 1
+model: Cell2Fire
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-11-21'
+provenance:
+  method: hand-written from the KI's kiss.windows.yaml (official fire2a/C2F-W v1.0.1
+    Windows x86_64 binary release); product recorded by lock_prove
+  upstream: https://github.com/fire2a/C2F-W
+  release: v1.0.1
+  proved:
+    date: '2026-11-21'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+toolchain: []
+artifacts:
+- name: cell2fire-windows
+  kind: archive
+  url: https://github.com/fire2a/C2F-W/releases/download/v1.0.1/Cell2FireW_v1.0.1-Windows-x86_64-binary.zip
+  sha256: 753b9cb9b282380f52703857d3b003ef661b29e4de6abc3212aa600417c2b093
+  size: 816533
+  extract: true
+  strip_components: 0
+product:
+  path: Cell2Fire.exe
+  version_probe:
+  - --help
+  expect_output: 'version: v1\.0\.1'
+  probe_timeout: 60
+  runtime_closure:
+  - jpeg62.dll
+  - liblzma.dll
+  - tiff.dll
+  - zlib1.dll
+  sha256: 05c91cf8aa4e013ee26fa307e4f587a450d99c7c042f02e32eb04905130a7961
+  size: 936448
+  observed_probe_output: "version: v1.0.1\n\n------ Command line values ------\nNo\
+    \ Simulator Option Selected, using S&B as default!!! \n\n------ Reading input\
+    \ data ------\n\n\n------------------Forest Data ----------------------\n\nError:\
+    \ Lookup table '\\spain_lookup_table.csv' not found"
+python:
+  requirements:
+  - certifi==2026.11.20
+  - cftime==1.6.6.1
+  - geopandas==1.2.0
+  - netCDF4==1.7.5.1.post1
+  - numpy==2.4.6
+  - packaging==26.4
+  - pandas==3.1.1
+  - pyogrio==0.13.0
+  - pyproj==3.7.2
+  - python-dateutil==4.0.0
+  - PyYAML==6.0.4
+  - shapely==2.2.0
+  - tzdata==2026.6
+  - xarray==2026.9.0
+  resolved_with: "pip dry-run report on CPython 3.11.0 win-amd64, 2026-11-28; closure of the KI preflight's imports (numpy, pandas, yaml) and the manifest's python_deps, versions shared with the other locks; proved 2026-11-28 on Windows 10 AMD64: the pins installed into a fresh venv (pip check ok) and the imports succeeded"

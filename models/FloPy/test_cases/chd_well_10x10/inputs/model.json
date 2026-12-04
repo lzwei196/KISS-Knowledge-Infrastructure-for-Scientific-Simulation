@@ -1,0 +1,18 @@
+{
+  "description": "Synthetic MODFLOW 6 GWF model: one confined layer, 10 x 10 cells of 100 m, K = 10 m/d, constant heads 12 m (west column) and 8 m (east column), one well pumping 500 m3/d at the centre cell, one steady-state stress period.",
+  "name": "chdwell",
+  "nrow": 10,
+  "ncol": 10,
+  "delr_m": 100.0,
+  "delc_m": 100.0,
+  "top_m": 50.0,
+  "botm_m": 0.0,
+  "strt_m": 10.0,
+  "k_m_d": 10.0,
+  "chd_west_m": 12.0,
+  "chd_east_m": 8.0,
+  "well_row": 4,
+  "well_col": 4,
+  "well_q_m3_d": -500.0,
+  "dvclose": 1e-09
+}

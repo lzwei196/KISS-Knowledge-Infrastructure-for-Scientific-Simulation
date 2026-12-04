@@ -1,0 +1,48 @@
+{
+  "test_case": "GEOtop coldelaporte (official 1D test tests/1D/ColdelaPorte)",
+  "engine": {
+    "name": "GEOtop",
+    "version": "3.0 (branch v3.0, commit 1f1fc5afc7a4b0b9daacef181d8be21a8dac47cb)",
+    "binary": "geotop",
+    "source": "GEOtop repository tests/1D/ColdelaPorte",
+    "license": "GPL-3.0"
+  },
+  "ki": {
+    "model": "GEOtop"
+  },
+  "simulation": {
+    "start": "1993-08-01 00:00",
+    "end": "1993-08-01 23:00",
+    "timestep_s": 3600,
+    "mode": "PointSim=1, WaterBalance=1, EnergyBalance=1",
+    "soil_layers": 12,
+    "site": "Col de Porte, 1325 m"
+  },
+  "files": {
+    "inputs/geotop.inpts": {
+      "bytes": 5062,
+      "sha256": "1a4e6516ffd0d3ecb114079fa276f9e44e5d544b1083a5baeae54f115bf0750f"
+    },
+    "inputs/meteo/GEOtop_CDP_0001.txt": {
+      "bytes": 15949,
+      "sha256": "0229c3dd4076f6c42653d77fcf3e1c7ee08c59a16dc06f23164fc55784f69886"
+    },
+    "expected.json": {
+      "bytes": 2649,
+      "sha256": "b2eb89facfea5404a29b0e52ad4969dcbc2ab4b6e007ec5c1d573ed06f6e421b"
+    }
+  },
+  "run": {
+    "cwd": "clean dir with geotop.inpts, meteo/ and an empty output-tabs/",
+    "command": "geotop .",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "url": "https://github.com/geotopmodel/geotop/archive/1f1fc5afc7a4b0b9daacef181d8be21a8dac47cb.zip",
+    "sha256": "56610b3d48be654de78d5750401cb79495e8e5cfa89d8f2dbe57be5cffe25b56",
+    "members": [
+      "geotop-1f1fc5afc7a4b0b9daacef181d8be21a8dac47cb/tests/1D/ColdelaPorte/geotop.inpts",
+      "geotop-1f1fc5afc7a4b0b9daacef181d8be21a8dac47cb/tests/1D/ColdelaPorte/meteo/GEOtop_CDP_0001.txt"
+    ]
+  }
+}

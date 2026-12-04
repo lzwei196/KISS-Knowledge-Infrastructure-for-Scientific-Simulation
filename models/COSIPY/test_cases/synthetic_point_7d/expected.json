@@ -1,0 +1,39 @@
+{
+  "description": "Expected results for COSIPY (cosipymodel 2.0.2) on a synthetic single glacier cell (4500 m, slope 10 deg, aspect 180 deg) forced with 168 hourly steps, 2009-07-01 00:00 .. 2009-07-07 23:00 (inputs/point_7d.nc: closed-form diurnal T2 around 272 K, RH2, U2, PRES ~580 hPa, cloud-reduced G, cloud fraction N, two precipitation events totalling 12.8 mm). Package template constants.toml (0.2 m initial snow on 40 m ice, Secant surface temperature, Oerlemans98 albedo, Boone densification). Deterministic: two clean runs gave identical values.",
+  "engine_version": "cosipymodel 2.0.2",
+  "simulation": {
+    "cell": "1 x 1, MASK 1, HGT 4500 m",
+    "period": "2009-07-01T00:00 .. 2009-07-07T23:00, dt 3600 s, 168 steps",
+    "parallelization": "dask LocalCluster, workers = 1, local_port = 0 (any free port), no SLURM",
+    "forcing_variables": "T2, RH2, U2, PRES, G, RRR, N (SNOWFALL and LWin derived by the model)"
+  },
+  "numeric_checks": [
+    {"name": "n_time", "expected": 168, "tol": 0, "why": "all 168 hourly steps written to the output NetCDF"},
+    {"name": "n_cells", "expected": 1, "tol": 0, "why": "one lat x one lon cell"},
+    {"name": "nan_in_MB", "expected": 0, "tol": 0, "why": "no missing mass-balance steps"},
+    {"name": "MB_sum_m_we", "expected": 0.011855986, "tol": 1e-05, "why": "total mass balance over the week (m w.e.), positive: refreezing and snowfall exceed melt and sublimation"},
+    {"name": "surfMB_sum_m_we", "expected": 0.0052428331, "tol": 1e-05, "why": "surface mass balance sum (m w.e.)"},
+    {"name": "intMB_sum_m_we", "expected": 0.0066131524, "tol": 1e-05, "why": "internal mass balance sum (m w.e.) = refreezing - subsurface melt"},
+    {"name": "REFREEZE_sum_m_we", "expected": 0.0067344204, "tol": 1e-05, "why": "refrozen water (m w.e.)"},
+    {"name": "surfM_sum_m_we", "expected": 0.001270923, "tol": 1e-05, "why": "surface melt (m w.e.)"},
+    {"name": "SUBLIMATION_sum_m_we", "expected": -0.00077606924, "tol": 1e-05, "why": "sublimation (m w.e., negative)"},
+    {"name": "SNOWFALL_sum_m", "expected": 0.0071999849, "tol": 1e-05, "why": "snowfall derived from RRR with the logistic transfer function (m of snow)"},
+    {"name": "RAIN_sum_mm", "expected": 5.4131304, "tol": 0.001, "why": "liquid share of the 12.8 mm precipitation (mm)"},
+    {"name": "TS_mean_K", "expected": 265.61871, "tol": 0.01, "why": "mean surface temperature (K)"},
+    {"name": "TS_min_K", "expected": 249.97131, "tol": 0.01, "why": "coldest clear-night surface temperature (K)"},
+    {"name": "TS_max_K", "expected": 273.16, "tol": 0.001, "why": "surface reaches the melting point (zero_temperature) at midday"},
+    {"name": "ALBEDO_mean", "expected": 0.82371294, "tol": 0.001, "why": "Oerlemans98 albedo of ageing snow"},
+    {"name": "LWout_mean_W_m2", "expected": -280.09113, "tol": 0.05, "why": "mean outgoing longwave radiation (W m-2)"},
+    {"name": "H_mean_W_m2", "expected": 8.5947243, "tol": 0.05, "why": "mean sensible heat flux (W m-2)"},
+    {"name": "LE_mean_W_m2", "expected": -3.0286039, "tol": 0.05, "why": "mean latent heat flux (W m-2)"},
+    {"name": "SNOWHEIGHT_first_m", "expected": 0.19999962, "tol": 0.0001, "why": "initial_snowheight_constant 0.2 m after the first step"},
+    {"name": "SNOWHEIGHT_last_m", "expected": 0.25745006, "tol": 0.0001, "why": "snow height after the two snowfall events and densification (m)"},
+    {"name": "TOTALHEIGHT_last_m", "expected": 40.25745, "tol": 0.0001, "why": "40 m initial ice plus the snowpack (m)"},
+    {"name": "LAYERS_last", "expected": 37, "tol": 0, "why": "layer count after log_profile remeshing"},
+    {"name": "restart_NLAYERS", "expected": 37, "tol": 0, "why": "restart file carries the final layer count"},
+    {"name": "restart_layers_with_height", "expected": 37, "tol": 0, "why": "restart LAYER_HEIGHT filled for exactly the existing layers"}
+  ],
+  "recorded_on": "2026-12-03",
+  "recorded_with": "cosipymodel 2.0.2 with the pins of kiss/locks/COSIPY/windows-x86_64.yaml (numpy 2.2.6, scipy 1.17.1, numba 0.68.1, xarray 2026.9.0, dask/distributed 2026.8.0) EXCEPT pandas 2.3.3 in place of the lock's pandas 3.1.1: with pandas 3 cosipymodel 2.0.2 aborts at cosipy_core.py line 496 (RESTART.NLAYERS.values[:] = ..., 'assignment destination is read-only'); pandas is not used in the numerics, so the values stand once the lock pins pandas < 3. Windows x86_64, Python 3.11.",
+  "provenance": "Synthetic forcing (inputs/point_7d.nc) and config.toml edits written for this case; constants.toml and slurm_config.toml are the unmodified templates shipped in cosipymodel 2.0.2 (cosipy/utilities/setup_cosipy/). COSIPY is GPL-3.0."
+}

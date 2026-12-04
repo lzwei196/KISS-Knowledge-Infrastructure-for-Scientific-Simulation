@@ -13,17 +13,9 @@ from urllib.request import ProxyHandler, Request, build_opener, getproxies, prox
 
 MODEL_ID = "SimFire"
 KI_DIR = Path(__file__).resolve().parent
-MODEL_PYTHON = Path(
-    "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/"
-    "SimFire/venv/bin/python"
-)
-MODEL_SITE_PACKAGES = Path(
-    "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/"
-    "SimFire/venv/lib/python3.12/site-packages"
-)
-SHARED_SITE_PACKAGES = Path(
-    "KISSPATH_PYTHON_ENV/lib/python3.12/site-packages"
-)
+# The interpreter that carries simfire and the KI's imports: the configured
+# KI Python environment (the Windows lock pins the whole closure into it).
+MODEL_PYTHON = Path("KISSPATH_PYTHON_ENV/bin/python")
 MTBS_SHAPEFILE = Path(
     "KISSPATH_OBS/fire_perimeters/mtbs/"
     "mtbs_perims/mtbs_perims_DD.shp"
@@ -37,9 +29,46 @@ DEFAULT_LFPS_PROXIES = "http://127.0.0.1:7877,http://127.0.0.1:7897"
 TOOLS = [
     KI_DIR / "tools" / "convert_landfire_to_simfire.py",
     KI_DIR / "tools" / "convert_wind_to_simfire.py",
+    KI_DIR / "tools" / "derive_fire_environment.py",
+    KI_DIR / "tools" / "mtbs_perimeter_to_grid.py",
     KI_DIR / "tools" / "run_simfire.py",
     KI_DIR / "tools" / "parse_simfire_output.py",
 ]
+
+# simfire's layers._make_data() reads the LandFire raster with
+# geotiff.GeoTiff(path, crs_code=4326).read(), which goes through
+# tifffile.aszarr into zarr. The three packages must be a matching pair
+# (tifffile<2025 with zarr 2.x, or tifffile 2025.x with zarr>=3,<3.2); any
+# other pairing fails with the same misleading "zarr X < 3 is not supported"
+# (diagnostics dt_024). The check below performs that exact read on a small
+# two-band GeoTIFF written with rasterio, so it holds for whichever pair is
+# installed instead of asserting one zarr version.
+GEOTIFF_READ_CODE = """
+import os, shutil, tempfile
+import numpy as np
+import rasterio
+from rasterio.transform import from_origin
+from geotiff import GeoTiff
+work = tempfile.mkdtemp(prefix="simfire-preflight-")
+try:
+    path = os.path.join(work, "probe.tif")
+    data = np.stack([np.arange(48, dtype=np.int16).reshape(6, 8), np.full((6, 8), 7, dtype=np.int16)])
+    with rasterio.open(path, "w", driver="GTiff", height=6, width=8, count=2, dtype="int16",
+                       crs="EPSG:4326", transform=from_origin(-120.0, 40.0, 0.01, 0.01)) as dst:
+        dst.write(data)
+    arr = np.array(GeoTiff(path, crs_code=4326).read())
+    if arr.shape != (6, 8, 2) or not (arr[:, :, 0] == data[0]).all() or not (arr[:, :, 1] == data[1]).all():
+        raise SystemExit("geotiff read returned shape %r with wrong values" % (arr.shape,))
+    import tifffile, zarr
+    print("tifffile", tifffile.__version__, "zarr", zarr.__version__)
+finally:
+    shutil.rmtree(work, ignore_errors=True)
+"""
+GEOTIFF_PAIR_FIX = (
+    "install a tifffile/zarr pair geotiff 0.2.10 can read with: tifffile<2025 with zarr>=2.12,<3 "
+    "and numcodecs<0.16 (upstream's own closure; the Windows lock pins tifffile 2023.8.12, zarr 2.12.0, "
+    "numcodecs 0.15.2), or tifffile>=2025.1,<2026 with zarr>=3,<3.2"
+)
 
 
 checks: list[dict[str, object]] = []
@@ -69,6 +98,7 @@ def run_model_python(code: str, timeout: int = 20) -> subprocess.CompletedProces
     env = os.environ.copy()
     env.setdefault("SDL_VIDEODRIVER", "dummy")
     env.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
+    env["PYTHONNOUSERSITE"] = "1"
     return subprocess.run(
         [str(MODEL_PYTHON), "-c", code],
         cwd=str(KI_DIR),
@@ -81,26 +111,19 @@ def run_model_python(code: str, timeout: int = 20) -> subprocess.CompletedProces
     )
 
 
-def check_file(path: Path, label: str, *, critical: bool = True, executable: bool = False) -> bool:
+def last_line(proc: subprocess.CompletedProcess[str], default: str) -> str:
+    return (proc.stderr or proc.stdout).strip().splitlines()[-1:][0] if (proc.stderr or proc.stdout).strip() else default
+
+
+def check_file(path: Path, label: str, *, critical: bool = True, executable: bool = False, fix: str = "") -> bool:
     subject = str(path)
     if executable:
         subject = os.path.realpath(path)
     if not path.is_file():
-        return record("binary" if executable else "data", subject, critical, False, f"restore missing file: {path}")
+        return record("binary" if executable else "data", subject, critical, False, fix or f"restore missing file: {path}")
     if executable and not os.access(path, os.X_OK):
-        return record("binary", subject, critical, False, f"chmod +x {path}")
+        return record("binary", subject, critical, False, f"make {path} executable")
     return record("binary" if executable else "data", subject, critical, True)
-
-
-def check_dir(path: Path, label: str, *, critical: bool = True) -> bool:
-    del label
-    if not path.is_dir():
-        return record("data", str(path), critical, False, f"restore missing directory: {path}")
-    try:
-        next(path.iterdir())
-    except StopIteration:
-        return record("data", str(path), critical, False, f"reinstall SimFire dependencies into {path}")
-    return record("data", str(path), critical, True)
 
 
 def check_python_starts() -> bool:
@@ -117,59 +140,57 @@ def check_python_starts() -> bool:
     except Exception as exc:
         return record("run", realpath, True, False, f"make {MODEL_PYTHON} start cleanly: {exc}")
     if proc.returncode != 0:
-        detail = (proc.stderr or proc.stdout).strip().splitlines()[-1:] or ["no output"]
-        return record("run", realpath, True, False, f"make {MODEL_PYTHON} start cleanly: {detail[0]}")
+        return record("run", realpath, True, False, f"make {MODEL_PYTHON} start cleanly: {last_line(proc, 'no output')}")
     return record("run", realpath, True, True)
+
+
+def check_site_packages() -> bool:
+    """The interpreter's own site-packages (asked, not assumed: layouts differ per platform)."""
+    try:
+        proc = run_model_python("import sysconfig; print(sysconfig.get_paths()['purelib'])", timeout=10)
+    except Exception as exc:
+        return record("data", "site-packages of the SimFire interpreter", True, False, f"make {MODEL_PYTHON} report sysconfig: {exc}")
+    site = Path(proc.stdout.strip().splitlines()[-1]) if proc.returncode == 0 and proc.stdout.strip() else None
+    if site is None or not site.is_dir():
+        return record("data", "site-packages of the SimFire interpreter", True, False,
+                      f"reinstall the SimFire Python environment for {MODEL_PYTHON}: {last_line(proc, 'no site-packages reported')}")
+    try:
+        next(site.iterdir())
+    except StopIteration:
+        return record("data", str(site), True, False, f"reinstall SimFire dependencies into {site}")
+    return record("data", str(site), True, True)
 
 
 def check_import(module: str, label: str, *, critical: bool = True) -> bool:
     del label
-    code = (
-        "import sys; "
-        f"shared={str(SHARED_SITE_PACKAGES)!r}; "
-        "sys.path.append(shared) if shared not in sys.path else None; "
-        f"__import__({module!r})"
-    )
     try:
-        proc = run_model_python(code, timeout=30)
+        proc = run_model_python(f"__import__({module!r})", timeout=60)
     except Exception as exc:
         return record("import", module, critical, False, f"install/fix {module} for {MODEL_PYTHON}: {exc}")
     if proc.returncode == 0:
         return record("import", module, critical, True)
-    detail = (proc.stderr or proc.stdout).strip().splitlines()[-1:] or ["import failed"]
     package = module.split(".")[0]
     return record(
         "import",
         module,
         critical,
         False,
-        f"check diagnostics/triplets.yaml, then install/fix {package} for {MODEL_PYTHON}: {detail[0]}",
+        f"check diagnostics/triplets.yaml, then install/fix {package} for {MODEL_PYTHON}: {last_line(proc, 'import failed')}",
     )
 
 
-def check_zarr_compatibility() -> bool:
-    code = (
-        "import sys; "
-        f"shared={str(SHARED_SITE_PACKAGES)!r}; "
-        "sys.path.append(shared) if shared not in sys.path else None; "
-        "import zarr; "
-        "from zarr.core.chunk_grids import RegularChunkGrid; "
-        "print(zarr.__version__)"
-    )
+def check_geotiff_read() -> bool:
+    """LandFire rasters are read through geotiff -> tifffile.aszarr -> zarr; do that read once."""
+    subject = "geotiff.GeoTiff(...).read() round trip (tifffile.aszarr + zarr pairing, dt_024)"
     try:
-        proc = run_model_python(code, timeout=30)
+        proc = run_model_python(GEOTIFF_READ_CODE, timeout=120)
     except Exception as exc:
-        return record("import", "zarr.core.chunk_grids.RegularChunkGrid", True, False, f"pip install 'zarr>=3,<3.2': {exc}")
+        return record("run", subject, True, False, f"{GEOTIFF_PAIR_FIX}: {exc}")
     if proc.returncode == 0:
-        return record("import", "zarr.core.chunk_grids.RegularChunkGrid", True, True)
-    detail = (proc.stderr or proc.stdout).strip().splitlines()[-1:] or ["zarr compatibility check failed"]
-    return record(
-        "import",
-        "zarr.core.chunk_grids.RegularChunkGrid",
-        True,
-        False,
-        f"check diagnostics/triplets.yaml, then run: pip install 'zarr>=3,<3.2' ({detail[0]})",
-    )
+        versions = proc.stdout.strip().splitlines()[-1:] or [""]
+        return record("run", f"{subject}: {versions[0]}".rstrip(": "), True, True)
+    return record("run", subject, True, False,
+                  f"check diagnostics/triplets.yaml (dt_024), then {GEOTIFF_PAIR_FIX} ({last_line(proc, 'geotiff read failed')})")
 
 
 def check_tools_compile() -> bool:
@@ -183,15 +204,15 @@ def check_tools_compile() -> bool:
             text=True,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            timeout=30,
+            timeout=60,
             check=False,
         )
     except Exception as exc:
         return record("run", "tools/*.py py_compile", True, False, f"fix tool syntax/import-time setup: {exc}")
     if proc.returncode == 0:
         return record("run", "tools/*.py py_compile", True, True)
-    detail = (proc.stderr or proc.stdout).strip().splitlines()[-1:] or ["py_compile failed"]
-    return record("run", "tools/*.py py_compile", True, False, f"fix tool syntax; see diagnostics/triplets.yaml: {detail[0]}")
+    return record("run", "tools/*.py py_compile", True, False,
+                  f"fix tool syntax; see diagnostics/triplets.yaml: {last_line(proc, 'py_compile failed')}")
 
 
 def _lfps_routes() -> list[tuple[str, dict[str, str] | None]]:
@@ -267,19 +288,36 @@ def main() -> None:
     print(f"{' PREFLIGHT: SimFire ':=^60}")
     print()
 
-    check_python_starts()
-    check_dir(MODEL_SITE_PACKAGES, "SimFire venv site-packages", critical=True)
-    check_dir(SHARED_SITE_PACKAGES, "shared HydroCraft Python site-packages", critical=False)
+    if check_python_starts():
+        check_site_packages()
 
-    check_import("simfire.sim.simulation", "SimFire package", critical=True)
-    check_import("numpy", "NumPy", critical=True)
-    check_import("rasterio", "rasterio (LandFire georeferencing)", critical=True)
-    check_import("xarray", "xarray (ki_tools_common import chain)", critical=True)
-    check_import("geopandas", "geopandas (MTBS perimeters)", critical=True)
-    check_import("requests", "requests (LandFire/LFPS access)", critical=True)
-    check_zarr_compatibility()
+        # The engine and the imports the stage tools make at run time.
+        check_import("simfire.sim.simulation", "SimFire package (imports pygame, noise, pkg_resources)", critical=True)
+        check_import("numpy", "NumPy", critical=True)
+        check_import("rasterio", "rasterio (LandFire georeferencing)", critical=True)
+        check_import("xarray", "xarray (ki_tools_common import chain)", critical=True)
+        check_import("geopandas", "geopandas (MTBS perimeters)", critical=True)
+        check_import("requests", "requests (LandFire/LFPS access)", critical=True)
+        check_import("landfire", "landfire (LFPS product client, s2)", critical=True)
+        check_import("geotiff", "geotiff (LandFire raster reader, s2)", critical=True)
+        check_import("geopy", "geopy (AOI geodesics, s2)", critical=True)
+        check_import("pyproj", "pyproj (MTBS perimeter reprojection)", critical=True)
+        check_import("pandas", "pandas (wind forcing tables, s3)", critical=True)
+        check_import("yaml", "PyYAML (SimFire configs, s4)", critical=True)
+        check_import("h5py", "h5py (SimFire HDF5 output, s5)", critical=True)
+        check_import("matplotlib", "matplotlib (burn-scar figures, s5)", critical=False)
+        check_geotiff_read()
+    else:
+        record("import", "simfire.sim.simulation", True, False,
+               f"the SimFire interpreter {MODEL_PYTHON} does not start; nothing could be imported")
 
-    check_file(MTBS_SHAPEFILE, "MTBS fire perimeters", critical=True)
+    # Observation data for validation only (mtbs_perimeter_to_grid.py); the
+    # engine, LandFire terrain and wind stages do not need it.
+    check_file(
+        MTBS_SHAPEFILE, "MTBS fire perimeters", critical=False,
+        fix="download the MTBS burned-area perimeter shapefile (mtbs_perims_DD) from the MTBS direct-download "
+            f"page into {MTBS_SHAPEFILE.parent}; needed only to validate a run against an observed perimeter",
+    )
     check_file(TRIPLETS, "diagnostic triplets", critical=False)
     check_tools_compile()
     check_lfps()

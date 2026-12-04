@@ -1,0 +1,74 @@
+{
+  "description": "Expected results for SuperflexPy's bundled Hymod unit (superflexpy.implementation.models.hymod.model: UpperZone Smax 50, m 0.01, beta 2; splitter 0.6/0.4; three LinearReservoir channel stores k 0.1; LinearReservoir lower zone k 0.1; all S0 10 mm; implicit Euler + Pegasus) run on 365 days of synthetic P/PET from inputs/forcing.csv (dt 1 day).",
+  "engine_version": "superflexpy 1.3.2",
+  "simulation": {
+    "days": 365,
+    "timestep_days": 1,
+    "model": "hymod unit as defined by the package",
+    "runtime_seconds": "about 1"
+  },
+  "numeric_checks": [
+    {
+      "name": "n_days",
+      "expected": 365.0,
+      "tol": 0,
+      "why": "daily outflow values"
+    },
+    {
+      "name": "Q_sum_mm",
+      "expected": 361.388841,
+      "tol": 0.4,
+      "why": "total outflow over the year (mm)"
+    },
+    {
+      "name": "Q_peak_mm",
+      "expected": 2.37729506,
+      "tol": 0.0024,
+      "why": "peak daily outflow (mm/day)"
+    },
+    {
+      "name": "Q_peak_day",
+      "expected": 356.0,
+      "tol": 0,
+      "why": "1-based day of the peak"
+    },
+    {
+      "name": "Q_min_mm",
+      "expected": 0.191159502,
+      "tol": 0.0002,
+      "why": "smallest daily outflow (mm/day)"
+    },
+    {
+      "name": "storage_end_mm",
+      "expected": 79.8428186,
+      "tol": 0.08,
+      "why": "sum of the five reservoir states on the last day (mm)"
+    },
+    {
+      "name": "AET_mm",
+      "expected": 387.50934,
+      "tol": 0.4,
+      "why": "actual evaporation closed from the water balance P - Q - dS (mm); must lie in [0, PET sum]"
+    },
+    {
+      "name": "P_sum_mm",
+      "expected": 778.741,
+      "tol": 0.001,
+      "why": "total precipitation read from inputs/forcing.csv (mm)"
+    },
+    {
+      "name": "PET_sum_mm",
+      "expected": 633.953,
+      "tol": 0.001,
+      "why": "total PET read from inputs/forcing.csv (mm)"
+    }
+  ],
+  "finished_normally": "exit code 0 of run_reference.py: engine importable, output file(s) written, every anchor within tolerance",
+  "recorded_on": "2026-12-03",
+  "recorded_with": "superflexpy 1.3.2, Windows x86_64 lock build (kiss/locks/SuperflexPy/windows-x86_64.yaml)",
+  "provenance": {
+    "sample": "synthetic forcing written for this case (inputs/forcing.csv from a seeded generator); model structure and parameters from the installed package's hymod.py; not an upstream data sample",
+    "license": "inputs: public domain (synthetic); SuperflexPy LGPL-3.0"
+  },
+  "note": "Values recorded on Windows with the lock build on 2026-12-03 (two clean runs); the Linux server has not run this case yet."
+}

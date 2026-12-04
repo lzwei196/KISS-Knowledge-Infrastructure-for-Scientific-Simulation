@@ -1,0 +1,105 @@
+{
+  "description": "Expected results for the Alpine3D 'Stillberg' example (doc/examples/Stillberg of the Alpine3D 3.2.0 distribution): the 17 x 17 cell, 100 m Dischma/Stillberg domain near Davos (dischma.dem/.lus, 13 initial snow/soil profiles by land-use class, 10 SMET weather stations, POI 9_13), run from 2014-10-01T01:00 to 2014-10-16T00:00 (the upstream run.sh goes to 2014-12-31) with the energy-balance module and one thread each for ebalance and snowpack. Anchors: the daily SWE grid of 2014-10-15 12:00 (first snowfall on 2014-10-14), the HS/SWE/ISWR/TA grid count, and the 2-hourly POI time series 9_13_dischma.smet. inputs/ are the unmodified upstream files.",
+  "engine_version": "Alpine3D 3.2.0 (libsnowpack 3.6.0, MeteoIO 2.9.0; Alpine3d-3.2.0-x86_64 installer)",
+  "start": "2014-10-01T01:00",
+  "end": "2014-10-16T00:00",
+  "stdout_contains": "FINISHED Alpine3D Model",
+  "n_grid_files": 75,
+  "result_files": [
+    "output/9_13_dischma.smet",
+    "output/9_13_dischma.pro",
+    "output/9_13_dischma_meteo.smet",
+    "output/grids/201410151200.swe",
+    "output/grids/201410151200.sdp",
+    "output/grids/201410151200.ta"
+  ],
+  "numeric_checks": [
+    {
+      "name": "swe_cells",
+      "file": "output/grids/201410151200.swe",
+      "reduce": "n_cells",
+      "expected": 289,
+      "tol": 0,
+      "why": "17 x 17 grid"
+    },
+    {
+      "name": "swe_max_20141015_mm",
+      "file": "output/grids/201410151200.swe",
+      "reduce": "max",
+      "expected": 13.185,
+      "tol": 0.03,
+      "why": "maximum snow water equivalent on 2014-10-15 12:00, kg/m2"
+    },
+    {
+      "name": "swe_sum_20141015_mm",
+      "file": "output/grids/201410151200.swe",
+      "reduce": "sum",
+      "expected": 1680.779,
+      "tol": 3.0,
+      "why": "domain sum of SWE on 2014-10-15 12:00, kg/m2"
+    },
+    {
+      "name": "swe_snow_covered_cells_20141015",
+      "file": "output/grids/201410151200.swe",
+      "reduce": "n_positive",
+      "expected": 181,
+      "tol": 2,
+      "why": "cells with snow on 2014-10-15 12:00"
+    },
+    {
+      "name": "swe_max_20141014_mm",
+      "file": "output/grids/201410141200.swe",
+      "reduce": "max",
+      "expected": 10.284,
+      "tol": 0.03,
+      "why": "maximum SWE one day earlier (first snowfall), kg/m2"
+    },
+    {
+      "name": "sdp_max_20141015_m",
+      "file": "output/grids/201410151200.sdp",
+      "reduce": "max",
+      "expected": 0.134,
+      "tol": 0.003,
+      "why": "maximum snow depth on 2014-10-15 12:00, m"
+    },
+    {
+      "name": "poi_rows",
+      "file": "output/9_13_dischma.smet",
+      "reduce": "n_rows",
+      "expected": 180,
+      "tol": 0,
+      "why": "2-hourly POI records 2014-10-01T02:00 .. 2014-10-16T00:00",
+      "field": "TA"
+    },
+    {
+      "name": "poi_ta_max_C",
+      "file": "output/9_13_dischma.smet",
+      "reduce": "max",
+      "expected": 12.192,
+      "tol": 0.02,
+      "why": "maximum air temperature at POI 9_13 (2131 m), degC",
+      "field": "TA"
+    },
+    {
+      "name": "poi_tss_last_C",
+      "file": "output/9_13_dischma.smet",
+      "reduce": "last",
+      "expected": 1.47,
+      "tol": 0.02,
+      "why": "modelled surface temperature at POI 9_13 on 2014-10-16T00:00, degC",
+      "field": "TSS_mod"
+    },
+    {
+      "name": "poi_tss_max_C",
+      "file": "output/9_13_dischma.smet",
+      "reduce": "max",
+      "expected": 10.954,
+      "tol": 0.02,
+      "why": "maximum modelled surface temperature at POI 9_13, degC",
+      "field": "TSS_mod"
+    }
+  ],
+  "recorded_on": "2026-12-03",
+  "recorded_with": "Alpine3D 3.2.0, Windows x86_64 lock build (kiss/locks/Alpine3D/windows-x86_64.yaml)",
+  "provenance": "doc/examples/Stillberg/{input,setup/io.ini} of the Alpine3d-3.2.0-x86_64.exe distribution (WSL/SLF, LGPL-3). The Linux server has not run this case yet."
+}

@@ -178,7 +178,7 @@ wind:
       lacunarity: 1.0
       range_min: 0.0
       range_max: 360.0
-""".format(sf_home=os.path.join(output_dir, ".simfire"))
+""".format(sf_home=Path(output_dir, ".simfire").as_posix())  # forward slashes: a Windows path in a double-quoted YAML scalar is an escape error
 
     os.makedirs(output_dir, exist_ok=True)
     config_path = os.path.join(output_dir, "quick_test_config.yml")

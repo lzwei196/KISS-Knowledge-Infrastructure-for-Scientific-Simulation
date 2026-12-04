@@ -30,7 +30,9 @@ OLD_AST_SHA256 = "07a4c645f3f3f6b5f10950191c085ce91cb879cc3437206c5f89dedf68c4f9
 # published variant checks build_pcse_weather_from_source instead. Both whole
 # ASTs are reviewed. Do not normalize away their different required tools.
 BUNDLED_AST_SHA256 = "3d7d7758e58cf35e97eb54171ab9b6b682b5a6de6a49f425c47dab432618d913"
-PREFLIGHT_AST_SHA256S = frozenset((OLD_AST_SHA256, BUNDLED_AST_SHA256))
+# 2026-11-28: the bundled preflight accepts CPython 3.11-3.13 (the Windows lock resolves its pins on 3.11).
+WINDOWS_PINS_AST_SHA256 = "b34628ff8aa94b70f80f88bdff8f7c6da24b22b087bea6b6ba1bb07a09a0f9e4"
+PREFLIGHT_AST_SHA256S = frozenset((OLD_AST_SHA256, BUNDLED_AST_SHA256, WINDOWS_PINS_AST_SHA256))
 RUNNER_AST_SHA256 = "f64acc94038b51bc3a4b06def5307218483d4bd2bafd5dabbb1d927c25a3f928"
 MAX_BYTES = 1024 * 1024
 _DATA_TOKENS = ("KISSPATH_OBS", "KISSPATH_FORCING", "KISSPATH_DATA/elev", "KISSPATH_STATIC")

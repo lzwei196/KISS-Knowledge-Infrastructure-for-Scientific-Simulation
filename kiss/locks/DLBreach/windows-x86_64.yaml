@@ -1,0 +1,34 @@
+kiss_lock_version: 1
+model: DLBreach
+platform: windows
+architecture: x86_64
+status: manual
+generated: '2026-11-29'
+provenance:
+  method: 'hand-written manual lock (stage 6 route): DLBreach_Barrier.exe (the Fortran barrier-breach program the KI runs, under Wine on Linux
+    and natively on Windows) is distributed by its authors through the USGS DLBreach web application page, not as a versioned download, so the
+    user supplies the executable and the host verifies it structurally (PE, plausible size), records its bytes and places it as bin/DLBreach_Barrier.exe
+    under the DLBreach prefix, which the KI preflight resolves on Windows'
+  upstream: https://webapps.usgs.gov/dlbreach/
+  release: DLBreach_Barrier.exe (the program the KI documents; reads the case name from stdin)
+toolchain: []
+artifacts:
+- name: dlbreach-barrier
+  kind: manual
+  filename: DLBreach_Barrier.exe
+  url: https://webapps.usgs.gov/dlbreach/
+  member: bin/DLBreach_Barrier.exe
+  accept:
+    pe: true
+    min_size: 200000
+build:
+  steps: []
+product:
+  path: bin/DLBreach_Barrier.exe
+  verify: probe
+  runtime_closure: []
+  probe_timeout: 25
+python:
+  requirements:
+  - numpy==2.4.6
+  resolved_with: "pip dry-run report on CPython 3.11.0 win-amd64, 2026-11-29; closure of the KI preflight's imports (numpy) and the manifest's python_deps, versions shared with the other locks; proved 2026-11-29 on Windows 10 AMD64: the pins installed into a fresh venv (pip check ok) and the imports succeeded"

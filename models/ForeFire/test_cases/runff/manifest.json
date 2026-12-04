@@ -1,0 +1,63 @@
+{
+  "test_case": "ForeFire runff (official command-line test tests/runff)",
+  "engine": {
+    "name": "ForeFire",
+    "version": "2.5.0 (commit 0c0fa267fa0e6c0041c5802d3a92a2c3ceaae27a)",
+    "binary": "forefire",
+    "source": "ForeFire repository tests/runff",
+    "license": "GPL-2.0"
+  },
+  "ki": {
+    "model": "ForeFire"
+  },
+  "simulation": {
+    "landscape": "data.nc (Corsica, loaded at 2025-02-10T17:35:54Z)",
+    "ignitions": 3,
+    "propagation_model": "Rothermel",
+    "real_case_seconds": 2400,
+    "reload_case_seconds": 1200,
+    "note": "real_case.ff run without its systemExec[bash check_data_nc.bash] line"
+  },
+  "files": {
+    "inputs/data.nc": {
+      "bytes": 4123443,
+      "sha256": "a6c756c4dfeb1f1a5838b1cfdc2ee130d300aa5d09d0a73475e8d30cd73490fb"
+    },
+    "inputs/fuels.csv": {
+      "bytes": 14246,
+      "sha256": "0f8b67e7c0c3f74bc7728d797e25924d539770fe8e5121fc4204d846fd5831ed"
+    },
+    "inputs/params.ff": {
+      "bytes": 431,
+      "sha256": "d39c295457724d9056799971381c84e26c38c8ee598b064b0a7b4c8ed1c15a83"
+    },
+    "inputs/real_case.ff": {
+      "bytes": 387,
+      "sha256": "f405525112cc211a738e0218f8bff584485759fd81a8149f7d58c6ca5bcaef8d"
+    },
+    "inputs/reload_case.ff": {
+      "bytes": 141,
+      "sha256": "f360bb1b1c9b3870847d02ed87a133af3f79a30551f94db9661c79e78af4f9f1"
+    },
+    "expected.json": {
+      "bytes": 2658,
+      "sha256": "c232c5a755c180bfc270ba37b200434d3c64748ca93ab3ff8ef4a60e0f927703"
+    }
+  },
+  "run": {
+    "cwd": "clean dir with data.nc, fuels.csv, params.ff, real_case.ff (systemExec line dropped), reload_case.ff",
+    "command": "forefire -i real_case.ff && forefire -i reload_case.ff",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "url": "https://github.com/forefireAPI/firefront/archive/0c0fa267fa0e6c0041c5802d3a92a2c3ceaae27a.zip",
+    "sha256": "8490e8b42f365dfe8c9596b5e7b50867953b54513e25e94c742a604dd269d100",
+    "members": [
+      "forefire-0c0fa267fa0e6c0041c5802d3a92a2c3ceaae27a/tests/runff/data.nc",
+      "forefire-0c0fa267fa0e6c0041c5802d3a92a2c3ceaae27a/tests/runff/fuels.csv",
+      "forefire-0c0fa267fa0e6c0041c5802d3a92a2c3ceaae27a/tests/runff/params.ff",
+      "forefire-0c0fa267fa0e6c0041c5802d3a92a2c3ceaae27a/tests/runff/real_case.ff",
+      "forefire-0c0fa267fa0e6c0041c5802d3a92a2c3ceaae27a/tests/runff/reload_case.ff"
+    ]
+  }
+}

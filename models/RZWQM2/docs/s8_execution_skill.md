@@ -39,7 +39,7 @@ The execution environment depends on the platform: native Windows executable, Li
 
 ### Platform 1: Windows (Native)
 
-The Windows binary is `RZWQMrelease.exe`. It reads `ipnames.dat` from the current working directory.
+The Windows binary is `RZWQMrelease.exe`, the console engine of the USDA-ARS Windows release. Its declared runtime path in this KI is `KISSPATH_BINARIES/rzwqm2/RZWQMrelease.exe` (the path `preflight_check.py` verifies and `run_rzwqm2.py` uses by default). It is user-supplied: the release is registration-gated and GeoForge does not download it. It reads `ipnames.dat` from the current working directory.
 
 ```batch
 cd C:\RZWQM2\projects\534\
@@ -57,7 +57,7 @@ subprocess.run([binary_path], check=True)
 
 ### Platform 2: Linux (Native x86-64)
 
-The Linux binary is `main_ryzen`, compiled for ComputeCanada clusters targeting the x86-64-v3 microarchitecture (requires AVX2 instruction set support).
+The Linux binary is `main_ryzen` (declared runtime path `KISSPATH_BINARIES/rzwqm2/main_ryzen_patched` after the interpreter fix below), compiled for ComputeCanada clusters targeting the x86-64-v3 microarchitecture (requires AVX2 instruction set support). It is a different program from the Windows executable; renaming one into the other is not a port.
 
 #### Step 2a: Fix the ELF Interpreter (One-Time Setup)
 

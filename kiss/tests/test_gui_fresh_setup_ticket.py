@@ -45,7 +45,7 @@ def test_ticket_surrounds_prepare_provider_and_final_check(ready, monkeypatch, k
         monkeypatch.setitem(providers.PROVIDERS, "fixture", fake)
         monkeypatch.setattr(providers, "run", provider)
         want = "cli:fixture"
-    c.handler._stream_agent_setup({"model": "Demo", "provider": want})
+    c.handler._stream_agent_setup({"model": "Demo", "provider": want, "agent_mode": "direct"})
     expected = ["begin", "prepare", "capture", "provider"]
     if kind == "api":
         expected += ["refresh", "builtin"]
@@ -74,7 +74,7 @@ def test_ticket_is_closed_after_failure_or_stop(ready, monkeypatch, failure):
         yield "Fixture provider stopped.\n"
 
     monkeypatch.setattr(api, "run", provider)
-    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek"})
+    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek", "agent_mode": "direct"})
     assert calls[-1] == ("close", ticket)
     assert "refresh" not in calls
     if failure == "prepare":

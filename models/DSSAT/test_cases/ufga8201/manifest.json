@@ -1,0 +1,187 @@
+{
+  "test_case": "DSSAT ufga8201 (CERES-Maize, Gainesville 1982, treatments 1-4)",
+  "engine": {
+    "name": "DSSAT CSM",
+    "version": "4.8.5.041 (dssat-csm-os 40793f8d654ca033d027ec3a6cea53cf2f546602)",
+    "binary": "dscsm048",
+    "source": "https://github.com/DSSAT/dssat-csm-os",
+    "license": "BSD-3-Clause (DSSAT Foundation)"
+  },
+  "ki": {
+    "model": "DSSAT"
+  },
+  "simulation": {
+    "experiment": "UFGA8201 MZ NIT X IRR, GAINESVILLE 2N*3I",
+    "crop_module": "MZCER048",
+    "treatments": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "season": "1982 (planting DOY 57, maturity DOY 185)",
+    "mode": "batch (B)"
+  },
+  "files": {
+    "inputs/DATA.CDE": {
+      "bytes": 129694,
+      "sha256": "5105ab3aed25d67bf361320ec12939144558c11ec11ab07f29facb77ca3ec5a8"
+    },
+    "inputs/DETAIL.CDE": {
+      "bytes": 54573,
+      "sha256": "9c249e2ba8b7140d2a0ae319097f3efc2cfcd354aaaeadaa6761b9a1d3245c12"
+    },
+    "inputs/DSCSM048.CTR": {
+      "bytes": 17027,
+      "sha256": "fd0a2fdcb27cd8fc68fd4b662c5774e951de42692b109b20c357fcd4506547ee"
+    },
+    "inputs/DSSATPRO.v48": {
+      "bytes": 4891,
+      "sha256": "8b60df38a39b388e130e6a6dca541e37d5d4b9023e60b4700ed7906d32fda137"
+    },
+    "inputs/ECONOMIC.CDE": {
+      "bytes": 2891,
+      "sha256": "db2abdc821f20ee401806edf6bfeed3b08c09011830f561b84c32a02929ccd8c"
+    },
+    "inputs/GCOEFF.CDE": {
+      "bytes": 3693,
+      "sha256": "94a8fb795a993e7d2db20ce03034f8988000b99b3794b0145a06e5b043965eb5"
+    },
+    "inputs/Genotype/MZCER048.CUL": {
+      "bytes": 16176,
+      "sha256": "3ce6005d07bbf09c2e08f67bb021957ebb16c81d73226b5ed307420f0a59ecae"
+    },
+    "inputs/Genotype/MZCER048.ECO": {
+      "bytes": 1776,
+      "sha256": "d0144abddf9931e7e83421c6b3302fc52f60aaecd4cbfc9488dd823903a38beb"
+    },
+    "inputs/Genotype/MZCER048.SPE": {
+      "bytes": 5272,
+      "sha256": "a70464cf21829afd4af5f04a0ee7eaa1a716f6f701a050dfdaf5c1f860321dae"
+    },
+    "inputs/GRSTAGE.CDE": {
+      "bytes": 38657,
+      "sha256": "8a0aa69bf591a7b4f4c14766ad35594619c73372a141579232a3ad40f73db39b"
+    },
+    "inputs/JDATE.CDE": {
+      "bytes": 4090,
+      "sha256": "2e5d9902fa71575cbf16a537db704e12c7ca2fde229911fc52d63e24d72b4e22"
+    },
+    "inputs/Maize/UFGA8201.MZA": {
+      "bytes": 822,
+      "sha256": "a7133d0ca7db74136af183d5ed19d998902b11013273410cdd7cff95696279c3"
+    },
+    "inputs/Maize/UFGA8201.MZX": {
+      "bytes": 5140,
+      "sha256": "b049688224bc561b3257ac54dddaf3544a900f55b5c2e8ec2207d49f27fd0a5e"
+    },
+    "inputs/MODEL.ERR": {
+      "bytes": 24723,
+      "sha256": "2f73da76c823be77eafa5a68a37eecabcc874ecced12a3ac555d680e3d520d21"
+    },
+    "inputs/OUTPUT.CDE": {
+      "bytes": 6816,
+      "sha256": "00a57feff37a92db7212142251f5ff9dadf6384b7943b5c3f1921ba747ca7db1"
+    },
+    "inputs/Pest/MZCER048.PST": {
+      "bytes": 980,
+      "sha256": "856ab29c72e48cc2d2064f4a08648fec39b6fec889d482b91dd4b766d7dd17b8"
+    },
+    "inputs/PEST.CDE": {
+      "bytes": 731,
+      "sha256": "160d4c21c50942134a8a9c640638f86a38e936cf598cf2bdbb4650186d0dc3c6"
+    },
+    "inputs/SIMULATION.CDE": {
+      "bytes": 11010,
+      "sha256": "6665d4539bd945f1735bb5cef7ac8b846ce72725892136a90294084b9ff8db2e"
+    },
+    "inputs/Soil/SOIL.SOL": {
+      "bytes": 162928,
+      "sha256": "da439c9ba6c65b664a26f15d6d32c0f25cb1126962ce7099bd16af4cabb31e87"
+    },
+    "inputs/SOIL.CDE": {
+      "bytes": 6398,
+      "sha256": "327acada3ff407d4157d98f8fed932aaa4b1f5905155320cdc1f22f50b7ecee4"
+    },
+    "inputs/StandardData/CO2048.WDA": {
+      "bytes": 17620,
+      "sha256": "4e3142b0f380e0894005f568b30a908a5e91984771b9607b0cc7635df37213d9"
+    },
+    "inputs/StandardData/FERCH048.SDA": {
+      "bytes": 36691,
+      "sha256": "d66a5499249d8aeac4946f058a65ac89d5cab0a4a23273a9639e82851864ea36"
+    },
+    "inputs/StandardData/RESCH048.SDA": {
+      "bytes": 4828,
+      "sha256": "137d384c2e6d02a098049a7f3053c7c16c45c1997ece1cbdcbe1bc8e37887d37"
+    },
+    "inputs/StandardData/SOMFR048.SDA": {
+      "bytes": 12658,
+      "sha256": "dead74e7857d193c113f155fc0974814f0081311e0b16aa2bc7809d0ce82e8fa"
+    },
+    "inputs/StandardData/SOMFX048.SDA": {
+      "bytes": 7482,
+      "sha256": "5a35a469851e3bc2933f84ec2430bf1eb6f479d31d12164dc9f4e43f72674767"
+    },
+    "inputs/StandardData/TILOP048.SDA": {
+      "bytes": 11119,
+      "sha256": "99a40314e2bcd6735fdeadfb0a0327c71967f20029700b95b2edaf6950ea6440"
+    },
+    "inputs/Weather/UFGA8201.WTH": {
+      "bytes": 18085,
+      "sha256": "61430bbee16cb8b3d6bf8e610bb9db309f34b28911de0f8f80925706110d80ff"
+    },
+    "inputs/WEATHER.CDE": {
+      "bytes": 10249,
+      "sha256": "c4739d8054e1c125282f3eb14344a388a9db98b8996d6ac82fa28b41414f4bfb"
+    },
+    "expected.json": {
+      "bytes": 3239,
+      "sha256": "142850478d6a44705fa3b2556a59f2be2a6334465744cd7cbb62491be9883af3"
+    }
+  },
+  "run": {
+    "cwd": "clean DSSAT48-style dir (inputs/) plus generated DSSATPRO.V48/.L48 and DSSBatch.v48",
+    "command": "dscsm048 MZCER048 B DSSBatch.v48",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "url": "https://github.com/DSSAT/dssat-csm-os/archive/40793f8d654ca033d027ec3a6cea53cf2f546602.zip",
+    "sha256": "3b030a0e9e8bd1166f74981ba669306bc779d8c35110b00eb352b6969b2a2854",
+    "members": [
+      "Data/DATA.CDE",
+      "Data/DETAIL.CDE",
+      "Data/DSCSM048.CTR",
+      "Data/DSSATPRO.v48",
+      "Data/ECONOMIC.CDE",
+      "Data/GCOEFF.CDE",
+      "Data/GRSTAGE.CDE",
+      "Data/JDATE.CDE",
+      "Data/MODEL.ERR",
+      "Data/OUTPUT.CDE",
+      "Data/PEST.CDE",
+      "Data/SIMULATION.CDE",
+      "Data/SOIL.CDE",
+      "Data/WEATHER.CDE",
+      "Data/Genotype/MZCER048.CUL",
+      "Data/Genotype/MZCER048.ECO",
+      "Data/Genotype/MZCER048.SPE",
+      "Data/Pest/MZCER048.PST",
+      "Data/StandardData/CO2048.WDA",
+      "Data/StandardData/FERCH048.SDA",
+      "Data/StandardData/RESCH048.SDA",
+      "Data/StandardData/SOMFR048.SDA",
+      "Data/StandardData/SOMFX048.SDA",
+      "Data/StandardData/TILOP048.SDA"
+    ],
+    "experiment_data": {
+      "url": "https://raw.githubusercontent.com/DSSAT/dssat-csm-data/99c95b340acb9515c2d0a8ab582f5fbbf076f345/ (per-file download)",
+      "files": {
+        "Maize/UFGA8201.MZA": "a7133d0ca7db74136af183d5ed19d998902b11013273410cdd7cff95696279c3",
+        "Maize/UFGA8201.MZX": "b049688224bc561b3257ac54dddaf3544a900f55b5c2e8ec2207d49f27fd0a5e",
+        "Soil/SOIL.SOL": "da439c9ba6c65b664a26f15d6d32c0f25cb1126962ce7099bd16af4cabb31e87",
+        "Weather/UFGA8201.WTH": "61430bbee16cb8b3d6bf8e610bb9db309f34b28911de0f8f80925706110d80ff"
+      }
+    }
+  }
+}

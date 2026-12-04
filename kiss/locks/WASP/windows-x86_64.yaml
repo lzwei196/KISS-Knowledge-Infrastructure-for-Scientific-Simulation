@@ -1,0 +1,87 @@
+kiss_lock_version: 1
+model: WASP
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-11-23'
+provenance:
+  method: 'hand-written from EPA''s public WASP 8.5.0 zip (wasp-version-8.5.0.zip
+    on epa.gov), which holds the installed USEPA-WASP8 program tree: wasp/bin with
+    waspccli.exe (the command-line engine the KI runs), wasptool.exe (the .wif data
+    API), BMD2_Extract.exe (result extraction), the Qt/Fortran runtime DLLs, and components.xml
+    with the component versions. The zip is extracted with two leading path components
+    dropped so the tree lands at WASP8/ under the prefix (wasp/ and components.xml
+    only; the Qt maintenance tool and installer bookkeeping are left out), which is
+    what the Linux route keeps at drive_c/WASP8 inside its Wine prefix; on Windows
+    the programs run natively and the KI preflight and tools call them by path with
+    no Wine. The product is EPA''s own waspccli.exe (byte-pinned); started with no
+    arguments it prints its usage line, and the probe starts wasptool.exe the same
+    way'
+  upstream: https://www.epa.gov/ceam/water-quality-analysis-simulation-program-wasp
+  release: 8.5.0
+  proved:
+    date: '2026-11-23'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+toolchain: []
+artifacts:
+- name: wasp-8.5.0
+  kind: archive
+  url: https://www.epa.gov/system/files/other-files/2026-08/wasp-version-8.5.0.zip
+  sha256: 72a38bb86afc5957ca25acdf76b5a9e2ac83da3ab11c9477900d49cbf5b0b1eb
+  size: 593508592
+  extract: true
+  strip_components: 2
+  into: WASP8
+  only:
+  - wasp
+  - components.xml
+build:
+  steps: []
+product:
+  path: WASP8/wasp/bin/waspccli.exe
+  version_probe: []
+  expect_output: 'Usage: waspccli WIF LOGLEVEL'
+  runtime_closure:
+  - WASP8/wasp/bin/wasptool.exe
+  - WASP8/wasp/bin/BMD2_Extract.exe
+  - WASP8/wasp/bin/wasp.exe
+  - WASP8/components.xml
+  python_probe:
+  - -c
+  - import os, subprocess, tempfile; d = tempfile.mkdtemp(prefix='wasp-probe-'); r
+    = subprocess.run([os.environ['WASPTOOL']], cwd=d, capture_output=True, text=True,
+    timeout=120); print('wasptool exit', r.returncode); print((r.stdout + r.stderr).strip().splitlines()[0][:200])
+  expect_python_output: 'Usage: wasptool COMMANDFILE'
+  probe_env:
+    WASPTOOL: $PREFIX/WASP8/wasp/bin/wasptool.exe
+  probe_timeout: 180
+  sha256: b02a1e180d65e54e4bdff9fc403a201e66036b096a04f73d7167707f195f038f
+  size: 22016
+  observed_probe_output: "ERROR: Missing arguments. Usage: waspccli WIF LOGLEVEL\n\
+    Syntax:\n\t$PREFIX\\WASP8\\wasp\\bin\\waspccli.exe wif-file"
+  observed_python_probe_output: 'wasptool exit 4294967295
+
+    ERROR: Missing arguments. Usage: wasptool COMMANDFILE'
+python:
+  requirements:
+  - certifi==2026.11.20
+  - charset-normalizer==3.5.3
+  - contourpy==1.3.3
+  - cycler==0.12.1
+  - fonttools==4.69.1
+  - idna==3.20
+  - kiwisolver==1.5.1
+  - matplotlib==3.11.2
+  - numpy==2.4.6
+  - packaging==26.4
+  - pandas==3.1.1
+  - pillow==13.0.0
+  - pyparsing==3.3.3
+  - python-dateutil==4.0.0
+  - PyYAML==6.0.4
+  - requests==2.34.2
+  - scipy==1.17.1
+  - tzdata==2026.6
+  - urllib3==2.8.0
+  resolved_with: "pip dry-run report on CPython 3.11.0 win-amd64, 2026-11-28; closure of the KI preflight's imports (matplotlib, numpy, pandas, requests, scipy, yaml) and the manifest's python_deps, versions shared with the other locks; proved 2026-11-28 on Windows 10 AMD64: the pins installed into a fresh venv (pip check ok) and the imports succeeded"

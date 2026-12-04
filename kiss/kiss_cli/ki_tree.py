@@ -14,6 +14,8 @@ import os
 from pathlib import Path, PurePosixPath, PureWindowsPath
 import stat
 
+from .ki_guard import _io
+
 
 POLICY = "ki-internal-alias-tree-v1"
 MAX_ENTRIES = 20_000
@@ -73,7 +75,7 @@ def scan(root: Path, *, max_entries: int = MAX_ENTRIES,
             or type(max_bytes) is not int or max_bytes < 0):
         raise TreeError("tree limits must be nonnegative integers")
     root = Path(root).absolute()
-    root_info = root.lstat()
+    root_info = _io(root).lstat()
     if (stat.S_ISLNK(root_info.st_mode) or _reparse(root_info)
             or not stat.S_ISDIR(root_info.st_mode)):
         raise TreeError("KI root must be a real directory, not a link or reparse point")
@@ -83,11 +85,13 @@ def scan(root: Path, *, max_entries: int = MAX_ENTRIES,
     total = 0
     while pending:
         parent = pending.pop()
-        parent_info = parent.lstat()
+        parent_info = _io(parent).lstat()
         if (stat.S_ISLNK(parent_info.st_mode) or _reparse(parent_info)
                 or not stat.S_ISDIR(parent_info.st_mode)):
             raise TreeError("KI directory changed while inspecting the tree")
-        with os.scandir(parent) as children:
+        # Retain logical paths in the inventory, but let host I/O traverse
+        # deeply nested snapshots and calibration copies on Windows.
+        with os.scandir(_io(parent)) as children:
             for child in children:
                 path = parent / child.name
                 relative = path.relative_to(root).as_posix()
@@ -98,7 +102,7 @@ def scan(root: Path, *, max_entries: int = MAX_ENTRIES,
                     tag = getattr(info, "st_reparse_tag", None)
                     if tag not in (None, 0, getattr(stat, "IO_REPARSE_TAG_SYMLINK", 0xA000000C)):
                         raise TreeError(f"KI contains an unsupported reparse point: {relative}")
-                    raw_targets[relative] = os.readlink(path)
+                    raw_targets[relative] = os.readlink(_io(path))
                     entry = TreeEntry(relative, "link", 0, info.st_mtime_ns,
                                       _target(relative, raw_targets[relative]))
                 elif _reparse(info):
@@ -155,8 +159,8 @@ def scan(root: Path, *, max_entries: int = MAX_ENTRIES,
         alias_path = root / entry.relative
         terminal_path = root / target
         try:
-            actual = alias_path.stat()
-            canonical = terminal_path.stat()
+            actual = _io(alias_path).stat()
+            canonical = _io(terminal_path).stat()
         except OSError as error:
             raise TreeError(f"KI alias is not traversable on this host: {entry.relative}") from error
         expected_type = stat.S_ISDIR if terminal.kind == "directory" else stat.S_ISREG
@@ -202,7 +206,7 @@ def digest(root: Path, *, max_entries: int = MAX_ENTRIES,
             elif entry.kind == "file":
                 value.update(entry.relative.encode("utf-8"))
                 value.update(b"\0")
-                with (inventory.root / entry.relative).open("rb") as handle:
+                with _io(inventory.root / entry.relative).open("rb") as handle:
                     for block in iter(lambda: handle.read(1 << 20), b""):
                         bytes_read += len(block)
                         if bytes_read > max_bytes:

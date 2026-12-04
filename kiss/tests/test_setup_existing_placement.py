@@ -350,9 +350,11 @@ def test_cli_init_registered_existing_workspace_never_acquires(case, monkeypatch
                            workdir=str(case.root), python=None, relocation="none")
     selected = install_locations._read_index(case.workroot)["models"]["dssat"].copy()
     for _ in range(2):
-        assert cli.cmd_init(args) == (0 if placed else 2)
+        # Stage 7: kiss init runs the one engine, which connects the user's selected
+        # distribution exactly as the Desktop does (placement, never a download or build).
+        assert cli.cmd_init(args) == 0
         assert install_locations._read_index(case.workroot)["models"]["dssat"] == selected
-    assert checks == ([True, True] if placed else [])
+    assert checks == [True, True]
     assert not (Path.home() / "kiss" / install_locations.INDEX_FILE).exists()
 
 

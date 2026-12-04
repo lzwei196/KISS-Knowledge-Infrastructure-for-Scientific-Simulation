@@ -1,0 +1,2190 @@
+kiss_lock_version: 1
+model: HexWatershed
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-11-28'
+provenance:
+  method: 'hand-written build lock for the KI''s pinned PNNL HexWatershed 1.5.0 commit. The model calls GDAL''s
+    C++ API, so the compiler and GDAL must share one C++ ABI: the lock pins the MSYS2 UCRT64 g++ with the MSYS2
+    gdal and netcdf-cxx packages (and their closure) and unpacks them with the pinned 7-Zip; conda-forge''s MSVC
+    GDAL cannot be linked here. The upstream CMakeLists hard-codes a site-local GDAL 2.3.1; the lock compiles the
+    same source list directly with g++ (-std=c++11 -O2 -fopenmp) against the pinned GDAL 3.13. Two build-time accommodations,
+    both outside the upstream files: -fpermissive for GDAL 3''s const OGRSpatialReference return that the GDAL 2
+    era code assigns to a non-const pointer, and a force-included stub for domain::read_hexagon_polygon_netcdf,
+    which the 1.5.0 source calls but never declares or defines (the netCDF hexagon input path reports itself unavailable;
+    the shapefile mesh path is untouched). A final step copies GDAL''s DLL closure beside build/hexwatershed.exe.
+    Product recorded by lock_prove; started with an argument that is not a configuration file it prints its banner
+    and stops'
+  upstream: https://github.com/pnnl/hexwatershed
+  release: 1.5.0
+  commit: e96ef94547b19d2a6d7949a6c735c7ed4750a6f2
+  msys2_packages: 168
+  msys2_resolution: closure of the roots over the MSYS2 ucrt64.db of 2026-11-22; repo.msys2.org keeps every package
+    version, so each URL is durable and pinned by the database's SHA-256
+  proved:
+    date: '2026-11-22'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+  environment: 'conda-forge environment added 2026-11-28 because the KI preflight imports osgeo and PyPI has no
+    Windows GDAL wheel: micromamba 1.5.12 create --dry-run --json --no-rc --override-channels -c conda-forge python=3.11
+    gdal numpy pandas geopandas rasterio shapely pyproj pip; 141 packages, 310 MB, each pinned by URL and sha256;
+    the former pip pins are dropped because the environment provides them'
+toolchain:
+- name: micromamba
+  kind: file
+  url: https://github.com/mamba-org/micromamba-releases/releases/download/1.5.12-0/micromamba-win-64.exe
+  sha256: 3c2642b581d7fb00b4c8da0cae483276a2afca2b542740d8f5fde51448207727
+  size: 9155584
+  member: micromamba.exe
+- name: 7zr
+  kind: file
+  url: https://github.com/ip7z/7zip/releases/download/26.03/7zr.exe
+  sha256: ad4c82fadcbdf93c03b4fc440f300509c7d60c5c2f4d183e35d9d70d6957037d
+  size: 602624
+  member: 7zr.exe
+- name: sevenzip
+  kind: archive
+  extract: false
+  url: https://github.com/ip7z/7zip/releases/download/26.03/7z2603-x64.exe
+  sha256: 0859c524b8a63551848f0c246abddcb1d0b7b656b0fbfe879f8d85e61a9e6edd
+  size: 1661239
+  member: 7z2603-x64.exe
+artifacts:
+- name: conda:ca-certificates
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/ca-certificates-2026.11.20-h4c7d964_0.conda
+  sha256: 9e92b9ee484d3042c22db7d6b731f57e821c96f793c05531b37fd714c6041d48
+  size: 123558
+  member: .mamba/pkgs/ca-certificates-2026.11.20-h4c7d964_0.conda
+- name: conda:python_abi
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/python_abi-3.11-9_cp311.conda
+  sha256: bcfbad269758f4617035314fe379ee655bc2d9db5282e7a00d61450b7cefa3cf
+  size: 6770
+  member: .mamba/pkgs/python_abi-3.11-9_cp311.conda
+- name: conda:tzdata
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/tzdata-2026e-h5d301ff_0.conda
+  sha256: 2b7ca858879f183ce2dcc65b300f48a0133d5430550f35b23d80d405a0788dbf
+  size: 119208
+  member: .mamba/pkgs/tzdata-2026e-h5d301ff_0.conda
+- name: conda:font-ttf-dejavu-sans-mono
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/font-ttf-dejavu-sans-mono-2.37-hab24e00_0.tar.bz2
+  sha256: 58d7f40d2940dd0a8aa28651239adbf5613254df0f75789919c4e6762054403b
+  size: 397370
+  member: .mamba/pkgs/font-ttf-dejavu-sans-mono-2.37-hab24e00_0.tar.bz2
+- name: conda:font-ttf-inconsolata
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/font-ttf-inconsolata-3.000-h77eed37_0.tar.bz2
+  sha256: c52a29fdac682c20d252facc50f01e7c2e7ceac52aa9817aaf0bb83f7559ec5c
+  size: 96530
+  member: .mamba/pkgs/font-ttf-inconsolata-3.000-h77eed37_0.tar.bz2
+- name: conda:font-ttf-source-code-pro
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/font-ttf-source-code-pro-2.038-h77eed37_0.tar.bz2
+  sha256: 00925c8c055a2275614b4d983e1df637245e19058d79fc7dd1a93b8d9fb4b139
+  size: 700814
+  member: .mamba/pkgs/font-ttf-source-code-pro-2.038-h77eed37_0.tar.bz2
+- name: conda:font-ttf-ubuntu
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/font-ttf-ubuntu-0.83-h77eed37_4.conda
+  sha256: a7384ac883b1acf492fd1aef27431f0f1a647bbb8b5709a1bfab11b0a765f5e5
+  size: 1619009
+  member: .mamba/pkgs/font-ttf-ubuntu-0.83-h77eed37_4.conda
+- name: conda:fonts-conda-forge
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/fonts-conda-forge-1-hc364b38_1.conda
+  sha256: 54eea8469786bc2291cc40bca5f46438d3e062a399e8f53f013b6a9f50e98333
+  size: 4059
+  member: .mamba/pkgs/fonts-conda-forge-1-hc364b38_1.conda
+- name: conda:fonts-conda-ecosystem
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/fonts-conda-ecosystem-1-0.tar.bz2
+  sha256: a997f2f1921bb9c9d76e6fa2f6b408b7fa549edd349a77639c9fe7a23ea93e61
+  size: 3667
+  member: .mamba/pkgs/fonts-conda-ecosystem-1-0.tar.bz2
+- name: conda:ucrt
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/ucrt-10.0.26100.0-h57928b3_0.conda
+  sha256: 3005729dce6f3d3f5ec91dfc49fc75a0095f9cd23bab49efb899657297ac91a5
+  size: 694692
+  member: .mamba/pkgs/ucrt-10.0.26100.0-h57928b3_0.conda
+- name: conda:libexpat
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libexpat-2.11.0-h5461014_0.conda
+  sha256: 3821f2020adeeb3f9f43d25a160f97f062b75406cc66e651af62620eaeccd53b
+  size: 76121
+  member: .mamba/pkgs/libexpat-2.11.0-h5461014_0.conda
+- name: conda:llvm-openmp
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/llvm-openmp-23.1.6-ha52be66_0.conda
+  sha256: 3b5aeda26c74ed70b42503a7c3a407eec772df0b265c821a2bcda399a8589c8e
+  size: 343612
+  member: .mamba/pkgs/llvm-openmp-23.1.6-ha52be66_0.conda
+- name: conda:libwinpthread
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libwinpthread-12.0.0.r688.g6b2176247.1-h57928b3_0.conda
+  sha256: bab5558663cb0e964988b859abd69d0f2380b6ea9f140495ab543e51af13635d
+  size: 34475
+  member: .mamba/pkgs/libwinpthread-12.0.0.r688.g6b2176247.1-h57928b3_0.conda
+- name: conda:vcomp14
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/vcomp14-14.52.37029-h54d7a3b_45.conda
+  sha256: 8307d1893da5f6b56bac3c8068e775c08875f3569a97ab9219d33eb3c4015d36
+  size: 166858
+  member: .mamba/pkgs/vcomp14-14.52.37029-h54d7a3b_45.conda
+- name: conda:vc14_runtime
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/vc14_runtime-14.52.37029-hfcedb63_45.conda
+  sha256: fc56758530ae98573f0caf9a1270a4e2c77f3c53a2662bac5a6ccd0998f5c94b
+  size: 836810
+  member: .mamba/pkgs/vc14_runtime-14.52.37029-hfcedb63_45.conda
+- name: conda:vc
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/vc-14.5-h17caf24_45.conda
+  sha256: e83597d881e95543a990396fb619a622c722f05e1e3c3371d248c74950659233
+  size: 18381
+  member: .mamba/pkgs/vc-14.5-h17caf24_45.conda
+- name: conda:graphite2
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/graphite2-1.3.15-h5112557_1.conda
+  sha256: 93a59bdf944fb6f947bd7ad2f293d5d80db3a90f8ff8dfabc591e3752141e46f
+  size: 98064
+  member: .mamba/pkgs/graphite2-1.3.15-h5112557_1.conda
+- name: conda:geos
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/geos-3.14.1-h62f7316_0.conda
+  sha256: 70c51f6e7d2e2d68dd8fafe3a2c821764b7e33f2e66379a6b5691e942c73b7d3
+  size: 1723817
+  member: .mamba/pkgs/geos-3.14.1-h62f7316_0.conda
+- name: conda:snappy
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/snappy-1.3.1-hc23be69_2.conda
+  sha256: 1db196cb4fa3ea79c6c7d6e2435e6673ba0432dda83a18c95c59c45969d6bb58
+  size: 69935
+  member: .mamba/pkgs/snappy-1.3.1-hc23be69_2.conda
+- name: conda:pixman
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/pixman-0.46.4-h5112557_3.conda
+  sha256: cad8b94c2b00264a15d469eed6dc53aac1c59c6d46f27ad1d91bfaf227cf136a
+  size: 257473
+  member: .mamba/pkgs/pixman-0.46.4-h5112557_3.conda
+- name: conda:xerces-c
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/xerces-c-3.3.0-hac47afa_3.conda
+  sha256: 3fe6814b7acbd373943ef5c679ccd082c6d8cdc7982798e2dcf9b4eb57a4b339
+  size: 3587935
+  member: .mamba/pkgs/xerces-c-3.3.0-hac47afa_3.conda
+- name: conda:muparser
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/muparser-2.3.5-h5112557_1.conda
+  sha256: 65c4ae59ba5b4b557b4ce79632fb0d01cdcfe0894ed742d9f129442353de7b4a
+  size: 164026
+  member: .mamba/pkgs/muparser-2.3.5-h5112557_1.conda
+- name: conda:libwebp-base
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libwebp-base-1.6.0-h4d5522a_1.conda
+  sha256: 4470d98d3178b0d45492eed4808afe421d2e7808352b8d06c2dc29166b75d94d
+  size: 278886
+  member: .mamba/pkgs/libwebp-base-1.6.0-h4d5522a_1.conda
+- name: conda:libhwy
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libhwy-1.4.0-h2419aca_2.conda
+  sha256: 1025cfd41fde07c7b99020ac0e177bf20b2b95c9268b0d27a6b016677333ec36
+  size: 567801
+  member: .mamba/pkgs/libhwy-1.4.0-h2419aca_2.conda
+- name: conda:libbrotlicommon
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libbrotlicommon-1.2.1-hf02afa3_1.conda
+  sha256: ed187235399123ab072168af25ecf8be23f6d1e513a007c35b8bd2942d12eb8d
+  size: 82173
+  member: .mamba/pkgs/libbrotlicommon-1.2.1-hf02afa3_1.conda
+- name: conda:uriparser
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/uriparser-0.9.8-h5a68840_0.conda
+  sha256: ed0eed8ed0343d29cdbfaeb1bfd141f090af696547d69f91c18f46350299f00d
+  size: 49181
+  member: .mamba/pkgs/uriparser-0.9.8-h5a68840_0.conda
+- name: conda:libiconv
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libiconv-1.18-hc1393d2_3.conda
+  sha256: 35e04e3ddac7720fc7c550a1c9f998604299d6a7bd1f3ec9b2825d825061daa2
+  size: 694899
+  member: .mamba/pkgs/libiconv-1.18-hc1393d2_3.conda
+- name: conda:icu
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/icu-79.1-h5112557_0.conda
+  sha256: f5ffc5548ff51e7fb8949eca909b919ff465401f8d8a79f5fec1d11f9d27b832
+  size: 16937940
+  member: .mamba/pkgs/icu-79.1-h5112557_0.conda
+- name: conda:fribidi
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/fribidi-1.0.18-hfd05255_0.conda
+  sha256: beb4dad871f0e1fcfb088698ec08898bca9f4b0b385053aafafe4eee352654b5
+  size: 67992
+  member: .mamba/pkgs/fribidi-1.0.18-hfd05255_0.conda
+- name: conda:libdeflate
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libdeflate-1.25-h1a1d4e4_1.conda
+  sha256: af1cda21d4653f594fbef20aa4e1ff158a546902b3307ef8af9a9b44b43862d2
+  size: 157828
+  member: .mamba/pkgs/libdeflate-1.25-h1a1d4e4_1.conda
+- name: conda:qhull
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/qhull-2020.2-h47c9fd8_6.conda
+  sha256: 0ffcca451f9113083808ba7a5b9afb16e70b0dcc7637308c5245eab4fd4116a8
+  size: 1378564
+  member: .mamba/pkgs/qhull-2020.2-h47c9fd8_6.conda
+- name: conda:zlib-ng
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/zlib-ng-2.3.3-h0261ad2_1.conda
+  sha256: 71332532332d13b5dbe57074ddcf82ae711bdc132affa5a2982a29ffa06dc234
+  size: 124542
+  member: .mamba/pkgs/zlib-ng-2.3.3-h0261ad2_1.conda
+- name: conda:libjpeg-turbo
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libjpeg-turbo-3.2.1-hfd05255_0.conda
+  sha256: 195be7b2ff1eeff02b31cf366437a38d84560c2f6c4facd56b2969024f50957f
+  size: 990502
+  member: .mamba/pkgs/libjpeg-turbo-3.2.1-hfd05255_0.conda
+- name: conda:tk
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/tk-8.6.13-h967ab96_4.conda
+  sha256: f19618a3a82cc483dacf1c70a30367ee7b0c7e71b90f1f80e14feff44fbd3688
+  size: 3782376
+  member: .mamba/pkgs/tk-8.6.13-h967ab96_4.conda
+- name: conda:libsqlite
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libsqlite-3.54.1-hf5d6505_101.conda
+  sha256: 1f7ddd7d9383cf6ab6ee5a3a84e07a679a8539edc0ddd05fe476ff08142bf742
+  size: 1333137
+  member: .mamba/pkgs/libsqlite-3.54.1-hf5d6505_101.conda
+- name: conda:libffi
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libffi-3.7.0-h3d046cb_1.conda
+  sha256: 613e8077c5cca5df7fe84ade7d5050301bee3c6c4c450ffe61d34a349ab4f11c
+  size: 49992
+  member: .mamba/pkgs/libffi-3.7.0-h3d046cb_1.conda
+- name: conda:openssl
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/openssl-3.6.5-hf411b9b_0.conda
+  sha256: bc44625e0c6d83f3e02b5f6adc01e0e3ca7001d3d94e24959591a57f5a011b9a
+  size: 9402647
+  member: .mamba/pkgs/openssl-3.6.5-hf411b9b_0.conda
+- name: conda:lz4-c
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/lz4-c-1.10.0-h6a83c73_2.conda
+  sha256: 6824e36be0f95ae516dc36dddd18f69cbad0e4e07906fcb10a5f26a8dc471903
+  size: 150673
+  member: .mamba/pkgs/lz4-c-1.10.0-h6a83c73_2.conda
+- name: conda:libzlib
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libzlib-1.3.2-hfd05255_3.conda
+  sha256: 0629c2cc0404d3bb29d6baa7b4ba62da80797015e86de050db81ea5a07050527
+  size: 58529
+  member: .mamba/pkgs/libzlib-1.3.2-hfd05255_3.conda
+- name: conda:liblzma
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/liblzma-5.8.3-hfd05255_1.conda
+  sha256: d36c4a1e1f80fd08e18a407e03622ff2f34dfdd022da6488ad19603dea19e6d5
+  size: 105809
+  member: .mamba/pkgs/liblzma-5.8.3-hfd05255_1.conda
+- name: conda:lzo
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/lzo-2.10-h6a83c73_1003.conda
+  sha256: e26c855c4b5d797ba5a9e96a6392d58676981660849b99fdb939aee3164e8323
+  size: 165289
+  member: .mamba/pkgs/lzo-2.10-h6a83c73_1003.conda
+- name: conda:bzip2
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/bzip2-1.0.8-h0ad9c76_10.conda
+  sha256: 04767466ee9227c9c57ab2c6503e0149177d34111c7418d2f420297acb1eb229
+  size: 55919
+  member: .mamba/pkgs/bzip2-1.0.8-h0ad9c76_10.conda
+- name: conda:lerc
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/lerc-4.3.0-hd936e49_0.conda
+  sha256: e96230bcb2e65df55c14c52ef2cbd5b688482fbb8760de59688879edcdfa3679
+  size: 174409
+  member: .mamba/pkgs/lerc-4.3.0-hd936e49_0.conda
+- name: conda:libpython
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libpython-3.11.18-hfb4101e_0_cpython.conda
+  sha256: fff7c3fabec2d58a50ad9692d86fbc3c13bb27c006cc1e34884a195c3fb2fe4d
+  size: 49160
+  member: .mamba/pkgs/libpython-3.11.18-hfb4101e_0_cpython.conda
+- name: conda:librttopo
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/librttopo-1.1.0-haa95264_21.conda
+  sha256: 3bc0c7f406034cdbee213776be48a986ee9b4101050d5b81ff2e0b41250c6831
+  size: 407364
+  member: .mamba/pkgs/librttopo-1.1.0-haa95264_21.conda
+- name: conda:libbrotlienc
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libbrotlienc-1.2.1-he2a975b_1.conda
+  sha256: 09fb371c65cea8a0b81870dd08d012b5280ce85ef614293641dd0c748897bdc1
+  size: 253370
+  member: .mamba/pkgs/libbrotlienc-1.2.1-he2a975b_1.conda
+- name: conda:libbrotlidec
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libbrotlidec-1.2.1-h84f9c24_1.conda
+  sha256: 55a5c6ed5b70f92abee4761462b79179ddfd8aed79594bcc7dfd1e7eb6db6be3
+  size: 34689
+  member: .mamba/pkgs/libbrotlidec-1.2.1-h84f9c24_1.conda
+- name: conda:libintl
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libintl-0.22.5-h5728263_4.conda
+  sha256: 85b50be2209f3b8a873830ec9894477d260f4c7ba9540e65959f5812bf7219f8
+  size: 96669
+  member: .mamba/pkgs/libintl-0.22.5-h5728263_4.conda
+- name: conda:libpsl
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libpsl-0.23.1-h4dcadd6_2.conda
+  sha256: 298fc481b7fb42aae5c4fec7a24074fe5784775afd02a9231ddd2e543a7d7510
+  size: 73493
+  member: .mamba/pkgs/libpsl-0.23.1-h4dcadd6_2.conda
+- name: conda:sqlite
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/sqlite-3.54.1-hdb435a2_101.conda
+  sha256: 85a65ea6663d9c52daaab3e6090429b716298add9b5f77f8b4d9640bf4074869
+  size: 446461
+  member: .mamba/pkgs/sqlite-3.54.1-hdb435a2_101.conda
+- name: conda:krb5
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/krb5-1.22.2-h719d79b_2.conda
+  sha256: 63ff03324e903eb01a715ccf357df56d66224e61952fd6615d86490ebefb3285
+  size: 753425
+  member: .mamba/pkgs/krb5-1.22.2-h719d79b_2.conda
+- name: conda:libssh2
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libssh2-1.11.1-h734d217_2.conda
+  sha256: 6c86faed4e898e4f55b212dd68393b15f5d047285d95ae7faf406d4237ca74a8
+  size: 300342
+  member: .mamba/pkgs/libssh2-1.11.1-h734d217_2.conda
+- name: conda:libkml
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libkml-1.3.0-h68a222c_1023.conda
+  sha256: 6b2c6506dc7d7bb3bc4128d575e4ae6c2cf18d3f9828a4be331e0b5e49edf108
+  size: 1668156
+  member: .mamba/pkgs/libkml-1.3.0-h68a222c_1023.conda
+- name: conda:libpng
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libpng-1.6.59-hdc8cecf_0.conda
+  sha256: 36050852deae6edc98d7b71489b8d07254e2753c69bd524bf5784927cd1f0b2c
+  size: 385760
+  member: .mamba/pkgs/libpng-1.6.59-hdc8cecf_0.conda
+- name: conda:zlib
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/zlib-1.3.2-hfd05255_3.conda
+  sha256: 5a0b55df66ff07b4342e04967cef69f8bf348f6a0fb1cc1eca741c7b015dfe77
+  size: 851288
+  member: .mamba/pkgs/zlib-1.3.2-hfd05255_3.conda
+- name: conda:zstd
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/zstd-1.5.7-h534d264_7.conda
+  sha256: ca7daae4f218a11fab82cc2857f0ea518ec3f46acec60490485347a4c22c6b3e
+  size: 387535
+  member: .mamba/pkgs/zstd-1.5.7-h534d264_7.conda
+- name: conda:libxml2-16
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libxml2-16-2.15.4-hff74698_2.conda
+  sha256: 644c4dacc70fdeba91fb073789d9efbcdb2442d389c0489764f0dede226a8849
+  size: 515719
+  member: .mamba/pkgs/libxml2-16-2.15.4-hff74698_2.conda
+- name: conda:pcre2
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/pcre2-10.47-h8466c1e_1.conda
+  sha256: d8e9ea26b52a09d880d1e5371830c8dd5b4c099a6db64dbdf8236440744b7499
+  size: 993241
+  member: .mamba/pkgs/pcre2-10.47-h8466c1e_1.conda
+- name: conda:python
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/python-3.11.18-hb12b558_0_cpython.conda
+  sha256: 41633e2654177e21e5a903cb3bfffa5f048f12c702e3b3069abff278becc931a
+  size: 18466810
+  member: .mamba/pkgs/python-3.11.18-hb12b558_0_cpython.conda
+- name: conda:brotli-bin
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/brotli-bin-1.2.1-hd477307_1.conda
+  sha256: af260d7635ca53f2f02172e3f2ba3528f7ed944961a7225b67781580cd907c3e
+  size: 22964
+  member: .mamba/pkgs/brotli-bin-1.2.1-hd477307_1.conda
+- name: conda:libjxl
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libjxl-0.11.2-h932607e_1.conda
+  sha256: 4715e22c602526c85da09f73865676add67e0995a944b821fbff84547a9db533
+  size: 1194926
+  member: .mamba/pkgs/libjxl-0.11.2-h932607e_1.conda
+- name: conda:libcurl
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libcurl-8.23.0-hbbc124c_1.conda
+  sha256: 060150a24accc4cb13d9b8b7ae051c844eb05c6cc247616913234c27a93b8f19
+  size: 419962
+  member: .mamba/pkgs/libcurl-8.23.0-hbbc124c_1.conda
+- name: conda:libfreetype6
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libfreetype6-2.14.3-hdbac1cb_2.conda
+  sha256: cbc650854003e434d4ff6c7b1a2667e38a4242ad8a391a1c5ff89721624065ce
+  size: 340385
+  member: .mamba/pkgs/libfreetype6-2.14.3-hdbac1cb_2.conda
+- name: conda:minizip
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/minizip-4.2.2-hdc83b33_1.conda
+  sha256: ea378e49e567baede08d298f43718f14833f8c0ae6066660e4d6b62f6e936f99
+  size: 128690
+  member: .mamba/pkgs/minizip-4.2.2-hdc83b33_1.conda
+- name: conda:blosc
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/blosc-1.21.7-h12952c6_1.conda
+  sha256: d8ecc486bcb6a53b3ae76292365395a9f11321ad0a8ec8b2128f2cc1b7c04466
+  size: 50470
+  member: .mamba/pkgs/blosc-1.21.7-h12952c6_1.conda
+- name: conda:libtiff
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libtiff-4.7.2-h8f73337_1.conda
+  sha256: 3575a092e3e52625a1767804a4ebd321becaadf61b63dcd6735ebb88c0b3c359
+  size: 1014211
+  member: .mamba/pkgs/libtiff-4.7.2-h8f73337_1.conda
+- name: conda:libxml2
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libxml2-2.15.4-hf08daa0_2.conda
+  sha256: 0679c5b2c00c2f11ce416de0e88a4bfb5a9f8a511cff30d9d33d442b3d55cea9
+  size: 43654
+  member: .mamba/pkgs/libxml2-2.15.4-hf08daa0_2.conda
+- name: conda:libglib
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libglib-2.90.1-ha564072_2.conda
+  sha256: 856b2afdfe9036239338ffb01a04b33505c069acdda9df3e3143b61b2ee5004d
+  size: 4611939
+  member: .mamba/pkgs/libglib-2.90.1-ha564072_2.conda
+- name: conda:brotli
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/brotli-1.2.1-hc8c2fe1_1.conda
+  sha256: 1ae9f55800f9f7aa683a83ca697ce9a52f860a937df9654f502648b976ce365d
+  size: 20732
+  member: .mamba/pkgs/brotli-1.2.1-hc8c2fe1_1.conda
+- name: conda:libfreetype
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libfreetype-2.14.3-h57928b3_2.conda
+  sha256: d794d7fddb6eea50e18a62fa27ab3819f40d51bad00b90cf4ca591fb0d4006c2
+  size: 8742
+  member: .mamba/pkgs/libfreetype-2.14.3-h57928b3_2.conda
+- name: conda:freexl
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/freexl-2.0.0-h037be62_3.conda
+  sha256: 32cb8a3f4c818bccf88bd82f1959f4a62f700234a0639009fc24b81aa5201b25
+  size: 86923
+  member: .mamba/pkgs/freexl-2.0.0-h037be62_3.conda
+- name: conda:openjpeg
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/openjpeg-2.5.4-h90fa87c_2.conda
+  sha256: d1c630ccd9ae0898b48d84e986f4c330f66a25e535f99efe8cbf03f042b33da5
+  size: 274994
+  member: .mamba/pkgs/openjpeg-2.5.4-h90fa87c_2.conda
+- name: conda:lcms2
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/lcms2-2.20-hf2c6c5f_0.conda
+  sha256: 7389c5b7fafa0ff27466df34fdadb70c726ad4377f0d97aed8edbc7d0a948155
+  size: 528399
+  member: .mamba/pkgs/lcms2-2.20-hf2c6c5f_0.conda
+- name: conda:proj
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/proj-9.7.1-hd30e2cd_3.conda
+  sha256: 8ff06eae963bdc7580ccb246df911614e9a5a23683b26326df76b1b6f3258e94
+  size: 3084268
+  member: .mamba/pkgs/proj-9.7.1-hd30e2cd_3.conda
+- name: conda:libhwloc
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libhwloc-2.15.0-default_hae90fe0_1001.conda
+  sha256: 240368b73a984a1812dab5f7964ed03304950ad97466cd7ee347df9cc707629d
+  size: 2417452
+  member: .mamba/pkgs/libhwloc-2.15.0-default_hae90fe0_1001.conda
+- name: conda:libxml2-devel
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libxml2-devel-2.15.4-hf08daa0_2.conda
+  sha256: b49b6f055e95e904c19b4781314acd2c45955b5b98c31a066bd08c1d011ab498
+  size: 123443
+  member: .mamba/pkgs/libxml2-devel-2.15.4-hf08daa0_2.conda
+- name: conda:libarchive
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libarchive-3.8.11-gpl_h8fdc8af_100.conda
+  sha256: ef465e5940335fa808eb9642281e1492d48bf6c5f64b91c6c45416650fd5c998
+  size: 1164942
+  member: .mamba/pkgs/libarchive-3.8.11-gpl_h8fdc8af_100.conda
+- name: conda:fontconfig
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/fontconfig-2.18.4-hbf4c354_0.conda
+  sha256: 6c74dfe9537e0b310979a0b7501b0518debb40dccee267ef696d66c3bac8b7eb
+  size: 219249
+  member: .mamba/pkgs/fontconfig-2.18.4-hbf4c354_0.conda
+- name: conda:freetype
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/freetype-2.14.3-h57928b3_2.conda
+  sha256: 32f7dd8ffe62fd485e9e6570e871f5be45af74c84fde62241a2417046a373efd
+  size: 186945
+  member: .mamba/pkgs/freetype-2.14.3-h57928b3_2.conda
+- name: conda:tcm
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/tcm-1.6.0-hdd624b6_0.conda
+  sha256: ffda49aa5fd28059ada2eb12699098186ba105c6b590fd89052b8fe271c47fef
+  size: 58727
+  member: .mamba/pkgs/tcm-1.6.0-hdd624b6_0.conda
+- name: conda:libspatialite
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libspatialite-5.1.0-gpl_h0cd62ae_119.conda
+  sha256: c34dd6238ac4723b83b2155b18e7a91ce70dc80b422a50b19c4c713c7c6a8d80
+  size: 8671657
+  member: .mamba/pkgs/libspatialite-5.1.0-gpl_h0cd62ae_119.conda
+- name: conda:cairo
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/cairo-1.18.6-h26ed7c7_2.conda
+  sha256: 394f90c7d11dc67dcac461690f5043961c04df9189a600d12489f0e31002d13a
+  size: 1535417
+  member: .mamba/pkgs/cairo-1.18.6-h26ed7c7_2.conda
+- name: conda:tbb
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/tbb-2023.2.0-hdd624b6_0.conda
+  sha256: 9942aa1c88b823753e50d24ef3c860ef13a90ac67e66f6fa5b5eb07c702d9bc6
+  size: 163081
+  member: .mamba/pkgs/tbb-2023.2.0-hdd624b6_0.conda
+- name: conda:libgdal-core
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libgdal-core-3.12.3-h9aca766_3.conda
+  sha256: 2449a09813033fd24bfbdac8e16c124b24d528490d11752676182a6628ca52f9
+  size: 9783968
+  member: .mamba/pkgs/libgdal-core-3.12.3-h9aca766_3.conda
+- name: conda:libharfbuzz
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libharfbuzz-15.2.0-h9acc90c_0.conda
+  sha256: d983b5b23249d4465872001070c561e70c4da259f80c1d6b0f3852d3a5109130
+  size: 1334160
+  member: .mamba/pkgs/libharfbuzz-15.2.0-h9acc90c_0.conda
+- name: conda:mkl
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/mkl-2026.2.1-h5461014_12.conda
+  sha256: a6823789357589448fe0c2103cb4a433bbad7de78392a2d7b65caafdeedd3e92
+  size: 117880285
+  member: .mamba/pkgs/mkl-2026.2.1-h5461014_12.conda
+- name: conda:libraqm
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libraqm-0.11.0-h50d6d30_0.conda
+  sha256: 1bc52f781355e233411a7aaebbb155d9fd53efa2a1fc6c621250833d80cc5ab1
+  size: 33471
+  member: .mamba/pkgs/libraqm-0.11.0-h50d6d30_0.conda
+- name: conda:libblas
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libblas-3.11.0-12_h8455456_mkl.conda
+  sha256: a117e7309c4f2875bb26030fddea63fd13274c8bc6c21a69594edc3b6818911d
+  size: 67033
+  member: .mamba/pkgs/libblas-3.11.0-12_h8455456_mkl.conda
+- name: conda:libcblas
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/libcblas-3.11.0-12_h2a3cdd5_mkl.conda
+  sha256: 503eff44c41bd9191be87ac75bd02ad2cf3e19a6e93ae61bd6fda3d21ef6326d
+  size: 67586
+  member: .mamba/pkgs/libcblas-3.11.0-12_h2a3cdd5_mkl.conda
+- name: conda:liblapack
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/liblapack-3.11.0-12_hf9ab0e9_mkl.conda
+  sha256: 0f349662d7641df1031978baae58fa2a24eadd6b219f5cca03e293baf1e12b3b
+  size: 79667
+  member: .mamba/pkgs/liblapack-3.11.0-12_hf9ab0e9_mkl.conda
+- name: conda:packaging
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/packaging-26.4-pyhc364b38_0.conda
+  sha256: 168392f26ecbcf0156efa425ac730d19466ccffad55b15cb90b7f19683b18a31
+  size: 123480
+  member: .mamba/pkgs/packaging-26.4-pyhc364b38_0.conda
+- name: conda:setuptools
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/setuptools-84.2.1-pyhe730653_0.conda
+  sha256: 17add609d1a31c874e39a03935072be59bcafb06d42383eceabea746d12e6025
+  size: 567436
+  member: .mamba/pkgs/setuptools-84.2.1-pyhe730653_0.conda
+- name: conda:wheel
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/wheel-0.48.0-pyhd8ed1ab_0.conda
+  sha256: ba64b29b6d418024cb565081a1799262cb2780d2534ff4c14f76aa858c4286cd
+  size: 34528
+  member: .mamba/pkgs/wheel-0.48.0-pyhd8ed1ab_0.conda
+- name: conda:pip
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/pip-26.2.2-pyh8b19718_2.conda
+  sha256: 27543e132e4f80285e638a08d6d90de631227186ba96901e1e069fa587d9e62f
+  size: 1076882
+  member: .mamba/pkgs/pip-26.2.2-pyh8b19718_2.conda
+- name: conda:cloudpickle
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/cloudpickle-3.1.3-pyh5ded981_0.conda
+  sha256: fc24ea87a1b11d52403201eab7b90be48d57196fd373adc9c4bbce6e3fe689b5
+  size: 27601
+  member: .mamba/pkgs/cloudpickle-3.1.3-pyh5ded981_0.conda
+- name: conda:cpython
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/cpython-3.11.18-py311hd8ed1ab_0.conda
+  sha256: 4078e79458e5098a46c7472505ab6d5eea047613046710930c518ce693b91212
+  size: 49161
+  member: .mamba/pkgs/cpython-3.11.18-py311hd8ed1ab_0.conda
+- name: conda:munkres
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/munkres-1.1.4-pyhd8ed1ab_1.conda
+  sha256: d09c47c2cf456de5c09fa66d2c3c5035aa1fa228a1983a433c47b876aa16ce90
+  size: 15851
+  member: .mamba/pkgs/munkres-1.1.4-pyhd8ed1ab_1.conda
+- name: conda:cycler
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/cycler-0.12.1-pyhcf101f3_2.conda
+  sha256: bb47aec5338695ff8efbddbc669064a3b10fe34ad881fb8ad5d64fbfa6910ed1
+  size: 14778
+  member: .mamba/pkgs/cycler-0.12.1-pyhcf101f3_2.conda
+- name: conda:python-tzdata
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/python-tzdata-2026.6-pyh5ded981_0.conda
+  sha256: bb29725d0d84f5e98f221f2f0afbad4a44cd67b016ab48388592c940bbd75a5e
+  size: 141245
+  member: .mamba/pkgs/python-tzdata-2026.6-pyh5ded981_0.conda
+- name: conda:threadpoolctl
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/threadpoolctl-3.8.0-pyhc455866_0.conda
+  sha256: 6dde58ec2e194419a7381622a3177fa9d4c424823e9c65b04b905892ce7d7779
+  size: 37101
+  member: .mamba/pkgs/threadpoolctl-3.8.0-pyhc455866_0.conda
+- name: conda:narwhals
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/narwhals-2.29.0-pyh5ded981_0.conda
+  sha256: 1907be631fed500e35ae4db937079bfb269be6b4a4fbd770e09d5b76a0593e0e
+  size: 315673
+  member: .mamba/pkgs/narwhals-2.29.0-pyh5ded981_0.conda
+- name: conda:networkx
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/networkx-3.6.1-pyhcf101f3_0.conda
+  sha256: f6a82172afc50e54741f6f84527ef10424326611503c64e359e25a19a8e4c1c6
+  size: 1587439
+  member: .mamba/pkgs/networkx-3.6.1-pyhcf101f3_0.conda
+- name: conda:urllib3
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/urllib3-2.8.0-pyh5ded981_1.conda
+  sha256: f892d267de12e031d887b90ea44718358f3558c052dfbac45b10b6cd4cee6705
+  size: 113282
+  member: .mamba/pkgs/urllib3-2.8.0-pyh5ded981_1.conda
+- name: conda:idna
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/idna-3.20-pyh5ded981_0.conda
+  sha256: e044b1ec829e2e24f971fa3f3408eb26f1db836e521a58f08b0fd9a03fee47be
+  size: 178572
+  member: .mamba/pkgs/idna-3.20-pyh5ded981_0.conda
+- name: conda:pyparsing
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/pyparsing-3.3.3-pyh5ded981_0.conda
+  sha256: dc10d64d4b9a1310083b2f563416ab45560ee2a04fd6baab40f223f2b1ab37bc
+  size: 114046
+  member: .mamba/pkgs/pyparsing-3.3.3-pyh5ded981_0.conda
+- name: conda:click
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/click-8.5.1-pyh5ded981_0.conda
+  sha256: f26981878e8ccdc82fc9025d25997aff119080486e5d089948cb718d428d8cb0
+  size: 112921
+  member: .mamba/pkgs/click-8.5.1-pyh5ded981_0.conda
+- name: conda:certifi
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/certifi-2026.11.20-pyhd8ed1ab_0.conda
+  sha256: 60d65913b729133a61c3dd0497155703d7549ee0032e845757629f7c364d28fd
+  size: 13845
+  member: .mamba/pkgs/certifi-2026.11.20-pyhd8ed1ab_0.conda
+- name: conda:attrs
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/attrs-26.1.0-pyhcf101f3_0.conda
+  sha256: 1b6124230bb4e571b1b9401537ecff575b7b109cc3a21ee019f65e083b8399ab
+  size: 64927
+  member: .mamba/pkgs/attrs-26.1.0-pyhcf101f3_0.conda
+- name: conda:xyzservices
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/xyzservices-2026.9.1-pyhd8ed1ab_0.conda
+  sha256: b9439f1716ff580ce56e9b4a4df7ea92e5ed2bdc9567d25cdff223d62c3183a8
+  size: 53963
+  member: .mamba/pkgs/xyzservices-2026.9.1-pyhd8ed1ab_0.conda
+- name: conda:joblib
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/joblib-1.6.0-pyhcf101f3_0.conda
+  sha256: 96b76ace583404ce4fbc234baa6cdb3de485887913104d4ac51994f9b6656696
+  size: 228858
+  member: .mamba/pkgs/joblib-1.6.0-pyhcf101f3_0.conda
+- name: conda:python-gil
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/python-gil-3.11.18-hd8ed1ab_0.conda
+  sha256: cfbeb686e372396c689584afe514355bed66cf4ebc5462ab3470f3b207a199e5
+  size: 49169
+  member: .mamba/pkgs/python-gil-3.11.18-hd8ed1ab_0.conda
+- name: conda:python-dateutil
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/python-dateutil-4.0.0-pyh5ded981_0.conda
+  sha256: 8038f7048c97299f7fe7c8ce957da65b8ada9839afd0f66e345d3096082da975
+  size: 90142
+  member: .mamba/pkgs/python-dateutil-4.0.0-pyh5ded981_0.conda
+- name: conda:cligj
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/cligj-0.7.2-pyhd8ed1ab_2.conda
+  sha256: 1a52ae1febfcfb8f56211d1483a1ac4419b0028b7c3e9e61960a298978a42396
+  size: 12521
+  member: .mamba/pkgs/cligj-0.7.2-pyhd8ed1ab_2.conda
+- name: conda:click-plugins
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/click-plugins-1.1.1.2-pyhd8ed1ab_0.conda
+  sha256: ba1ee6e2b2be3da41d70d0d51d1159010de900aa3f33fceaea8c52e9bd30a26e
+  size: 12683
+  member: .mamba/pkgs/click-plugins-1.1.1.2-pyhd8ed1ab_0.conda
+- name: conda:affine
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/affine-3.0.1-pyhecae5ae_0.conda
+  sha256: 8801cd5b4e0f0203b7a18e8def15929f3413e93e2da88d5b918b735454106f85
+  size: 22619
+  member: .mamba/pkgs/affine-3.0.1-pyhecae5ae_0.conda
+- name: conda:_python_abi3_support
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/_python_abi3_support-1.0-hd8ed1ab_3.conda
+  sha256: 2a7204314663eeda5dec482a956f0e2eaf289bd5b9953eaaaad0e81aa64638f2
+  size: 8144
+  member: .mamba/pkgs/_python_abi3_support-1.0-hd8ed1ab_3.conda
+- name: conda:unicodedata2
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/unicodedata2-18.0.0-py311h3485c13_1.conda
+  sha256: e79448eb2015bdf4566461e73c223a4aa91ff3b66a5d242c66c22b82463bca3a
+  size: 417329
+  member: .mamba/pkgs/unicodedata2-18.0.0-py311h3485c13_1.conda
+- name: conda:pillow
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/pillow-13.0.0-py311h36f029a_1.conda
+  sha256: ab659a6f9a0b1de1b0ae421638169758aecbdf920f019fe6cbe247ff4b5280aa
+  size: 975414
+  member: .mamba/pkgs/pillow-13.0.0-py311h36f029a_1.conda
+- name: conda:kiwisolver
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/kiwisolver-1.5.1-py311h275cad7_4.conda
+  sha256: f5475e90b7febf11c32f3854ae593ef351c2eddc7028433fa5ea162b7df17458
+  size: 73141
+  member: .mamba/pkgs/kiwisolver-1.5.1-py311h275cad7_4.conda
+- name: conda:markupsafe
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/markupsafe-3.0.4-py311h5b24874_5.conda
+  sha256: fe9918ee4a8eeb022a18f7d9754b0f441b5c8855301da205ed5d11426f78e61e
+  size: 29217
+  member: .mamba/pkgs/markupsafe-3.0.4-py311h5b24874_5.conda
+- name: conda:numpy
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/numpy-2.4.6-py311h65cb7f3_0.conda
+  sha256: cd26f615140d0ed557f8927947ca62c181d55ddbe418eebd24bd06cd32fb3938
+  size: 7807344
+  member: .mamba/pkgs/numpy-2.4.6-py311h65cb7f3_0.conda
+- name: conda:pyproj
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/pyproj-3.7.2-py311h7fabd05_3.conda
+  sha256: e4225656d91dbe1fb52c529377ce121a8e38301f4d8034b06f3e315ab4e871c8
+  size: 879847
+  member: .mamba/pkgs/pyproj-3.7.2-py311h7fabd05_3.conda
+- name: conda:charset-normalizer
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/charset-normalizer-3.5.3-hdf863ae_0.conda
+  sha256: b934854715307ae39c696d3f0d483cdf2a6c8e161b9ecd87ecef78fbe7e816ef
+  size: 179382
+  member: .mamba/pkgs/charset-normalizer-3.5.3-hdf863ae_0.conda
+- name: conda:fonttools
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/fonttools-4.68.0-py311h9780b63_2.conda
+  sha256: c205bd578d0232846f31627c309f271197006cd93d697b5490ce75882d7a4677
+  size: 2989885
+  member: .mamba/pkgs/fonttools-4.68.0-py311h9780b63_2.conda
+- name: conda:contourpy
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/contourpy-1.3.3-py311h275cad7_4.conda
+  sha256: a903bff178a45cfb89e77a59b33ce54c6cdc7b0e05d2f5355f32e2b8e97ecce1
+  size: 244457
+  member: .mamba/pkgs/contourpy-1.3.3-py311h275cad7_4.conda
+- name: conda:scipy
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/scipy-1.17.1-py311h9c22a71_1.conda
+  sha256: 668cfbfb7960df5fff0e2db2677eb00d9e02ee1ce63cc9b1c985d782dacab2fe
+  size: 15241561
+  member: .mamba/pkgs/scipy-1.17.1-py311h9c22a71_1.conda
+- name: conda:pyogrio
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/pyogrio-0.12.1-py311h8db5f30_0.conda
+  sha256: 790609dc81ffa65ce79438d0f016b7fe927d3d62fb374aea747949aa3e042bda
+  size: 890949
+  member: .mamba/pkgs/pyogrio-0.12.1-py311h8db5f30_0.conda
+- name: conda:shapely
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/shapely-2.2.0-py311ha07bea4_1.conda
+  sha256: 50162c6f64c9aa6317cf53582639a10324742dfe2ef3187cf88e93df71181d21
+  size: 689546
+  member: .mamba/pkgs/shapely-2.2.0-py311ha07bea4_1.conda
+- name: conda:pandas
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/pandas-3.1.1-np2py311hd01f973_0.conda
+  sha256: 48408468bab47199c51829aa8e952a4f822a95a018d56b88e8e2346f171b9638
+  size: 15941431
+  member: .mamba/pkgs/pandas-3.1.1-np2py311hd01f973_0.conda
+- name: conda:gdal
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/gdal-3.12.3-py311h0cea559_4.conda
+  sha256: 74d2a239d4baef113365e34e9ad9c07ff5f1c7560933c4d7521a640fff25e7c8
+  size: 1767403
+  member: .mamba/pkgs/gdal-3.12.3-py311h0cea559_4.conda
+- name: conda:matplotlib-base
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/matplotlib-base-3.11.2-py311h1c8f1aa_1.conda
+  sha256: 0e80b70c1781c2106bccaa7eb6ec6eb0356550dc5e6b27ebdb04bccb077f4abd
+  size: 8773907
+  member: .mamba/pkgs/matplotlib-base-3.11.2-py311h1c8f1aa_1.conda
+- name: conda:scikit-learn
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/scikit-learn-1.9.1-np2py311hd01f973_1.conda
+  sha256: 3653a6917b4e4a6b5f9f2610614f7ca9df597c5740c8a9ed568a1990f1f63fc2
+  size: 9359644
+  member: .mamba/pkgs/scikit-learn-1.9.1-np2py311hd01f973_1.conda
+- name: conda:jinja2
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/jinja2-3.1.6-pyhcf101f3_1.conda
+  sha256: fc9ca7348a4f25fed2079f2153ecdcf5f9cf2a0bc36c4172420ca09e1849df7b
+  size: 120685
+  member: .mamba/pkgs/jinja2-3.1.6-pyhcf101f3_1.conda
+- name: conda:snuggs
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/snuggs-1.4.7-pyhd8ed1ab_2.conda
+  sha256: 61f9373709e7d9009e3a062b135dbe44b16e684a4fcfe2dd624143bc0f80d402
+  size: 11313
+  member: .mamba/pkgs/snuggs-1.4.7-pyhd8ed1ab_2.conda
+- name: conda:requests
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/requests-2.34.2-pyhcf101f3_0.conda
+  sha256: 1715246b19c9f85ee022933b4845f2fc14ac9184981b7b7d9b728bec8e9588da
+  size: 68709
+  member: .mamba/pkgs/requests-2.34.2-pyhcf101f3_0.conda
+- name: conda:geopandas-base
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/geopandas-base-1.2.0-pyha770c72_0.conda
+  sha256: fdc108a6d142b5d267400c102aea205899359cf635ebe83a898a9ab477e4cc5e
+  size: 274309
+  member: .mamba/pkgs/geopandas-base-1.2.0-pyha770c72_0.conda
+- name: conda:mapclassify
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/mapclassify-2.10.0-pyhd8ed1ab_1.conda
+  sha256: 967841d300598b17f76ba812e7dae642176692ed2a6735467b93c2b2debe35c1
+  size: 810830
+  member: .mamba/pkgs/mapclassify-2.10.0-pyhd8ed1ab_1.conda
+- name: conda:branca
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/branca-0.8.2-pyhd8ed1ab_0.conda
+  sha256: 1acf87c77d920edd098ddc91fa785efc10de871465dee0f463815b176e019e8b
+  size: 30176
+  member: .mamba/pkgs/branca-0.8.2-pyhd8ed1ab_0.conda
+- name: conda:folium
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/folium-1.0.0-pyh5ded981_0.conda
+  sha256: 5eb7ece51f1879120a09639abd1281b043b29b6709687f6e4d5c80fce0e00006
+  size: 101115
+  member: .mamba/pkgs/folium-1.0.0-pyh5ded981_0.conda
+- name: conda:geopandas
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/noarch/geopandas-1.2.0-pyhd8ed1ab_0.conda
+  sha256: 9e052b6c89cb2c933ab9ca4d2684dd2461d09caa02cb0e3dabb52f8ff2b15e57
+  size: 8201
+  member: .mamba/pkgs/geopandas-1.2.0-pyhd8ed1ab_0.conda
+- name: conda:rasterio
+  kind: file
+  url: https://conda.anaconda.org/conda-forge/win-64/rasterio-1.4.4-py311h54359c7_2.conda
+  sha256: 4ca8888ad8c3c60d37457ad3591b3d387a2f8e980cc64274d712506ffb4ceec1
+  size: 8057204
+  member: .mamba/pkgs/rasterio-1.4.4-py311h54359c7_2.conda
+- name: hexwatershed-source
+  kind: archive
+  url: https://github.com/pnnl/hexwatershed/archive/e96ef94547b19d2a6d7949a6c735c7ed4750a6f2.zip
+  sha256: b9f6a4aab374c6070330671d30f9ddab9ea0d4fc06eebdc4c0c1f1ed2a3d2580
+  size: 18480439
+  extract: true
+  strip_components: 1
+  into: source/hexwatershed
+  only:
+  - src
+  - CMakeLists.txt
+  - README.md
+- name: msys2:libwinpthread
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libwinpthread-14.0.0.r598.ge3d18511f-1-any.pkg.tar.zst
+  sha256: c35d6be83d141c8cfbb61f1637dd4b53aac8f5562d766aa26d0741c40bad4e4d
+  size: 34470
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libwinpthread-14.0.0.r598.ge3d18511f-1-any.pkg.tar.zst
+- name: msys2:libgcc
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libgcc-16.2.0-7-any.pkg.tar.zst
+  sha256: bc0ae31c582e0847964b4c8c4b55bb2404a9b7ddce7ebf0b176b6693b76e0c62
+  size: 77135
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libgcc-16.2.0-7-any.pkg.tar.zst
+- name: msys2:tzdata
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-tzdata-2026f-1-any.pkg.tar.zst
+  sha256: dd8af2f770b3241d8c299343c12cd4d7e3b94c47195608158d28788a01575323
+  size: 225917
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-tzdata-2026f-1-any.pkg.tar.zst
+- name: msys2:libstdc++
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libstdc++-16.2.0-7-any.pkg.tar.zst
+  sha256: 4dd4b216b0e92ffa160127dd50620372609e98cb219ff1c5dcb9b3fbfe153253
+  size: 795665
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libstdc++-16.2.0-7-any.pkg.tar.zst
+- name: msys2:cc-libs
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-cc-libs-16.2.0-7-any.pkg.tar.zst
+  sha256: bf7dea230d49527d4634cb959a9e500b0f15f44e8ccfc690b99cba2299f17797
+  size: 2359
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-cc-libs-16.2.0-7-any.pkg.tar.zst
+- name: msys2:libiconv
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libiconv-1.19.1-1-any.pkg.tar.zst
+  sha256: 8a45dc317a285a036bddd79e01505d67b79e44ff49fc3f6e7177a5ea98d098cf
+  size: 742799
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libiconv-1.19.1-1-any.pkg.tar.zst
+- name: msys2:gettext-runtime
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-gettext-runtime-1.0-1-any.pkg.tar.zst
+  sha256: ba693dda4ac375af76ce481ff3a6e7481286546cc7dc6d56c7021dae34084157
+  size: 417977
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-gettext-runtime-1.0-1-any.pkg.tar.zst
+- name: msys2:zlib
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-zlib-1.4-2-any.pkg.tar.zst
+  sha256: 172541cf5e2391a402f092104988699b0163129d22be1d6b4b201bfb84af6fcf
+  size: 889083
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-zlib-1.4-2-any.pkg.tar.zst
+- name: msys2:zstd
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-zstd-1.5.7-2-any.pkg.tar.zst
+  sha256: dbdb8427280046a2b41697780aa4c52983b708082b0da4755951dc3bea96ca89
+  size: 668277
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-zstd-1.5.7-2-any.pkg.tar.zst
+- name: msys2:binutils
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-binutils-2.47-5-any.pkg.tar.zst
+  sha256: 5a7d1127df76c2a06e37659cee57b18a3e4a59b2714e71469aa90049831a667d
+  size: 6625711
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-binutils-2.47-5-any.pkg.tar.zst
+- name: msys2:headers
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-headers-14.0.0.r598.ge3d18511f-1-any.pkg.tar.zst
+  sha256: b3cec87298555a7c6694bd4d421d586d08a1cb47bc5bc76e79602cbf4421d3c9
+  size: 6896905
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-headers-14.0.0.r598.ge3d18511f-1-any.pkg.tar.zst
+- name: msys2:crt
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-crt-14.0.0.r598.ge3d18511f-1-any.pkg.tar.zst
+  sha256: e863d0d1c5cef1269738f23dcc155b9b0d161d198b93d9d5aa481cb3a2f2cf53
+  size: 4097457
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-crt-14.0.0.r598.ge3d18511f-1-any.pkg.tar.zst
+- name: msys2:gmp
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-gmp-6.3.0-2-any.pkg.tar.zst
+  sha256: e82a75968a556484a50084578238a84eb60fb93e34986fd6695c537975bd39ea
+  size: 592359
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-gmp-6.3.0-2-any.pkg.tar.zst
+- name: msys2:isl
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-isl-0.28-1-any.pkg.tar.zst
+  sha256: 8594e01a253d5a72646c586cf5a1626c1b1c2be7c30060fe67abd9bebe3fe223
+  size: 1540719
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-isl-0.28-1-any.pkg.tar.zst
+- name: msys2:mpfr
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-mpfr-4.2.2-3-any.pkg.tar.zst
+  sha256: 6b70a275d2ec75c70aa50a236c218e6b7ee9a5ab4c6d52cb0b580267b7d200fe
+  size: 553765
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-mpfr-4.2.2-3-any.pkg.tar.zst
+- name: msys2:mpc
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-mpc-1.4.1-1-any.pkg.tar.zst
+  sha256: f06556e811c711ce91609484e31d358e4f495811ba29813bf2284a3b236d82ce
+  size: 139585
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-mpc-1.4.1-1-any.pkg.tar.zst
+- name: msys2:windows-default-manifest
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-windows-default-manifest-20260815-1-any.pkg.tar.zst
+  sha256: b39039f754a600cc0dec49df7d675a59a3cb2b63691d91b4ae60735ee7075eca
+  size: 2652
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-windows-default-manifest-20260815-1-any.pkg.tar.zst
+- name: msys2:winpthreads
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-winpthreads-14.0.0.r598.ge3d18511f-1-any.pkg.tar.zst
+  sha256: 282485a1e453e972b86639cedcf43686e0000dfe5eff0421e47a4405ecdd85ce
+  size: 46453
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-winpthreads-14.0.0.r598.ge3d18511f-1-any.pkg.tar.zst
+- name: msys2:gcc
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-gcc-16.2.0-7-any.pkg.tar.zst
+  sha256: c7c5ac5a7413e9a3b5afa367288568058dcecce8fdd690059c5bbfa07def01b9
+  size: 48090750
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-gcc-16.2.0-7-any.pkg.tar.zst
+- name: msys2:libquadmath
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libquadmath-16.2.0-7-any.pkg.tar.zst
+  sha256: 3ad7b841a0579da5462a6f82c773a2fe9ef4b7cfb5ba98474ad9a32365b5a508
+  size: 179299
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libquadmath-16.2.0-7-any.pkg.tar.zst
+- name: msys2:libgfortran
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libgfortran-16.2.0-7-any.pkg.tar.zst
+  sha256: 0546991e54fbcb42e2da8183d2929517f4b24f6e2f8c8f29dba4bc38bc91fbac
+  size: 1223276
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libgfortran-16.2.0-7-any.pkg.tar.zst
+- name: msys2:libgomp
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libgomp-16.2.0-7-any.pkg.tar.zst
+  sha256: ca3c10421830f19247c701bec9a2ac8f3d6514685c8c9d1733fd5c89fa2da3ef
+  size: 311448
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libgomp-16.2.0-7-any.pkg.tar.zst
+- name: msys2:openblas
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-openblas-0.3.34-1-any.pkg.tar.zst
+  sha256: d9e14c9440d9aa70b6d09cdf0b8117995d181ced9c3d233ad7b62a907982add5
+  size: 12269481
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-openblas-0.3.34-1-any.pkg.tar.zst
+- name: msys2:arpack
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-arpack-3.9.1-9-any.pkg.tar.zst
+  sha256: 82ae1ae5696556faea65d36fb782c270d2e17db34eea8f33bc2c7f90ff0b0d03
+  size: 157427
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-arpack-3.9.1-9-any.pkg.tar.zst
+- name: msys2:superlu
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-superlu-7.0.1-1-any.pkg.tar.zst
+  sha256: 2859dcdd7e297ff501434c2bff1a38bdfc22bb47d0a4877e47eb234ee1e0ebe2
+  size: 355682
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-superlu-7.0.1-1-any.pkg.tar.zst
+- name: msys2:armadillo
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-armadillo-15.6.2-1-any.pkg.tar.zst
+  sha256: cb12253c82921a8092736a66c07fb53aa0e9c532bdaa2340ae192247832c37db
+  size: 1913143
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-armadillo-15.6.2-1-any.pkg.tar.zst
+- name: msys2:abseil-cpp
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-abseil-cpp-20260817.0-1-any.pkg.tar.zst
+  sha256: 7808e122c744a56bdf1fc8a2f444942a7bc06c1a08053dc4fecac324515039a6
+  size: 1674999
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-abseil-cpp-20260817.0-1-any.pkg.tar.zst
+- name: msys2:aws-c-common
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-aws-c-common-1.0.5-1-any.pkg.tar.zst
+  sha256: 6d775e5af195c4650ba904d18450ba7a4cb849898eb3542de0af87e6eb2c0afc
+  size: 363746
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-aws-c-common-1.0.5-1-any.pkg.tar.zst
+- name: msys2:aws-checksums
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-aws-checksums-1.0.1-1-any.pkg.tar.zst
+  sha256: 339c11e15703e955ad86cb4bd69d1d4fcbfeb93d89daee90107f8c272a17c374
+  size: 96561
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-aws-checksums-1.0.1-1-any.pkg.tar.zst
+- name: msys2:openssl
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-openssl-4.1.0-1-any.pkg.tar.zst
+  sha256: e4b35719e68c9d27ec0c36b6f38a16970dd875554401ef35e14c6d35ad2a9429
+  size: 8481931
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-openssl-4.1.0-1-any.pkg.tar.zst
+- name: msys2:aws-c-cal
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-aws-c-cal-1.0.0-1-any.pkg.tar.zst
+  sha256: 07f61cf307c232ef7bef0a132fec05711c8d1facfecb161d6f570a243aeb91c9
+  size: 73267
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-aws-c-cal-1.0.0-1-any.pkg.tar.zst
+- name: msys2:aws-c-io
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-aws-c-io-1.1.2-1-any.pkg.tar.zst
+  sha256: a72c474bb9539f19a9510adcd0cd0e073fdb91a0ea9b6f920d65d0bece03eb75
+  size: 297610
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-aws-c-io-1.1.2-1-any.pkg.tar.zst
+- name: msys2:aws-c-event-stream
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-aws-c-event-stream-1.0.0-1-any.pkg.tar.zst
+  sha256: 546d1f36e78c90b02e90f953f42dbb063f4674bead2dddc7615b07b40980c549
+  size: 91208
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-aws-c-event-stream-1.0.0-1-any.pkg.tar.zst
+- name: msys2:aws-c-compression
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-aws-c-compression-1.0.0-1-any.pkg.tar.zst
+  sha256: 2516f6ab54d19c25e698a715e74f677a0c60379d6d31e7ab3e44132ddb6f7d57
+  size: 20235
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-aws-c-compression-1.0.0-1-any.pkg.tar.zst
+- name: msys2:aws-c-http
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-aws-c-http-1.3.0-1-any.pkg.tar.zst
+  sha256: 6a4502b3d0e3c3e7cfe5143d507f540a35e8ce5fb147b378a8d6baefa3e73984
+  size: 310884
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-aws-c-http-1.3.0-1-any.pkg.tar.zst
+- name: msys2:aws-c-sdkutils
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-aws-c-sdkutils-1.0.1-1-any.pkg.tar.zst
+  sha256: e9447a873d6e2dfed316b8751173a1c08e7ff092fc14a64c37bdeabdac10c6b4
+  size: 101812
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-aws-c-sdkutils-1.0.1-1-any.pkg.tar.zst
+- name: msys2:aws-c-auth
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-aws-c-auth-1.1.0-1-any.pkg.tar.zst
+  sha256: 7811ea8476397ead6703b4b3958f6630874a42811308b82c94aa59df92f86294
+  size: 204442
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-aws-c-auth-1.1.0-1-any.pkg.tar.zst
+- name: msys2:aws-c-mqtt
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-aws-c-mqtt-1.1.3-1-any.pkg.tar.zst
+  sha256: abd298d22ead600f0f574b2188a4cc11f07bd28cc5fd0a4016ebc47b0afeb12e
+  size: 264395
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-aws-c-mqtt-1.1.3-1-any.pkg.tar.zst
+- name: msys2:aws-c-s3
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-aws-c-s3-1.5.2-1-any.pkg.tar.zst
+  sha256: 2d6bfca5264119b7cae0a1447b5aeb7f44ade086d1b0b50059fdb7bc29545787
+  size: 281614
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-aws-c-s3-1.5.2-1-any.pkg.tar.zst
+- name: msys2:aws-crt-cpp
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-aws-crt-cpp-0.43.9-1-any.pkg.tar.zst
+  sha256: 30b7290249fb44f59f57e289eb7313a1210b3db3d5069d5e3a66f45d839f43c3
+  size: 570072
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-aws-crt-cpp-0.43.9-1-any.pkg.tar.zst
+- name: msys2:aws-sdk-cpp
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-aws-sdk-cpp-1.11.893-1-any.pkg.tar.zst
+  sha256: f2dc1b6d84eabb300e88e324ff9a5fe44a6d8c1aac20f3d6b4a380a5df57cae6
+  size: 5348970
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-aws-sdk-cpp-1.11.893-1-any.pkg.tar.zst
+- name: msys2:brotli
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-brotli-1.2.1-1-any.pkg.tar.zst
+  sha256: e3257d4303fc0aca4c64f702d4c8cd766a321351c5e61927631c30bfdf2e7536
+  size: 448753
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-brotli-1.2.1-1-any.pkg.tar.zst
+- name: msys2:bzip2
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-bzip2-1.0.8-4-any.pkg.tar.zst
+  sha256: f03a2174034ddd2d96cecd34f617c5f8e2ef86c812b8d2bb3b8875257f2c8bfa
+  size: 94396
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-bzip2-1.0.8-4-any.pkg.tar.zst
+- name: msys2:c-ares
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-c-ares-1.34.9-1-any.pkg.tar.zst
+  sha256: a95c349e1a838a825d4c6723c0fc497ae62d7ca9fe68b517552fd80afa5cd5f1
+  size: 325022
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-c-ares-1.34.9-1-any.pkg.tar.zst
+- name: msys2:double-conversion
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-double-conversion-3.4.0-1-any.pkg.tar.zst
+  sha256: b3abc4326bc695fe97cf29389513badf65a1ac3dc2841c71a1340edd483af17c
+  size: 70639
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-double-conversion-3.4.0-1-any.pkg.tar.zst
+- name: msys2:libtre
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libtre-0.9.0-2-any.pkg.tar.zst
+  sha256: d50f22545c50d7c0cd584474bba83f0c7a2cd8aab1aed1ad6c1f9c6452f3c4fc
+  size: 82227
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libtre-0.9.0-2-any.pkg.tar.zst
+- name: msys2:libsystre
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libsystre-1.0.2-3-any.pkg.tar.zst
+  sha256: 62f564b1395d4862db1599b77f6588c32de5c80936845751cf369b31eee1560b
+  size: 8603
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libsystre-1.0.2-3-any.pkg.tar.zst
+- name: msys2:flatbuffers
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-flatbuffers-25.12.19-1-any.pkg.tar.zst
+  sha256: 1244385d60199075529493213a39bcadafa9cf64a82c78704681256c68b50460
+  size: 1567857
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-flatbuffers-25.12.19-1-any.pkg.tar.zst
+- name: msys2:gflags
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-gflags-2.3.0-1-any.pkg.tar.zst
+  sha256: ad16b6b48d3f10edd880297dfcdaa7efbf17c3cfffd6e72d1e7a9c69d6259b5b
+  size: 167371
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-gflags-2.3.0-1-any.pkg.tar.zst
+- name: msys2:libffi
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libffi-3.8.1-1-any.pkg.tar.zst
+  sha256: 8eeb770c91b7e51ddbcb34a9a991e5b417066270363c3026882149638a70d03d
+  size: 47816
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libffi-3.8.1-1-any.pkg.tar.zst
+- name: msys2:wineditline
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-wineditline-2.208-1-any.pkg.tar.zst
+  sha256: b07b34de1669e16cfd6743691914f5a66ad4013500bbf0e4c7a7644046ae7b1c
+  size: 61123
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-wineditline-2.208-1-any.pkg.tar.zst
+- name: msys2:pcre2
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-pcre2-10.49-2-any.pkg.tar.zst
+  sha256: 44ca7a873b71f1e6ce2b7b671d60bc067249009bd6c732733caa822153ebc4f9
+  size: 1444896
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-pcre2-10.49-2-any.pkg.tar.zst
+- name: msys2:expat
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-expat-2.10.0-1-any.pkg.tar.zst
+  sha256: 6e6c3e6d748ef546cd7e691637fb1cdade6183bbccab85056dc04f1f9237009f
+  size: 197733
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-expat-2.10.0-1-any.pkg.tar.zst
+- name: msys2:mpdecimal
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-mpdecimal-4.0.1-3-any.pkg.tar.zst
+  sha256: abf25c3869ba5e5bc3b69fdeb6cd49b060fc1a64d0d2de10918adeae9630a68d
+  size: 158639
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-mpdecimal-4.0.1-3-any.pkg.tar.zst
+- name: msys2:ncurses
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-ncurses-6.6-4-any.pkg.tar.zst
+  sha256: 88331fe78470ef2c5e0280652fee5e10b6dcaa35f8037725c359407f2702309c
+  size: 1605818
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-ncurses-6.6-4-any.pkg.tar.zst
+- name: msys2:tcl
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-tcl-8.6.18-1-any.pkg.tar.zst
+  sha256: 0c3a50ea5be8c5190e58a1fdc46c09f8113ad1b855745875646b7a78a02215df
+  size: 2805892
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-tcl-8.6.18-1-any.pkg.tar.zst
+- name: msys2:sqlite
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-sqlite-3.54.1-2-any.pkg.tar.zst
+  sha256: be8941784d708ddd25b8702b32b194704233edb859ba4e6e6e109a51a3836c10
+  size: 2482863
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-sqlite-3.54.1-2-any.pkg.tar.zst
+- name: msys2:tk
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-tk-8.6.18-1-any.pkg.tar.zst
+  sha256: bfa011886032962833ddc93ae9b508798ec56625b9093cc6d0ff5c95507c79c6
+  size: 2122449
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-tk-8.6.18-1-any.pkg.tar.zst
+- name: msys2:xz
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-xz-5.8.4-1-any.pkg.tar.zst
+  sha256: a9d771f816d8c0c5bde152ffb27a687ede91079b8e77e5b8297efa3b5a835934
+  size: 905211
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-xz-5.8.4-1-any.pkg.tar.zst
+- name: msys2:python
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-python-3.14.10-4-any.pkg.tar.zst
+  sha256: d732afaa3576d3c46d1760ad33ec4f3c7e6a39240891f09026b341bbd049aed8
+  size: 27925628
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-python-3.14.10-4-any.pkg.tar.zst
+- name: msys2:python-packaging
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-python-packaging-26.3-1-any.pkg.tar.zst
+  sha256: b90d1451cfbf015a5334409bd9edf9c61bc0f7b78cac19400b0f92c9279fbaa7
+  size: 263600
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-python-packaging-26.3-1-any.pkg.tar.zst
+- name: msys2:glib2
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-glib2-2.90.1-1-any.pkg.tar.zst
+  sha256: 9a7826349279bcca0c935b01880d812be9de9609aef2205be68fd7a6128c1695
+  size: 5467018
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-glib2-2.90.1-1-any.pkg.tar.zst
+- name: msys2:re2
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-re2-20251105-4-any.pkg.tar.zst
+  sha256: 310b0654056400e1f5a70128548c13dee2085aba7109eed2308e45bc11bc9290
+  size: 336595
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-re2-20251105-4-any.pkg.tar.zst
+- name: msys2:protobuf
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-protobuf-36.2-2-any.pkg.tar.zst
+  sha256: 82a4e50d9058a90536960dd3d0cdaeb8e25be1b00b6afc87e3d8b5ab32a19864
+  size: 5882240
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-protobuf-36.2-2-any.pkg.tar.zst
+- name: msys2:grpc
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-grpc-1.85.0-4-any.pkg.tar.zst
+  sha256: 40cf0992bcd611a74459f019fb12c7f4363fcfa7ae0ce58d107a664221e1d91f
+  size: 7584768
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-grpc-1.85.0-4-any.pkg.tar.zst
+- name: msys2:libutf8proc
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libutf8proc-2.12.0-1-any.pkg.tar.zst
+  sha256: 5fc0bfb8e2798e300db26941b32d275d226574a3ba8190b2ca4998ab666cd646
+  size: 89955
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libutf8proc-2.12.0-1-any.pkg.tar.zst
+- name: msys2:libxml2
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libxml2-2.15.4-3-any.pkg.tar.zst
+  sha256: e774c85139c004ce9b4085474d6b3450526c718d2e8c555a87e47adc11f376b1
+  size: 1003188
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libxml2-2.15.4-3-any.pkg.tar.zst
+- name: msys2:llvm-libs
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-llvm-libs-23.1.5-1-any.pkg.tar.zst
+  sha256: 1739a965f2c3f8f306dfed2575fc30693d3bd0d17fe6e8d6ad99f71b3636e309
+  size: 32563640
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-llvm-libs-23.1.5-1-any.pkg.tar.zst
+- name: msys2:lz4
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-lz4-1.11.1-2-any.pkg.tar.zst
+  sha256: b8cbe52b573a301cc03770d1521b0ba0ee554f276683c2f2cb61ca9ebecf09fb
+  size: 205904
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-lz4-1.11.1-2-any.pkg.tar.zst
+- name: msys2:simdjson
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-simdjson-5.2.0-1-any.pkg.tar.zst
+  sha256: 5dbf925611332c3c6e1b796f32c055118a6cf004f5f859675eff85a614bbdaf0
+  size: 561744
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-simdjson-5.2.0-1-any.pkg.tar.zst
+- name: msys2:snappy
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-snappy-1.3.1-1-any.pkg.tar.zst
+  sha256: a4037212ff1e8a4c12af0b7b5443d3abb46ca7e30849a45160db90add74b54c8
+  size: 50623
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-snappy-1.3.1-1-any.pkg.tar.zst
+- name: msys2:thrift
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-thrift-0.25.0-2-any.pkg.tar.zst
+  sha256: f4e95fbfd99a83ccc8119e9849a4b74459a7ef8b6a8770edc486c82f3ddafa51
+  size: 2437406
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-thrift-0.25.0-2-any.pkg.tar.zst
+- name: msys2:uriparser
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-uriparser-1.0.3-1-any.pkg.tar.zst
+  sha256: 39babde7daaf554da8122f6adb2fbc3c51f1b2261b4e1f3e3ecc1874d966c8aa
+  size: 125402
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-uriparser-1.0.3-1-any.pkg.tar.zst
+- name: msys2:arrow
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-arrow-26.0.1-2-any.pkg.tar.zst
+  sha256: c0963555ea507645554ae5529c08a1777470f2d0875886a038680702385228e7
+  size: 24837204
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-arrow-26.0.1-2-any.pkg.tar.zst
+- name: msys2:blosc
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-blosc-1.21.7-1-any.pkg.tar.zst
+  sha256: b34d0041a7991c882839b00059af8a0c32860c76572df23b522a9d4c324d8436
+  size: 76008
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-blosc-1.21.7-1-any.pkg.tar.zst
+- name: msys2:libunistring
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libunistring-1.5-1-any.pkg.tar.zst
+  sha256: 4e95c884bba699a77973645ea39a106708c68011e40d793088a72e58ebbc25f5
+  size: 876487
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libunistring-1.5-1-any.pkg.tar.zst
+- name: msys2:libidn2
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libidn2-2.3.8-5-any.pkg.tar.zst
+  sha256: 64d0be239a20c841919f5f3d085c77cb9c631e4ecbfcfb14ba7ca668b5026ebc
+  size: 173272
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libidn2-2.3.8-5-any.pkg.tar.zst
+- name: msys2:libpsl
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libpsl-0.21.5-3-any.pkg.tar.zst
+  sha256: d96e0bb50ac3f8b6e44a39ea8de8d186f7b08f6938b0676eb69a7ba1f127bcf4
+  size: 95717
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libpsl-0.21.5-3-any.pkg.tar.zst
+- name: msys2:libtasn1
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libtasn1-4.21.0-2-any.pkg.tar.zst
+  sha256: 3aebc3458de49f6c8bc22aabcc9f8eddec643d8d01bd56f683aa1074b0998f6f
+  size: 200559
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libtasn1-4.21.0-2-any.pkg.tar.zst
+- name: msys2:p11-kit
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-p11-kit-0.26.6-1-any.pkg.tar.zst
+  sha256: 837ec9421987bc663bcac1bdc6bb4d3250e1449bc5cc406cdb769d2a89d6df6f
+  size: 668098
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-p11-kit-0.26.6-1-any.pkg.tar.zst
+- name: msys2:ca-certificates
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-ca-certificates-20260816-6-any.pkg.tar.zst
+  sha256: c017f0dcbe02c5607a3eca84b3ec4b55317b7eb5ac925f81aa37351b3f18922c
+  size: 396264
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-ca-certificates-20260816-6-any.pkg.tar.zst
+- name: msys2:libssh2
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libssh2-1.11.1-4-any.pkg.tar.zst
+  sha256: ee2cff90a12579e42cc3fd1362097f46b32b1f61b19a9137c70d4afe0251f3a9
+  size: 439146
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libssh2-1.11.1-4-any.pkg.tar.zst
+- name: msys2:nghttp2
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-nghttp2-1.71.0-1-any.pkg.tar.zst
+  sha256: ce394855ca96785b75ec9b8bf03de29cded23770228131c1dc459f96a2ff087e
+  size: 204020
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-nghttp2-1.71.0-1-any.pkg.tar.zst
+- name: msys2:nettle
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-nettle-4.0-1-any.pkg.tar.zst
+  sha256: 47b49f1723ef2c75ff3042b6e463910c47cdffa3342e175b6409fb9d630e64ed
+  size: 576939
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-nettle-4.0-1-any.pkg.tar.zst
+- name: msys2:gnutls
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-gnutls-3.8.14-1-any.pkg.tar.zst
+  sha256: 830c3dad6434b2a68a13178474761df8e417f53c43e0101fe110057246240460
+  size: 2414981
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-gnutls-3.8.14-1-any.pkg.tar.zst
+- name: msys2:ngtcp2
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-ngtcp2-1.26.0-3-any.pkg.tar.zst
+  sha256: 76e9803547b986f386d61b4dd2d6efd25ab51801a23e159b1f80d41f4157f9fc
+  size: 315683
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-ngtcp2-1.26.0-3-any.pkg.tar.zst
+- name: msys2:nghttp3
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-nghttp3-1.19.0-1-any.pkg.tar.zst
+  sha256: d2917a08bea179c0de58023d57fe8572f905b90f5d2f8d8798789bedfbbe5634
+  size: 139567
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-nghttp3-1.19.0-1-any.pkg.tar.zst
+- name: msys2:curl
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-curl-8.23.0-3-any.pkg.tar.zst
+  sha256: b7fbd278e496ee6e796c632d7a1b895b2bdbbd212970f58a6d3f8bc00d76f29c
+  size: 1784091
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-curl-8.23.0-3-any.pkg.tar.zst
+- name: msys2:cfitsio
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-cfitsio-1~4.7.0-1-any.pkg.tar.zst
+  sha256: e34271cff692b3c47b2393568c4c21fd4d46574a729e65b56d2dd8a1cf2756f1
+  size: 982142
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-cfitsio-1~4.7.0-1-any.pkg.tar.zst
+- name: msys2:crypto++
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-crypto++-8.9.0-2-any.pkg.tar.zst
+  sha256: 34a524d2956926791a88f8fed87a0513dd2097c06325a111b241e9dc6da28193
+  size: 3055114
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-crypto++-8.9.0-2-any.pkg.tar.zst
+- name: msys2:geos
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-geos-3.15.0-1-any.pkg.tar.zst
+  sha256: 81e3147949f9f07f0378ef083585830f14b2001784909c9696d41079a94b1467
+  size: 2220297
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-geos-3.15.0-1-any.pkg.tar.zst
+- name: msys2:giflib
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-giflib-6.1.3-1-any.pkg.tar.zst
+  sha256: 9e7ac8feb0e2af6e0fce3c8ead1bd7bcaf018661d08033858c1e2657a04f6f1a
+  size: 120903
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-giflib-6.1.3-1-any.pkg.tar.zst
+- name: msys2:libaec
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libaec-1.1.7-2-any.pkg.tar.zst
+  sha256: b30e0fce8bff0f782e18e216298bf8f27d9dc3f5cf49b7f319b4e8a359658572
+  size: 53115
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libaec-1.1.7-2-any.pkg.tar.zst
+- name: msys2:zlib-ng
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-zlib-ng-2.3.3-4-any.pkg.tar.zst
+  sha256: 6ebfea86ad5812767b95e60787a15969455f41239335afe2642a096fe5340798
+  size: 152898
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-zlib-ng-2.3.3-4-any.pkg.tar.zst
+- name: msys2:hdf5
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-hdf5-2.2.0-4-any.pkg.tar.zst
+  sha256: 5bed0c434a276cacd8d0d295a24f706c150f4b9042d58f69fbd0da03dc5202bf
+  size: 5540808
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-hdf5-2.2.0-4-any.pkg.tar.zst
+- name: msys2:imath
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-imath-3.2.3-3-any.pkg.tar.zst
+  sha256: 7a2e2175d5bd126c277e1eb0a059004f8750918e7dbbd447554c7b46dca34d60
+  size: 5049021
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-imath-3.2.3-3-any.pkg.tar.zst
+- name: msys2:json-c
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-json-c-0.19-2-any.pkg.tar.zst
+  sha256: e209dfd2e0955a9ab22bf394b13d477b2d24ae2660327e3981651efd464be0d5
+  size: 111706
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-json-c-0.19-2-any.pkg.tar.zst
+- name: msys2:lerc
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-lerc-4.1.1-1-any.pkg.tar.zst
+  sha256: c0afbf4832488d67030c6f313349cd814946c9a7bc3ae9fd54524825c9ca055d
+  size: 312118
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-lerc-4.1.1-1-any.pkg.tar.zst
+- name: msys2:libb2
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libb2-0.98.1-3-any.pkg.tar.zst
+  sha256: dfb554635119d3c46adb00c9d0c589bb38d1cb0781b10ecf31de07ce388bd0c0
+  size: 24592
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libb2-0.98.1-3-any.pkg.tar.zst
+- name: msys2:libarchive
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libarchive-3.8.11-3-any.pkg.tar.zst
+  sha256: 36b448b5129fa5555092c9bf2b98da9cd53be810019218ec4f370ab3c578b59a
+  size: 2197054
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libarchive-3.8.11-3-any.pkg.tar.zst
+- name: msys2:libdeflate
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libdeflate-1.26-1-any.pkg.tar.zst
+  sha256: 17720c77bd01641a3554801cafd71d96fb7fff7427f4cc20ac9f36efb8cb3da0
+  size: 92465
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libdeflate-1.26-1-any.pkg.tar.zst
+- name: msys2:minizip
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-minizip-1.4-2-any.pkg.tar.zst
+  sha256: 9aef17ddc743bdd44a3413f36cbdb945271a0f20cae228b15203ef83374fd62a
+  size: 98319
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-minizip-1.4-2-any.pkg.tar.zst
+- name: msys2:libfreexl
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libfreexl-2.0.0-1-any.pkg.tar.zst
+  sha256: 9ed34cd7ec8de0671bc8a680ee327f6cbdf493ffe7e3eafff35ef701e5fda65d
+  size: 60196
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libfreexl-2.0.0-1-any.pkg.tar.zst
+- name: msys2:jbigkit
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-jbigkit-2.1-6-any.pkg.tar.zst
+  sha256: 9e237d1041350e7436294cfa13d4bd3d1606d1f2a32ade2eb2958b4d4e79b7ad
+  size: 71553
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-jbigkit-2.1-6-any.pkg.tar.zst
+- name: msys2:libjpeg-turbo
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libjpeg-turbo-3.2.1-1-any.pkg.tar.zst
+  sha256: 8eed77c1e0d6de7f8822687f7b1dfa32cda09394806ef67b23399e63de1a92a6
+  size: 788153
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libjpeg-turbo-3.2.1-1-any.pkg.tar.zst
+- name: msys2:libpng
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libpng-1.6.59-2-any.pkg.tar.zst
+  sha256: 6cc296f5029220e1a226c4bc50294212b20ab8fcabeb00b5a002667f4a882edc
+  size: 401066
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libpng-1.6.59-2-any.pkg.tar.zst
+- name: msys2:libwebp
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libwebp-1.6.0-1-any.pkg.tar.zst
+  sha256: 34ff8396c403d484c8777ad49ad0fc06dfb94fadf6f14bcf84d50c45bc6fd17e
+  size: 623411
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libwebp-1.6.0-1-any.pkg.tar.zst
+- name: msys2:libtiff
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libtiff-4.7.2-2-any.pkg.tar.zst
+  sha256: 258e08a91e6b1703d41730ffe6080c2a40968fe90896b45716c1b41042775076
+  size: 709209
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libtiff-4.7.2-2-any.pkg.tar.zst
+- name: msys2:proj
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-proj-9.8.1-1-any.pkg.tar.zst
+  sha256: c75ea2f758244274dac09cfe85d7b40f36769ad1b99674c73f76e75158ec5a1a
+  size: 3355161
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-proj-9.8.1-1-any.pkg.tar.zst
+- name: msys2:libgeotiff
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libgeotiff-1.7.4-2-any.pkg.tar.zst
+  sha256: f03d2f3288b90c5b9463ec0c49cab40d9323bb6267978839de363983a1e78683
+  size: 186901
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libgeotiff-1.7.4-2-any.pkg.tar.zst
+- name: msys2:aom
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-aom-3.15.3-1-any.pkg.tar.zst
+  sha256: 0fcdc93058a9b937e4f4faa0d6b03aa901c2ef568f5bb68ed88bd9c05a7a33f7
+  size: 3800930
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-aom-3.15.3-1-any.pkg.tar.zst
+- name: msys2:dav1d
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-dav1d-1.5.5-1-any.pkg.tar.zst
+  sha256: 9c52b6d0beb6f1b82107be11d7f98be5b8132b00c787949eba59d5cddc415b84
+  size: 902194
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-dav1d-1.5.5-1-any.pkg.tar.zst
+- name: msys2:kvazaar
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-kvazaar-2.3.2-1-any.pkg.tar.zst
+  sha256: 1f42ae66c7dd730a7ce8b93bd2fce4896e7b7bd46bb0d2b318c6dd55d5ae12ec
+  size: 360268
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-kvazaar-2.3.2-1-any.pkg.tar.zst
+- name: msys2:libde265
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libde265-1.1.3-1-any.pkg.tar.zst
+  sha256: 2d722373ff26d4f281cbfa49e4518ee00aa5d9ccbba0e6cbde7cade50124e9fa
+  size: 496133
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libde265-1.1.3-1-any.pkg.tar.zst
+- name: msys2:libx264
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libx264-0.165.r3222.b35605a-3-any.pkg.tar.zst
+  sha256: 10d3817153fc05832643ebc5da9aec940b4ae2d9dadb6643ac3c282985880434
+  size: 819270
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libx264-0.165.r3222.b35605a-3-any.pkg.tar.zst
+- name: msys2:openh264
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-openh264-2.7.0-1-any.pkg.tar.zst
+  sha256: e73f2c6dc5afdb69d98da8ca89d494f606e5f5b01768071132dab8f02950cfae
+  size: 573582
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-openh264-2.7.0-1-any.pkg.tar.zst
+- name: msys2:lcms2
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-lcms2-2.20-1-any.pkg.tar.zst
+  sha256: 4e1d12047e72c63832f2b50c2fc87c7ec9d2e5a8bd40ce6e820ccbeedf2e7b8f
+  size: 400105
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-lcms2-2.20-1-any.pkg.tar.zst
+- name: msys2:openjpeg2
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-openjpeg2-2.5.4-2-any.pkg.tar.zst
+  sha256: 2a4c148052b6f8e47abe5e98b29fd8942e2e3c17722ff00f172b1630897a10b9
+  size: 454223
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-openjpeg2-2.5.4-2-any.pkg.tar.zst
+- name: msys2:openjph
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-openjph-0.33.0-1-any.pkg.tar.zst
+  sha256: e060960d5d8b15276b42589726bcb1c9db36d566956d9645dfbe67380ad0386a
+  size: 378960
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-openjph-0.33.0-1-any.pkg.tar.zst
+- name: msys2:rav1e
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-rav1e-0.8.1-1-any.pkg.tar.zst
+  sha256: 00a03a734f96f66405ad79bae2ffb1c5cf2b050ef90a4ffa508ddbfdb64c0fb1
+  size: 2450140
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-rav1e-0.8.1-1-any.pkg.tar.zst
+- name: msys2:svt-av1
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-svt-av1-4.3.0-1-any.pkg.tar.zst
+  sha256: eb5d2a1ed600d606cbfaafa056674940cb2bd38c8b9bdd1003b2e64aff5d889a
+  size: 3323426
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-svt-av1-4.3.0-1-any.pkg.tar.zst
+- name: msys2:vulkan-loader
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-vulkan-loader-1~1.4.363.0-1-any.pkg.tar.zst
+  sha256: 065076fe13d39ab97eea4740596426d5ae741b5044e48e1c9495d04835c92dbe
+  size: 222857
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-vulkan-loader-1~1.4.363.0-1-any.pkg.tar.zst
+- name: msys2:sdl3
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-sdl3-3.4.20-1-any.pkg.tar.zst
+  sha256: 4a44381560c433ff42da3a6aff788fba2bba84a44b7f63ea396dec9c1cf79f78
+  size: 2498189
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-sdl3-3.4.20-1-any.pkg.tar.zst
+- name: msys2:sdl2-compat
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-sdl2-compat-2.32.74-5-any.pkg.tar.zst
+  sha256: 6815eee88d80d8a3394bcbc2eba9ad4e6014d3d41c3ab36efd7b167d9603d16f
+  size: 2189179
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-sdl2-compat-2.32.74-5-any.pkg.tar.zst
+- name: msys2:x265
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-x265-4.3-1-any.pkg.tar.zst
+  sha256: 40dd235ba4294266ecad0eec661fae7db25dfe9df2ee9a7c3e07b0d079ae2034
+  size: 3647877
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-x265-4.3-1-any.pkg.tar.zst
+- name: msys2:libheif
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libheif-1.23.7-2-any.pkg.tar.zst
+  sha256: 49bf979e5b52e54221bec061070265895727a04043a4f9a2c1a1526933146288
+  size: 1143109
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libheif-1.23.7-2-any.pkg.tar.zst
+- name: msys2:highway
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-highway-1.4.0-3-any.pkg.tar.zst
+  sha256: 4d2ed7c528c2323e1bf05921963181412b7a33eee1cde798fdd7e613f59b2ab3
+  size: 1578590
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-highway-1.4.0-3-any.pkg.tar.zst
+- name: msys2:openexr
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-openexr-3.5.4-2-any.pkg.tar.zst
+  sha256: 36808619a24f6ad82636be50b636ce5b4c959775807e6f81ceb7bdf1d7dc179c
+  size: 1142024
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-openexr-3.5.4-2-any.pkg.tar.zst
+- name: msys2:libjxl
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libjxl-0.13.0-1-any.pkg.tar.zst
+  sha256: 85c7c2d81b153a3219072cca8a9fd331a0829a8ecc15b891df995460d4e4ffee
+  size: 2677982
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libjxl-0.13.0-1-any.pkg.tar.zst
+- name: msys2:libkml
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libkml-1.3.0-12-any.pkg.tar.zst
+  sha256: 662675af055f8990175cad54ebca009f04c4162f738dd172d988181e23cfe81a
+  size: 500221
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libkml-1.3.0-12-any.pkg.tar.zst
+- name: msys2:libmariadbclient
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libmariadbclient-3.4.11-1-any.pkg.tar.zst
+  sha256: 3221353e10de28d23aa8d2e8fb4d5c0bce66dcc73032cdc80670aec82d6a3407
+  size: 362851
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libmariadbclient-3.4.11-1-any.pkg.tar.zst
+- name: msys2:librttopo
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-librttopo-1.1.0-2-any.pkg.tar.zst
+  sha256: 7471579f765f82efc97788148946c66639b14ad6fc583940ce22e27834903637
+  size: 329528
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-librttopo-1.1.0-2-any.pkg.tar.zst
+- name: msys2:libspatialite
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libspatialite-5.1.0-5-any.pkg.tar.zst
+  sha256: 594f7cd1d61bf87d21d819ec3cc412d6dfb954e04c279d3ac445c8cc866dd871
+  size: 4031582
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libspatialite-5.1.0-5-any.pkg.tar.zst
+- name: msys2:libzip
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libzip-1.12.1-1-any.pkg.tar.zst
+  sha256: 77fd59f31beb00bd7871a387bd0610c863d3c6cf9505344b4a6cd90e7521063e
+  size: 334152
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libzip-1.12.1-1-any.pkg.tar.zst
+- name: msys2:netcdf
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-netcdf-4.10.1-4-any.pkg.tar.zst
+  sha256: 72eba5de32ca8eb2d7310b0ec3935e64865e81bb8ddb0d048e0649b2d2632637
+  size: 1173736
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-netcdf-4.10.1-4-any.pkg.tar.zst
+- name: msys2:opencl-icd
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-opencl-icd-2026.05.29-1-any.pkg.tar.zst
+  sha256: 4e0dab8d5cc3da24edb716d78b013c1a36fc111b06f0f286a949218665d71a98
+  size: 85231
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-opencl-icd-2026.05.29-1-any.pkg.tar.zst
+- name: msys2:graphite2
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-graphite2-1.3.15-1-any.pkg.tar.zst
+  sha256: 34ca1f88bff10ef182a6b1c8e5622d5029f13b05748e361af13b552b422ea849
+  size: 152553
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-graphite2-1.3.15-1-any.pkg.tar.zst
+- name: msys2:harfbuzz
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-harfbuzz-15.2.0-1-any.pkg.tar.zst
+  sha256: 29ca84c7445d2a485fe46b3c1bae0b1d26edbcb989da637ed5584b757bc6ab01
+  size: 2865971
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-harfbuzz-15.2.0-1-any.pkg.tar.zst
+- name: msys2:freetype
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-freetype-2.15.0-1-any.pkg.tar.zst
+  sha256: a9a691f71d1a553099c54ca666e611abfb2b4ff08dae24f2a5af72e22a7e5feb
+  size: 640235
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-freetype-2.15.0-1-any.pkg.tar.zst
+- name: msys2:fontconfig
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-fontconfig-2.18.4-1-any.pkg.tar.zst
+  sha256: 27e97626d0c9198f4967a8256c98f3ed4f46ec82956dc671cbc2c1de631e45de
+  size: 301262
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-fontconfig-2.18.4-1-any.pkg.tar.zst
+- name: msys2:podofo
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-podofo-1.1.2-2-any.pkg.tar.zst
+  sha256: 8cf5cd8333d12b7bdae5bce09a586b94f98c94a94b5ad0b03cfefbf7b417c52d
+  size: 4226609
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-podofo-1.1.2-2-any.pkg.tar.zst
+- name: msys2:lzo2
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-lzo2-2.10-3-any.pkg.tar.zst
+  sha256: 717c8065996bea51543518a0d3ab46837bf9a990c41886348bd2fa9484ea23f3
+  size: 102253
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-lzo2-2.10-3-any.pkg.tar.zst
+- name: msys2:pixman
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-pixman-0.46.4-3-any.pkg.tar.zst
+  sha256: 4c01b986563d2b5f7ad6fcec2d0ec9915d2f242ddac5eacddc19971964241cc5
+  size: 356199
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-pixman-0.46.4-3-any.pkg.tar.zst
+- name: msys2:cairo
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-cairo-1.18.6-2-any.pkg.tar.zst
+  sha256: 021c0a4d1df463d08d0cac170818a7cbaccaa5b09ac6edc7948e461cb5a46e85
+  size: 893167
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-cairo-1.18.6-2-any.pkg.tar.zst
+- name: msys2:nspr
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-nspr-4.41-1-any.pkg.tar.zst
+  sha256: c76f402993da9ea0650290cee289bc38e55b2edefb2a9f01fa71696bf8e917ef
+  size: 340157
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-nspr-4.41-1-any.pkg.tar.zst
+- name: msys2:nss
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-nss-3.134-1-any.pkg.tar.zst
+  sha256: 7d8777be0998efbb86ce8f9b16e14a4464ac6b47c9ba09553e06d1787f62e47e
+  size: 2226311
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-nss-3.134-1-any.pkg.tar.zst
+- name: msys2:poppler-data
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-poppler-data-0.4.12-1-any.pkg.tar.zst
+  sha256: fc5f917e80b2de52b335b6ee99c3e047af08b65e84c94cdb1ec22e7f41d93911
+  size: 2050007
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-poppler-data-0.4.12-1-any.pkg.tar.zst
+- name: msys2:poppler
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-poppler-26.10.0-1-any.pkg.tar.zst
+  sha256: 29971b323692b327aeacbf643180c129af23219b8aaa0b5cbcffc05e95a6334a
+  size: 2041117
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-poppler-26.10.0-1-any.pkg.tar.zst
+- name: msys2:icu
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-icu-78.3-4-any.pkg.tar.zst
+  sha256: db9282bbd0a2e74c31d66af6bd89eb68d647a09f721eef4c661768588dca4324
+  size: 23972050
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-icu-78.3-4-any.pkg.tar.zst
+- name: msys2:termcap
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-termcap-1.3.1-8-any.pkg.tar.zst
+  sha256: c7891143e252568d8d46df72b3aefea932f4166771e17f22317218d7dd2af23c
+  size: 19274
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-termcap-1.3.1-8-any.pkg.tar.zst
+- name: msys2:readline
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-readline-8.3.003-1-any.pkg.tar.zst
+  sha256: de2423c2e10fcd88272a0ab2f833f6a082cfe613d4c17c2f548cc50a5d2190c4
+  size: 513820
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-readline-8.3.003-1-any.pkg.tar.zst
+- name: msys2:postgresql
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-postgresql-18.7-2-any.pkg.tar.zst
+  sha256: c51ff813af13e57807c9f3f3daf3cc0620f17cca03ec20481647b373adda0ab5
+  size: 11496411
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-postgresql-18.7-2-any.pkg.tar.zst
+- name: msys2:qhull
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-qhull-2020.2-4-any.pkg.tar.zst
+  sha256: 0828ce9810d008cd05e573964669d738ed74befddb8eae2619de5f563f6c24d9
+  size: 917101
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-qhull-2020.2-4-any.pkg.tar.zst
+- name: msys2:boost-libs
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-boost-libs-1.92.0-4-any.pkg.tar.zst
+  sha256: 7191c0f22fd14c508e5e44d3f42d28652fc54bdf307408c55ed530f896cd1bb1
+  size: 2443330
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-boost-libs-1.92.0-4-any.pkg.tar.zst
+- name: msys2:boost
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-boost-1.92.0-4-any.pkg.tar.zst
+  sha256: 2f9935335e17f9930cba7e93a8db95bf699df2dd1c250cffe6dce89c7ea70154
+  size: 15524110
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-boost-1.92.0-4-any.pkg.tar.zst
+- name: msys2:eigen3
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-eigen3-5.0.1-1-any.pkg.tar.zst
+  sha256: 0b81a43d3e428105f7ec8bb76da4fd07bebdec81e57b45e6182f577a36e999bf
+  size: 2675509
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-eigen3-5.0.1-1-any.pkg.tar.zst
+- name: msys2:cgal
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-cgal-6.2.1-1-any.pkg.tar.zst
+  sha256: a4aa459bd7700a9ed076048f2c14fbd5df6a356545575367d54ea0733f77b430
+  size: 5548679
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-cgal-6.2.1-1-any.pkg.tar.zst
+- name: msys2:sfcgal
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-sfcgal-2.3.0-1-any.pkg.tar.zst
+  sha256: e9d81728af954b39416391342995846ca97b4cd7bbe9dbfeda26e242e306229f
+  size: 4294612
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-sfcgal-2.3.0-1-any.pkg.tar.zst
+- name: msys2:xerces-c
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-xerces-c-3.3.0-4-any.pkg.tar.zst
+  sha256: 19a3ddf5bccde4078478b5a37bbe5ffd9d13cc1a2c3192292d8919b2703e62a0
+  size: 2818875
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-xerces-c-3.3.0-4-any.pkg.tar.zst
+- name: msys2:gdal
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-gdal-3.13.3-7-any.pkg.tar.zst
+  sha256: a450fe52e2eb3746aa3f40d03d6d57227b6f6626d09e3db62d0402f0c7c49c95
+  size: 30669585
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-gdal-3.13.3-7-any.pkg.tar.zst
+- name: msys2:netcdf-cxx
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-netcdf-cxx-4.3.1-7-any.pkg.tar.zst
+  sha256: 09a31890e355638eb9b33f57e21f39701761c9cbffffc2569d07974878fc5a92
+  size: 220894
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-netcdf-cxx-4.3.1-7-any.pkg.tar.zst
+- name: msys2:cppdap
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-cppdap-1.65.r11.g6464cd7-1-any.pkg.tar.zst
+  sha256: 9dbf7b779531de1d47374c69421b0eb5f6152aea61dc725b012a053c96a213d8
+  size: 528949
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-cppdap-1.65.r11.g6464cd7-1-any.pkg.tar.zst
+- name: msys2:jsoncpp
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-jsoncpp-1.9.8-1-any.pkg.tar.zst
+  sha256: c8bf6af2e6d7972f748f738ba8e510777437dcfd50846c378bc6e0990ce7ce2d
+  size: 205504
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-jsoncpp-1.9.8-1-any.pkg.tar.zst
+- name: msys2:libuv
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libuv-1.53.0-1-any.pkg.tar.zst
+  sha256: 5a89b3afb8ce3a2a6e64704f7fe2ffbf57e1fc88d6033b8dae09a4c74328bcbb
+  size: 226846
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libuv-1.53.0-1-any.pkg.tar.zst
+- name: msys2:ninja
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-ninja-1.13.2-1-any.pkg.tar.zst
+  sha256: 514685563a84a6ebddbbeee7bbafae5f3994e363c49364fc4507fabcaa049f2b
+  size: 190474
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-ninja-1.13.2-1-any.pkg.tar.zst
+- name: msys2:pkgconf
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-pkgconf-1~3.0.11-2-any.pkg.tar.zst
+  sha256: 68c157c7c19f9015b6b0b65cfef16046da6dd628aea816e2cdfe385b710263ad
+  size: 149408
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-pkgconf-1~3.0.11-2-any.pkg.tar.zst
+- name: msys2:rhash
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-rhash-1.4.6-1-any.pkg.tar.zst
+  sha256: 56f4a05b85f066795f2c8d6a4d822bf4b25a8dbf9f4c5b1bb2f7e10f812ad73e
+  size: 234015
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-rhash-1.4.6-1-any.pkg.tar.zst
+- name: msys2:cmake
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-cmake-4.5.1-1-any.pkg.tar.zst
+  sha256: bf930a62b48f40ff42b42273d33f0800010ae0b809e310db0e741c9fd980bfa1
+  size: 11565020
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-cmake-4.5.1-1-any.pkg.tar.zst
+build:
+  steps:
+  - command:
+    - $PYTHON
+    - -I
+    - -c
+    - 'import pathlib, sys
+
+
+      root = pathlib.Path(sys.argv[1])
+
+
+      (root / ''explicit.txt'').write_text(sys.argv[2].replace('' '', chr(10)) + chr(10), encoding=''utf-8'')
+
+
+      print(sys.argv[2].count('' '') + 1, ''lines written'')
+
+      '
+    - $PREFIX
+    - '@EXPLICIT https://conda.anaconda.org/conda-forge/noarch/ca-certificates-2026.11.20-h4c7d964_0.conda#b2198f236b3c75a75814abbac27f687c
+      https://conda.anaconda.org/conda-forge/noarch/python_abi-3.11-9_cp311.conda#18e91a03be08122180f208723e42a52e
+      https://conda.anaconda.org/conda-forge/noarch/tzdata-2026e-h5d301ff_0.conda#abccc3810d2b97e570dee487f2b46e38
+      https://conda.anaconda.org/conda-forge/noarch/font-ttf-dejavu-sans-mono-2.37-hab24e00_0.tar.bz2#0c96522c6bdaed4b1566d11387caaf45
+      https://conda.anaconda.org/conda-forge/noarch/font-ttf-inconsolata-3.000-h77eed37_0.tar.bz2#34893075a5c9e55cdafac56607368fc6
+      https://conda.anaconda.org/conda-forge/noarch/font-ttf-source-code-pro-2.038-h77eed37_0.tar.bz2#4d59c254e01d9cde7957100457e2d5fb
+      https://conda.anaconda.org/conda-forge/noarch/font-ttf-ubuntu-0.83-h77eed37_4.conda#1df978a6efeb98fa80b96f2860b9b280
+      https://conda.anaconda.org/conda-forge/noarch/fonts-conda-forge-1-hc364b38_1.conda#a7970cd949a077b7cb9696379d338681
+      https://conda.anaconda.org/conda-forge/noarch/fonts-conda-ecosystem-1-0.tar.bz2#fee5683a3f04bd15cbd8318b096a27ab
+      https://conda.anaconda.org/conda-forge/win-64/ucrt-10.0.26100.0-h57928b3_0.conda#71b24316859acd00bdb8b38f5e2ce328
+      https://conda.anaconda.org/conda-forge/win-64/libexpat-2.11.0-h5461014_0.conda#43d708327c448e8cf7299a92c7fbe96e
+      https://conda.anaconda.org/conda-forge/win-64/llvm-openmp-23.1.6-ha52be66_0.conda#e0c499c8655924f238a57a8ea0a73845
+      https://conda.anaconda.org/conda-forge/win-64/libwinpthread-12.0.0.r688.g6b2176247.1-h57928b3_0.conda#a1b8ebbb78e979c42b2bdd97ad7756e0
+      https://conda.anaconda.org/conda-forge/win-64/vcomp14-14.52.37029-h54d7a3b_45.conda#5ceb5f8cf8403a5dfd3788cbda700d5f
+      https://conda.anaconda.org/conda-forge/win-64/vc14_runtime-14.52.37029-hfcedb63_45.conda#8cb05bbd5cc17baa32ea8f470bfd3a82
+      https://conda.anaconda.org/conda-forge/win-64/vc-14.5-h17caf24_45.conda#f3789be3cf3d9001ab367af9796e3536 https://conda.anaconda.org/conda-forge/win-64/graphite2-1.3.15-h5112557_1.conda#79538e7a7bc024084eda5989f73fde35
+      https://conda.anaconda.org/conda-forge/win-64/geos-3.14.1-h62f7316_0.conda#f3405ff0366fe7ee04580acf8e422d16
+      https://conda.anaconda.org/conda-forge/win-64/snappy-1.3.1-hc23be69_2.conda#1546db745cb5b660efb896f7e5a3291c
+      https://conda.anaconda.org/conda-forge/win-64/pixman-0.46.4-h5112557_3.conda#27c5be39d9e4d25fe85b89a069360d1e
+      https://conda.anaconda.org/conda-forge/win-64/xerces-c-3.3.0-hac47afa_3.conda#81c80e80cff0f65b4c72f05de8eb8bd6
+      https://conda.anaconda.org/conda-forge/win-64/muparser-2.3.5-h5112557_1.conda#3084e08306d71a87b785efae1fa22564
+      https://conda.anaconda.org/conda-forge/win-64/libwebp-base-1.6.0-h4d5522a_1.conda#35a9475e4cc999d52921f57c181979fc
+      https://conda.anaconda.org/conda-forge/win-64/libhwy-1.4.0-h2419aca_2.conda#b0d36103583d2ed7b29aeb6344014c8b
+      https://conda.anaconda.org/conda-forge/win-64/libbrotlicommon-1.2.1-hf02afa3_1.conda#d861cd49b1929c3ece1392d3001406f6
+      https://conda.anaconda.org/conda-forge/win-64/uriparser-0.9.8-h5a68840_0.conda#28b4cf9065681f43cc567410edf8243d
+      https://conda.anaconda.org/conda-forge/win-64/libiconv-1.18-hc1393d2_3.conda#a8a2abdf0f901bc4779d9b7be0845921
+      https://conda.anaconda.org/conda-forge/win-64/icu-79.1-h5112557_0.conda#43d97d03202776ff8cc7019ee3a90179 https://conda.anaconda.org/conda-forge/win-64/fribidi-1.0.18-hfd05255_0.conda#4c53bf048f30871abdbc801d1dcfbe18
+      https://conda.anaconda.org/conda-forge/win-64/libdeflate-1.25-h1a1d4e4_1.conda#e4e122e124676a49eebf241399ad8393
+      https://conda.anaconda.org/conda-forge/win-64/qhull-2020.2-h47c9fd8_6.conda#58512190ec6a44e10767ae07e4fbf6d2
+      https://conda.anaconda.org/conda-forge/win-64/zlib-ng-2.3.3-h0261ad2_1.conda#46a21c0a4e65f1a135251fc7c8663f83
+      https://conda.anaconda.org/conda-forge/win-64/libjpeg-turbo-3.2.1-hfd05255_0.conda#e2b8d430d6cde5e940c0d02c257273e0
+      https://conda.anaconda.org/conda-forge/win-64/tk-8.6.13-h967ab96_4.conda#dd9eb33c99d352b6356f86964d6040f7
+      https://conda.anaconda.org/conda-forge/win-64/libsqlite-3.54.1-hf5d6505_101.conda#3fd1cac4336c12f2fb5545a999d7e9b6
+      https://conda.anaconda.org/conda-forge/win-64/libffi-3.7.0-h3d046cb_1.conda#ceb38b0ba900847d8da4289c3c8e5708
+      https://conda.anaconda.org/conda-forge/win-64/openssl-3.6.5-hf411b9b_0.conda#f002ec2237836867bfd3d1299a6005da
+      https://conda.anaconda.org/conda-forge/win-64/lz4-c-1.10.0-h6a83c73_2.conda#3e0691cb20fcaf922df78ccea08b771a
+      https://conda.anaconda.org/conda-forge/win-64/libzlib-1.3.2-hfd05255_3.conda#5d2ff29d465097458cc3ff6569151991
+      https://conda.anaconda.org/conda-forge/win-64/liblzma-5.8.3-hfd05255_1.conda#880a0c8549479b198af21ba5dc49b109
+      https://conda.anaconda.org/conda-forge/win-64/lzo-2.10-h6a83c73_1003.conda#3678b093a471615102e97124f37b233f
+      https://conda.anaconda.org/conda-forge/win-64/bzip2-1.0.8-h0ad9c76_10.conda#c3301c058362f340100d91cd8be0393f
+      https://conda.anaconda.org/conda-forge/win-64/lerc-4.3.0-hd936e49_0.conda#e9efa6120ceef3462a696241bff89673
+      https://conda.anaconda.org/conda-forge/win-64/libpython-3.11.18-hfb4101e_0_cpython.conda#76c0a473ef605b1a84a23dfec9413568
+      https://conda.anaconda.org/conda-forge/win-64/librttopo-1.1.0-haa95264_21.conda#cb5256b35c49fa51f405513668617077
+      https://conda.anaconda.org/conda-forge/win-64/libbrotlienc-1.2.1-he2a975b_1.conda#64792d4b094bcc2e10136e0891c1f4f1
+      https://conda.anaconda.org/conda-forge/win-64/libbrotlidec-1.2.1-h84f9c24_1.conda#eeaffe52bd2d143eed7e8766886bb13e
+      https://conda.anaconda.org/conda-forge/win-64/libintl-0.22.5-h5728263_4.conda#36d6e0045173974521fabd42bd5033d6
+      https://conda.anaconda.org/conda-forge/win-64/libpsl-0.23.1-h4dcadd6_2.conda#d6e5f08fbad364cf336d6106ad88b69c
+      https://conda.anaconda.org/conda-forge/win-64/sqlite-3.54.1-hdb435a2_101.conda#28476a29e87ce5edb991774a687b5166
+      https://conda.anaconda.org/conda-forge/win-64/krb5-1.22.2-h719d79b_2.conda#93f5a01dec294a2228f757fe2f3432d4
+      https://conda.anaconda.org/conda-forge/win-64/libssh2-1.11.1-h734d217_2.conda#4a9af6c75147b7a0e8c33911ba7fe8d0
+      https://conda.anaconda.org/conda-forge/win-64/libkml-1.3.0-h68a222c_1023.conda#b44e0d9eb84c6c086d809787aab0a1da
+      https://conda.anaconda.org/conda-forge/win-64/libpng-1.6.59-hdc8cecf_0.conda#05145e03eb7b7f4ad2e0575454061c87
+      https://conda.anaconda.org/conda-forge/win-64/zlib-1.3.2-hfd05255_3.conda#945092a9bc1d0f250f7d5ecf51ecd471
+      https://conda.anaconda.org/conda-forge/win-64/zstd-1.5.7-h534d264_7.conda#e4ac308c39d6d0e131154976da67cf3b
+      https://conda.anaconda.org/conda-forge/win-64/libxml2-16-2.15.4-hff74698_2.conda#a461fbcddf1402c4329c068c92fd5c1b
+      https://conda.anaconda.org/conda-forge/win-64/pcre2-10.47-h8466c1e_1.conda#009af999dbe2d1db36a37187a4ca4eb4
+      https://conda.anaconda.org/conda-forge/win-64/python-3.11.18-hb12b558_0_cpython.conda#dd543157c94f64c7fce96044d5bfcaf5
+      https://conda.anaconda.org/conda-forge/win-64/brotli-bin-1.2.1-hd477307_1.conda#4205f89b8e659f519c22d921ff37eb19
+      https://conda.anaconda.org/conda-forge/win-64/libjxl-0.11.2-h932607e_1.conda#327bce3eb1ef1875c7145e915d25bcd3
+      https://conda.anaconda.org/conda-forge/win-64/libcurl-8.23.0-hbbc124c_1.conda#27006b7852660d7d1e8cad08ebf321a2
+      https://conda.anaconda.org/conda-forge/win-64/libfreetype6-2.14.3-hdbac1cb_2.conda#8157483eb7ed3fcba71aad3b50a97131
+      https://conda.anaconda.org/conda-forge/win-64/minizip-4.2.2-hdc83b33_1.conda#08101c2ed7f91f83798aa142b964d338
+      https://conda.anaconda.org/conda-forge/win-64/blosc-1.21.7-h12952c6_1.conda#8f7d656a93a5d63a4331e399ac1a175f
+      https://conda.anaconda.org/conda-forge/win-64/libtiff-4.7.2-h8f73337_1.conda#970dbe48f843e7fbd179a9b6c22f865a
+      https://conda.anaconda.org/conda-forge/win-64/libxml2-2.15.4-hf08daa0_2.conda#63e10a4ca6a450da947027c5381f9c61
+      https://conda.anaconda.org/conda-forge/win-64/libglib-2.90.1-ha564072_2.conda#21a379bd02081ceea04b4f3b67655cd7
+      https://conda.anaconda.org/conda-forge/win-64/brotli-1.2.1-hc8c2fe1_1.conda#26100cc9193b0557b38ff07a7672cc07
+      https://conda.anaconda.org/conda-forge/win-64/libfreetype-2.14.3-h57928b3_2.conda#740f99c3c91079c03874b809fedace1b
+      https://conda.anaconda.org/conda-forge/win-64/freexl-2.0.0-h037be62_3.conda#d6a473b8aa7f4c9a2e8d6dbfe4dac331
+      https://conda.anaconda.org/conda-forge/win-64/openjpeg-2.5.4-h90fa87c_2.conda#d9b2cb1079cf59651722c09aa3a9f840
+      https://conda.anaconda.org/conda-forge/win-64/lcms2-2.20-hf2c6c5f_0.conda#6ad6f5e17a6e498eda3e4f4771be7ee4
+      https://conda.anaconda.org/conda-forge/win-64/proj-9.7.1-hd30e2cd_3.conda#f2b0478a02d35bac5b872d4d63b96be3
+      https://conda.anaconda.org/conda-forge/win-64/libhwloc-2.15.0-default_hae90fe0_1001.conda#b679b0f76b152d40294fa4e43cabfd4a
+      https://conda.anaconda.org/conda-forge/win-64/libxml2-devel-2.15.4-hf08daa0_2.conda#093ce766ed8cdd66c877f9cf68f78d28
+      https://conda.anaconda.org/conda-forge/win-64/libarchive-3.8.11-gpl_h8fdc8af_100.conda#60434e933bc4afece92174b712149182
+      https://conda.anaconda.org/conda-forge/win-64/fontconfig-2.18.4-hbf4c354_0.conda#b05244b78033f055094188656c3a3678
+      https://conda.anaconda.org/conda-forge/win-64/freetype-2.14.3-h57928b3_2.conda#6fc6c09c05a099d58efd9b2e96598e41
+      https://conda.anaconda.org/conda-forge/win-64/tcm-1.6.0-hdd624b6_0.conda#ca64cdb067b5845d0768b2fbc82e9561
+      https://conda.anaconda.org/conda-forge/win-64/libspatialite-5.1.0-gpl_h0cd62ae_119.conda#c0eeff876d19f52efddccbd4887bb66f
+      https://conda.anaconda.org/conda-forge/win-64/cairo-1.18.6-h26ed7c7_2.conda#2cfe888cd1c338d4e5d310c739764bee
+      https://conda.anaconda.org/conda-forge/win-64/tbb-2023.2.0-hdd624b6_0.conda#5cfb003378f08df9cb7fe5b6372af11e
+      https://conda.anaconda.org/conda-forge/win-64/libgdal-core-3.12.3-h9aca766_3.conda#d91e85ddde53dec18e3bc9539d9535b7
+      https://conda.anaconda.org/conda-forge/win-64/libharfbuzz-15.2.0-h9acc90c_0.conda#9ec7cb7ea62013b90357e09de97c5c64
+      https://conda.anaconda.org/conda-forge/win-64/mkl-2026.2.1-h5461014_12.conda#6efafa883cef3ce2f58872eb301a77db
+      https://conda.anaconda.org/conda-forge/win-64/libraqm-0.11.0-h50d6d30_0.conda#df92be5685f712989830bdb7ee39383a
+      https://conda.anaconda.org/conda-forge/win-64/libblas-3.11.0-12_h8455456_mkl.conda#6f197e5d13911bed4d3f441baee498cb
+      https://conda.anaconda.org/conda-forge/win-64/libcblas-3.11.0-12_h2a3cdd5_mkl.conda#67a23d03967bdd9c470be8c231012890
+      https://conda.anaconda.org/conda-forge/win-64/liblapack-3.11.0-12_hf9ab0e9_mkl.conda#925341f86ad64c94f5dcefefae52e4a8
+      https://conda.anaconda.org/conda-forge/noarch/packaging-26.4-pyhc364b38_0.conda#df83250ef4f2a8c4ed3a3fea9f13f96f
+      https://conda.anaconda.org/conda-forge/noarch/setuptools-84.2.1-pyhe730653_0.conda#d41f95b8f1553165b2cc2f37162dac9c
+      https://conda.anaconda.org/conda-forge/noarch/wheel-0.48.0-pyhd8ed1ab_0.conda#9a2124517bfd5d792e0f7b86eefdfeb8
+      https://conda.anaconda.org/conda-forge/noarch/pip-26.2.2-pyh8b19718_2.conda#475fb40617684d16415f574187bc974b
+      https://conda.anaconda.org/conda-forge/noarch/cloudpickle-3.1.3-pyh5ded981_0.conda#ace8fcab8fce1b26619fdfaaf0864512
+      https://conda.anaconda.org/conda-forge/noarch/cpython-3.11.18-py311hd8ed1ab_0.conda#d85bc1f0651fab6fb5f288b14731f954
+      https://conda.anaconda.org/conda-forge/noarch/munkres-1.1.4-pyhd8ed1ab_1.conda#37293a85a0f4f77bbd9cf7aaefc62609
+      https://conda.anaconda.org/conda-forge/noarch/cycler-0.12.1-pyhcf101f3_2.conda#4c2a8fef270f6c69591889b93f9f55c1
+      https://conda.anaconda.org/conda-forge/noarch/python-tzdata-2026.6-pyh5ded981_0.conda#cddcce875e2021c3a5b9dbecffb70d92
+      https://conda.anaconda.org/conda-forge/noarch/threadpoolctl-3.8.0-pyhc455866_0.conda#a84c9b62a40f5d6f1c07df8117ae770b
+      https://conda.anaconda.org/conda-forge/noarch/narwhals-2.29.0-pyh5ded981_0.conda#bdf2c992c91671e7348955256746c097
+      https://conda.anaconda.org/conda-forge/noarch/networkx-3.6.1-pyhcf101f3_0.conda#a2c1eeadae7a309daed9d62c96012a2b
+      https://conda.anaconda.org/conda-forge/noarch/urllib3-2.8.0-pyh5ded981_1.conda#8ce0b6bfc873bf2c25b083dd5ee29489
+      https://conda.anaconda.org/conda-forge/noarch/idna-3.20-pyh5ded981_0.conda#ee73be987f9de9ea5c2fdaeefa7b6491
+      https://conda.anaconda.org/conda-forge/noarch/pyparsing-3.3.3-pyh5ded981_0.conda#8bf43ae1312e9b966063459e04c20fa7
+      https://conda.anaconda.org/conda-forge/noarch/click-8.5.1-pyh5ded981_0.conda#d996564510ceb5744c225b93891316dc
+      https://conda.anaconda.org/conda-forge/noarch/certifi-2026.11.20-pyhd8ed1ab_0.conda#b2f5cabdd5426f1f88a3efe00cde8909
+      https://conda.anaconda.org/conda-forge/noarch/attrs-26.1.0-pyhcf101f3_0.conda#c6b0543676ecb1fb2d7643941fe375f2
+      https://conda.anaconda.org/conda-forge/noarch/xyzservices-2026.9.1-pyhd8ed1ab_0.conda#5d7c149ba9c728d4951f3fe6d3ce0f84
+      https://conda.anaconda.org/conda-forge/noarch/joblib-1.6.0-pyhcf101f3_0.conda#4ebc70ef1af2e21cdc8edb1bfa1ec28d
+      https://conda.anaconda.org/conda-forge/noarch/python-gil-3.11.18-hd8ed1ab_0.conda#d0500cde201e09916c37a251ffe22d4c
+      https://conda.anaconda.org/conda-forge/noarch/python-dateutil-4.0.0-pyh5ded981_0.conda#32ce63457e76085c204f2db1ec8fef01
+      https://conda.anaconda.org/conda-forge/noarch/cligj-0.7.2-pyhd8ed1ab_2.conda#55c7804f428719241a90b152016085a1
+      https://conda.anaconda.org/conda-forge/noarch/click-plugins-1.1.1.2-pyhd8ed1ab_0.conda#e9b05deb91c013e5224672a4ba9cf8d1
+      https://conda.anaconda.org/conda-forge/noarch/affine-3.0.1-pyhecae5ae_0.conda#aeb404cab9e719a49264ab40928f80c8
+      https://conda.anaconda.org/conda-forge/noarch/_python_abi3_support-1.0-hd8ed1ab_3.conda#3845f3d75991bae0fb90884662f4327c
+      https://conda.anaconda.org/conda-forge/win-64/unicodedata2-18.0.0-py311h3485c13_1.conda#057de4db4a438b9322e92ff7a4350dd0
+      https://conda.anaconda.org/conda-forge/win-64/pillow-13.0.0-py311h36f029a_1.conda#cc93e2605ad39266d50445b7c1933a34
+      https://conda.anaconda.org/conda-forge/win-64/kiwisolver-1.5.1-py311h275cad7_4.conda#61c6244eeb4e2eb7ea2302fd055ad319
+      https://conda.anaconda.org/conda-forge/win-64/markupsafe-3.0.4-py311h5b24874_5.conda#875811fba74bb07f8bceeb501da4fe5e
+      https://conda.anaconda.org/conda-forge/win-64/numpy-2.4.6-py311h65cb7f3_0.conda#ef5c1dedd943abfb0b80112ba46d4ab8
+      https://conda.anaconda.org/conda-forge/win-64/pyproj-3.7.2-py311h7fabd05_3.conda#9ecebb51832bd902176abe1b1a912773
+      https://conda.anaconda.org/conda-forge/win-64/charset-normalizer-3.5.3-hdf863ae_0.conda#43df0e8fdf86c2a0de37645f5780c842
+      https://conda.anaconda.org/conda-forge/win-64/fonttools-4.68.0-py311h9780b63_2.conda#60c80fa1556c88e7a0b47347a9240aca
+      https://conda.anaconda.org/conda-forge/win-64/contourpy-1.3.3-py311h275cad7_4.conda#9fb1f375c704c5287c97c60f6a88d137
+      https://conda.anaconda.org/conda-forge/win-64/scipy-1.17.1-py311h9c22a71_1.conda#0635502eadb751abecd2c68af249f50f
+      https://conda.anaconda.org/conda-forge/win-64/pyogrio-0.12.1-py311h8db5f30_0.conda#8c20bd5f0b834df9797031eb70333d6d
+      https://conda.anaconda.org/conda-forge/win-64/shapely-2.2.0-py311ha07bea4_1.conda#957ec6eee869516c696fd80e30778512
+      https://conda.anaconda.org/conda-forge/win-64/pandas-3.1.1-np2py311hd01f973_0.conda#15cb68c9588d342342bef938ce4f1e5e
+      https://conda.anaconda.org/conda-forge/win-64/gdal-3.12.3-py311h0cea559_4.conda#3ff84fc938537f48a222b03b3a2ae662
+      https://conda.anaconda.org/conda-forge/win-64/matplotlib-base-3.11.2-py311h1c8f1aa_1.conda#c90924db30e7af03ae675d7369b27e53
+      https://conda.anaconda.org/conda-forge/win-64/scikit-learn-1.9.1-np2py311hd01f973_1.conda#e209815b10ec41f854f2d2866d1aab3b
+      https://conda.anaconda.org/conda-forge/noarch/jinja2-3.1.6-pyhcf101f3_1.conda#04558c96691bed63104678757beb4f8d
+      https://conda.anaconda.org/conda-forge/noarch/snuggs-1.4.7-pyhd8ed1ab_2.conda#9aa358575bbd4be126eaa5e0039f835c
+      https://conda.anaconda.org/conda-forge/noarch/requests-2.34.2-pyhcf101f3_0.conda#4a85203c1d80c1059086ae860836ffb9
+      https://conda.anaconda.org/conda-forge/noarch/geopandas-base-1.2.0-pyha770c72_0.conda#9b99d8df91a5d477372858fa9dd94a25
+      https://conda.anaconda.org/conda-forge/noarch/mapclassify-2.10.0-pyhd8ed1ab_1.conda#cc293b4cad9909bf66ca117ea90d4631
+      https://conda.anaconda.org/conda-forge/noarch/branca-0.8.2-pyhd8ed1ab_0.conda#1fcdf88e7a8c296d3df8409bf0690db4
+      https://conda.anaconda.org/conda-forge/noarch/folium-1.0.0-pyh5ded981_0.conda#9cfed27846621c006b399bc4d30f1af5
+      https://conda.anaconda.org/conda-forge/noarch/geopandas-1.2.0-pyhd8ed1ab_0.conda#676ee32e43cfbac783986c54ae489949
+      https://conda.anaconda.org/conda-forge/win-64/rasterio-1.4.4-py311h54359c7_2.conda#446a0922678c92d70c1b5c0e31b09127'
+    timeout: 120
+  - command:
+    - $PREFIX/.toolchain/micromamba/micromamba.exe
+    - create
+    - -y
+    - -p
+    - $PREFIX/env
+    - --no-rc
+    - --offline
+    - --override-channels
+    - -f
+    - $PREFIX/explicit.txt
+    env:
+      MAMBA_ROOT_PREFIX: $PREFIX/.mamba
+      CONDA_PKGS_DIRS: $PREFIX/.mamba/pkgs
+      CONDARC: ''
+      MAMBARC: ''
+    timeout: 1800
+  - command:
+    - $PREFIX/.toolchain/7zr/7zr.exe
+    - x
+    - $PREFIX/.toolchain/sevenzip/7z2603-x64.exe
+    - -o$PREFIX/.toolchain/sevenzip/full
+    - -y
+    timeout: 300
+  - command:
+    - $PYTHON
+    - -I
+    - -c
+    - "import pathlib, subprocess, tempfile\nsevenz = '$PREFIX_POSIX/.toolchain/sevenzip/full/7z.exe'\npkgs = pathlib.Path('$PREFIX_POSIX/.toolchain/msys2/pkgs')\n\
+      root = pathlib.Path('$PREFIX_POSIX/.toolchain/msys2/root')\nroot.mkdir(parents=True, exist_ok=True)\ncount\
+      \ = 0\nfor package in sorted(pkgs.glob('*.pkg.tar.zst')):\n    with tempfile.TemporaryDirectory(dir=str(pkgs))\
+      \ as tmp:\n        subprocess.run([sevenz, 'e', str(package), '-o' + tmp, '-y', '-bso0', '-bsp0'], check=True)\n\
+      \        tar = next(pathlib.Path(tmp).glob('*.tar'))\n        subprocess.run([sevenz, 'x', str(tar), '-o'\
+      \ + str(root), '-y', '-bso0', '-bsp0', '-xr!.BUILDINFO', '-xr!.MTREE',\n                        '-xr!.PKGINFO',\
+      \ '-xr!.INSTALL'], check=True)\n    count += 1\nprint(count, 'MSYS2 UCRT64 packages unpacked into .toolchain/msys2/root')\n"
+    timeout: 2400
+  - command:
+    - $PYTHON
+    - -I
+    - -c
+    - "import os, pathlib, subprocess\nprefix = pathlib.Path('$PREFIX_POSIX')\nucrt = prefix / '.toolchain' / 'msys2'\
+      \ / 'root' / 'ucrt64'\nos.environ['PATH'] = str(ucrt / 'bin') + os.pathsep + os.environ.get('PATH', '')\n\
+      gxx = (ucrt / 'bin' / 'g++.exe').as_posix()\nsrc = prefix / 'source' / 'hexwatershed' / 'src'\nshim = prefix\
+      \ / 'shim'\nshim.mkdir(exist_ok=True)\n(shim / 'hexwatershed_netcdf_stub.h').write_text('// Build-time stub\
+      \ for the HexWatershed 1.5.0 source: domain::read_hexagon_polygon_netcdf is called but never\\n// declared\
+      \ or defined upstream at commit e96ef94. The hexagon-from-netCDF input path reports that it is unavailable.\\\
+      n#include <string>\\nint read_hexagon_polygon_netcdf(std::string sFilename_hexagon_netcdf_in);\\n')\n(shim\
+      \ / 'hexwatershed_netcdf_stub.cpp').write_text('#include <iostream>\\n#include <string>\\nint read_hexagon_polygon_netcdf(std::string\
+      \ sFilename_hexagon_netcdf_in)\\n{\\n  std::cout << \"hexagon input from netCDF (\" << sFilename_hexagon_netcdf_in\\\
+      n            << \") is not available in this build; use the shapefile mesh input\" << std::endl;\\n  return\
+      \ 0;\\n}\\n')\nout = prefix / 'build'\nout.mkdir(exist_ok=True)\nsources = sorted(src.glob('*.cpp')) + [shim\
+      \ / 'hexwatershed_netcdf_stub.cpp']\nsubprocess.run([gxx, '-std=c++11', '-O2', '-fopenmp', '-fpermissive',\
+      \ '-w', '-include', (shim / 'hexwatershed_netcdf_stub.h').as_posix(),\n                '-I' + (ucrt / 'include').as_posix(),\
+      \ *[s.as_posix() for s in sources], '-L' + (ucrt / 'lib').as_posix(),\n                '-lgdal', '-lnetcdf_c++4',\
+      \ '-lnetcdf', '-o', (out / 'hexwatershed.exe').as_posix()], check=True, cwd=src)\nprint('build/hexwatershed.exe\
+      \ built from', len(sources), 'translation units')\n"
+    timeout: 1800
+    env:
+      SOURCE_DATE_EPOCH: '1700000000'
+  - command:
+    - $PYTHON
+    - -I
+    - -c
+    - "import pathlib, shutil, struct, sys\nexe = pathlib.Path(sys.argv[1])\nsearch = [pathlib.Path(p) for p in\
+      \ sys.argv[2:]]\ndef imports(path):\n    data = path.read_bytes()\n    pe = struct.unpack_from('<I', data,\
+      \ 60)[0]\n    sections = struct.unpack_from('<H', data, pe + 6)[0]\n    opt_size = struct.unpack_from('<H',\
+      \ data, pe + 20)[0]\n    opt = pe + 24\n    magic = struct.unpack_from('<H', data, opt)[0]\n    dd = opt +\
+      \ (112 if magic == 0x20B else 96)\n    import_rva = struct.unpack_from('<I', data, dd + 8)[0]\n    if not\
+      \ import_rva:\n        return []\n    sec = opt + opt_size\n    table = []\n    for i in range(sections):\n\
+      \        vsize, vaddr, rsize, raddr = struct.unpack_from('<IIII', data, sec + 40 * i + 8)\n        table.append((vaddr,\
+      \ max(vsize, rsize), raddr))\n    def off(rva):\n        for vaddr, size, raddr in table:\n            if\
+      \ vaddr <= rva < vaddr + size:\n                return raddr + rva - vaddr\n        raise ValueError(rva)\n\
+      \    names = []\n    desc = off(import_rva)\n    while True:\n        name_rva = struct.unpack_from('<I',\
+      \ data, desc + 12)[0]\n        if not name_rva:\n            break\n        at = off(name_rva)\n        names.append(data[at:data.index(b'\\\
+      x00', at)].decode('ascii', 'replace'))\n        desc += 20\n    return names\nindex = {}\nfor folder in search:\n\
+      \    for dll in folder.glob('*.dll'):\n        index.setdefault(dll.name.lower(), dll)\nseen, queue, copied\
+      \ = set(), [exe], []\nwhile queue:\n    current = queue.pop()\n    for name in imports(current):\n       \
+      \ key = name.lower()\n        if key in seen:\n            continue\n        seen.add(key)\n        source\
+      \ = index.get(key)\n        if source is None:\n            continue\n        dest = exe.parent / source.name\n\
+      \        if not dest.exists():\n            shutil.copy2(source, dest)\n            copied.append(source.name)\n\
+      \        queue.append(dest)\nprint(exe.name + ':', len(copied), 'toolchain DLLs copied beside it:', sorted(copied))\n"
+    - $PREFIX/build/hexwatershed.exe
+    - $PREFIX/.toolchain/msys2/root/ucrt64/bin
+    timeout: 600
+  reproducible: false
+  reason: g++ embeds build paths and timestamps; the product is verified by its start-up probe
+product:
+  path: build/hexwatershed.exe
+  verify: probe
+  version_probe:
+  - --help
+  expect_output: Start to run ecosystem model!
+  probe_timeout: 120
+  runtime_closure:
+  - build/libgdal-39.dll
+  - build/libnetcdf.dll
+  - build/libstdc++-6.dll
+  - build/libgomp-1.dll
+  observed_example:
+    sha256: 4e10e495cca9f666899a43348092cb2a23490e56781887be7655f02ea8bf15fa
+    size: 279323
+  observed_probe_output: 'Start to run ecosystem model!
+
+    The following arguments are provided:
+
+    --help
+
+    The configuration file is:--help
+
+    The configuration file does not exit!'
+python:
+  interpreter: env/python.exe

@@ -1,0 +1,17 @@
+{
+  "description": "Expected results for airGR's RunModel_GR4J on the bundled L0123001 catchment (Blue River at Nourlangie Rock, 360 km2) with the airGR documentation's parameter set X1 = 257.238, X2 = 1.012, X3 = 88.235, X4 = 2.208, run period 1990-01-01 .. 1991-12-31 after the default one-year warm-up (inputs/gr4j_l0123001.R). Recorded from clean runs of the installed airGR 1.7.8 on R 4.4.3; deterministic (two runs gave identical values).",
+  "engine_version": "airGR 1.7.8, R 4.4.3",
+  "stdout_contains": "GR4J_RUN_COMPLETE",
+  "airgr_version": "1.7.8",
+  "numeric_checks": [
+    {"name": "n_days", "expected": 730, "tol": 0, "why": "simulated days 1990-01-01 .. 1991-12-31"},
+    {"name": "qsim_mean_mm", "expected": 1.699389, "tol": 0.001, "why": "mean simulated discharge over the run period (mm/d)"},
+    {"name": "qsim_max_mm", "expected": 7.31846, "tol": 0.001, "why": "peak simulated discharge (mm/d)"},
+    {"name": "qsim_last_mm", "expected": 7.048116, "tol": 0.001, "why": "simulated discharge on the last day (mm/d)"},
+    {"name": "qobs_mean_mm", "expected": 1.562793, "tol": 0.001, "why": "mean observed discharge over the run period (mm/d), read from the bundled dataset"},
+    {"name": "nse", "expected": 0.75835, "tol": 0.001, "why": "Nash-Sutcliffe efficiency of Qsim against Qobs (ErrorCrit_NSE)"}
+  ],
+  "recorded_on": "2026-12-03",
+  "recorded_with": "Rscript (R 4.4.3) + airGR 1.7.8, Windows x86_64 lock build (kiss/locks/GR4J___airGR/windows-x86_64.yaml)",
+  "provenance": "Dataset L0123001 ships inside the airGR package (CRAN airGR 1.7.8, GPL-2) pinned by the lock; the R script is the airGR documentation example (?RunModel_GR4J) with a two-year run period."
+}

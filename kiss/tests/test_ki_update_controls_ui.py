@@ -26,8 +26,9 @@ function element(key){
   }
   return elements.get(key);
 }
-const context={console,URL,$:element,KIUPDATE:input.report||null,KIUPDATE_TIMER:null,
+const context={console,URL,URLSearchParams,location:{search:input.search||''},$:element,KIUPDATE:input.report||null,KIUPDATE_TIMER:null,
   KIUPDATE_REVISION:input.revision||'',MODELS:[],STATUS:{},SEL:new Set(),
+  PROV:{providers:[]},bootErrors:[],
   window:{GeoForgeI18n:{language}},GeoForgeI18n:{language},
   draws:[],drawList(){context.draws.push('list');},drawDetails(){context.draws.push('details');},
   drawSetup(){context.draws.push('setup');},
@@ -51,13 +52,19 @@ function shipped(start,end){
 shipped('function esc(s){','\n');
 shipped('function safeUrl(s){','function drawList(){');
 shipped('$("#updateretry").onclick=','\n');
+shipped('async function loadProviders(){','function drawProxyProviderSettings(){');
+context.startBootstrap=()=>{
+  const start=page.lastIndexOf('\n(async()=>{'),end=page.indexOf('</script>',start);
+  if(start<0||end<0)throw new Error('Missing shipped library bootstrap');
+  return vm.runInContext(page.slice(start,end),context).catch(error=>context.bootErrors.push(error.message));
+};
 context.flush=()=>new Promise(resolve=>setImmediate(resolve));
 context.release=name=>{const resolve=gates.get(name);if(!resolve)throw new Error('Missing gate '+name);gates.delete(name);resolve();};
 context.tick=async()=>{const item=timers.entries().next().value;if(!item)throw new Error('No timer');timers.delete(item[0]);await item[1].fn();};
 context.snapshot=name=>{
   frames[name]={elements:Object.fromEntries([...elements].map(([k,e])=>[k,{text:e.textContent,html:e.innerHTML,disabled:e.disabled,title:e.title,open:e.open,href:e.href}])),
     report:context.KIUPDATE,revision:context.KIUPDATE_REVISION,requests:[...requests],
-    timers:[...timers.values()].map(t=>t.ms),draws:[...context.draws],models:context.MODELS,
+    timers:[...timers.values()].map(t=>t.ms),draws:[...context.draws],models:context.MODELS,status:context.STATUS,bootErrors:[...context.bootErrors],
     state:vm.runInContext('({starting:KIUPDATE_STARTING,statusError:KIUPDATE_STATUS_ERROR,actionError:KIUPDATE_ACTION_ERROR,viewError:KIUPDATE_VIEW_ERROR})',context)};
 };
 (async()=>{
@@ -67,11 +74,11 @@ context.snapshot=name=>{
 """
 
 
-def render(script, *, report=None, replies=None, zh=False, revision=""):
+def render(script, *, report=None, replies=None, zh=False, revision="", search=""):
     result = subprocess.run(
         [NODE, "-e", RUNNER, str(PAGE)],
         input=json.dumps(dict(script=script, report=report, replies=replies, zh=zh,
-                             revision=revision)),
+                             revision=revision, search=search)),
         capture_output=True, text=True, encoding="utf-8", timeout=10, check=True,
     )
     return json.loads(result.stdout)
@@ -83,6 +90,113 @@ def reply(data, **kwargs):
 
 def node(frame, key):
     return frame["elements"][key]
+
+
+@pytest.mark.parametrize("delayed", ["/api/models", "/api/status", "/api/providers"])
+def test_update_report_opens_during_library_bootstrap_without_waiting_for_other_reads(delayed):
+    replies = {
+        "/api/models": [reply([{"name": "CRHM"}])],
+        "/api/status": [reply({"CRHM": {"state": "setup_needed"}})],
+        "/api/providers": [reply({"providers": []})],
+        "/api/ki-updates": [reply({"state": "error", "report_from_previous_session": True})],
+    }
+    replies[delayed][0]["defer"] = "slow"
+    frames = render('const p=startBootstrap(); await flush(); snapshot("waiting"); release("slow"); await p;',
+                    search="?updates=1", replies=replies)
+    waiting = frames["waiting"]
+    assert node(waiting, "#updatemodal")["open"]
+    assert node(waiting, "#kiupdatelabel")["text"] == "Previous check failed"
+    assert all(r["method"] == "GET" for r in frames["final"]["requests"])
+    assert frames["final"]["bootErrors"] == []
+    assert frames["final"]["models"] == [{"name": "CRHM"}]
+
+
+@pytest.mark.parametrize("failed", ["/api/models", "/api/status", "/api/providers"])
+def test_update_report_remains_available_when_library_bootstrap_reads_fail(failed):
+    replies = {
+        "/api/models": [reply([{"name": "CRHM"}])],
+        "/api/status": [reply({})],
+        "/api/providers": [reply({"providers": []})],
+        "/api/ki-updates": [reply({"state": "idle"})],
+    }
+    replies[failed] = [{"error": "Fixture read failure"}]
+    final = render('await startBootstrap();', search="?updates=1", replies=replies)["final"]
+    assert final["bootErrors"] == []
+    assert node(final, "#updatemodal")["open"]
+    assert any(r["url"] == "/api/ki-updates" for r in final["requests"])
+    assert all(r["method"] == "GET" for r in final["requests"])
+
+
+def test_late_bootstrap_catalogue_cannot_replace_newer_active_update_revision():
+    frames = render('const p=startBootstrap(); await flush(); snapshot("updated"); release("old"); await p;',
+                    search="?updates=1", replies={
+        "/api/models": [reply([{"name": "Old KI"}], defer="old"), reply([{"name": "New KI"}])],
+        "/api/status": [reply({"Old KI": {"state": "verified"}}), reply({"New KI": {"state": "setup_needed"}})],
+        "/api/providers": [reply({"providers": []})],
+        "/api/ki-updates": [reply({"state": "updated", "active_revision": "new"})],
+    })
+    assert frames["updated"]["revision"] == "new"
+    assert frames["final"]["models"] == [{"name": "New KI"}]
+    assert frames["final"]["status"] == {"New KI": {"state": "setup_needed"}}
+    assert frames["final"]["bootErrors"] == []
+
+
+def test_status_only_poll_does_not_discard_pending_initial_library_load():
+    frames = render('const p=startBootstrap(); await flush(); await tick(); release("slow"); await p;',
+                    search="?updates=1", replies={
+        "/api/models": [reply([{"name": "CRHM"}], defer="slow")],
+        "/api/status": [reply({"CRHM": {"state": "setup_needed"}})],
+        "/api/providers": [reply({"providers": []})],
+        "/api/ki-updates": [reply({"state": "checking"}), reply({"state": "checking"})],
+    })
+    assert frames["final"]["models"] == [{"name": "CRHM"}]
+    assert frames["final"]["status"] == {"CRHM": {"state": "setup_needed"}}
+    assert frames["final"]["bootErrors"] == []
+
+
+@pytest.mark.parametrize("zh", [False, True])
+@pytest.mark.parametrize("state", ["error", "up_to_date"])
+def test_historical_report_is_dated_and_distinguished_from_a_current_connection_check(zh, state):
+    saved = {"state": state, "report_from_previous_session": True, "checked_at": 1760400000,
+             "summary": "Original saved result", "error": "Saved diagnostic cause" if state == "error" else None,
+             "source_commit": "old-candidate-commit", "branch": "main",
+             "validation_failure": {"activated": False, "stage": "extract", "error": "Original extraction failure",
+                                    "report_path": "D:/quarantine/previous-report.json"}}
+    frame = render('drawKiUpdate();', report=saved, zh=zh)["final"]
+    expected = ("上次检查失败" if zh else "Previous check failed") if state == "error" else ("上次检查" if zh else "Previous check")
+    assert node(frame, "#kiupdatelabel")["text"] == expected
+    summary = node(frame, "#updatesummary")["html"]
+    assert expected in summary and "2025" in summary
+    assert ("上次检查：" if zh else "Previous check: ") in summary
+    assert ("本次启动尚未进行新的检查" if zh else "No new check has run in this session") in summary
+    details = node(frame, "#updatedetails")["html"]
+    assert "Original saved result" in details and "Original extraction failure" in details
+    assert "D:/quarantine/previous-report.json" in details
+    if state == "error":
+        assert "Saved diagnostic cause" in details
+    assert not node(frame, "#updateretry")["disabled"]
+
+
+def test_starting_a_check_replaces_historical_label_and_fresh_failure_remains_visible():
+    saved = {"state": "error", "report_from_previous_session": True, "checked_at": 1760400000,
+             "error": "Previous issue"}
+    checking = {"state": "checking", "report_from_previous_session": False}
+    fresh = {"state": "error", "report_from_previous_session": False, "checked_at": 1760500000,
+             "summary": "Fresh attempt failed", "error": "Current network failure"}
+    frames = render('drawKiUpdate(); snapshot("historical"); const p=checkKiUpdate(); await flush(); '
+                    'snapshot("starting"); release("post"); await p; snapshot("checking"); await tick();',
+                    report=saved, replies={
+        "/api/ki-updates/check": [reply(checking, defer="post")],
+        "/api/ki-updates": [reply(checking), reply(fresh)],
+    })
+    assert node(frames["historical"], "#kiupdatelabel")["text"] == "Previous check failed"
+    assert "Starting the update check" in node(frames["starting"], "#updatesummary")["html"]
+    assert node(frames["checking"], "#kiupdatelabel")["text"] == "Checking KIs…"
+    final = frames["final"]
+    assert node(final, "#kiupdatelabel")["text"] == "Update issue"
+    assert "Fresh attempt failed" in node(final, "#updatesummary")["html"]
+    assert "Current network failure" in node(final, "#updatedetails")["html"]
+    assert "No new check has run" not in node(final, "#updatesummary")["html"]
 
 
 @pytest.mark.parametrize("zh", [False, True])

@@ -1,0 +1,65 @@
+{
+  "description": "Expected results for ESMF_RegridWeightGen bilinear weights from a synthetic 4 x 8 global lat-lon SCRIP grid to a 3 x 6 one (inputs/src_grid_4x8.nc, inputs/dst_grid_3x6.nc). Recorded from clean runs of the installed ESMF 8.4.0 (conda-forge nompi build); deterministic (two runs gave identical weights).",
+  "engine_version": "ESMF 8.4.0",
+  "stdout_contains": "Completed weight generation successfully.",
+  "command": "ESMF_RegridWeightGen -s src_grid_4x8.nc -d dst_grid_3x6.nc -m bilinear -w weights.nc",
+  "numeric_checks": [
+    {
+      "name": "rc",
+      "expected": 0,
+      "tol": 0,
+      "why": "program exit code"
+    },
+    {
+      "name": "n_a",
+      "expected": 32,
+      "tol": 0,
+      "why": "source grid cells (4 x 8)"
+    },
+    {
+      "name": "n_b",
+      "expected": 18,
+      "tol": 0,
+      "why": "destination grid cells (3 x 6)"
+    },
+    {
+      "name": "n_s",
+      "expected": 72,
+      "tol": 0,
+      "why": "sparse-matrix entries: four bilinear weights for each of the 18 destination cells"
+    },
+    {
+      "name": "s_min",
+      "expected": 0.035599996,
+      "tol": 1e-06,
+      "why": "smallest weight (all weights positive)"
+    },
+    {
+      "name": "s_max",
+      "expected": 0.65740838,
+      "tol": 1e-06,
+      "why": "largest weight"
+    },
+    {
+      "name": "s_sum",
+      "expected": 18.0,
+      "tol": 1e-06,
+      "why": "sum of all weights = number of destination cells"
+    },
+    {
+      "name": "row_sum_min",
+      "expected": 1.0,
+      "tol": 1e-06,
+      "why": "every destination cell's weights sum to 1 (bilinear, full coverage)"
+    },
+    {
+      "name": "row_sum_max",
+      "expected": 1.0,
+      "tol": 1e-06,
+      "why": "every destination cell's weights sum to 1 (bilinear, full coverage)"
+    }
+  ],
+  "recorded_on": "2026-12-03",
+  "recorded_with": "ESMF_RegridWeightGen 8.4.0, Windows x86_64 lock build (kiss/locks/ESMF/windows-x86_64.yaml)",
+  "provenance": "Synthetic SCRIP grids generated once with netCDF4 from the lock's own environment (see README); ESMF is Apache-2.0 (NCAR/NOAA)."
+}

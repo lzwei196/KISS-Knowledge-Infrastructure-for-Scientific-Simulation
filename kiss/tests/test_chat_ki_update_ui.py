@@ -122,6 +122,38 @@ OLD = {"state": "error", "active_revision": "old", "checked_at": 1, "error": "Ol
 NEW = {"state": "updated", "active_revision": "new", "checked_at": 2, "summary": "Updated"}
 
 
+@pytest.mark.parametrize("state", ["error", "updated", "up_to_date", "kept"])
+@pytest.mark.parametrize("scope", ["", "a" * 32])
+def test_historical_report_refreshes_active_library_without_reopening_old_notice(state, scope):
+    saved = {**NEW, "state": state, "report_from_previous_session": True}
+    initial, repeated = run_steps({"report": saved}, {"tick": True, "report": saved}, scope=scope)
+    assert initial["revision"] == "new" and "updated CRHM" in initial["picker"]
+    assert not initial["noticeOpen"] and not repeated["noticeOpen"]
+    assert initial["timerDelays"] == repeated["timerDelays"] == [5000]
+    assert sum(r["url"] == "/api/models" for r in repeated["requests"]) == 1
+
+
+def test_fresh_failure_with_same_saved_details_still_notifies_after_historical_report():
+    saved = {**OLD, "report_from_previous_session": True}
+    previous, fresh, repeated = run_steps(
+        {"report": saved},
+        {"tick": True, "report": {**saved, "report_from_previous_session": False}},
+        {"tick": True, "report": {**saved, "report_from_previous_session": False}, "dismiss": True})
+    assert not previous["noticeOpen"]
+    assert fresh["noticeOpen"] and fresh["title"] == "KI update not completed"
+    assert not repeated["noticeOpen"]
+
+
+def test_check_started_after_historical_report_keeps_progress_and_new_result_notifications():
+    old, checking, updated = run_steps(
+        {"report": {**OLD, "report_from_previous_session": True}},
+        {"tick": True, "report": {**OLD, "state": "checking", "report_from_previous_session": False}},
+        {"tick": True, "report": {**NEW, "report_from_previous_session": False}})
+    assert not old["noticeOpen"] and not checking["noticeOpen"]
+    assert checking["timerDelays"] == [1000]
+    assert updated["noticeOpen"] and updated["revision"] == "new"
+
+
 def test_terminal_then_checking_then_activated_refreshes_open_picker_without_losing_work():
     old, checking, updated = run_steps(
         {"report": OLD, "old": True},

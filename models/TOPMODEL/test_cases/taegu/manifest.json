@@ -1,0 +1,57 @@
+{
+  "test_case": "TOPMODEL taegu (NOAA-OWP topmodel data/ sample, Taegu Pyungkwang River)",
+  "engine": {
+    "name": "TOPMODEL BMI (NOAA-OWP)",
+    "version": "commit 7e193d3fb3d94ffec448b04bcbe0b5d01c53bb36",
+    "binary": "run_bmi",
+    "source": "NOAA-OWP topmodel repository data/",
+    "license": "US Government work, public domain in the United States"
+  },
+  "ki": {
+    "model": "TOPMODEL"
+  },
+  "simulation": {
+    "steps": 950,
+    "dt_h": 1.0,
+    "subcatchments": 1,
+    "ti_classes": 30,
+    "mode": "stand_alone (topmod.run first line = 1), yes_print_output = 1"
+  },
+  "files": {
+    "inputs/data/inputs.dat": {
+      "bytes": 47202,
+      "sha256": "b290677e6ee98cc46f7fb1d75815cef1990e166979b4688b1d93be621479fe15"
+    },
+    "inputs/data/params.dat": {
+      "bytes": 127,
+      "sha256": "3f4201a8c43d48e031dea49de60da0946861c6ea902ac69acb263c16318a11d4"
+    },
+    "inputs/data/subcat.dat": {
+      "bytes": 771,
+      "sha256": "ca8dd3293d0bb8d62f14a3eb362933af52953f0ec07bec140c43b2ae90bb577f"
+    },
+    "inputs/data/topmod.run": {
+      "bytes": 125,
+      "sha256": "2919f22cab8d2f3735a90e36422519a2604cebcd0f1bb6d4ade5b63918c00ace"
+    },
+    "expected.json": {
+      "bytes": 1898,
+      "sha256": "8ee9254480da1de6a0f683fce58544e812c6d2a9e70d8212f4c8e85181bdde8b"
+    }
+  },
+  "run": {
+    "cwd": "clean dir holding data/",
+    "command": "run_bmi",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "url": "https://github.com/NOAA-OWP/topmodel/archive/7e193d3fb3d94ffec448b04bcbe0b5d01c53bb36.zip",
+    "sha256": "ea8171aa9413d9dba1828137d7df341c8b8d8e9780d5136264fdefbbdc757433",
+    "members": [
+      "topmodel-7e193d3fb3d94ffec448b04bcbe0b5d01c53bb36/data/topmod.run",
+      "topmodel-7e193d3fb3d94ffec448b04bcbe0b5d01c53bb36/data/inputs.dat",
+      "topmodel-7e193d3fb3d94ffec448b04bcbe0b5d01c53bb36/data/params.dat",
+      "topmodel-7e193d3fb3d94ffec448b04bcbe0b5d01c53bb36/data/subcat.dat"
+    ]
+  }
+}

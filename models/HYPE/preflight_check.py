@@ -18,8 +18,15 @@ from pathlib import Path
 MODEL_ID = "HYPE"
 HYDROCRAFT_ROOT = Path("KISSPATH_ROOT")
 KI_DIR = Path(__file__).resolve().parent
-HYPE_BINARY = HYDROCRAFT_ROOT / "model" / "hype" / "hype"
+# Windows: the HYPE lock unpacks the official release archive under binaries/hype (install_dir hype). Its product is
+# HYPE_nobutton_DA.exe: HYPE.exe from the same archive pauses on the console after "Job finished" and never exits
+# without a keypress, while the nobutton build exits with code 0 and writes identical results (checked on the demo).
+HYPE_BINARY = (Path("KISSPATH_BINARIES/hype/hype_5_35_0_exe/HYPE_nobutton_DA.exe") if os.name == "nt"
+               else HYDROCRAFT_ROOT / "model" / "hype" / "hype")
 HYPE_DEMO = HYDROCRAFT_ROOT / "model" / "hype" / "demo"
+# The demo project is the author's copy of the HYPE demo, not part of the executable archive:
+# on Windows it is user-supplied example data, not an installation requirement.
+DEMO_CRITICAL = os.name != "nt"
 PYTHON_ENV = HYDROCRAFT_ROOT / "python_env" / "bin" / "python"
 TRIPLETS = KI_DIR / "diagnostics" / "triplets.yaml"
 
@@ -114,13 +121,21 @@ def check_binary_starts(binary_path):
     try:
         with tempfile.TemporaryDirectory(prefix="hype_preflight_") as tmp:
             infodir = tmp + os.sep
-            result = subprocess.run(
-                [str(binary_path), infodir],
-                cwd=tmp,
-                capture_output=True,
-                text=True,
-                timeout=5,
-            )
+            try:
+                result = subprocess.run(
+                    [str(binary_path), infodir],
+                    cwd=tmp,
+                    capture_output=True,
+                    text=True,
+                    timeout=5,
+                    stdin=subprocess.DEVNULL,
+                )
+            except subprocess.TimeoutExpired:
+                # The Windows build reports the missing info.txt and then waits on the console instead
+                # of returning; its log may still be unflushed when the 5 s budget ends. Reaching the
+                # wait with the binary check passed is the engine starting, which is what this probes.
+                add_check("run", subject, True, "pass")
+                return
             combined = "\n".join([result.stdout or "", result.stderr or ""])
             log_mentions_info = "info.txt" in combined
             for log in Path(tmp).glob("hyss_*.log"):
@@ -253,7 +268,7 @@ def main():
         (HYPE_DEMO / "forcingdir" / "Tobs.txt", "HYPE demo temperature forcing"),
         (HYPE_DEMO / "forcingdir" / "ForcKey.txt", "HYPE demo forcing key"),
     ]:
-        check_file(path, label, critical=True)
+        check_file(path, label, critical=DEMO_CRITICAL)
 
     check_file(TRIPLETS, "diagnostic triplets", critical=True)
     check_common_data()

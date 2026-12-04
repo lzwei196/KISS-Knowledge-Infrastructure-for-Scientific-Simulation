@@ -109,7 +109,7 @@ def main():
     cp = subprocess.run([sys.executable, str(RUN_TOOL), "--dai-file", "test.dai",
                          "--work-dir", str(run), "--binary", binary, "--timeout", "600",
                          "--output-json", str(run / "run_result.json")],
-                        cwd=run, env=env, capture_output=True, text=True, timeout=900)
+                        cwd=run, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
     res = json.loads((run / "run_result.json").read_text()) if (run / "run_result.json").is_file() else {}
     log = (run / "daisy.log").read_text(errors="replace") if (run / "daisy.log").is_file() else ""
     if cp.returncode != 0 or res.get("exit_code") != 0:

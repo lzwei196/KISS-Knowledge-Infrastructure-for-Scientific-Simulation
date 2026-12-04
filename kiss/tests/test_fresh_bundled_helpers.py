@@ -76,3 +76,28 @@ def test_bundled_destination_mutation_cannot_be_signed_as_prepared_helpers(tmp_p
     with pytest.raises(ValueError, match="exact source/runtime projection"):
         setup.prepare_common(cfg, repo)
     assert not (destination / helper_identity.MARKER).exists()
+
+
+def test_untouched_bundled_helper_is_reprojected_when_the_runtime_binding_changes(tmp_path):
+    # The workspace bootstrap projects the helpers for the provisional venv; a lock that
+    # carries its own interpreter then rebinds the runtime (LISFLOOD, CWatM). The copy is
+    # the host's own, unedited, at the same location: it follows the new binding.
+    _, cfg, _, repo = bundled(tmp_path)
+    helper = setup.prepare_common(cfg, repo)
+    first, _, _ = helper_identity.checked_marker(helper)
+    cfg.python = str(tmp_path / "lock-env" / "python.exe")
+    assert setup.prepare_common(cfg, repo) == helper
+    binding, files, legacy = helper_identity.checked_marker(helper)
+    assert legacy is False and binding["python"] == cfg.python and binding != first
+    assert files == helper_identity.package_files(helper)
+    assert (helper / "helper.py").read_text().replace(chr(92), "/") == "PYTHON = '" + cfg.python.replace(chr(92), "/") + "'" + chr(10)
+
+
+def test_edited_bundled_helper_is_preserved_when_the_runtime_binding_changes(tmp_path):
+    _, cfg, _, repo = bundled(tmp_path)
+    helper = setup.prepare_common(cfg, repo)
+    (helper / "helper.py").write_text("PYTHON = 'edited by hand'" + chr(10))
+    cfg.python = str(tmp_path / "lock-env" / "python.exe")
+    with pytest.raises(ValueError, match="preserved without overwriting"):
+        setup.prepare_common(cfg, repo)
+    assert (helper / "helper.py").read_text() == "PYTHON = 'edited by hand'" + chr(10)

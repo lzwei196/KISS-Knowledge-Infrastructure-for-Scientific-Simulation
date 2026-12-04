@@ -1,0 +1,13 @@
+{
+  "description": "Idealised constant-slope rectangular bed glacier, as oggm/tests/funcs.py::dummy_constant_bed and oggm/tests/test_numerics.py::test_constant_bed (synthetic set-up, no data).",
+  "hmax_m": 3000.0,
+  "hmin_m": 1000.0,
+  "nx": 200,
+  "map_dx_m": 100.0,
+  "width_pixels": 3.0,
+  "ela_m": 2600.0,
+  "mb_gradient_mm_m": 3.0,
+  "fs": 0.0,
+  "fixed_dt_days": 10,
+  "checkpoint_years": [100, 300, 500]
+}

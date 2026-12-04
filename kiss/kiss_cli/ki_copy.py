@@ -20,7 +20,13 @@ def copytree(source: Path, target: Path, *, dirs_exist_ok: bool = False) -> Path
     This does not grant trust or adopt the copy. Callers still apply the exact
     authoring/publication and integrity gates appropriate to their boundary.
     """
-    source, target = Path(source), Path(target)
+    from .ki_guard import _io
+
+    # Keep logical paths for callers/native model arguments. The host's physical
+    # copy can grow past MAX_PATH when calibration adds its runtime directories.
+    # Use the existing extended-path spelling for every I/O and digest below.
+    logical_target = Path(target)
+    source, target = _io(Path(source)), _io(logical_target)
     inventory = ki_tree.scan(source)
     before = ki_tree.digest(source)
     if not before:
@@ -56,4 +62,4 @@ def copytree(source: Path, target: Path, *, dirs_exist_ok: bool = False) -> Path
         destination.symlink_to(link_target(entry), target_is_directory=(target / entry.target).is_dir())
     if ki_tree.digest(source) != before or ki_tree.digest(target) != before:
         raise ValueError("KI changed while copying; nothing was accepted")
-    return target
+    return logical_target

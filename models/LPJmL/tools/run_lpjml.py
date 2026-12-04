@@ -59,7 +59,7 @@ def validate_inputs(lpjroot, config_path, mode, inpath=None):
         return errors, warnings
 
     # Check binary
-    binary = os.path.join(lpjroot, "bin", "lpjml")
+    binary = os.path.join(lpjroot, "bin", "lpjml.exe" if os.name == "nt" else "lpjml")
     if not os.path.isfile(binary):
         errors.append(
             f"LPJmL binary not found at {binary}. "
@@ -102,7 +102,7 @@ def validate_inputs(lpjroot, config_path, mode, inpath=None):
 def build_command(lpjroot, config_path, mode, inpath=None, outpath=None,
                   restartpath=None, nproc=1, extra_macros=None):
     """Build the LPJmL execution command."""
-    binary = os.path.join(lpjroot, "bin", "lpjml")
+    binary = os.path.join(lpjroot, "bin", "lpjml.exe" if os.name == "nt" else "lpjml")
 
     cmd = []
 
@@ -205,6 +205,11 @@ def process(lpjroot, config_path, mode, inpath=None, outpath=None,
 
     env = os.environ.copy()
     env["LPJROOT"] = lpjroot
+    if os.name == "nt":
+        # the lock-built lpjml.exe reads its .cjson configuration through GNU cpp, shipped in the lock's toolchain
+        cpp_dir = "KISSPATH_BINARIES/LPJmL/.toolchain/msys2/root/ucrt64/bin"
+        if os.path.isdir(cpp_dir):
+            env["PATH"] = cpp_dir + os.pathsep + env.get("PATH", "")
     if inpath:
         env["LPJINPATH"] = inpath
     if outpath:

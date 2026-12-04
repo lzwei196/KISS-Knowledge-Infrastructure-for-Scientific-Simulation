@@ -25,6 +25,7 @@ import hashlib
 import hmac
 import io
 import json
+import logging
 import os
 import queue
 import re
@@ -45,229 +46,11 @@ from . import acquire, api, calibration, clipboard, doctor, flowrun, handoff, ha
 from .catalog import Catalog, KI, bundled_data_dir
 from .manifest import Manifest, document as manifest_document
 from . import software_verification, ki_investigation, ki_review_agents, setup_jobs, setup_discovery, runtime_data, artifact_archive
+from . import install_verdict, ki_lock, ki_platform_lint, lock_author, lock_install
 
-def _installation_config_after_setup(cfg, *, root: Path | None = None):
-    """Read one exact saved binding; never substitute a parent or stale config."""
-    root = Path(root if root is not None else cfg.root).expanduser().resolve()
-    if Path(cfg.root).expanduser().resolve() != root:
-        raise ValueError("setup changed the installation workspace root")
-    config_path = root / paths.CONFIG_NAME
-    if not config_path.is_file():
-        raise FileNotFoundError(f"installation configuration missing: {config_path}")
-    text = config_path.read_text(encoding="utf-8")
-    try:
-        raw = tomllib.loads(text)
-    except tomllib.TOMLDecodeError:
-        # Preserve legacy Windows path compatibility without rewriting the
-        # installer's file or reading a second, potentially different binding.
-        raw = tomllib.loads(paths._repair_backslash_strings(text))
-    values = raw.get("kiss")
-    if not isinstance(values, dict):
-        raise ValueError("installation configuration requires a [kiss] table")
-    for name in ("root", "python"):
-        value = values.get(name)
-        if not isinstance(value, str) or not value.strip() or "\0" in value:
-            raise ValueError(f"installation configuration requires a nonempty kiss.{name} string")
-    if Path(values["root"]).expanduser().resolve() != root:
-        raise ValueError("setup changed the installation workspace root")
-    role_paths = raw.get("paths", {})
-    if not isinstance(role_paths, dict):
-        raise ValueError("installation configuration [paths] must be a table")
-    for name, value in role_paths.items():
-        if not isinstance(value, str) or not value.strip() or "\0" in value:
-            raise ValueError(f"installation configuration paths.{name} must be a nonempty string")
-    current = paths.KissConfig.default(root)
-    current.python = values["python"]
-    current.relocation = values.get("relocation", current.relocation)
-    if current.relocation not in ("none", "sandbox", "port", "symlink"):
-        raise ValueError("installation configuration has an unsupported relocation mode")
-    current.roles.update({name: Path(value).expanduser() for name, value in role_paths.items()})
-    return current
-
-
-def _runtime_binding_check(cfg, expected: str, *, root: Path) -> install.Step:
-    """Do not certify settings saved while a different runtime was checked."""
-    try:
-        saved = _installation_config_after_setup(cfg, root=root)
-        unchanged = (software_verification.runtime_identity(cfg) == expected and
-                     software_verification.runtime_identity(saved) == expected)
-    except (OSError, ValueError, TypeError) as error:
-        return install.Step("runtime-config", False,
-                            f"Cannot verify saved installation configuration: {error}")
-    return install.Step("runtime-config", unchanged,
-                        "Saved runtime bindings match the completed check." if unchanged else
-                        "Runtime settings changed during verification. Recheck the saved configuration.")
-
-
-def _setup_projection_check(ki, live_ki, cfg, *, library_root=None, manifest=None) -> install.Step:
-    """Prove that the setup KI and helpers use the saved runtime's paths.
-
-    Re-running an old materialized preflight with a new launcher does not
-    update its embedded engine/data/helper paths. Signed projection lineage
-    must still match. Legacy copies can be compared with a fresh, disposable
-    projection, but this check never replaces, enrolls or adopts active files.
-    """
-    from . import helper_identity, ki_adaptations
-    try:
-        live = Path(live_ki.root).absolute()
-        expected = Path(cfg.root).resolve() / "ki"
-        if live != expected or live.resolve() != expected or live_ki.name != ki.name:
-            raise ValueError("Final setup verification requires this installation workspace's exact KI")
-        ki_guard.require_intact(live)
-        ki_guard.require_intact(ki.root)
-        if manifest is None and ki.manifest is None and library_root is not None:
-            shipped = Path(library_root) / "kiss" / "manifests" / f"{ki.name}.yaml"
-            if shipped.is_file():
-                manifest = Manifest.load(shipped)
-        repair = ki_adaptations.setup_repair(live, cfg, source=ki.root, model=ki.name,
-            library_root=library_root, manifest=manifest)
-        if repair is None:
-            ki_adaptations.refresh_projection(live, cfg, source=ki.root, model=ki.name,
-                library_root=library_root, manifest=manifest)
-        lineage = None if repair else ki_adaptations.projection(live, cfg)
-        if lineage is not None and lineage["upstream_digest"] != ki_verification.content_digest(ki.root):
-            raise ValueError("The active KI projection belongs to a different selected portable source")
-        if lineage is not None and ki_adaptations.runtime_path_contract(ki.root, ki.name, manifest) != lineage["context"].get("runtime_paths"):
-            raise ValueError("The effective runtime path declaration changed after projection")
-        if lineage is None and repair is None:
-            if Path(ki.root).resolve() == live:
-                raise ValueError("This legacy KI has no portable source proving its saved runtime paths")
-            with install.scratch_directory(".setup-binding-", None) as temporary:
-                candidate = Path(temporary) / "ki"
-                report, _paths = ki_adaptations.project_runtime(
-                    ki.root, candidate, cfg, model=ki.name, target_root=live, manifest=manifest)
-                if (report.unresolved or report.corrupted or
-                        helper_identity.package_files(candidate) != helper_identity.package_files(live)):
-                    raise ValueError("The active legacy KI differs from its final saved runtime projection")
-        common = cfg.roles.get("ki_tools_common")
-        source = Path(library_root) / "ki_tools_common" if library_root is not None else None
-        # Admitted stdlib readers may have no helper package. If either side
-        # exists, however, the bound helper cannot be omitted from this proof.
-        if (common is not None and Path(common).exists()) or (source is not None and source.exists()):
-            if common is None or not Path(common).is_dir() or source is None or not source.is_dir():
-                raise ValueError("The saved shared helpers or their selected portable source are missing")
-            common = Path(common)
-            actual = helper_identity.package_files(common)
-            if not actual:
-                raise ValueError("The saved shared helper package is empty")
-            marker = common / helper_identity.MARKER
-            pinned = common.parent.name == "ktc" and re.fullmatch(r"[0-9a-f]{12}", common.name)
-            if marker.exists() or pinned:
-                binding, actual, legacy = helper_identity.checked_marker(common)
-                if not legacy:
-                    wanted = {"policy": setup_flow.COMMON_MATERIALISATION_POLICY,
-                              "source_files": helper_identity.package_files(source),
-                              "python": str(cfg.python), "relocation": cfg.relocation,
-                              "platform": sys.platform,
-                              "roles": {key: str(value) for key, value in cfg.roles.items()
-                                        if key != "ki_tools_common"}}
-                    if binding != wanted:
-                        raise ValueError("The saved shared helpers were projected for different source/runtime paths")
-            # Also prove legacy helpers and marker consistency against the
-            # selected source; a marker alone is not publisher provenance.
-            with install.scratch_directory(".setup-helpers-", None) as temporary:
-                candidate = Path(temporary) / "helpers"
-                report = port.materialise(source, candidate, cfg)
-                if (report.unresolved or report.corrupted or
-                        helper_identity.package_files(candidate) != actual):
-                    raise ValueError("The saved shared helpers differ from their final runtime projection")
-        return install.Step("runtime-projection", True,
-                            "Setup KI and shared helpers match the final saved runtime paths.")
-    except (OSError, ValueError, TypeError, RuntimeError) as error:
-        return install.Step("runtime-projection", False,
-            f"Cannot verify the saved runtime projection: {error}. "
-            "The active KI and helpers were preserved. Restore their previous saved runtime paths, "
-            "or select an unused Model installation workspace in Setup and use Existing installation "
-            "to bind the intended engine before running setup again. A fresh project's independently "
-            "projected KI can also be checked against the saved runtime; this installation is not verified.")
-
-
-def _place_selected_existing_install(ki, man, cfg, selected: str) -> dict:
-    """Connect one explicit selection; discovering a candidate grants no adoption."""
-    from pathlib import PureWindowsPath
-
-    install.check_cancelled()
-    selected_path = Path(selected).expanduser()
-    if not selected_path.is_absolute() or not selected_path.exists():
-        raise ValueError(f"Selected existing installation is missing or not absolute: {selected_path}")
-    report = {"schema_version": 1, "state": "not_placed", "model": ki.name,
-              "selected_path": str(selected_path), "notes": [], "checked_at": time.time(),
-              "verified": False}
-    if setup_flow.python_installation(man):
-        if str(selected_path.absolute()) != cfg.python:
-            report["reason"] = "Selected Python must be validated and bound before preparing the KI workspace."
-            return report
-        report.update(state="placed", source_binary=cfg.python, managed_binary=None,
-                      notes=["Existing Python is bound read-only; model requirements still need verification."])
-        return report
-    product = getattr(getattr(man, "acquire", None), "produces", None)
-    if not product or getattr(man.acquire, "strategy", None) == "pip":
-        report["reason"] = "No native executable placement contract; the agent must inspect the selected path."
-        return report
-    relative = Path(product)
-    if (not relative.parts or relative.is_absolute() or relative.drive or
-            PureWindowsPath(product).drive or PureWindowsPath(product).root or ".." in relative.parts):
-        raise ValueError("The selected installation requires a bounded relative manifest product.")
-    variants = [relative]
-    if os.name == "nt" and relative.suffix.lower() != ".exe":
-        variants.insert(0, relative.with_name(relative.name + ".exe"))
-    if selected_path.is_dir():
-        candidates = [(selected_path / variant, variant) for variant in variants]
-    elif selected_path.is_file():
-        candidates = [(selected_path, variant) for variant in variants
-                      if tuple(os.path.normcase(p) for p in selected_path.parts[-len(variant.parts):]) ==
-                      tuple(os.path.normcase(p) for p in variant.parts)]
-    else:
-        candidates = []
-    matches = [(candidate, variant) for candidate, variant in candidates if candidate.is_file()]
-    if not matches:
-        report["reason"] = (f"Selected path does not match the exact declared product {product}; "
-                            "the agent must inspect this path without a broader search.")
-        return report
-    binary, native_relative = matches[0]
-    distribution = binary
-    for _ in native_relative.parts:
-        distribution = distribution.parent
-    distribution = distribution.resolve()
-    if not binary.resolve().is_relative_to(distribution):
-        raise ValueError("Selected executable escapes its declared distribution.")
-    workspace = Path(cfg.root).resolve()
-    if not Path(cfg.roles["binaries"]).resolve().is_relative_to(workspace):
-        raise ValueError("Existing software placement must stay inside this setup workspace.")
-    prefix = Path(cfg.roles["binaries"]) / (man.install_dir or ki.name)
-    # The compatibility helper preserves existing paths. Detect a conflicting
-    # declared checkout before it can silently leave the KI using other bytes.
-    expected = []
-    for declaration in runnable.declared(ki):
-        want = Path(port.unsubstitute(declaration, cfg)[0])
-        if not want.is_absolute():
-            continue
-        tails = [native_relative.parts]
-        if os.name == "nt" and native_relative.suffix.lower() == ".exe":
-            tails.append(native_relative.with_suffix("").parts)
-        if want.parts[-len(native_relative.parts):] not in tails:
-            continue
-        checkout = want
-        for _ in native_relative.parts:
-            checkout = checkout.parent
-        if not checkout.parent.resolve().is_relative_to(workspace):
-            raise ValueError(f"Declared installation path is outside the setup workspace: {checkout}")
-        if os.path.lexists(checkout):
-            if not any(target.exists() and os.path.samefile(checkout, target)
-                       for target in (distribution, prefix)):
-                raise ValueError(f"Existing installation conflict at the KI's declared path: {checkout}")
-        expected.append((checkout, native_relative))
-    managed, notes = install.place_agent_install(man, binary, cfg)
-    install.check_cancelled()
-    notes.extend(install.place_where_the_ki_expects(ki, managed, cfg, prefix))
-    for checkout, product_path in expected:
-        if not (checkout / product_path).is_file():
-            raise ValueError(f"Could not place the selected installation at {checkout / product_path}")
-    install.check_cancelled()
-    report.update(state="placed", source_binary=str(binary),
-                  managed_binary=str(managed), notes=notes)
-    return report
-
+from .installer import (_installation_config_after_setup, _runtime_binding_check, _setup_projection_check,  # noqa: E402
+                        _place_selected_existing_install, _start_runtime_verification, _setup_job_cleanup)
+from . import installer  # noqa: E402
 
 def _project_check_allowed_by_shared_status(status: dict, *, shared_root: Path) -> bool:
     """Allow exact project checks after KI staleness or data-only preparation.
@@ -317,41 +100,6 @@ def _existing_setup_binding(workroot: Path, model: str) -> dict:
     if not isinstance(entry, dict) or entry.get("installation_mode") != "existing":
         return {"installation_mode": "new", "existing_path": None}
     return {"installation_mode": "existing", "existing_path": entry.get("existing_path") or None}
-
-
-def _start_runtime_verification(root: Path, model: str) -> None:
-    """Revoke old readiness before any new verification operation can fail."""
-    from . import setup_status
-    status_path = root / "status.json"
-    current = setup_status.begin(root, setup_status.read(root), model=model, operation="verification")
-    current["primary_error"] = {"name": "verification-pending", "detail": "Software verification has not completed."}
-    setup_jobs._write(status_path, current)
-
-
-def _setup_job_cleanup(root: Path, model: str, state: str) -> None:
-    """Commit unsuccessful setup without leaving a late verification PASS.
-
-    The job manager calls this while serializing finalization with Stop and
-    before releasing the installation lease. Logs and partial files survive.
-    """
-    if state == "completed":
-        return
-    status_path = root / "status.json"
-    prior = ki_updates._read_json(status_path)
-    error = prior.get("primary_error")
-    if state in {"cancelled", "interrupted"} or not error or prior.get("ok"):
-        error = {"name": "setup-" + state, "detail":
-                 f"Setup {state.replace('_', ' ')}; verification did not complete."}
-    prior.update(model=model, ok=False, verified_at=None, verification_identity=None,
-                 runtime_identity=None, ki_content_digest=None, installation_ready=False,
-                 primary_error=error)
-    status_path.write_text(json.dumps(prior, indent=2), encoding="utf-8")
-    install_locations.invalidate_verification(root)
-    probe_path = root / "installation-test.json"
-    if probe_path.is_file():
-        probe = ki_updates._read_json(probe_path)
-        probe.update(usable=False, state=state, summary=error["detail"])
-        probe_path.write_text(json.dumps(probe, indent=2), encoding="utf-8")
 
 
 PAGE = (Path(__file__).parent / "web" / "app.html")
@@ -423,7 +171,8 @@ def _grant_setup_execution(pol: policy.Policy, cfg) -> None:
         pol.add("exec", command, "software setup build tool")
 
 
-def _with_heartbeats(stream, interval: float = 12.0, *, on_close=None):
+def _with_heartbeats(stream, interval: float = 12.0, *, on_close=None,
+                     watch=None, watch_interval: float = 1.0):
     """Yield ``None`` while a blocking provider stream is still alive.
 
     Agent CLIs legitimately spend minutes inside one build or regression-test
@@ -432,6 +181,12 @@ def _with_heartbeats(stream, interval: float = 12.0, *, on_close=None):
     opaque error "Load failed". Pump the provider on a worker thread so the
     handler can keep its chunked response alive without changing provider or
     model semantics.
+
+    ``watch`` is called about every ``watch_interval`` seconds and after each
+    piece, whether or not the provider is printing anything. It lets the host
+    act on durable state the provider changed (a written user request) while
+    the provider is still blocked inside a tool call. Heartbeats keep their
+    own ``interval``; the watch never adds visible output.
     """
     events: queue.Queue[tuple[str, object]] = queue.Queue()
     pump_done = threading.Event()
@@ -451,15 +206,23 @@ def _with_heartbeats(stream, interval: float = 12.0, *, on_close=None):
         target=lambda: context.run(pump), daemon=True, name="geoforge-agent-stream"
     )
     worker.start()
+    wait = min(interval, watch_interval) if watch is not None else interval
+    next_beat = time.monotonic() + interval
     try:
         while True:
             try:
-                kind, payload = events.get(timeout=interval)
+                kind, payload = events.get(timeout=wait)
             except queue.Empty:
-                yield None
+                if watch is not None:
+                    watch()
+                if time.monotonic() >= next_beat:
+                    next_beat = time.monotonic() + interval
+                    yield None
                 continue
             if kind == "piece":
                 yield payload
+                if watch is not None:
+                    watch()
             elif kind == "error":
                 raise payload
             else:
@@ -476,10 +239,83 @@ def _with_heartbeats(stream, interval: float = 12.0, *, on_close=None):
                 worker.join()
 
 
-def _consume_setup_stream(stream, job, emit, heartbeat) -> None:
-    with closing(_with_heartbeats(stream, on_close=job.request_stop)) as pieces:
+def _consume_setup_stream(stream, job, emit, heartbeat, *, pause_on_request=None) -> bool:
+    """Drain one provider stream; return whether the host ended it for a user request.
+
+    ``pause_on_request`` is the interrupter from :func:`_setup_request_interrupter`.
+    It is polled while the provider is silent, so a native CLI blocked inside a
+    tool call after writing ``setup-request.json`` is still noticed. The stream
+    itself is always drained to its end: ownership is released only once the
+    provider process has really gone.
+    """
+    interrupted = False
+
+    def watch() -> None:
+        nonlocal interrupted
+        if not interrupted and pause_on_request is not None and pause_on_request():
+            interrupted = True
+
+    with closing(_with_heartbeats(stream, on_close=job.request_stop,
+                                  watch=watch if pause_on_request is not None else None)) as pieces:
         for piece in pieces:
             heartbeat() if piece is None else emit(piece)
+    return interrupted
+
+
+_REQUEST_WATCH_SECONDS = 1.0
+_REQUEST_STOP_RETRY_SECONDS = 10.0
+
+
+def _setup_request_interrupter(job, root: Path, emit):
+    """End a native CLI that wrote a valid user request but kept working.
+
+    The API route stops its own turn after ``request_user_action``. A CLI agent
+    writes the request file with a shell tool and may then keep retrying the
+    very blocker it just reported. The host owns the pause: once the current
+    request is valid and waiting, the CLI tree and everything the attempt
+    started are terminated, exactly as Stop would do, and the host's existing
+    waiting check runs after the stream ends. Nothing here grants readiness,
+    clears the request or touches KI bytes.
+
+    Stop keeps precedence: a stopped handle or a durable stop marker leaves
+    termination and the cancelled state to the cancellation path.
+    """
+    from . import execution, processes
+    state = {"checked_at": 0.0, "fired_at": None, "retried": False}
+
+    def end_processes() -> None:
+        proc = job.events.get("_process_handle")
+        if proc is not None and proc.poll() is None:
+            try:
+                execution.terminate_tree(proc)
+            except OSError:
+                pass  # it may have exited after poll()
+        processes.terminate_attempt(root, job.turn_id)
+
+    def check() -> bool:
+        now = time.monotonic()
+        if state["fired_at"] is not None:
+            # Bounded escalation: a tree that ignored the first termination is
+            # ended again once; the stream still decides when ownership ends.
+            if not state["retried"] and now - state["fired_at"] >= _REQUEST_STOP_RETRY_SECONDS:
+                state["retried"] = True
+                end_processes()
+            return False
+        if now - state["checked_at"] < _REQUEST_WATCH_SECONDS:
+            return False
+        state["checked_at"] = now
+        if job.handle.stopped.is_set() or execution.stop_requested(root, turn_id=job.turn_id):
+            return False
+        if not api._has_waiting_setup_request(root):
+            return False
+        state["fired_at"] = now
+        job.events["request_pause"] = {"at": time.time()}
+        emit("\nThe agent asked for a user action. GeoForge is stopping its remaining "
+             "work so the request can be answered; its own exit message follows.\n")
+        end_processes()
+        return True
+
+    return check
 
 
 def _installation_import_contract(ki, man) -> str:
@@ -794,6 +630,69 @@ def _register_agent_run(session_id: str, events: dict) -> None:
         _LIVE_AGENT_RUNS[session_id] = events
 
 
+class _ChatTurnLifecycle:
+    """Own one request's activity and stream, independently of saved run state."""
+
+    def __init__(self, handler, sid: str):
+        self.handler, self.sid = handler, sid
+        self.events = None
+        self.stream_started = self.stream_opened = self.stream_closed = False
+
+    def open_stream(self) -> None:
+        # Do not start another HTTP response if the first header write fails.
+        self.stream_started = True
+        try:
+            self.handler._open_stream()
+        except Exception:
+            # Headers may be partial. A terminating chunk would be malformed;
+            # let the HTTP server close this connection instead.
+            self.handler.close_connection = True
+            raise
+        self.stream_opened = True
+
+    def _record_error(self, error: Exception) -> str:
+        detail = f"{type(error).__name__}: {ki_investigation.redact(str(error))[:1000]}"
+        if self.events is not None:
+            self.events.setdefault("finalization_error", detail)
+        logging.getLogger(__name__).error("Chat finalization for %s: %s", self.sid, detail)
+        return detail
+
+    def report_error(self, error: Exception, *, deliver: bool = True) -> None:
+        """Keep the original error even when its delivery or persistence fails."""
+        detail = self._record_error(error)
+        message = f"[GeoForge could not finalize this chat turn: {detail}]"
+        if deliver:
+            try:
+                if not self.stream_started:
+                    self.open_stream()
+                if self.stream_opened and not self.stream_closed:
+                    self.handler._chunk("\n\n" + message)
+            except Exception as reporting_error:  # noqa: BLE001 — preserve the first failure
+                self._record_error(reporting_error)
+        try:
+            with sessions.lock(self.sid):
+                current = sessions.load(self.handler.workroot, self.sid)
+                if current is None:
+                    raise ValueError("The session is no longer available for the error report")
+                sessions.append_message(self.handler.workroot, current,
+                                        {"role": "assistant", "text": message})
+                sessions.save(self.handler.workroot, current)
+        except Exception as reporting_error:  # noqa: BLE001 — a disk failure must not prevent cleanup
+            self._record_error(reporting_error)
+
+    def finish(self) -> None:
+        # Use the captured dictionary: a later entry under the same session id
+        # does not belong to this request. This changes no Flow/scientific state.
+        if self.events is not None:
+            self.events.update(state="finished", finished_at=time.time())
+        if self.stream_opened and not self.stream_closed:
+            self.stream_closed = True
+            try:
+                self.handler._end_stream()
+            except Exception as error:  # noqa: BLE001 — report without retrying a partial close
+                self.report_error(error, deliver=False)
+
+
 def _activity_kind(activity: str | None, project_state: dict,
                    files: dict) -> tuple[str, str]:
     """Classify only activity for which GeoForge has concrete evidence."""
@@ -1066,6 +965,7 @@ def _agent_run_snapshot(session_id: str) -> dict:
         "process_alive": bool(alive),
         "pid": process.get("pid"),
         "returncode": returncode,
+        "finalization_error": events.get("finalization_error"),
         "activity": process.get("activity"),
         "activity_detail": process.get("activity_detail"),
         "activity_state": process.get("activity_state", "unknown"),
@@ -1138,7 +1038,8 @@ The KI contract is your internal checklist, not a form for the user.
 - GeoForge-managed software in the current KI's configured binaries directory
   may be passed directly to a KI tool. Do not ask the user to copy a managed
   model binary into the project merely to satisfy path isolation.
-- When GeoForge marks a KI "Installed" (verified on this machine), that verdict came from
+- When GeoForge marks a KI runnable on this machine ("Installed", or "Preflight passed"
+  which means the KI preflight passed but no lock verified the software), that status came from
   the KI's real software preflight on this Mac. Before claiming an executable
   or declared coupled model is missing, rerun that preflight with the configured
   interpreter and inspect the exact configured binaries directory. A denied or
@@ -1900,6 +1801,13 @@ class Handler(BaseHTTPRequestHandler):
                     "can_run": False, "requires_reverification": True,
                     "primary_error": {"name": "setup-active", "detail":
                         "This setup attempt must finish before software can be used."}}
+        if job and job.get("state") == "waiting_for_user":
+            # A paused attempt (a manual-lock file, a download, a permission) is
+            # not a failed verification: the user has a step to take.
+            return {"state": "setup", "label": "Needs you",
+                    "can_run": False, "requires_reverification": True,
+                    "primary_error": {"name": "setup-waiting", "detail":
+                        "Setup is paused for a step only you can take; open Setup to see the request."}}
         status_files = getattr(self, "_default_status_files", None)
         if status_files is None:
             status_files = {}
@@ -1945,6 +1853,22 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 st = json.loads(sj.read_text(encoding="utf-8"))
                 ok = bool(st.get("ok"))
+                verdict = None
+                if ok:
+                    # Stage 3: the host decides software/contract/science from
+                    # its own evidence, re-reading the product and the paths the
+                    # preflight accepted. A false pass is never
+                    # 'Installed · checked when it runs'; it stops being runnable here.
+                    verdict = self._install_verdict(ki, st, wd, live)
+                    if verdict.blocking:
+                        return {"state": "failed", "label": verdict.label, "can_run": False,
+                                "setup_kind": setup_kind, "requires_reverification": True,
+                                "checked_at": st.get("checked_at"), "verified_at": None,
+                                "previous_verification_passed": True,
+                                "software_version": st.get("software_version"),
+                                "steps": st.get("steps", []),
+                                "primary_error": {"name": verdict.blocking, "detail": verdict.blocking_detail},
+                                "verdict": verdict.as_dict()}
                 if ok and (not ki_guard.is_managed(live) or
                            not st.get("ki_content_digest") or
                            st["ki_content_digest"] != ki_verification.content_digest(live)):
@@ -2047,7 +1971,10 @@ class Handler(BaseHTTPRequestHandler):
                                  and st["primary_error"].get("name") == "verification-required")
                 return {
                     "state": "verified" if ok else "setup" if waiting_check else "failed",
-                    "label": "Installed" if ok else UNCHECKED_WHEN_RUN if waiting_check else "Verification failed",
+                    "label": (verdict.label if ok else
+                              (st.get("verdict") or {}).get("label") if (st.get("verdict") or {}).get("blocking") else
+                              UNCHECKED_WHEN_RUN if waiting_check else "Verification failed"),
+                    "verdict": verdict.as_dict() if verdict is not None else st.get("verdict"),
                     "can_run": ok,
                     "checked_at": st.get("checked_at"),
                     "verified_at": st.get("verified_at") if ok else None,
@@ -2059,14 +1986,98 @@ class Handler(BaseHTTPRequestHandler):
             except Exception:
                 pass
         if setup_kind == "one-click":
-            return {"state": "setup", "label": "Ready to set up",
-                    "can_run": False, "setup_kind": "one-click"}
-        if setup_kind == "manual":
-            return {"state": "manual",
-                    "label": "Setup needed" if _recorded_platform_install(ki.root) else "No install route",
-                    "can_run": False, "setup_kind": "manual"}
-        return {"state": "setup", "label": "Setup needed",
-                "can_run": False, "setup_kind": "guided"}
+            status = {"state": "setup", "label": "Ready to set up",
+                      "can_run": False, "setup_kind": "one-click"}
+        elif setup_kind == "manual":
+            status = {"state": "manual",
+                      # A manual lock is a route: the user supplies the gated file and the host installs it.
+                      "label": ("Setup needed" if _recorded_platform_install(ki.root) or self._lock_for(ki) is not None
+                                else "No install route"),
+                      "can_run": False, "setup_kind": "manual"}
+        else:
+            status = {"state": "setup", "label": "Setup needed",
+                      "can_run": False, "setup_kind": "guided"}
+        support = self._platform_support(ki)
+        if support is not None and not support.supported:
+            # Not installable here until the KI contract is repaired; never
+            # shown as "Setup needed", which invites a doomed agent attempt.
+            status["label"] = ki_platform_lint.unavailable_label(support.platform)
+            status["platform_support"] = {"status": support.status, "route": support.route,
+                                          "blocking": len(support.blocking),
+                                          "codes": sorted({f.code for f in support.blocking})}
+            status["primary_error"] = {"name": "platform-unsupported",
+                                       "detail": ki_platform_lint.explain(support)}
+        elif not status.get("can_run"):
+            # Stage 8: without a proven lock nothing is installed here. The KI
+            # is shown as unsupported on this host, never as "Setup needed",
+            # which invited a direct agent install.
+            coverage = self._lock_coverage(ki)
+            if not coverage["covered"]:
+                status["label"] = coverage["label"]
+                status["lock_coverage"] = coverage
+        return status
+
+    def _lock_coverage(self, ki) -> dict:
+        """Stage 8: whether a proven lock (library or host-proved) covers this KI here."""
+        platform = ki_lock.host_platform()
+        lock = self._lock_for(ki)
+        if lock is not None:
+            return {"covered": True, "platform": platform, "identity": lock.identity}
+        return {"covered": False, "platform": platform, "label": ki_lock.no_lock_label(platform),
+                "detail": ki_lock.no_lock_explanation(ki.name, platform)}
+
+    def _lock_roots(self) -> list:
+        """Where library locks may live: the active library snapshot, then the bundled library.
+
+        A snapshot an older updater activated carries no ``kiss/locks``; the
+        locks the app shipped with still apply to the same KIs.
+        """
+        roots = []
+        for candidate in (getattr(self, "library_root", None), getattr(self, "repo_root", None)):
+            if candidate is not None and Path(candidate) not in roots:
+                roots.append(Path(candidate))
+        return roots
+
+    def _lock_for(self, ki):
+        """A proven, host-installable lock for this host, or None. Never raises."""
+        try:
+            for library in self._lock_roots():
+                lock = ki_lock.find(library, ki.name)
+                if lock is not None and lock.host_installable:
+                    return lock
+            # Stage 5: a lock the agent authored and the host proved, kept in the workspace.
+            return lock_author.find(self._workdir(ki), ki.name)
+        except Exception:  # noqa: BLE001 - a missing or broken lock means "no lock"
+            return None
+
+    def _lock_state(self, ki):
+        """What the Setup page shows about this KI's lock on this host; None when there is none."""
+        try:
+            state = {"present": False}
+            for library in self._lock_roots():
+                state = ki_lock.describe(library, ki.name)
+                if state.get("present"):
+                    break
+            if not state.get("present"):
+                return lock_author.describe(self._workdir(ki), ki.name)
+            state["source"] = "library"
+        except Exception:  # noqa: BLE001 - the page must load even if the lock is unreadable
+            return None
+        return state
+
+    def _install_verdict(self, ki, status, workspace, live_root):
+        """Three-status host verdict for a saved status; re-reads disk now."""
+        stored = status.get("verdict") if isinstance(status.get("verdict"), dict) else {}
+        return install_verdict.evaluate(status, workspace=workspace, live_root=live_root,
+                                        lock=self._lock_for(ki), platform_support=self._platform_support(ki),
+                                        subjects=stored.get("subjects"))
+
+    def _platform_support(self, ki):
+        """Read-only platform verdict for this host; None when it cannot be read."""
+        try:
+            return ki_platform_lint.host_verdict(ki, legacy_manifest=self._shipped_manifest(ki.name))
+        except Exception:  # noqa: BLE001 - a status read never fails on lint problems
+            return None
 
     def _software_status_prompt(self, kis, cfg) -> str:
         """Tell the agent what GeoForge has actually verified on this machine.
@@ -2081,14 +2092,22 @@ class Handler(BaseHTTPRequestHandler):
         lines = ["[GEOFORGE MACHINE SOFTWARE STATUS]"]
         for ki in kis:
             status = self._status_for(ki)
+            verdict = status.get("verdict") if isinstance(status.get("verdict"), dict) else {}
+            three = (f" Host verdict: software {verdict.get('software')}, contract {verdict.get('contract')}, "
+                     f"science {verdict.get('science')}. Only verified-native or lock-built software is installed; "
+                     "probe-only means the preflight passed but no lock pins the product." if verdict else "")
             if status.get("can_run"):
                 lines.append(
-                    f"- {ki.name}: VERIFIED ON THIS MACHINE. GeoForge's saved "
-                    "software preflight passed.")
+                    f"- {ki.name}: VERIFIED ON THIS MACHINE ({status.get('label')}). GeoForge's saved "
+                    "software preflight passed." + three)
             else:
                 lines.append(
                     f"- {ki.name}: {status.get('label') or 'not verified'}. Do not "
                     "claim it is runnable until its preflight passes.")
+                coverage = status.get("lock_coverage") if isinstance(status.get("lock_coverage"), dict) else None
+                if coverage and not coverage.get("covered"):
+                    lines.append("  No proven installation lock covers it on this host; GeoForge installs "
+                                 "nothing without a lock (repair mode authors one).")
             for step in status.get("steps") or []:
                 if not isinstance(step, dict) or step.get("name") != "preflight":
                     continue
@@ -3029,6 +3048,7 @@ class Handler(BaseHTTPRequestHandler):
                 "install_location": install_locations.info(
                     _installation_workroot(self), ki.name),
                 "setup_intent": setup_intent.state(self._workdir(ki)),
+                "lock": self._lock_state(ki),
                 **setup_flow.setup_state(self._workdir(ki), self._status_for(ki)),
                 **self._setup_project_preflight_state(ki,
                     (parse_qs(urlparse(self.path).query).get("session") or [None])[0]),
@@ -3170,7 +3190,7 @@ class Handler(BaseHTTPRequestHandler):
         if route == "/api/setup-upload":
             if n > 300 * 1024 * 1024:
                 return self._json({"error": "file larger than 300 MB"}, 413)
-            query = parse_qs(urlparse(self.path).query)
+            query = parse_qs(urlparse(self.path).query, keep_blank_values=True)
             name = (query.get("model") or [""])[0]
             filename = (query.get("name") or ["download"])[0]
             data = self.rfile.read(n)
@@ -3180,13 +3200,22 @@ class Handler(BaseHTTPRequestHandler):
                 with setup_jobs.idle_guard(_installation_workroot(self), ki.name, root):
                     if install_locations.resolve(_installation_workroot(self), ki.name) != root:
                         return self._json({"error": "Installation folder changed; reload before uploading."}, 409)
+                    current = setup_flow.request(root, archive_obsolete=False)
+                    accepted = (current or {}).get("request_sha256")
+                    if ("expected_request_sha256" in query and
+                            (not current or current.get("status") != "waiting" or
+                             query["expected_request_sha256"][0] != accepted)):
+                        return self._json({"error": "Setup request changed; reload before uploading."}, 409)
                     saved = setup_flow.save_upload(root, filename, data)
-                    setup_flow.resume(root, f"Uploaded {saved.name} through the Setup page.")
+                    note = unquote(self.headers.get("X-GeoForge-Setup-Note", "")).strip()[:4000]
+                    message = f"Uploaded {saved.name} through the Setup page."
+                    doc = setup_flow.resume(root, message + (f"\n{note}" if note else ""))
             except setup_jobs.BusyError as error:
                 return self._json({"error": str(error), "job": error.job}, 409)
             except (KeyError, ValueError, OSError) as e:
                 return self._json({"error": str(e)}, 400)
-            return self._json({"ok": True, "path": str(saved)})
+            return self._json({"ok": True, "path": str(saved), "request": doc,
+                               "accepted_request_sha256": accepted})
         if route.startswith("/api/session/") and route.endswith("/upload"):
             if n > 300 * 1024 * 1024:
                 return self._json({"error": "file larger than 300 MB"}, 413)
@@ -3630,7 +3659,12 @@ class Handler(BaseHTTPRequestHandler):
                 with setup_jobs.idle_guard(_installation_workroot(self), ki.name, setup_root):
                     if install_locations.resolve(_installation_workroot(self), ki.name) != setup_root:
                         return self._json({"error": "Installation folder changed; reload before resuming."}, 409)
-                    current = setup_flow.request(setup_root)
+                    current = setup_flow.request(setup_root, archive_obsolete=False)
+                    accepted = (current or {}).get("request_sha256")
+                    if ("expected_request_sha256" in req and
+                            (not current or current.get("status") != "waiting" or
+                             req["expected_request_sha256"] != accepted)):
+                        return self._json({"error": "Setup request changed; reload before resuming."}, 409)
                     if (current and current.get("kind") == "permission" and
                             current.get("expected_path") and
                             any(str(option.get("id", "")).startswith("allow-kimi-read")
@@ -3651,7 +3685,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"error": str(error), "job": error.job}, 409)
             except (KeyError, TypeError) as e:
                 return self._json({"error": str(e)}, 400)
-            return self._json({"ok": bool(doc), "request": doc})
+            return self._json({"ok": bool(doc), "request": doc,
+                               "accepted_request_sha256": accepted})
 
         if route == "/api/data-guide":
             return self._stream_data_guide(req)
@@ -4360,14 +4395,25 @@ class Handler(BaseHTTPRequestHandler):
 
     # --- agent-guided setup -------------------------------------------------
     def _record_agent_preflight(self, ki, live_ki, cfg, root: Path, emit,
-                                *, check=None, project=None, stop=None, turn_id=None) -> bool:
-        """Turn the agent's final preflight into the one verification truth."""
+                                *, check=None, project=None, stop=None, turn_id=None,
+                                retained_lock: dict | None = None) -> bool:
+        """Turn the agent's final preflight into the one verification truth.
+
+        ``retained_lock`` is ``install_verdict.retained_lock_product`` of the
+        status as it was before this Setup started, for the "already verified"
+        shortcut over software a lock installed: the job start and the reset
+        below archive the whole saved status, so without it the host verdict
+        could only call the untouched product probe-only. The record is
+        re-hashed, never trusted. An agent's own install never passes one.
+        """
         import time as _time
 
         root = Path(root).expanduser().resolve()
         from . import software_history
+        from . import setup_status as _setup_status
         verification_context = software_history.capture()
         verification_cancelled = False
+        retained_lock = dict(retained_lock or {})
         _start_runtime_verification(root, ki.name)
         config_valid = False
         checked_runtime = None
@@ -4446,6 +4492,30 @@ class Handler(BaseHTTPRequestHandler):
                     manifest=checked_manifest)
                 if not projection_check.ok:
                     check = projection_check
+        verdict = None
+        preflight_ok, preflight_detail = check.ok, check.detail
+        if check.ok:
+            # Stage 3: the preflight's own PASS is not the verdict. The host
+            # re-reads what it accepted and refuses stubs, created paths and
+            # unshipped KI paths; a lock product is re-hashed.
+            saved = _setup_status.read(root)
+            evaluated = {"ok": True, "lock": saved.get("lock") or retained_lock.get("lock"),
+                         "lock_product": saved.get("lock_product") or retained_lock.get("lock_product"),
+                         "ki_content_digest": ki_verification.content_digest(live_ki.root),
+                         "steps": [{"name": "preflight", "ok": True, "detail": check.detail,
+                                    "evidence": preflight_evidence}]}
+            try:
+                verdict = install_verdict.evaluate(
+                    evaluated, workspace=root, live_root=live_ki.root,
+                    lock=self._lock_for(ki) if self is not None else None,
+                    platform_support=self._platform_support(ki) if self is not None else None,
+                    text=install_verdict.preflight_text(evaluated["steps"][0]))
+            except (OSError, ValueError, TypeError) as error:
+                check = install.Step("host-verdict", False, f"Cannot decide the host verdict: {error}")
+            else:
+                emit(f"\nGeoForge host verdict: {verdict.summary()}\n")
+                if verdict.blocking:
+                    check = install.Step("host-verdict", False, verdict.blocking_detail, commands=check.commands)
         emit(f"\nGeoForge final check: {'PASS' if check.ok else 'FAIL'}\n")
         if check.detail:
             emit(check.detail.rstrip() + "\n")
@@ -4462,9 +4532,14 @@ class Handler(BaseHTTPRequestHandler):
         if requirements is not None:
             steps.append({"name": requirements.name, "ok": requirements.ok, "skipped": False,
                           "detail": requirements.detail[:4000], "commands": requirements.commands[:20]})
-        steps.append({"name": "preflight", "ok": check.ok, "skipped": False,
-                      "detail": check.detail[:4000], "commands": check.commands[:20],
-                      "evidence": preflight_evidence})
+        host_refused = getattr(check, "name", "preflight") == "host-verdict"
+        steps.append({"name": "preflight", "ok": check.ok or (preflight_ok and host_refused),
+                      "skipped": False,
+                      "detail": (preflight_detail if host_refused else check.detail)[:4000],
+                      "commands": check.commands[:20], "evidence": preflight_evidence})
+        if verdict is not None:
+            steps.append({"name": "host-verdict", "ok": not verdict.blocking, "skipped": False,
+                          "detail": (verdict.blocking_detail or verdict.summary())[:4000], "commands": []})
         now = _time.time()
         status.update({
             "model": ki.name,
@@ -4477,10 +4552,15 @@ class Handler(BaseHTTPRequestHandler):
             "primary_error": None if check.ok else {
                 "name": getattr(check, "name", "preflight"), "detail": check.detail[:4000]},
             "steps": steps,
+            "verdict": verdict.as_dict() if verdict is not None else None,
             "agent_setup": True,
             "installation_only": False,
             "installation_ready": None,
         })
+        if retained_lock:
+            # Later status reads re-hash this product the same way the host verdict just did.
+            status["lock"] = retained_lock["lock"]
+            status["lock_product"] = retained_lock["lock_product"]
         software_history.record_status(root, ki.name, status,
             verification_context=verification_context, check_scope="full_software_verification",
             outcome=("cancelled" if verification_cancelled or preflight_evidence.get("state") == "cancelled"
@@ -4522,20 +4602,53 @@ class Handler(BaseHTTPRequestHandler):
         except (KeyError, TypeError) as e:
             return self._json({"error": str(e)}, 404)
 
+        support = self._platform_support(ki)
+        if (support is not None and not support.supported and not req.get("allow_unsupported_platform")
+                and not self._status_for(ki).get("can_run")):
+            # A contract written for another platform cannot pass here; an
+            # agent attempt would only loop on it. Say so instead of starting.
+            # A verified installation on this machine outranks the static
+            # reading, exactly as a recorded pass does inside the lint.
+            return self._json({"error": ki_platform_lint.explain(support),
+                               "platform": support.to_dict()}, 409)
         installation_only = bool(req.get("installation_only"))
         want = req.get("provider") or settings.load().get("default_provider") or ""
         llm = req.get("llm_model") or None
-        if not want:
-            local = providers.available()
-            direct = api.available()
-            want = (f"cli:{local[0].name}" if local else
-                    f"api:{direct[0].name}" if direct else "")
-        if not want:
-            return self._json({"error": "no usable AI connection"}, 400)
-        err = self._validate_binding({"models": [ki.name], "provider": want,
-                                      "llm_model": llm})
-        if err:
-            return self._json({"error": err}, 400)
+        # Stage 2 of the stabilisation plan: a proven lock installs without any
+        # agent. An agent runs only when no lock exists, for a case repair, or
+        # when the request says so explicitly after a lock failure.
+        lock = None
+        if not req.get("setup_intent") and not req.get("agent_after_lock"):
+            mode = install_locations.info(_installation_workroot(self), ki.name).get("installation_mode") or "new"
+            if mode == "new":
+                lock = self._lock_for(ki)
+        # Stage 5: in repair mode the agent only authors a candidate lock; the
+        # host proves it from an empty prefix and installs from the proof.
+        lock_author_mode = (req.get("agent_mode") == "lock-author" and lock is None
+                            and not installation_only and not req.get("setup_intent"))
+        if (lock is None and not lock_author_mode and not req.get("setup_intent")
+                and not req.get("agent_after_lock") and not req.get("discover_existing")
+                and req.get("agent_mode") != "direct"
+                and (install_locations.info(_installation_workroot(self), ki.name).get("installation_mode")
+                     or "new") == "new"
+                and not self._status_for(ki).get("can_run")):
+            # Stage 8: anything without a lock is unsupported here, never
+            # "installing". The agent may author a lock (repair mode); a direct
+            # agent install is a recorded legacy choice (agent_mode: direct).
+            return self._json({"error": ki_lock.no_lock_explanation(ki.name, ki_lock.host_platform()),
+                               "lock": self._lock_state(ki)}, 409)
+        if lock is not None:
+            want, llm = "lock", None
+        else:
+            if not want:
+                # Stage 7: the provider is an explicit, recorded choice. GeoForge
+                # no longer picks the first CLI found on PATH.
+                return self._json({"error": "no AI connection chosen; pick a provider explicitly "
+                                            "(a proven lock installs without one)"}, 400)
+            err = self._validate_binding({"models": [ki.name], "provider": want,
+                                          "llm_model": llm})
+            if err:
+                return self._json({"error": err}, 400)
 
         root = self._workdir(ki)
         from . import setup_capacity, setup_intent
@@ -4551,8 +4664,13 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, TypeError, KeyError, OSError) as error:
             return self._json({"error": str(error)}, 409)
         try:
+            # Stage 7: with a lock the headroom estimate is the lock's own footprint.
+            capacity_lock = None
+            if not req.get("setup_intent") and not req.get("agent_after_lock") and (
+                    install_locations.info(_installation_workroot(self), ki.name).get("installation_mode") or "new") == "new":
+                capacity_lock = self._lock_for(ki)
             setup_capacity.require_setup(root, workroot=_installation_workroot(self),
-                                         source_root=ki.root)
+                                         source_root=ki.root, lock=capacity_lock)
         except setup_capacity.CapacityError as error:
             return self._json(error.response(), 507)
         waiting = setup_flow.request(root)
@@ -4560,6 +4678,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"error": "setup is waiting for the user action shown on this page"},
                               409)
 
+        # Starting the job archives the whole saved status (setup_status.begin).
+        # Keep the product record a lock-installed status holds, so the "already
+        # verified" shortcut re-hashes that product instead of judging it probe-only
+        # and demoting an unchanged installation's badge.
+        from . import setup_status as _setup_status
+        retained_lock = install_verdict.retained_lock_product(_setup_status.read(root))
         try:
             job = setup_jobs.start(_installation_workroot(self), ki.name, root, want,
                                    installation_only=installation_only)
@@ -4580,7 +4704,8 @@ class Handler(BaseHTTPRequestHandler):
                     runnable.cancellation_context(root, stop=job.handle.stopped.is_set,
                                                   turn_id=job.turn_id):
                 state, detail = self._run_agent_setup(
-                    req, ki, root, want, llm, waiting, job, case_intent=case_intent)
+                    req, ki, root, want, llm, waiting, job, case_intent=case_intent, lock=lock,
+                    lock_author_mode=lock_author_mode, retained_lock=retained_lock)
         except install.InstallStopped:
             state, detail = "cancelled", "Stopped by the user. Partial files and logs were retained."
         except Exception as error:
@@ -4593,7 +4718,8 @@ class Handler(BaseHTTPRequestHandler):
                             if final == "cancelled" else detail))
             job.finish(state, detail, cleanup=cleanup)
 
-    def _run_agent_setup(self, req, ki, root, want, llm, waiting, job, *, case_intent=None):
+    def _run_agent_setup(self, req, ki, root, want, llm, waiting, job, *, case_intent=None, lock=None,
+                         lock_author_mode=False, retained_lock=None):
         """Stream a reserved attempt; disconnection never releases its lease."""
         from . import setup_runtime, setup_bridge, setup_repair_bridge, setup_capacity, setup_intent
         runtime_ticket = None
@@ -4705,9 +4831,12 @@ class Handler(BaseHTTPRequestHandler):
                 # the live browser stream was interrupted. Trust the KI's real
                 # deterministic check and do not spend another model turn
                 # rebuilding or second-guessing working scientific software.
+                # Software a lock installed keeps its lock product record here, so
+                # the badge stays "Installed" when nothing in the workspace changed.
                 if self._record_agent_preflight(
                         ki, live_ki, cfg, root, emit, check=initial_check,
-                        project=root, stop=job.handle.stopped.is_set, turn_id=job.turn_id
+                        project=root, stop=job.handle.stopped.is_set, turn_id=job.turn_id,
+                        retained_lock=retained_lock,
                         ) and self._status_for(ki, include_setup_job=False).get("can_run"):
                     emit(f"\n{ki.name} is already verified and ready to use.\n")
                     job.check_cancelled()
@@ -4767,7 +4896,9 @@ verification are different states; never claim this test verified the KI."""
             setup_intent.require_current(case_intent, self.workroot)
             job.check_cancelled()
             kind, _, pname = want.partition(":")
-            if not pname:
+            if want == "lock":
+                kind, pname = "lock", "lock"
+            elif not pname:
                 kind, pname = "cli", kind
 
             if runtime_ticket is not None:
@@ -4817,8 +4948,12 @@ verification are different states; never claim this test verified the KI."""
                 available=not installation_only and (kind == "api" or bool(self.agent_setup_url)),
                 cli=kind != "api")
             system += repair_guidance
+            if lock_author_mode:
+                system += lock_author.guidance(
+                    model=ki.name, platform=ki_lock.host_platform(), architecture=ki_lock.host_architecture(),
+                    cli=kind != "api", candidate_path=lock_author.CANDIDATE_FILE)
 
-            def run_builtin() -> str:
+            def run_builtin(lock_override=None) -> str:
                 output: list[str] = []
 
                 def capture(piece: str) -> bool:
@@ -4830,7 +4965,9 @@ verification are different states; never claim this test verified the KI."""
                     library_root=self._helper_repo_root(), manifest=self._manifest(ki))
                 run_install(
                     ki, self._manifest(ki), root, capture, self._helper_repo_root(),
-                    provider_id=want if ":" in want else f"cli:{want}",
+                    provider_id=(settings.GITHUB_PROXY_TARGET if want == "lock" else
+                                 want if ":" in want else f"cli:{want}"),
+                    lock=lock_override or lock,
                     installation_only=installation_only, project=root,
                     stop=job.handle.stopped.is_set, turn_id=job.turn_id,
                     installation_mode=binding.get("installation_mode") or "new",
@@ -4840,7 +4977,57 @@ verification are different states; never claim this test verified the KI."""
                 job.check_cancelled()
                 return "".join(output)
 
-            if kind == "api":
+            network_env = settings.with_provider_proxy(want if ":" in want else f"cli:{want}", {})
+
+            def propose_lock(text: str) -> dict:
+                """Repair mode: validate, lint, prove from an empty prefix, record, install."""
+                job.check_cancelled()
+                try:
+                    doc = lock_author.parse(text)
+                    report = lock_author.prove(
+                        doc, workspace=root, model=ki.name, platform=ki_lock.host_platform(),
+                        architecture=ki_lock.host_architecture(), python=cfg.python, env=network_env,
+                        provider=want, emit=emit)
+                except lock_author.CandidateError as error:
+                    emit(f"\nCandidate lock rejected:\n{error}\n")
+                    return {"proven": False, "error": str(error)}
+                proven = lock_author.find(root, ki.name)
+                if proven is None:
+                    return {"proven": False, "error": "the recorded lock did not verify against its host receipt"}
+                emit(f"\nInstalling from the proved lock {proven.identity}; the agent's work ends here.\n")
+                job.update(phase="installing", detail=f"Deterministic install from {proven.identity}")
+                installed = run_builtin(proven)
+                return {"proven": True, "lock": proven.identity, "recorded": report["lock"],
+                        "install_report": installed[-6000:]}
+
+            def inspect_download(url: str) -> dict:
+                job.check_cancelled()
+                return lock_author.inspect(url, workspace=root, env=network_env)
+
+            if lock_author_mode:
+                emit("\nRepair mode: the agent may only author a lock; GeoForge proves it from an empty prefix "
+                     "and installs from the proof.\n")
+
+            if kind == "lock":
+                emit(f"\nInstalling from the proven lock {lock.identity}; no agent is involved.\n")
+                job.update(phase="installing", detail=f"Deterministic install from {lock.identity}")
+                run_builtin()
+                if not api._has_waiting_setup_request(root):
+                    # Stage 7: the engine wrote the one verdict for this attempt.
+                    # No second final check reruns the preflight or rewrites it.
+                    if runtime_capability is not None:
+                        runtime_capability.close()
+                    if repair_capability is not None:
+                        repair_capability.close()
+                    from . import setup_status as _setup_status
+                    final = _setup_status.read(root)
+                    if final.get("ok") and self._status_for(ki, include_setup_job=False).get("can_run"):
+                        emit(f"\n{ki.name} is verified and ready to use.\n")
+                        return "completed", "Deterministic lock installation verified."
+                    primary = final.get("primary_error") or {}
+                    emit("\nThe lock installation did not verify; the steps above say why.\n")
+                    return "failed", f"{primary.get('name') or 'lock-install'}: {str(primary.get('detail') or '')[:300]}"
+            elif kind == "api":
                 prov = api.PROVIDERS[pname]
                 def verify_software():
                     # Use the same host-owned final verifier inside the provider
@@ -4862,6 +5049,9 @@ verification are different states; never claim this test verified the KI."""
                         "verify_software": verify_software,
                         "prepare_python_runtime": runtime_capability.call if runtime_capability else None,
                         "request_ki_repair": repair_capability.call,
+                        "lock_author": lock_author_mode,
+                        "propose_lock": propose_lock if lock_author_mode else None,
+                        "inspect_download": inspect_download if lock_author_mode else None,
                         "project_root": root, "_turn_id": job.turn_id,
                         "existing_roots": existing_paths,
                         "installation_only": installation_only,
@@ -4873,7 +5063,7 @@ verification are different states; never claim this test verified the KI."""
                 prov = providers.PROVIDERS[pname]
                 pol = policy.Policy.derive(
                     live_ki, self._manifest(ki), cfg,
-                    posture=policy.Posture.WORKSPACE_WRITE,
+                    posture=policy.Posture.LEAST_PRIVILEGE if lock_author_mode else policy.Posture.WORKSPACE_WRITE,
                 )
                 saved_posture, approved = policy.Policy.load_approved(root)
                 if saved_posture is not None:
@@ -4882,7 +5072,11 @@ verification are different states; never claim this test verified the KI."""
                 # Build programs are commands, not data paths. Claude can map
                 # these exact command grants; Codex maps the same intent to its
                 # native workspace-write sandbox.
-                _grant_setup_execution(pol, cfg)
+                if lock_author_mode:
+                    # The agent may write its candidate and scratch notes; never the binaries.
+                    pol.add("write", root / ".geoforge", "repair mode: candidate lock and research notes")
+                else:
+                    _grant_setup_execution(pol, cfg)
                 external_grants: list[str] = []
                 for candidate in existing_paths:
                     path = Path(candidate).expanduser().resolve(strict=False)
@@ -4908,6 +5102,10 @@ verification are different states; never claim this test verified the KI."""
                 stored = setup_flow.cli_session(root, prov.name)
                 state: dict = {}
                 resumed_ok = False
+                # A native CLI keeps running after it writes its request; the
+                # host, not the CLI, decides that the attempt now pauses.
+                pause_on_request = _setup_request_interrupter(job, root, emit)
+                interrupted_for_request = False
                 if resumed and stored and prov.can_resume():
                     short = setup_flow.resume_task(
                         resumed, root,
@@ -4927,18 +5125,28 @@ verification are different states; never claim this test verified the KI."""
                             emit(earlier)
                         held.clear()
                         emit(piece)
-                    _consume_setup_stream(providers.run(
+                    interrupted_for_request = _consume_setup_stream(providers.run(
                         prov, short, root, resume=stored, session_out=state, **run_kw),
-                        job, emit_resumed, heartbeat)
-                    resumed_ok = bool(state.get("produced"))
+                        job, emit_resumed, heartbeat, pause_on_request=pause_on_request)
+                    resumed_ok = bool(state.get("produced")) or interrupted_for_request
+                    if interrupted_for_request and held:
+                        # The pause ends this attempt here; keep what the resumed
+                        # CLI said before its request rather than dropping it.
+                        for earlier in held:
+                            emit(earlier)
+                        held.clear()
                     if not resumed_ok:
                         state = {}      # the CLI dropped that session: start over below
                 job.check_cancelled()
                 if not resumed_ok:
                     stream = providers.run(prov, full, root, session_out=state, **run_kw)
-                    _consume_setup_stream(stream, job, emit, heartbeat)
+                    interrupted_for_request = _consume_setup_stream(
+                        stream, job, emit, heartbeat, pause_on_request=pause_on_request)
                 job.check_cancelled()
-                if state.get("session_id") and state.get("returncode") == 0:
+                # A CLI the host ended for its request exits non-zero, but its
+                # conversation is intact: the user's answer continues it rather
+                # than redoing the diagnosis in a fresh process.
+                if state.get("session_id") and (state.get("returncode") == 0 or interrupted_for_request):
                     setup_flow.remember_cli_session(root, prov.name, state["session_id"])
                 permission_event = runtime_events.get("permission")
                 if (isinstance(permission_event, dict) and
@@ -4960,6 +5168,31 @@ verification are different states; never claim this test verified the KI."""
             if repair_capability is not None:
                 repair_capability.close()
             job.check_cancelled()
+            if lock_author_mode and kind != "api" and not api._has_waiting_setup_request(root):
+                candidate_file = root / lock_author.CANDIDATE_FILE
+                if not candidate_file.is_file():
+                    detail = ("Repair mode: the agent ended its turn without writing "
+                              f"{lock_author.CANDIDATE_FILE}; nothing was installed.")
+                    emit("\n" + detail + "\n")
+                    return "failed", detail
+                outcome = propose_lock(candidate_file.read_text(encoding="utf-8", errors="replace"))
+                if not outcome.get("proven"):
+                    return "failed", "Repair mode: the candidate lock was rejected; see the log for the exact reasons."
+            if api._has_waiting_setup_request(root):
+                # A user action ends every setup route before installation
+                # placement, probes or final verification. Waiting proves no
+                # readiness, and must not hide changed bindings or KI bytes.
+                setup_intent.require_current(case_intent, self.workroot)
+                if install_locations.resolve(_installation_workroot(self), ki.name) != root:
+                    raise ValueError("Installation folder changed during setup; review the pending request.")
+                if self._ki(ki.name).root.resolve() != ki.root.resolve():
+                    raise ValueError("Selected KI changed during setup; review the pending request.")
+                for protected_root in (ki.root, live_ki.root):
+                    if ki_guard.is_managed(protected_root):
+                        ki_guard.require_intact(protected_root)
+                job.check_cancelled()
+                emit("\nPaused for the user. The required action is shown beside this log.\n")
+                return "waiting_for_user", "The required user action is shown beside the log."
             if pending_repair:
                 from . import setup_ki_repair
                 job.update(phase="ki_repair", detail="Reviewing and verifying the bounded KI repair.")
@@ -5017,7 +5250,7 @@ verification are different states; never claim this test verified the KI."""
                 for note in placement_notes:
                     emit(f"\nNormalised install: {note}\n")
                 prefix = (cfg.roles["binaries"] /
-                          (man.install_dir or ki.name))
+                          install.install_dir_for(ki, man))
                 for note in install.place_where_the_ki_expects(
                         live_ki, managed, cfg, prefix):
                     emit(f"\nNormalised KI path: {note}\n")
@@ -5084,7 +5317,7 @@ verification are different states; never claim this test verified the KI."""
                 # even if the model stopped before making that tool call.
                 handoff_req = setup_flow.request_for_system_dependencies(
                     root, self._status_for(ki, include_setup_job=False))
-            if handoff_req and handoff_req.get("status") == "waiting":
+            if api._has_waiting_setup_request(root):
                 emit("\nPaused for the user. The required action is shown beside this log.\n")
                 return "waiting_for_user", "The required user action is shown beside the log."
             elif verified and self._status_for(ki, include_setup_job=False).get("can_run"):
@@ -5861,12 +6094,20 @@ verification are different states; never claim this test verified the KI."""
             token = _claim_project_operation(sid, "Project agent")
         except ValueError as error:
             return self._json({"error": str(error)}, 409)
+        lifecycle = _ChatTurnLifecycle(self, sid)
         try:
-            return self._stream_session_chat_owned(sid, req)
+            try:
+                return self._stream_session_chat_owned(sid, req, lifecycle)
+            except Exception as error:  # noqa: BLE001 — late bookkeeping errors reach the chat
+                if lifecycle.events is None:
+                    raise
+                lifecycle.report_error(error)
+            finally:
+                lifecycle.finish()
         finally:
             _release_project_operation(sid, token)
 
-    def _stream_session_chat_owned(self, sid: str, req) -> None:
+    def _stream_session_chat_owned(self, sid: str, req, lifecycle: _ChatTurnLifecycle) -> None:
         if not sessions.valid_id(sid):
             return self._json({"error": "invalid session id"}, 400)
         text = (req.get("message") or "").strip()
@@ -6024,6 +6265,7 @@ verification are different states; never claim this test verified the KI."""
         started_turn = ({"turn_id": secrets.token_hex(16)} if inspection else
                         projectrun.begin_turn(project, text, names))
         runtime_events["_turn_id"] = started_turn["turn_id"]
+        lifecycle.events = runtime_events
         _register_agent_run(sid, runtime_events)
         try:
             flow_pre = flowrun.pre(
@@ -6034,15 +6276,13 @@ verification are different states; never claim this test verified the KI."""
                 setup_ok=True if inspection else _setup_ok(names))
         except Exception as e:  # noqa: BLE001 — a flow failure must be visible, not silent
             flow_pre = None
-            self._open_stream()
+            lifecycle.open_stream()
             self._chunk(f"[GeoForge flow error: {type(e).__name__}: {e}]")
             if not inspection:
                 projectrun.finish_turn(project, failed=str(e))
-            runtime_events.update(state="finished", finished_at=time.time())
-            self._end_stream()
             return
         if flow_pre is not None and flow_pre.message:
-            self._open_stream()
+            lifecycle.open_stream()
             self._chunk(flow_pre.message)
             with sessions.lock(sid):
                 cur = sessions.load(self.workroot, sid) or s
@@ -6050,8 +6290,6 @@ verification are different states; never claim this test verified the KI."""
                 sessions.save(self.workroot, cur)
             if not inspection:
                 projectrun.finish_turn(project, request=None)
-            runtime_events.update(state="finished", finished_at=time.time())
-            self._end_stream()
             return
         if flow_pre is not None and flow_pre.gated and flow_pre.names:
             if list(flow_pre.names) != list(names):
@@ -6063,7 +6301,7 @@ verification are different states; never claim this test verified the KI."""
                     s = cur
         # Collect the streamed reply so the transcript survives the turn.
         buf: list[str] = []
-        self._open_stream()
+        lifecycle.open_stream()
 
         browser = {"attached": True}
 
@@ -6259,8 +6497,6 @@ verification are different states; never claim this test verified the KI."""
             if inspection:
                 # Chat/diagnostics can advance; the scientific phase, pending
                 # request, setup records and calibration files must not.
-                runtime_events.update(state="finished", finished_at=time.time())
-                self._end_stream()
                 return
             permission_event = runtime_events.get("permission")
             if (isinstance(permission_event, dict) and
@@ -6291,9 +6527,6 @@ verification are different states; never claim this test verified the KI."""
                 except KeyError:
                     continue
             calibration.ensure_project(project, calibration_kis)
-            runtime_events["state"] = "finished"
-            runtime_events["finished_at"] = time.time()
-            self._end_stream()
 
     @staticmethod
     def _remember_cli_session(cli_state: dict, prov, state: dict,
@@ -7242,256 +7475,9 @@ verification are different states; never claim this test verified the KI."""
         self._end_stream()
 
 
-def run_install(ki, man: Manifest, root: Path, emit, repo_root: Path,
-                *, provider_id: str = "",
-                installation_only: bool = False, project=None,
-                stop=None, turn_id=None, dependency_check=None,
-                installation_mode: str = "new", existing_path: str | None = None) -> None:
-    """Run installation under the owning chat's cancellation scope."""
-    from contextlib import nullcontext
-    from . import software_history
-    verification_context = software_history.capture()
-    context = (nullcontext() if install._CANCELLATION.get() is not None else
-               install.cancellation_context(project or root, stop=stop, turn_id=turn_id))
-    try:
-        with context:
-            return _run_install(ki, man, root, emit, repo_root,
-                                provider_id=provider_id, installation_only=installation_only,
-                                dependency_check=dependency_check,
-                                installation_mode=installation_mode, existing_path=existing_path,
-                                verification_context=verification_context)
-    except install.InstallStopped as exc:
-        root.mkdir(parents=True, exist_ok=True)
-        status_path = root / "status.json"
-        try:
-            status = json.loads(status_path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            status = {}
-        status.update(model=ki.name, ok=False, verified_at=None, verification_identity=None,
-                      runtime_identity=None,
-                      installation_ready=False, interrupted=True, checked_at=time.time(),
-                      primary_error={"name": "interrupted", "detail": str(exc)})
-        software_history.record_status(root, ki.name, status,
-            verification_context=verification_context,
-            check_scope="installation_only" if installation_only else "full_software_verification",
-            outcome="cancelled", checks=[{"name": "interrupted", "ok": False, "skipped": False}])
-        status_path.write_text(json.dumps(status, indent=2), encoding="utf-8")
-        emit(f"\n{ki.name} installation stopped by the user. Partial files were retained.\n")
-
-
-def _run_install(ki, man: Manifest, root: Path, emit, repo_root: Path,
-                 *, provider_id: str = "", installation_only: bool = False,
-                 dependency_check=None, installation_mode: str = "new",
-                 existing_path: str | None = None, verification_context=None) -> None:
-    """The same six steps as ``kiss init``, streamed line by line."""
-    from . import software_history
-    source_ki = ki
-    root.mkdir(parents=True, exist_ok=True)
-    # Every KI loses its previous ready verdict when a new attempt starts,
-    # including bundled/imported packages without a snapshot identity.
-    _start_runtime_verification(root, ki.name)
-    verification_identity = software_verification.identity(ki, man, repo_root)
-    cfg_file = root / paths.CONFIG_NAME
-    if cfg_file.exists():
-        try:
-            cfg = setup_flow.load_runtime_config(root)
-        except (OSError, ValueError, TypeError) as error:
-            status = ki_updates._read_json(root / "status.json")
-            status["primary_error"] = {"name": "runtime-config", "detail": str(error)}
-            ki_updates._atomic_json(root / "status.json", status)
-            _setup_job_cleanup(root, ki.name, "failed")
-            failed = ki_updates._read_json(root / "status.json")
-            failed["checked_at"] = time.time()
-            software_history.record_status(root, ki.name, failed,
-                verification_context=verification_context,
-                check_scope="installation_only" if installation_only else "full_software_verification",
-                outcome="failed", checks=[{"name": "runtime-config", "ok": False, "skipped": False}])
-            ki_updates._atomic_json(root / "status.json", failed)
-            emit(f"Cannot prepare saved runtime configuration: {error}\n")
-            return
-        emit(f"using {cfg_file}\n")
-    else:
-        cfg = paths.KissConfig.default(root)
-    network_env = (settings.with_provider_proxy(provider_id, {})
-                   if provider_id else None)
-
-    if installation_mode not in {"new", "existing"}:
-        raise ValueError("Installation mode must be new or existing")
-    strategy = "existing" if installation_mode == "existing" else man.acquire.strategy if man.acquire else "none"
-    readonly_python = installation_mode == "existing" and setup_flow.python_installation(man)
-    emit(f"\ninitialising {ki.name} (strategy: {strategy})\n\n")
-    result = install.InstallResult(model=ki.name)
-
-    def step(label: str, s):
-        install.check_cancelled()
-        result.add(s)
-        emit(f"  {label:<22} {s.mark}\n")
-        if not s.ok and s.detail:
-            for ln in s.detail.strip().splitlines()[:8]:
-                emit(f"      {ln}\n")
-        install.check_cancelled()
-        return s
-
-    # Select the final runtime and helper binding before making an immutable
-    # working copy. Later switching Python leaves literal paths in that copy
-    # pointing at the previous interpreter even when kiss.toml is current.
-    total = 7 if installation_only else 8
-    live = root / "ki"
-    python_step = step(f"[1/{total}] python env",
-        setup_flow.prepare_existing_python(cfg, live, existing_path) if readonly_python
-        else setup_flow.prepare_python(cfg, live))
-    if python_step.ok:
-        setup_flow.save_runtime_config(cfg)
-    step(f"[2/{total}] ki_tools_common", (
-         install.Step("ki-tools-common", False, "not run because Python preparation failed", skipped=True)
-         if not python_step.ok else setup_flow.prepare_readonly_helpers(cfg, repo_root)
-         if readonly_python else install.install_ki_tools_common(cfg, repo_root)
-         if install.needs_shared_tools(ki, man) else
-         install.Step("ki_tools_common", True, "Not required: source-bound stdlib data reader", skipped=True)))
-    if result.ok:
-        setup_flow.save_runtime_config(cfg)
-        install.check_cancelled()
-        mrep = setup_flow.materialise_active(ki.root, live, cfg, manifest=man, library_root=repo_root)
-        ok = not mrep.unresolved and not mrep.corrupted
-        step(f"[3/{total}] materialise KI", install.Step(
-            "materialise", ok,
-            f"{mrep.tokens_replaced} placeholders resolved into {live}" if ok else
-            "; ".join(filter(None, [
-                f"unresolved: {', '.join(sorted(mrep.unresolved))}" if mrep.unresolved else "",
-                f"corrupted by your path values: {'; '.join(mrep.corrupted[:3])}"
-                if mrep.corrupted else "",
-            ]))))
-        if mrep.undeliverable_files:
-            emit(f"      note: {mrep.undeliverable_files} files reference the author's "
-                 "private tooling; those instructions cannot be followed\n")
-        ki = type(ki)(name=ki.name, root=live)
-    else:
-        step(f"[3/{total}] materialise KI", install.Step(
-            "materialise", False, "not run because runtime preparation failed", skipped=True))
-    step(f"[4/{total}] system deps", install.check_system_deps(man.system_deps))
-    step(f"[5/{total}] python deps", setup_flow.check_existing_python_dependencies(man, cfg)
-        if readonly_python and python_step.ok else install.install_python_deps(
-        man.python_deps, cfg.python, env=network_env) if python_step.ok else
-        install.Step("python-deps", False, "not run because Python preparation failed", skipped=True))
-    prefix = cfg.roles["binaries"] / (man.install_dir or ki.name)
-    blocker = next((prior for prior in result.steps if not prior.ok), None)
-    if blocker:
-        s, binary = install.Step(
-            f"acquire[{strategy}]", False,
-            f"not run because {blocker.name} failed: {blocker.detail}", skipped=True,
-        ), None
-    elif installation_mode == "existing":
-        if existing_path:
-            placement = _place_selected_existing_install(ki, man, cfg, str(existing_path))
-            setup_jobs._write(root / ".geoforge" / "existing-placement.json", placement)
-            placed = placement["state"] == "placed"
-            detail = ("Selected existing distribution connected; no download or build was run.\n" +
-                      "\n".join(placement["notes"]) if placed else placement["reason"])
-            s = install.Step("acquire[existing]", placed, detail)
-            binary = Path(placement["managed_binary"]) if placed and placement.get("managed_binary") else None
-        else:
-            s, binary = install.Step("acquire[existing]", False,
-                "Choose an existing installation path or let the agent inspect the discovered candidates. "
-                "Built-in setup will not download or build software in existing-installation mode."), None
-    else:
-        install.check_cancelled()
-        s, binary = install.acquire(man, prefix, cfg.python, env=network_env, ki=ki)
-    result.binary = binary
-    install.check_cancelled()
-    if result.ok:
-        for note in install.place_where_the_ki_expects(ki, binary, cfg, prefix):
-            emit(f"      {note}\n")
-    step(f"[6/{total}] acquire", s)
-    if getattr(man, "runtime_data", None):
-        step("required runtime data", runtime_data.prepare(man, cfg, allow_acquire=installation_mode == "new", env=network_env)
-             if result.ok else install.Step("runtime-data", False,
-                 "not run because runtime preparation or acquisition failed", skipped=True))
-    if man.depends_on:
-        emit(f"      couples with: {', '.join(man.depends_on)}\n")
-    install.check_cancelled()
-    checked_runtime = software_verification.runtime_identity(cfg)
-    if installation_only:
-        verdict = runnable.check(ki, man, cfg, timeout=25, python=cfg.python,
-            **({"exact_python": True} if readonly_python else {})) if result.ok else None
-        step(f"[7/{total}] runnable", install.Step(
-            "runnable", bool(verdict and verdict.usable),
-            verdict.summary() if verdict else "not run because runtime preparation or acquisition failed",
-            skipped=verdict is None,
-        ))
-    else:
-        step("[7/8] data", install.check_data(man, cfg))
-        step("manifest requirements", software_verification.requirements(
-            man, cfg, dependency_check=dependency_check))
-        if result.ok:
-            step("runtime projection", _setup_projection_check(source_ki, ki, cfg, library_root=repo_root, manifest=man))
-        blocker = next((prior for prior in result.steps if not prior.ok), None)
-        if blocker:
-            preflight = install.Step(
-                "preflight", False,
-                f"not run because {blocker.name} did not complete: {blocker.detail}",
-                skipped=True,
-            )
-        else:
-            preflight = install.run_preflight(ki, cfg.python, cfg)
-        step("[8/8] preflight", preflight)
-        if result.ok:
-            step("runtime settings", _runtime_binding_check(cfg, checked_runtime, root=root))
-        if result.ok:
-            step("runtime projection", _setup_projection_check(source_ki, ki, cfg, library_root=repo_root, manifest=man))
-    install.check_cancelled()
-    written = handoff.write(ki, result, man, cfg, root,
-        preflight_command=setup_flow.runtime_command(Path(repo_root) / "models", ki.name, root,
-                                                     action="preflight"))
-    emit(f"  {'      agent handoff':<22} ok ({len(written)} files)\n\n")
-
-    # The UI's status chips read this back: the verifier's verdict, per step,
-    # persisted where the install happened.
-    import json as _json
-    checked_at = __import__("time").time()
-    primary = next((s for s in result.steps if not s.ok and not s.skipped),
-                   next((s for s in result.steps if not s.ok), None))
-    install.check_cancelled()
-    from . import setup_status
-    current_status = setup_status.read(root)
-    current_status.update({
-        "model": ki.name, "ok": result.ok, "checked_at": checked_at, "interrupted": False,
-        "verified_at": checked_at if result.ok and not installation_only else None,
-        "verification_identity": verification_identity if result.ok and not installation_only else None,
-        "runtime_identity": checked_runtime if result.ok and not installation_only else None,
-        "ki_content_digest": (ki_verification.content_digest(ki.root)
-                              if result.ok and not installation_only else None),
-        "installation_only": installation_only,
-        "installation_ready": result.ok if installation_only else None,
-        "software_version": (ki.meta or {}).get("version"),
-        "primary_error": ({"name": primary.name, "detail": primary.detail[:4000]}
-                          if primary else None),
-        "steps": [{"name": s.name, "ok": s.ok, "skipped": s.skipped,
-                   "detail": s.detail[:4000], "commands": s.commands[:20],
-                   "evidence": getattr(s, "evidence", {})}
-                  for s in result.steps],
-    })
-    software_history.record_status(root, ki.name, current_status,
-        verification_context=verification_context,
-        check_scope="installation_only" if installation_only else "full_software_verification")
-    setup_jobs._write(root / "status.json", current_status)
-    install.check_cancelled()
-    install_locations.record(
-        ki.name, root, cfg, ki_root=ki.root,
-        verified=result.ok and not installation_only,
-        **({"installation_mode": "existing", "existing_path": existing_path,
-            "resolved_existing_path": cfg.python} if readonly_python and python_step.ok else {}))
-    install.check_cancelled()
-
-    if result.ok and installation_only:
-        emit(f"{ki.name} is installed and responds on this machine. "
-             "Scientific KI verification was not run.  {root}\n")
-    elif result.ok:
-        emit(f"{ki.name} is verified on this machine.  {root}\n")
-    else:
-        emit(f"{ki.name} is not finished — {len(result.failures)} step(s) need attention.\n")
-        emit("Ask the agent in this window to finish it — it has the KI's own "
-             "diagnostics.\n")
-
+# The install engine lives in kiss_cli.installer (stage 7); these names stay for callers and tests.
+run_install = installer.run
+_run_install = installer._run
 
 class GeoForgeHTTPServer(ThreadingHTTPServer):
     """Bind without reverse DNS, which can stall offline/proxied Macs."""
@@ -7505,7 +7491,10 @@ class GeoForgeHTTPServer(ThreadingHTTPServer):
 
 def serve(models_dir: Path | None, port: int = 8765, open_browser: bool = True,
           workroot: Path | None = None, host: str = "127.0.0.1",
-          auto_update: bool = False) -> int:
+          auto_update: bool = False, on_ready=None,
+          stop_event: threading.Event | None = None) -> int:
+    if stop_event is not None and stop_event.is_set():
+        return 0
     from . import runtime_context
     runtime_context.identity()  # validate and freeze the supervisor's binding at startup
     from . import runtime_provenance
@@ -7614,10 +7603,56 @@ def serve(models_dir: Path | None, port: int = 8765, open_browser: bool = True,
         def _stop_linux_service(_signum, _frame):
             raise KeyboardInterrupt
         signal.signal(signal.SIGTERM, _stop_linux_service)
+    controlled = stop_event is not None or on_ready is not None
+    finished = threading.Event()
+    stopper = None
+    failure = None
+    if stop_event is not None:
+        def watch_stop():
+            stop_event.wait()
+            if not finished.is_set():
+                # shutdown() must run outside serve_forever's own thread.
+                srv.shutdown()
+        stopper = threading.Thread(target=watch_stop, name="geoforge-http-stop", daemon=True)
     try:
+        if stop_event is not None and stop_event.is_set():
+            return 0
+        if on_ready is not None:
+            on_ready(url)
+        if stopper is not None:
+            stopper.start()
         srv.serve_forever()
     except KeyboardInterrupt:
         print("\nstopped")
+    except BaseException as error:
+        failure = error
+        raise
     finally:
-        _stop_everything()          # tools and CLIs run in sessions of their own: Ctrl-C misses them
+        finished.set()
+        if stop_event is not None:
+            stop_event.set()
+        if controlled:
+            # Keep the original startup/serving failure if shutdown itself
+            # also fails. Ordinary gui/WSL callers retain their existing path.
+            cleanup_failure = failure
+            for cleanup in (_stop_everything, srv.server_close,
+                            lambda: atexit.unregister(_stop_everything)):
+                try:
+                    cleanup()
+                except Exception as error:
+                    if cleanup_failure is None:
+                        cleanup_failure = error
+                    else:
+                        try:
+                            from .ki_investigation import redact
+                            detail = redact(f"{type(error).__name__}: {error}")
+                        except Exception:
+                            detail = type(error).__name__
+                        cleanup_failure.add_note("Cleanup error: " + detail)
+            if stopper is not None and stopper.ident is not None:
+                stopper.join(timeout=2)
+            if failure is None and cleanup_failure is not None:
+                raise cleanup_failure
+        else:
+            _stop_everything()      # tools and CLIs run in sessions of their own: Ctrl-C misses them
     return 0

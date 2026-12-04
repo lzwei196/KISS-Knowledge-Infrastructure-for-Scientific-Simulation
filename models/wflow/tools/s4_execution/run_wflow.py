@@ -41,6 +41,19 @@ WFLOW_RUNNER = str(
 )
 
 
+# Windows: the wflow lock unpacks the portable Julia 1.10.7 under the workspace prefix (KISSPATH_BINARIES/wflow),
+# instantiates the KI's julia/Project.toml + Manifest.toml into env/ and keeps the packages in a prefix-local depot,
+# which every Julia call must see through JULIA_DEPOT_PATH. The runner script stays with the KI.
+if os.name == "nt":
+    JULIA_BINARY_DEFAULT = "KISSPATH_BINARIES/wflow/julia-1.10.7/bin/julia.exe"
+    JULIA_ENV_DEFAULT = "KISSPATH_BINARIES/wflow/env"
+    os.environ.setdefault("JULIA_DEPOT_PATH", "KISSPATH_BINARIES/wflow/depot")
+    _RUNNER = str(Path(__file__).resolve().parents[2] / "julia" / "wflow_runner.jl")
+    for _name in ("WFLOW_RUNNER", "WFLOW_RUNNER_DEFAULT"):
+        if _name in globals():
+            globals()[_name] = _RUNNER
+
+
 def validate_inputs(args):
     """Preflight checks before running wflow."""
     errors = []

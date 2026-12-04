@@ -24,6 +24,11 @@ CRITICAL: For parallel runs, numberOfSubdomains in decomposeParDict MUST
 CRITICAL: Source etc/bashrc before running. Without OpenFOAM environment
           variables, no executables will be found.
 
+Windows (blueCFD-Core, the OpenFOAM lock): --foam-bashrc is the tree's
+          OpenFOAM-12/etc/bashrc; the environment blueCFD's setvars_OF12.bat
+          gives Windows programs is derived from it (bluecfd_environment) and
+          handed to foamRun.exe directly.
+
 Usage:
     python run_openfoam.py \\
         --case-dir ./cavity \\
@@ -40,9 +45,11 @@ Usage:
 """
 
 import argparse
+import glob
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -126,21 +133,105 @@ def validate_inputs(args):
     return warnings
 
 
+_WM_OPTIONS = re.compile(r"^(mingw_w64)(Gcc[0-9]+)(DP|SP|LP)(Int32|Int64)(Opt|Debug|Prof)$")
+
+
+def bluecfd_environment(foam_bashrc, base=None):
+    """Windows (blueCFD-Core, the OpenFOAM lock): the environment etc/bashrc gives native programs, set directly.
+
+    blueCFD's own setvars_OF<version>.bat ("for other applications, such as GUI software") sets these
+    variables and PATH from the tree layout; they are derived here from <tree>/OpenFOAM-<version>/etc/bashrc
+    and the folders that exist (setvars names MS-MPI-10.1, the shipped build is MS-MPI-10.1.2). Sourcing
+    etc/bashrc through blueCFD's MSYS2 bash gives the same values but takes minutes per call.
+    Returns None when the tree is not a blueCFD-Core layout.
+    """
+    project = os.path.dirname(os.path.dirname(os.path.abspath(foam_bashrc)))
+    tree = os.path.dirname(project)
+    name, _, version = os.path.basename(project).partition("-")
+    platforms = os.path.join(project, "platforms")
+    match = None
+    if version and os.path.isdir(platforms):
+        for entry in sorted(os.listdir(platforms)):
+            found = _WM_OPTIONS.match(entry)
+            if found and os.path.isfile(os.path.join(platforms, entry, "bin", "foamRun.exe")):
+                match = found
+                break
+    if match is None:
+        return None
+    arch, compiler, precision, label, option = match.groups()
+    options = match.group(0)
+    appbin = os.path.join(platforms, options, "bin")
+    libbin = os.path.join(platforms, options, "lib")
+    third_party = os.path.join(tree, "ThirdParty-" + version)
+    ext_libbin = os.path.join(third_party, "platforms", arch + compiler + precision + label, "lib")
+    mpis = sorted(entry for entry in os.listdir(libbin) if entry.startswith("MS-MPI")) if os.path.isdir(libbin) else []
+    mpi = mpis[-1] if mpis else "dummy"
+    mpi_arch = os.path.join(third_party, "platforms", arch + compiler, mpi)
+    gcc_bins = sorted(glob.glob(os.path.join(third_party, "platforms", arch + "x86_64-w64-mingw32", "gcc-*", "bin")))
+    user_dir = os.path.join(tree, "ofuser-of" + version)
+    user_appbin = os.path.join(user_dir, "platforms", options, "bin")
+    user_libbin = os.path.join(user_dir, "platforms", options, "lib")
+    env = {key.upper(): value for key, value in (os.environ if base is None else base).items()}
+    env.update(
+        WM_PROJECT=name, WM_PROJECT_VERSION=version, FOAM_INST_DIR=tree, WM_PROJECT_INST_DIR=tree,
+        WM_PROJECT_DIR=project, WM_PROJECT_USER_DIR=user_dir, WM_THIRD_PARTY_DIR=third_party,
+        WM_ARCH=arch, WM_TARGET_ARCH=arch, WM_COMPILER=compiler, WM_COMPILER_TYPE="ThirdParty",
+        WM_COMPILER_ARCH="x86_64-w64-mingw32", WM_PRECISION_OPTION=precision, WM_LABEL_OPTION=label,
+        WM_LABEL_SIZE=label[3:], WM_COMPILE_OPTION=option, WM_OPTIONS=options, WM_OSTYPE="MSwindows",
+        WM_MPLIB="MSMPI" + "".join(mpi.rsplit("-", 1)[-1].split(".")[:2]) if mpi != "dummy" else "",
+        FOAM_APP=os.path.join(project, "applications"), FOAM_APPBIN=appbin, FOAM_LIBBIN=libbin,
+        FOAM_ETC=os.path.join(project, "etc"), FOAM_EXT_LIBBIN=ext_libbin, FOAM_MPI=mpi,
+        FOAM_USER_APPBIN=user_appbin, FOAM_USER_LIBBIN=user_libbin, FOAM_RUN=os.path.join(user_dir, "run"),
+        FOAM_JOB_DIR=os.path.join(tree, "jobControl"), FOAM_SIGFPE="1",
+        MPI_ARCH_PATH=mpi_arch, MPI_BUFFER_SIZE="20000000",
+    )
+    # setvars_OF12.bat's PATH order: MS-MPI launchers, applications, the gcc runtime, MSYS2's MinGW DLLs,
+    # then the libraries (MPI-specific before the generic and the dummy Pstream)
+    folders = [os.path.join(mpi_arch, "bin"), user_appbin, appbin, os.path.join(project, "bin"), *gcc_bins[-1:],
+               os.path.join(tree, "msys64", "mingw64", "bin"), user_libbin, os.path.join(libbin, mpi),
+               os.path.join(ext_libbin, mpi), os.path.join(mpi_arch, "lib"), libbin, ext_libbin,
+               os.path.join(libbin, "dummy")]
+    env["PATH"] = os.pathsep.join([folder for folder in folders if os.path.isdir(folder)] + [env.get("PATH", "")])
+    return env
+
+
+def openfoam_environment(foam_bashrc):
+    """The environment with this OpenFOAM's etc/bashrc applied, as a dict for subprocess.
+
+    Linux/macOS: bash -c "source <bashrc> && env". Windows (blueCFD-Core): bluecfd_environment,
+    names upper-cased because Windows environment names are case-insensitive.
+    """
+    if os.name == "nt":
+        env = bluecfd_environment(foam_bashrc)
+        return env if env is not None else os.environ.copy()
+    cmd = f"source {foam_bashrc} && env"
+    proc = subprocess.run(
+        ["bash", "-c", cmd],
+        capture_output=True, text=True, timeout=30
+    )
+    env = {}
+    for line in proc.stdout.splitlines():
+        if "=" in line:
+            key, _, val = line.partition("=")
+            env[key] = val
+    return env
+
+
 def build_env(foam_bashrc):
     """Build environment dict by sourcing OpenFOAM bashrc."""
     if foam_bashrc and os.path.isfile(foam_bashrc):
-        cmd = f"source {foam_bashrc} && env"
-        proc = subprocess.run(
-            ["bash", "-c", cmd],
-            capture_output=True, text=True, timeout=30
-        )
-        env = {}
-        for line in proc.stdout.splitlines():
-            if "=" in line:
-                key, _, val = line.partition("=")
-                env[key] = val
-        return env
+        return openfoam_environment(foam_bashrc)
     return os.environ.copy()
+
+
+def resolve_program(name, env):
+    """Full path of an OpenFOAM program on the sourced PATH.
+
+    Windows resolves a bare program name against the parent's PATH, not the child environment's,
+    so the sourced PATH has to be searched here; the bare name is kept when nothing is found.
+    """
+    found = shutil.which(name, path=(env or {}).get("PATH"))
+    return found or name
 
 
 def run_decompose(case_dir, env):
@@ -149,7 +240,7 @@ def run_decompose(case_dir, env):
     if os.path.isdir(proc0):
         return {"status": "skipped", "reason": "processor directories exist"}
 
-    cmd = ["decomposePar", "-case", case_dir]
+    cmd = [resolve_program("decomposePar", env), "-case", case_dir]
     proc = subprocess.run(
         cmd, capture_output=True, text=True, env=env, timeout=300
     )
@@ -165,11 +256,11 @@ def run_solver(case_dir, solver, np, env):
     """Execute the OpenFOAM solver."""
     if np > 1:
         cmd = [
-            "mpirun", "-np", str(np),
+            resolve_program("mpirun", env), "-np", str(np),
             "foamRun", "-solver", solver, "-case", case_dir, "-parallel"
         ]
     else:
-        cmd = ["foamRun", "-solver", solver, "-case", case_dir]
+        cmd = [resolve_program("foamRun", env), "-solver", solver, "-case", case_dir]
 
     start_time = time.time()
     proc = subprocess.run(

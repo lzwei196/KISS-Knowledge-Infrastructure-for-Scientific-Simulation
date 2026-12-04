@@ -1,0 +1,221 @@
+kiss_lock_version: 1
+model: OpenFOAM
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-12-04'
+provenance:
+  method: 'hand-written from blueCFD-Core 2024-1, blueCAPE''s native MinGW-w64 build
+    of OpenFOAM 12 (the OpenFOAM Foundation line; the only Windows build that ships
+    foamRun). The GitHub release asset blueCFD-Core-2024-1-win64-setup.exe is an Inno
+    Setup 5.4.2 installer (MZP header, ''Inno Setup'' signature, upstream publishes
+    its SHA-1; its SHA-256 is pinned here); it is never run. innoextract 1.9 (GitHub
+    release zip, bytes equal to upstream''s SHA256SUMS) unpacks only the needed members
+    into blueCFD-Core-2024-1/: OpenFOAM-12 etc, bin and platforms/mingw_w64Gcc122DPInt32Opt
+    (foamRun, blockMesh and every library), the ThirdParty-12 libraries (scotch, zoltan,
+    stack_trace), the ThirdParty gcc 12.2.0 runtime DLLs, the MS-MPI 10.1.2 runtime
+    DLLs and launchers, the four MSYS2 MinGW-w64 DLLs the binaries import (libintl-8,
+    libiconv-2, libparmetis, libmetis; every PE import table of the tree was walked),
+    the ofuser-of12 user directory and setvars_OF12.bat (blueCFD''s own environment
+    for Windows programs). ParaView (2.1 GB), tutorials, sources, wmake and the MSYS2
+    shell and compilers are not extracted: sourcing etc/bashrc through blueCFD''s
+    MSYS2 bash worked but took 2 to over 4 minutes per call on the test host, so the
+    KI sets setvars_OF12.bat''s environment directly (tools/run_openfoam.py openfoam_environment).
+    A step moves the installer''s {app} tree up one level, deletes the 849 MB of .pdb
+    debug symbols and the installer copy. The product is the extracted foamRun.exe;
+    its probe runs foamRun -help with that environment. The Python probe loads every
+    OpenFOAM and ThirdParty library (LoadLibrary with the standard search order, PATH
+    included) and runs blockMesh, checkMesh, foamRun and foamDictionary -help. Serial
+    runs only: MS-MPI''s mpiexec/smpd are extracted but the MS-MPI service is not
+    installed.'
+  upstream: https://bluecfd.github.io/Core/
+  release: blueCFD-Core 2024-1 (OpenFOAM 12 commit 6aa359dae6, MS-MPI 10.1.2, gcc
+    12.2.0)
+  asset: https://github.com/blueCFD/Core/releases/tag/blueCFD-Core-2024-1
+  upstream_sha1: 87a16cd49ba891c9a5ff24d6c24b832e44f6cee7
+  installer: 'Inno Setup 5.4.2 (innoextract --info: setup data version 5.4.2); 112,063
+    members, 7.3 GB when fully unpacked'
+  windows_scope: blockMesh + foamRun (incompressibleFluid and every other solver module
+    of OpenFOAM 12) in serial; parallel runs need the MS-MPI service
+  proved:
+    date: '2026-12-04'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+toolchain:
+- name: innoextract
+  kind: archive
+  url: https://github.com/dscharrer/innoextract/releases/download/1.9/innoextract-1.9-windows.zip
+  sha256: 6989342c9b026a00a72a38f23b62a8e6a22cc5de69805cf47d68ac2fec993065
+  size: 520705
+  extract: true
+  strip_components: 0
+artifacts:
+- name: bluecfd-core-setup
+  kind: archive
+  url: https://github.com/blueCFD/Core/releases/download/blueCFD-Core-2024-1/blueCFD-Core-2024-1-win64-setup.exe
+  sha256: 7f2d036698dc6a5385bda665a71feef9e81b065abf7d013571a6e9afaf585baa
+  size: 1230349717
+  extract: false
+  into: installer
+  member: blueCFD-Core-2024-1-win64-setup.exe
+build:
+  steps:
+  - command:
+    - $PREFIX/.toolchain/innoextract/innoextract.exe
+    - --extract
+    - --exclude-temp
+    - --silent
+    - --progress=0
+    - --output-dir
+    - $PREFIX/blueCFD-Core-2024-1
+    - --include
+    - app\OpenFOAM-12\etc
+    - --include
+    - app\OpenFOAM-12\bin
+    - --include
+    - app\OpenFOAM-12\platforms
+    - --include
+    - app\OpenFOAM-12\COPYING
+    - --include
+    - app\OpenFOAM-12\README.org
+    - --include
+    - app\OpenFOAM-12\README.OpenFOAM.org
+    - --include
+    - app\ThirdParty-12\etc
+    - --include
+    - app\ThirdParty-12\platforms\mingw_w64Gcc122DPInt32
+    - --include
+    - app\ThirdParty-12\platforms\mingw_w64Gcc122\MS-MPI-10.1.2\bin
+    - --include
+    - app\ThirdParty-12\platforms\mingw_w64Gcc122\MS-MPI-10.1.2\MPI-Redistributables-TPN.txt
+    - --include
+    - app\ThirdParty-12\platforms\mingw_w64Gcc122\MS-MPI-10.1.2\MicrosoftMPI-Redistributable-EULA.rtf
+    - --include
+    - app\ThirdParty-12\platforms\mingw_w64x86_64-w64-mingw32\gcc-12.2.0\bin
+    - --include
+    - app\msys64\mingw64\bin\libintl-8.dll
+    - --include
+    - app\msys64\mingw64\bin\libiconv-2.dll
+    - --include
+    - app\msys64\mingw64\bin\libparmetis.dll
+    - --include
+    - app\msys64\mingw64\bin\libmetis.dll
+    - --include
+    - app\ofuser-of12
+    - --include
+    - app\setvars_OF12.bat
+    - --include
+    - app\DOS_Mode_OF12.bat
+    - --include
+    - app\docs
+    - --include
+    - app\README.TXT
+    - $PREFIX/installer/blueCFD-Core-2024-1-win64-setup.exe
+    timeout: 3600
+  - command:
+    - $PYTHON
+    - -I
+    - -c
+    - "import pathlib, shutil, sys\nroot = pathlib.Path(sys.argv[1])\napp = root /\
+      \ 'app'\nif not app.is_dir():\n    raise SystemExit('innoextract did not produce\
+      \ ' + str(app))\nfor child in sorted(app.iterdir()):\n    target = root / child.name\n\
+      \    if target.exists():\n        raise SystemExit('cannot move ' + str(child)\
+      \ + ': ' + str(target) + ' already exists')\n    shutil.move(str(child), str(target))\n\
+      app.rmdir()\nremoved = 0\nfor pdb in list(root.rglob('*.pdb')):\n    pdb.unlink()\n\
+      \    removed += 1\nshutil.rmtree(pathlib.Path(sys.argv[2]), ignore_errors=True)\n\
+      for rel in ['OpenFOAM-12/platforms/mingw_w64Gcc122DPInt32Opt/bin/foamRun.exe',\
+      \ 'OpenFOAM-12/platforms/mingw_w64Gcc122DPInt32Opt/bin/blockMesh.exe',\n   \
+      \         'OpenFOAM-12/platforms/mingw_w64Gcc122DPInt32Opt/lib/libincompressibleFluid.dll',\
+      \ 'OpenFOAM-12/etc/bashrc',\n            'OpenFOAM-12/etc/pre-bashrc-mingw_w64.sh',\
+      \ 'OpenFOAM-12/bin/foamEtcFile',\n            'msys64/mingw64/bin/libintl-8.dll',\
+      \ 'msys64/mingw64/bin/libiconv-2.dll',\n            'msys64/mingw64/bin/libparmetis.dll',\
+      \ 'msys64/mingw64/bin/libmetis.dll',\n            'ThirdParty-12/platforms/mingw_w64x86_64-w64-mingw32/gcc-12.2.0/bin/libstdc++-6.dll',\n\
+      \            'ThirdParty-12/platforms/mingw_w64Gcc122DPInt32/lib/libstack_trace.dll',\
+      \ 'setvars_OF12.bat']:\n    if not (root / rel).is_file():\n        raise SystemExit('missing\
+      \ after unpack: ' + rel)\nprint('blueCFD-Core 2024-1 tree arranged at', root,\
+      \ '-', removed, 'pdb files removed, installer copy deleted')\n"
+    - $PREFIX/blueCFD-Core-2024-1
+    - $PREFIX/installer
+    timeout: 1800
+product:
+  path: blueCFD-Core-2024-1/OpenFOAM-12/platforms/mingw_w64Gcc122DPInt32Opt/bin/foamRun.exe
+  version_probe:
+  - -help
+  expect_output: 'Usage: foamRun'
+  runtime_closure:
+  - blueCFD-Core-2024-1/OpenFOAM-12/platforms/mingw_w64Gcc122DPInt32Opt/bin/blockMesh.exe
+  - blueCFD-Core-2024-1/OpenFOAM-12/platforms/mingw_w64Gcc122DPInt32Opt/lib/libOpenFOAM.dll
+  - blueCFD-Core-2024-1/OpenFOAM-12/platforms/mingw_w64Gcc122DPInt32Opt/lib/libfiniteVolume.dll
+  - blueCFD-Core-2024-1/OpenFOAM-12/platforms/mingw_w64Gcc122DPInt32Opt/lib/libincompressibleFluid.dll
+  - blueCFD-Core-2024-1/OpenFOAM-12/platforms/mingw_w64Gcc122DPInt32Opt/lib/MS-MPI-10.1.2/libPstream.dll
+  - blueCFD-Core-2024-1/OpenFOAM-12/platforms/mingw_w64Gcc122DPInt32Opt/bin/msmpi.dll
+  - blueCFD-Core-2024-1/ThirdParty-12/platforms/mingw_w64Gcc122DPInt32/lib/libstack_trace.dll
+  - blueCFD-Core-2024-1/ThirdParty-12/platforms/mingw_w64x86_64-w64-mingw32/gcc-12.2.0/bin/libstdc++-6.dll
+  - blueCFD-Core-2024-1/ThirdParty-12/platforms/mingw_w64x86_64-w64-mingw32/gcc-12.2.0/bin/libgcc_s_seh-1.dll
+  - blueCFD-Core-2024-1/ThirdParty-12/platforms/mingw_w64x86_64-w64-mingw32/gcc-12.2.0/bin/libwinpthread-1.dll
+  - blueCFD-Core-2024-1/ThirdParty-12/platforms/mingw_w64x86_64-w64-mingw32/gcc-12.2.0/bin/zlib1.dll
+  - blueCFD-Core-2024-1/OpenFOAM-12/etc/bashrc
+  - blueCFD-Core-2024-1/OpenFOAM-12/etc/pre-bashrc-mingw_w64.sh
+  - blueCFD-Core-2024-1/OpenFOAM-12/etc/controlDict
+  - blueCFD-Core-2024-1/OpenFOAM-12/bin/foamEtcFile
+  - blueCFD-Core-2024-1/msys64/mingw64/bin/libintl-8.dll
+  - blueCFD-Core-2024-1/msys64/mingw64/bin/libiconv-2.dll
+  - blueCFD-Core-2024-1/msys64/mingw64/bin/libparmetis.dll
+  - blueCFD-Core-2024-1/msys64/mingw64/bin/libmetis.dll
+  - blueCFD-Core-2024-1/setvars_OF12.bat
+  probe_env:
+    WM_PROJECT_DIR: $PREFIX/blueCFD-Core-2024-1/OpenFOAM-12
+    WM_PROJECT_INST_DIR: $PREFIX/blueCFD-Core-2024-1
+    FOAM_APPBIN: $PREFIX/blueCFD-Core-2024-1/OpenFOAM-12/platforms/mingw_w64Gcc122DPInt32Opt/bin
+    FOAM_LIBBIN: $PREFIX/blueCFD-Core-2024-1/OpenFOAM-12/platforms/mingw_w64Gcc122DPInt32Opt/lib
+    FOAM_EXT_LIBBIN: $PREFIX/blueCFD-Core-2024-1/ThirdParty-12/platforms/mingw_w64Gcc122DPInt32/lib
+    FOAM_MPI: MS-MPI-10.1.2
+    WM_OPTIONS: mingw_w64Gcc122DPInt32Opt
+    PATH:
+    - $PREFIX/blueCFD-Core-2024-1/ThirdParty-12/platforms/mingw_w64Gcc122/MS-MPI-10.1.2/bin
+    - $PREFIX/blueCFD-Core-2024-1/OpenFOAM-12/platforms/mingw_w64Gcc122DPInt32Opt/bin
+    - $PREFIX/blueCFD-Core-2024-1/OpenFOAM-12/bin
+    - $PREFIX/blueCFD-Core-2024-1/ThirdParty-12/platforms/mingw_w64x86_64-w64-mingw32/gcc-12.2.0/bin
+    - $PREFIX/blueCFD-Core-2024-1/msys64/mingw64/bin
+    - $PREFIX/blueCFD-Core-2024-1/OpenFOAM-12/platforms/mingw_w64Gcc122DPInt32Opt/lib/MS-MPI-10.1.2
+    - $PREFIX/blueCFD-Core-2024-1/ThirdParty-12/platforms/mingw_w64Gcc122DPInt32/lib/MS-MPI-10.1.2
+    - $PREFIX/blueCFD-Core-2024-1/OpenFOAM-12/platforms/mingw_w64Gcc122DPInt32Opt/lib
+    - $PREFIX/blueCFD-Core-2024-1/ThirdParty-12/platforms/mingw_w64Gcc122DPInt32/lib
+  python_probe:
+  - -c
+  - "import ctypes, glob, os, subprocess\nlib = os.environ['FOAM_LIBBIN']\napp = os.environ['FOAM_APPBIN']\n\
+    ext = os.environ['FOAM_EXT_LIBBIN']\nmpi = os.environ['FOAM_MPI']\ndlls = sorted(glob.glob(os.path.join(lib,\
+    \ '*.dll'))) + sorted(glob.glob(os.path.join(lib, mpi, '*.dll')))\ndlls += sorted(glob.glob(os.path.join(ext,\
+    \ '*.dll')))\nfailed = []\nfor dll in dlls:\n    try:\n        ctypes.WinDLL(dll,\
+    \ winmode=0)   # winmode=0: the standard search order, PATH included, as a native\
+    \ program has\n    except OSError as exc:\n        failed.append(os.path.basename(dll)\
+    \ + ': ' + str(exc))\nprint('loaded', len(dlls) - len(failed), 'of', len(dlls),\
+    \ 'OpenFOAM/ThirdParty libraries')\nfor line in failed:\n    print('LOAD FAILED',\
+    \ line)\nfor name in ('blockMesh', 'checkMesh', 'foamRun', 'foamDictionary'):\n\
+    \    r = subprocess.run([os.path.join(app, name + '.exe'), '-help'], capture_output=True,\
+    \ text=True,\n                       errors='replace', timeout=300)\n    head\
+    \ = (r.stdout + r.stderr).strip().splitlines()[:1]\n    print(name, '-help exit',\
+    \ r.returncode, head)\n    if r.returncode != 0 or not head or not head[0].startswith('Usage:\
+    \ ' + name):\n        failed.append(name)\nif failed:\n    raise SystemExit('blueCFD-Core\
+    \ runtime incomplete: ' + ', '.join(failed[:8]))\nprint('OPENFOAM_WINDOWS_RUNTIME_OK')\n"
+  expect_python_output: OPENFOAM_WINDOWS_RUNTIME_OK
+  probe_timeout: 600
+  sha256: 5f73cdfd7843a3dfe00ea7160c883deaf223c599328b4f83c4897b4ae463280f
+  size: 35452
+  observed_probe_output: "ns:\n  -case <dir>       specify alternate case directory,\
+    \ default is the cwd\n  -fileHandler <handler>\n                    override the\
+    \ fileHandler\n  -hostRoots <((host1 dir1) .. (hostN dirN))>\n               \
+    \     slave root directories (per host) for distributed running\n  -libs '(\"\
+    lib1.so\" ... \"libN.so\")'\n                    pre-load libraries\n  -noFunctionObjects\n\
+    \                    do not execut"
+  observed_python_probe_output: 'loaded 156 of 156 OpenFOAM/ThirdParty libraries
+
+    blockMesh -help exit 0 [''Usage: blockMesh [OPTIONS]'']
+
+    checkMesh -help exit 0 [''Usage: checkMesh [OPTIONS]'']
+
+    foamRun -help exit 0 [''Usage: foamRun [OPTIONS]'']
+
+    foamDictionary -help exit 0 [''Usage: foamDictionary [OPTIONS] <dictionary file>'']
+
+    OPENFOAM_WINDOWS_RUNTIME_OK'

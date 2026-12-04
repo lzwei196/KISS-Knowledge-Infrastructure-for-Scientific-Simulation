@@ -1,0 +1,273 @@
+{
+  "test_case": "SWAT_Plus ames_sub1 (upstream refdata/Ames_sub1, 1975-1977)",
+  "engine": {
+    "name": "SWAT+",
+    "version": "62.0.1 (MODULAR Rev 2026.62.0.1)",
+    "binary": "swatplus",
+    "source": "https://github.com/swat-model/swatplus/releases/download/62.0.1/swatplus-62.0.1-gnu-win_amd64-Rel.zip",
+    "license": "LGPL-2.1"
+  },
+  "ki": {
+    "model": "SWAT_Plus"
+  },
+  "simulation": {
+    "start": "1975-01-01",
+    "end": "1977-12-31",
+    "hrus": 12,
+    "subbasins": 1,
+    "site": "Ames, Iowa (42.04 N, 93.89 W)",
+    "outputs": "hru_wb yearly + average annual, crop yields"
+  },
+  "files": {
+    "inputs/ames.pcp": {
+      "bytes": 547004,
+      "sha256": "a8b50f392be730e880ff07abc0ee912cbeec8c85f1765b53a1156ba366855722"
+    },
+    "inputs/ames.tem": {
+      "bytes": 835479,
+      "sha256": "0793871239b60704584d9398751d321c0ce6ea5e5922f0bf639e4940c388d141"
+    },
+    "inputs/carbon.bsn": {
+      "bytes": 1073,
+      "sha256": "17c75de35a009545ad05fc54a871c98f4f6712f4250260ad67cd8619ff530b84"
+    },
+    "inputs/carbon_lyr.bsn": {
+      "bytes": 655,
+      "sha256": "96594113202d772c1ad69610f75965e9e49fa2493ba46426a50ed819b854996a"
+    },
+    "inputs/cntable.lum": {
+      "bytes": 11110,
+      "sha256": "5d3b562aff691bcf03542dbaad29a8e773830e683d48e7718303b27b5e3851ee"
+    },
+    "inputs/codes.bsn": {
+      "bytes": 573,
+      "sha256": "7e4726ce88e27cb5ce0c0e59737fc5311ad4a65d87b79a167610b20a1524d65a"
+    },
+    "inputs/cons_practice.lum": {
+      "bytes": 3264,
+      "sha256": "8bfd4145750e7d0833e6013aeb2345e4844c6632bf188c7c9c07442db1adf2c9"
+    },
+    "inputs/exco.exc": {
+      "bytes": 352,
+      "sha256": "fa91473178848794b13620a8a9529c029526e903e0131ac92cac9cb05055e221"
+    },
+    "inputs/exco_om.exc": {
+      "bytes": 841,
+      "sha256": "7fa4c61439744d9f0a8769f4c23ef7bea38438ae4646489d73e1b85c0e44f985"
+    },
+    "inputs/fertilizer.frt": {
+      "bytes": 7237,
+      "sha256": "b27661865a01a70f8ea422f8eee46224ad8d512bd04d48b77dbfc24ec019a899"
+    },
+    "inputs/file.cio": {
+      "bytes": 3222,
+      "sha256": "ad38d67bf0b4141d22fe739ad15fb3883e49c02a4b698141bcfd17d00ab29c76"
+    },
+    "inputs/filterstrip.str": {
+      "bytes": 362,
+      "sha256": "13433cef367d3add44dd4375d908cc040a59c8a60bb4852f6c470b32edc476e3"
+    },
+    "inputs/grassedww.str": {
+      "bytes": 581,
+      "sha256": "6c174728540b2eb41effae24d7ee8eb8bd46d41e5d88db1dc444997ca554f116"
+    },
+    "inputs/graze.ops": {
+      "bytes": 1647,
+      "sha256": "8ac66a96c89d71e21894d8184daee0052d33244cc0f8c2f32f10b7ec34a67d1a"
+    },
+    "inputs/harv.ops": {
+      "bytes": 1120,
+      "sha256": "806932e56cc8bdcedf8bb40f18f859498f40b2293bc20e7eea951d2c2de02897"
+    },
+    "inputs/hru-data.hru": {
+      "bytes": 2281,
+      "sha256": "b4f23da03b272b928874d74542d224e92f80a1dcc815f5ffb3d4406785737fb9"
+    },
+    "inputs/hru.con": {
+      "bytes": 2170,
+      "sha256": "7806a5df5fdd315e1b3048fb02e32951757c891273b84e6758cf84846bdc5fc2"
+    },
+    "inputs/hydrology.hyd": {
+      "bytes": 2824,
+      "sha256": "53d6644019be0ff69a3afad428be623d35db57c59d75f05098859ebd8d252382"
+    },
+    "inputs/irr.ops": {
+      "bytes": 794,
+      "sha256": "f338008efe20c7602966d012eb1d451c392e0a50eeed6c9c0627e45e650e939f"
+    },
+    "inputs/landuse.lum": {
+      "bytes": 6309,
+      "sha256": "2710aa8f8190ba07e90edc9a15081d26f0a7d3035e85e5032e80cddd11469b26"
+    },
+    "inputs/LICENSE": {
+      "bytes": 26526,
+      "sha256": "20c17d8b8c48a600800dfd14f95d5cb9ff47066a9641ddeab48dc54aec96e331"
+    },
+    "inputs/ls_unit.ele": {
+      "bytes": 915,
+      "sha256": "a1005c566854d0dac4be95061abb7621b7d93c7ca42e94c53bac985faa58fc9e"
+    },
+    "inputs/lum.dtl": {
+      "bytes": 1688,
+      "sha256": "989d8d621e98536a94db8f9bafd8017f7dfb9253e398311055cc205e26644b22"
+    },
+    "inputs/management(CTcorn).sch": {
+      "bytes": 17475,
+      "sha256": "363de728415f744cfc3ef3f66b040bb40450d1be76f4031552279354781dd669"
+    },
+    "inputs/management.sch": {
+      "bytes": 522498,
+      "sha256": "31625cac000df2e50cabaf251d76be87a4ea671d59e2c65e43c1c4ab123852a6"
+    },
+    "inputs/manure_db.frt": {
+      "bytes": 10577,
+      "sha256": "ba741042e0e0f7eaf7540540b46758ad6921d5ed938bcbeb8ca5a60ee32e1760"
+    },
+    "inputs/manure_om.frt": {
+      "bytes": 13191,
+      "sha256": "20918504f020bee734c12ad9c2a5a79cb11b9744f051362ca29686c7a9a5e357"
+    },
+    "inputs/object.cnt": {
+      "bytes": 470,
+      "sha256": "85a58bdb56c59ce6e4c54a696b1888ee3d7a1a865b212f666eaf6e168c2b44bc"
+    },
+    "inputs/ovn_table.lum": {
+      "bytes": 1776,
+      "sha256": "270718d4bc2301cb24b9203b78a55f8f77cc46a89476903e09441d22eeb278e8"
+    },
+    "inputs/parameters.bsn": {
+      "bytes": 1318,
+      "sha256": "e690ce14731baa370d9554128c078d6d01e2195589be5690ce0eb714ba1d5f0d"
+    },
+    "inputs/pcp.cli": {
+      "bytes": 31,
+      "sha256": "105ff43b708b4406a4456f6a5f7a6a13b48f4cb4c3e247e1ccace5850cdf0c5d"
+    },
+    "inputs/plant.ini": {
+      "bytes": 3852,
+      "sha256": "0c3bfd1ec54a4cbee07fbf6945e185ad1ca94fdeece8af072ab86033215dd722"
+    },
+    "inputs/plants.plt": {
+      "bytes": 40508,
+      "sha256": "73172ab0b97d9e0bcd580c29ffa882312aab201b2b4444b66494cabd2ca1a2d0"
+    },
+    "inputs/print.prt": {
+      "bytes": 913,
+      "sha256": "0aef501677ef062fda93dd05f46001952874ac0783df26738c9fe9725693cab1"
+    },
+    "inputs/septic.str": {
+      "bytes": 1232,
+      "sha256": "89189b86e7fc71675c64236bacb4d769c9c60c0ee64a4392ebbf47303d55e3e3"
+    },
+    "inputs/snow.sno": {
+      "bytes": 347,
+      "sha256": "c4180cda852837686b8eb3dd852653174814bd5a223e8898fe87d45fcad39dbb"
+    },
+    "inputs/soil_lyr_depths.sol": {
+      "bytes": 135,
+      "sha256": "d56dec596f3760fae21e89a141d8d005fa3d1e7ece21dfce3795caa6a46e1f81"
+    },
+    "inputs/soil_plant.ini": {
+      "bytes": 147,
+      "sha256": "f03fef778452e19389b6fe787c4451390b329455e77dd6ca1b40a885aa11f45d"
+    },
+    "inputs/soils.sol": {
+      "bytes": 14346,
+      "sha256": "b8e6b2209aec40f11d8d7125d2c0c48ba7c8f9376ab228b565b9ff33a1e38823"
+    },
+    "inputs/sweep.ops": {
+      "bytes": 191,
+      "sha256": "5323a75822d18acd1935c66f42d2d5ff17f3dc73e72255332ae65bcb94a289a9"
+    },
+    "inputs/tiledrain.str": {
+      "bytes": 352,
+      "sha256": "d93831f649afdee2e12c2c1a8ca16989125a852369fdb3c87e3c28512dc8dd2f"
+    },
+    "inputs/tillage.til": {
+      "bytes": 11470,
+      "sha256": "452f6f623accce9ad9eba8e78ee45cac42d09ea2598e7bea5ff0511dafa89d02"
+    },
+    "inputs/time.sim": {
+      "bytes": 118,
+      "sha256": "35b8e76dc567dc6e18bc426ee82d2feb482dbd23a579be3f29a0f514fe25cc63"
+    },
+    "inputs/tmp.cli": {
+      "bytes": 30,
+      "sha256": "40d08b9a98877bbb6b7c31c13715e62e6e993fa83c4cfbcc7bd5c459a7b9d146"
+    },
+    "inputs/topography.hyd": {
+      "bytes": 1188,
+      "sha256": "f2c59b6d7b1e9e642f84ff247cf38600d3b34b44548d40e0a52bdf5c1d5b8b7b"
+    },
+    "inputs/weather-sta.cli": {
+      "bytes": 341,
+      "sha256": "e8882d3921fb3354d93f0596755ba57eeb9d3345c9a36229afea1007d0fbfc8c"
+    },
+    "inputs/weather-wgn.cli": {
+      "bytes": 1578,
+      "sha256": "ff45df76f51d0cfd6436b470e94de2ebc49dbc6ca4a571753332c8a7775708e0"
+    },
+    "expected.json": {
+      "bytes": 4290,
+      "sha256": "0489c478aac1b63c53a56e6adcb149078bdc426ba072d9c5619039a5a6b7356b"
+    }
+  },
+  "run": {
+    "cwd": "clean copy of inputs/ with time.sim and print.prt rewritten for 1975-1977 (runner does this)",
+    "command": "swatplus",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "url": "https://raw.githubusercontent.com/swat-model/swatplus/6f515368525e7d84089ae0f9d33f4c9115de5679/refdata/Ames_sub1/ (per-file download; sha256 of every file in files above)",
+    "sha256": "per file: see files",
+    "members": [
+      "ames.pcp",
+      "ames.tem",
+      "carbon.bsn",
+      "carbon_lyr.bsn",
+      "cntable.lum",
+      "codes.bsn",
+      "cons_practice.lum",
+      "exco.exc",
+      "exco_om.exc",
+      "fertilizer.frt",
+      "file.cio",
+      "filterstrip.str",
+      "grassedww.str",
+      "graze.ops",
+      "harv.ops",
+      "hru-data.hru",
+      "hru.con",
+      "hydrology.hyd",
+      "irr.ops",
+      "landuse.lum",
+      "ls_unit.ele",
+      "lum.dtl",
+      "management(CTcorn).sch",
+      "management.sch",
+      "manure_db.frt",
+      "manure_om.frt",
+      "object.cnt",
+      "ovn_table.lum",
+      "parameters.bsn",
+      "pcp.cli",
+      "plant.ini",
+      "plants.plt",
+      "print.prt",
+      "septic.str",
+      "snow.sno",
+      "soil_lyr_depths.sol",
+      "soil_plant.ini",
+      "soils.sol",
+      "sweep.ops",
+      "tiledrain.str",
+      "tillage.til",
+      "time.sim",
+      "tmp.cli",
+      "topography.hyd",
+      "weather-sta.cli",
+      "weather-wgn.cli",
+      "LICENSE (repository root)"
+    ]
+  }
+}

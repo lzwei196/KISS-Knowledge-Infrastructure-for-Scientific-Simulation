@@ -22,7 +22,7 @@ def test_gui_api_ki_pass_uses_real_final_verifier_and_manifest_verdict(ready, mo
         assert saved_status(c)["ok"] is requirements_ok
         yield "Fixture provider ended.\n"
     monkeypatch.setattr(api, "run", provider)
-    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek"})
+    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek", "agent_mode": "direct"})
     assert len(answers) == 1
     assert answers[0].startswith("PASS\n" if requirements_ok else "FAIL\n"), answers
     assert "Host software verification" in answers[0]

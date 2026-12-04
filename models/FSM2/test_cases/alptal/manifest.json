@@ -1,0 +1,47 @@
+{
+  "test_case": "FSM2 alptal (upstream Alptal 2004-2005 two-point example)",
+  "engine": {
+    "name": "FSM2",
+    "version": "RichardEssery/FSM2 f0c86be12274354c958c2b71661cefefd6ae79f3",
+    "binary": "FSM2",
+    "source": "https://github.com/RichardEssery/FSM2",
+    "license": "MIT"
+  },
+  "ki": {
+    "model": "FSM2"
+  },
+  "simulation": {
+    "start": "2004-10-01T01:00",
+    "end": "2005-05-31T24:00",
+    "step": "1 h",
+    "points": 2,
+    "site": "Alptal, Switzerland (lat 47.05)"
+  },
+  "files": {
+    "inputs/met_Alptal_0405.txt": {
+      "bytes": 495720,
+      "sha256": "6d4a3451faac0c2dbb0a3f2e9ea2bd0b76f2917a1306ff6fdd7a3957a8a3a9c7"
+    },
+    "inputs/nlst_Alptal.txt": {
+      "bytes": 262,
+      "sha256": "f0f6e19b3202af74581ef7d07efbfb2bf7e2395dbae353823e1a6f15efe97425"
+    },
+    "expected.json": {
+      "bytes": 3179,
+      "sha256": "e50498bc4e0633598f23679e607c4a16565e5ac6bd8db35fa1ae86c48ddef283"
+    }
+  },
+  "run": {
+    "cwd": "clean dir with nlst_Alptal.txt and met_Alptal_0405.txt",
+    "command": "FSM2 < nlst_Alptal.txt",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "url": "https://github.com/RichardEssery/FSM2/archive/f0c86be12274354c958c2b71661cefefd6ae79f3.zip",
+    "sha256": "271f19e2688f0b84dde5aca56b836b18ffc580108cde616d8c14f581f88bde43",
+    "members": [
+      "FSM2-f0c86be12274354c958c2b71661cefefd6ae79f3/nlst_Alptal.txt",
+      "FSM2-f0c86be12274354c958c2b71661cefefd6ae79f3/met_Alptal_0405.txt"
+    ]
+  }
+}

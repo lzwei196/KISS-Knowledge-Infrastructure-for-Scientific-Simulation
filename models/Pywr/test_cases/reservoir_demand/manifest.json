@@ -1,0 +1,39 @@
+{
+  "test_case": "Pywr reservoir_demand (synthetic catchment-reservoir-demand network)",
+  "engine": {
+    "name": "Pywr",
+    "version": "1.30.0 (GLPK)",
+    "binary": "the workspace Python interpreter of the Pywr lock (kiss/locks/Pywr/windows-x86_64.yaml, product kind package, module pywr)",
+    "source": "synthetic network written for this case",
+    "license": "inputs public domain; Pywr GPL-3.0"
+  },
+  "ki": {
+    "model": "Pywr"
+  },
+  "simulation": {
+    "start": "2020-01-01",
+    "end": "2020-01-31",
+    "timestep_days": 1,
+    "nodes": 4,
+    "runtime_seconds": "about 1"
+  },
+  "files": {
+    "inputs/inflow.csv": {
+      "bytes": 483,
+      "sha256": "16d11748e20be0f4be6fd3466f96fed8740c2f8d1308817bf6eb8542cfe09dba"
+    },
+    "inputs/model.json": {
+      "bytes": 1152,
+      "sha256": "309127ceb7f6ffcf42182595855b75b2692c693ab6868c794a5f13fb5befe117"
+    },
+    "expected.json": {
+      "bytes": 2695,
+      "sha256": "d27852d48f5d2d9ce80e5c1359c3e3a2acf4132e5a8001d692ce65c9f231baaf"
+    }
+  },
+  "run": {
+    "cwd": "clean dir with model.json and inflow.csv",
+    "command": "python -c \"from pywr.model import Model; Model.load('model.json').run()\"",
+    "reference": "python run_reference.py"
+  }
+}

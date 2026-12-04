@@ -150,6 +150,9 @@ def _public(doc: dict) -> dict:
     value = dict(doc)
     value["active"] = value.get("state") in ACTIVE
     value["can_stop"] = value.get("state") == "running"
+    if value.get("state") in TERMINAL and value.get("phase") != value.get("state"):
+        # Records written before stage 7 may still carry an in-flight phase.
+        value["phase"] = value.get("state")
     return value
 
 
@@ -336,7 +339,9 @@ class Job:
                         detail = (detail + "\n" if detail else "") + f"Setup cleanup failed: {error}"
                         _revoke(self.root, self.model, detail)
                 now = time.time()
-                doc.update(state=state, detail=str(detail), updated_at=now,
+                # Stage 7: a finished job's phase is its state; "installing" can
+                # never survive next to "failed".
+                doc.update(state=state, phase=state, detail=str(detail), updated_at=now,
                            finished_at=now, ended_at=now)
                 _write(self._path, doc)
                 _write(_root_record(self.root), doc)
@@ -435,7 +440,8 @@ def status(workroot, model, *, expected_root=None) -> dict | None:
                     execution.request_stop(root)
                 _revoke(root, str(doc["model"]), "Setup was interrupted when its owning app stopped.")
             now = time.time()
-            doc.update(state="interrupted", detail="The owning app stopped before setup finished.",
+            doc.update(state="interrupted", phase="interrupted",
+                       detail="The owning app stopped before setup finished.",
                        updated_at=now, finished_at=now, ended_at=now)
             _write(path, doc)
             if owns_record:

@@ -1,0 +1,51 @@
+kiss_lock_version: 1
+model: EPANET
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-11-21'
+provenance:
+  method: hand-written from the Open Water Analytics EPANET 2.3.5 official Windows
+    release archive (64-bit command-line runner and engine DLL); product recorded
+    by lock_prove
+  upstream: https://github.com/OpenWaterAnalytics/EPANET
+  release: v2.3.5
+  proved:
+    date: '2026-11-21'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+toolchain: []
+artifacts:
+- name: epanet-windows
+  kind: archive
+  url: https://github.com/OpenWaterAnalytics/EPANET/releases/download/v2.3.5/EPANET_2_3_5_WIN_32_64.zip
+  sha256: 6f88b46310713a05856e7323b5ec5da93a074d3d64e80eec6949afb1d265d55d
+  size: 662604
+  extract: true
+  strip_components: 0
+product:
+  path: 64bit/runepanet.exe
+  version_probe: []
+  expect_output: Usage:[\s\S]*runepanet\.exe <input_filename> <report_filename>
+  probe_timeout: 60
+  runtime_closure:
+  - 64bit/epanet2.dll
+  sha256: be4c6fa06b11b51f6201c5d4057f0a4a344aafe865b9c324c1a8ff2b47611097
+  size: 141824
+  observed_probe_output: "Usage:\n $PREFIX\\64bit\\runepanet.exe <input_filename>\
+    \ <report_filename> [<binary_filename>]"
+python:
+  requirements:
+  - contourpy==1.3.3
+  - cycler==0.12.1
+  - fonttools==4.69.1
+  - kiwisolver==1.5.1
+  - matplotlib==3.11.2
+  - numpy==2.4.6
+  - packaging==26.4
+  - pandas==3.1.1
+  - pillow==13.0.0
+  - pyparsing==3.3.3
+  - python-dateutil==4.0.0
+  - tzdata==2026.6
+  resolved_with: "pip dry-run report on CPython 3.11.0 win-amd64, 2026-11-28; closure of the KI preflight's imports (matplotlib, numpy, pandas) and the manifest's python_deps, versions shared with the other locks; proved 2026-11-28 on Windows 10 AMD64: the pins installed into a fresh venv (pip check ok) and the imports succeeded"

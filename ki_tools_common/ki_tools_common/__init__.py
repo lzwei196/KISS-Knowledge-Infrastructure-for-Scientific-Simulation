@@ -54,6 +54,7 @@ __all__ = [
     "landcover",
     "debug_framework",
     "cross_platform",
+    "windowed_engine",
     "crop_calendar",
     "fertilizer",
     "crop_obs",

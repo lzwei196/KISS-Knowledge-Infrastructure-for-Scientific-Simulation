@@ -1,0 +1,112 @@
+kiss_lock_version: 1
+model: CAESAR_Lisflood
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-11-21'
+provenance:
+  method: hand-written from the KI's kiss.windows.yaml (HAIL-CAESAR v1.0 tag archive,
+    the manifest's serial g++ command linked fully static with pinned WinLibs UCRT
+    GCC); product recorded by lock_prove
+  upstream: https://github.com/dvalters/HAIL-CAESAR
+  release: v1.0
+  proved:
+    date: '2026-11-21'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+toolchain:
+- name: 7zr
+  kind: file
+  url: https://github.com/ip7z/7zip/releases/download/26.03/7zr.exe
+  sha256: ad4c82fadcbdf93c03b4fc440f300509c7d60c5c2f4d183e35d9d70d6957037d
+  size: 602624
+  member: 7zr.exe
+- name: winlibs
+  kind: archive
+  extract: false
+  url: https://github.com/brechtsanders/winlibs_mingw/releases/download/16.2.0posix-14.0.0-ucrt-r1/winlibs-x86_64-posix-seh-gcc-16.2.0-mingw-w64ucrt-14.0.0-r1.7z
+  sha256: 9714f9e55905000ec2a066ae033abdfe8c93083a925e3fe015d3c7cc4bb1c918
+  member: winlibs.7z
+  size: 110115225
+artifacts:
+- name: source
+  kind: archive
+  url: https://github.com/dvalters/HAIL-CAESAR/archive/refs/tags/v1.0.zip
+  sha256: f2162f8c561fa4d51d06b18ce2d177a5cb78fd2f106b96ba51877109a2040d5d
+  size: 815773
+  strip_components: 1
+build:
+  steps:
+  - command:
+    - $PREFIX/.toolchain/7zr/7zr.exe
+    - x
+    - $PREFIX/.toolchain/winlibs/winlibs.7z
+    - -o$PREFIX/.toolchain/winlibs
+    - -y
+    timeout: 900
+  - command:
+    - $PYTHON
+    - -c
+    - import os; os.makedirs("bin", exist_ok=True)
+    timeout: 60
+  - command:
+    - $PREFIX/.toolchain/winlibs/mingw64/bin/g++.exe
+    - -std=c++11
+    - -O2
+    - -DM_PI=3.14159265358979323846
+    - -D_USE_MATH_DEFINES
+    - -static
+    - -I
+    - include
+    - src/main.cpp
+    - src/topotools/LSDRaster.cpp
+    - src/topotools/LSDIndexRaster.cpp
+    - src/topotools/LSDStatsTools.cpp
+    - src/topotools/LSDShapeTools.cpp
+    - src/catchmentmodel/LSDCatchmentModel.cpp
+    - src/catchmentmodel/LSDGrainMatrix.cpp
+    - src/catchmentmodel/LSDRainfallRunoff.cpp
+    - -o
+    - bin/HAIL-CAESAR.exe
+    timeout: 3600
+    env:
+      SOURCE_DATE_EPOCH: '1700000000'
+  reproducible: false
+  reason: g++ 16.2 embeds absolute source paths in assertion and exception strings
+    and the linker inserts a timestamp; the executable is accepted by PE header and
+    its startup banner
+product:
+  path: bin/HAIL-CAESAR.exe
+  version_probe: []
+  expect_output: HAIL-CAESAR[\s\S]*Version
+  probe_timeout: 60
+  verify: probe
+  observed_example:
+    sha256: 08574b1cc365aca44141b97b1199e52fbc399a61396349ff257541ad2760f7e3
+    size: 4059288
+  observed_probe_output: "##################################\n#  CATCHMENT HYDROGEOMORPHOLOGY\
+    \  #\n#        MODEL version 1.0       #\n#          (HAIL-CAESAR)         #\n\
+    =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-\n Version: 1\n Subversion revision: N/A\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-\n\
+    \n###################################################\nNo parameter file supplied\n\
+    You must supply a path and parameter file!\nsee http://www.geos.ed.ac.uk/"
+python:
+  requirements:
+  - affine==3.0.1
+  - attrs==26.1.0
+  - certifi==2026.11.20
+  - click-plugins==1.1.1.2
+  - click==8.5.1
+  - cligj==0.7.2
+  - geopandas==1.2.0
+  - numpy==2.4.6
+  - packaging==26.4
+  - pandas==3.1.1
+  - pyogrio==0.13.0
+  - pyparsing==3.3.3
+  - pyproj==3.7.2
+  - python-dateutil==4.0.0
+  - rasterio==1.4.4
+  - shapely==2.2.0
+  - tzdata==2026.6
+  - xarray==2026.9.0
+  resolved_with: "pip dry-run report on CPython 3.11.0 win-amd64, 2026-11-28; closure of the KI preflight's imports (geopandas, numpy, pandas, rasterio, xarray) and the manifest's python_deps, versions shared with the other locks; proved 2026-11-28 on Windows 10 AMD64: the pins installed into a fresh venv (pip check ok) and the imports succeeded"

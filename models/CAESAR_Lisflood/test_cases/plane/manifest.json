@@ -1,0 +1,63 @@
+{
+  "test_case": "CAESAR_Lisflood plane (synthetic tilted-plane catchment, hydrology only)",
+  "engine": {
+    "name": "HAIL-CAESAR",
+    "version": "1.0",
+    "binary": "HAIL-CAESAR",
+    "source": "github.com/dvalters/HAIL-CAESAR tag v1.0 (engine); inputs generated for this case",
+    "license": "GPL-3.0 (HAIL-CAESAR); inputs part of the KI library"
+  },
+  "ki": {
+    "model": "CAESAR_Lisflood"
+  },
+  "simulation": {
+    "grid": "40 rows x 30 columns, 10 m cells",
+    "dem": "plane: 2 percent slope to the bottom edge, 5 percent cross-slope V channel in column 15",
+    "rain_mm_per_h": [
+      0,
+      40,
+      40,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "model_hours": 11,
+    "mode": "hydro_model_only yes, topmodel_m_value 0.01, mannings_n 0.04",
+    "outputs": "plane_timeseries.dat hourly; WaterDepths<minute>.asc every 180 min"
+  },
+  "files": {
+    "inputs/plane.asc": {
+      "bytes": 8473,
+      "sha256": "a514da1d20b2a4fa57628c69c7836e0187cd5ffaeabc4af2d05d998963feda9e"
+    },
+    "inputs/plane.params": {
+      "bytes": 2546,
+      "sha256": "c941c9476309ff87583a3b5c4c45391de523110b37dc7e92710bfea905bc48e1"
+    },
+    "inputs/rain.txt": {
+      "bytes": 50,
+      "sha256": "99f845f69f10cb29f304a3029ce82be107c43807e8334e933d464b8c23dd36c5"
+    },
+    "expected.json": {
+      "bytes": 2911,
+      "sha256": "b556a5b8cec5486c48aeb78658c9ac5f128727de7c1101ed9edf1b46cd65eae0"
+    }
+  },
+  "run": {
+    "cwd": "clean dir holding plane.asc, rain.txt, plane.params",
+    "command": "HAIL-CAESAR ./ plane.params",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "url": "https://github.com/dvalters/HAIL-CAESAR/archive/refs/tags/v1.0.zip",
+    "sha256": "f2162f8c561fa4d51d06b18ce2d177a5cb78fd2f106b96ba51877109a2040d5d",
+    "members": [],
+    "note": "the archive holds no DEM or rain data; HAIL-CAESAR-1.0/test/SwaleTest.params was the template for plane.params"
+  }
+}

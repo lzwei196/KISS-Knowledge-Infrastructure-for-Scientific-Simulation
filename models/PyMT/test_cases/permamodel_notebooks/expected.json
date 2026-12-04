@@ -23,12 +23,13 @@
     {"name": "steps_completed_total", "expected": 7, "tol": 0,
      "why": "7 tool runs x 1 time step (1 year) each"},
     {"name": "plugin_defaults_match", "expected": 1, "tol": 0,
-     "why": "installed pymt_permamodel FrostNumber/ and Ku/ default files are byte-identical to the official 0.2.3 copies in inputs/"},
+     "why": "installed pymt_permamodel FrostNumber/ and Ku/ default files have the same text as the official 0.2.3 copies in inputs/ (compared with CRLF normalised to LF). The installed files, from the pip wheel or from the conda-forge build pymt_permamodel-0.2.3-pyhd8ed1ab_0 of the Windows lock, are byte-identical to the upstream LF bytes recorded in manifest.json; it is the inputs/ copies that a git checkout with core.autocrlf=true (Windows) turns into CRLF, so the former byte comparison failed there although all 21 files, every parameter default included, are the same text"},
     {"name": "finished_normally", "expected": 1, "tol": 0,
      "why": "every run_model.py call: return code 0, status=success, finalized=true, 1 step; literal run return code 0"}
   ],
   "recorded_on": "2026-10-05",
   "recorded_with": "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/PyMT/venv/bin/python (pymt 1.3.3.dev0) via KI tools/run_model.py",
+  "windows_lock_check": "2026-12-04: the same 12 checks pass on Windows x86_64 with the conda-forge environment of kiss/locks/PyMT/windows-x86_64.yaml (pymt 1.3.2, pymt_permamodel 0.2.3, permamodel 0.2.3, Python 3.11); all 8 model values agree with the Linux run to the printed digits (fn_air_1 0.42108738, fn_air_2 0.64127964, ku_alt_1 0.25622575, ku_alt_2 0.12506836, ku_alt_3 0.29543607, ku_alt_4 0.46966741, ku_alt_5 0.20328717, ku_soil_temperature_1 -12.35477449). plugin_defaults_match used to compare raw bytes and failed only because the Windows git checkout gives the inputs/ copies CRLF line endings (the installed conda-forge files match manifest.json byte for byte); it now compares the text.",
   "reference": "Official saved outputs in inputs/frost_number.ipynb and inputs/ku.ipynb (https://github.com/csdms/pymt, notebooks/)",
   "notes": "Not included: the later notebook cells that download t_air_min_max.csv and Barrow_1961-2015.csv from raw.githubusercontent.com (live download, not on the server, not repeatable offline)."
 }

@@ -5,7 +5,8 @@
     "version": "pygimli 1.5.5.post1 + pgcore 1.5.5",
     "binary": "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/pyGIMLi/venv/bin/python",
     "source": "https://github.com/gimli-org/gimli, doc/examples/3_ert/plot_01_ert_2d_mod_inv.py at tag v1.5.5.post1 (commit d0ed6ed4)",
-    "license": "Apache-2.0 (pyGIMLi)"
+    "license": "Apache-2.0 (pyGIMLi)",
+    "windows": "Python 3.11 venv filled from kiss/locks/pyGIMLi/windows-x86_64.yaml (pygimli 1.5.5.post1 + pgcore 1.5.5.post1 pip wheels) plus scipy 1.17.1, which the official example needs and the lock does not pin yet"
   },
   "ki": {
     "model": "pyGIMLi",
@@ -37,6 +38,17 @@
     "inputs/plot_01_ert_2d_mod_inv.py": {
       "bytes": 7733,
       "sha256": "e3df46daa3c313b7180c49d3ef2e66e9fcbeae757f03775c2d0f1cc9dadfadf6"
+    },
+    "expected.json": {
+      "bytes": 12400,
+      "sha256": "2be683aefee793a88b0497e9b351555179a963b92d9df707384bcb8a420d64a4"
     }
-  }
+  },
+  "run": {
+    "cwd": "fresh temp dir with a copy of inputs/plot_01_ert_2d_mod_inv.py",
+    "command": "<pygimli python> run_reference.py [--pygimli-python <pygimli python>]  (or PYGIMLI_PYTHON / PYGIMLI_BIN); OMP_NUM_THREADS=4",
+    "reference": "python run_reference.py",
+    "windows_lock_check": "2026-12-04: 6 + 2 runs against the lock venv with scipy, exit 0 with the final tolerances; exit 3 without scipy"
+  },
+  "line_endings": "inputs/* hashes are those of the upstream bytes (LF line endings), as recorded on the Linux server and as the installed engine files carry them; a git checkout with core.autocrlf=true (Windows) shows these text files with CRLF, which only changes the byte count by the number of lines (the LF-normalised bytes still match). expected.json is hashed as written in this library (CRLF)."
 }

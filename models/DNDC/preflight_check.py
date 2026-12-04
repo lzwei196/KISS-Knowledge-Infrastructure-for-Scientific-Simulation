@@ -92,6 +92,9 @@ def check_dir(checks: list[dict], path: Path, label: str, *, critical: bool = Tr
 
 
 def manifest_binary_path() -> Path:
+    if os.name == "nt":
+        # Windows installs the user-supplied DNDC95.exe from the DNDC manual lock under the DNDC prefix.
+        return Path("KISSPATH_BINARIES/DNDC/DNDC95.exe")
     """Read package.binary.path from the KI manifest."""
     try:
         import yaml
@@ -144,6 +147,11 @@ def check_dndc_binary(checks: list[dict], exe_path: Path) -> None:
 
 
 def check_wine(checks: list[dict]) -> None:
+    if os.name == "nt":
+        # DNDC95.exe is a native Windows program; no compatibility layer is involved here.
+        add_check(checks, kind="binary", subject="native Windows runtime", critical=True, status=True, fix="")
+        print("  OK    runtime: native Windows (DNDC95.exe runs directly)")
+        return
     wine = shutil.which("wine")
     ok = bool(wine)
     subject = wine or "wine"

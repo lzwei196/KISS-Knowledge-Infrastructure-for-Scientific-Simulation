@@ -1,0 +1,50 @@
+kiss_lock_version: 1
+model: KINEROS2
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-11-22'
+provenance:
+  method: 'hand-written from the KI''s pinned ARS-SWRC/KINEROS2 commit (K2shell 25-Oct-2019,
+    HEAD f0bbae2a): the repository itself carries the official USDA-ARS Windows build
+    x64/k2_x64.exe, so the lock installs the pinned source archive and pins that executable
+    by bytes (no build, no user-supplied file). The KI cross-checked k2_x64.exe against
+    its Linux gfortran build to the 6th-7th digit (triplet dt_kineros2_020). The engine
+    exits 0 even on errors (errxit ends in stop), so the KI judges runs by output
+    text; the preflight runs the ARS example through tools/run_kineros2_engine.py'
+  upstream: https://github.com/ARS-SWRC/KINEROS2
+  commit: f0bbae2a19238fe98d5b42fbc9e55a993bfbba41
+  proved:
+    date: '2026-11-22'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+toolchain: []
+artifacts:
+- name: kineros2-source
+  kind: archive
+  url: https://github.com/ARS-SWRC/KINEROS2/archive/f0bbae2a19238fe98d5b42fbc9e55a993bfbba41.zip
+  sha256: da5e02e8a65a0bf157dadcf48d69d23048f78c6250a366b623b011bb9353150a
+  size: 1582439
+  extract: true
+  strip_components: 1
+product:
+  path: x64/k2_x64.exe
+  probe_timeout: 60
+  sha256: 6a39b4a457c203abe42272220eeac8b1de2330e752b5a5a6948d4ccc514cebd7
+  size: 1517056
+python:
+  requirements:
+  - contourpy==1.3.3
+  - cycler==0.12.1
+  - fonttools==4.69.1
+  - kiwisolver==1.5.1
+  - matplotlib==3.11.2
+  - numpy==2.4.6
+  - packaging==26.4
+  - pillow==13.0.0
+  - pyparsing==3.3.3
+  - python-dateutil==4.0.0
+  - PyYAML==6.0.4
+  - scipy==1.17.1
+  - tzdata==2026.6
+  resolved_with: "pip dry-run report on CPython 3.11.0 win-amd64, 2026-11-28; closure of the KI preflight's imports (matplotlib, numpy, scipy, yaml) and the manifest's python_deps, versions shared with the other locks; proved 2026-11-28 on Windows 10 AMD64: the pins installed into a fresh venv (pip check ok) and the imports succeeded"

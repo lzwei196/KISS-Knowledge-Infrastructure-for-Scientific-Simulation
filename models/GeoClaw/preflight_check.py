@@ -20,6 +20,17 @@ KI_DIR = Path(__file__).resolve().parent
 # -> the server's Clawpack venv / source tree. Explicit values are used as-is (no
 # fallback). The venv python is executed as given (not its realpath).
 GEOCLAW_WORK = "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/GeoClaw"
+WINDOWS = os.name == "nt"
+# Windows: the GeoForge lock (kiss/locks/GeoClaw/windows-x86_64.yaml) installs the Clawpack
+# 5.14.0 tree (clawpack/), the MSYS2 UCRT64 gfortran and the MSYS2 make/sh into the GeoClaw
+# binaries folder, and the clawpack package into the workspace Python. make runs its recipes
+# with the MSYS2 sh, so every path handed to make is written with forward slashes.
+LOCK_ROOT = "KISSPATH_BINARIES/GeoClaw"
+TOOLCHAIN_DIRS = (LOCK_ROOT + "/.toolchain/msys2/root/ucrt64/bin", LOCK_ROOT + "/.toolchain/msys2/root/usr/bin")
+EXE_SUFFIX = ".exe" if WINDOWS else ""
+if WINDOWS:
+    os.environ["PATH"] = os.pathsep.join(
+        [d for d in TOOLCHAIN_DIRS if os.path.isdir(d)] + [os.environ.get("PATH", "")])
 
 
 def env_path(name: str, default: str) -> Path:
@@ -32,10 +43,11 @@ def env_path(name: str, default: str) -> Path:
     return Path(os.path.abspath(value))
 
 
-CLAW_PYTHON = env_path("CLAW_PYTHON", GEOCLAW_WORK + "/venv/bin/python")
-CLAW_DIR = env_path("CLAW", GEOCLAW_WORK + "/clawpack")
+CLAW_PYTHON = env_path(
+    "CLAW_PYTHON", "KISSPATH_PYTHON_ENV/bin/python" if WINDOWS else GEOCLAW_WORK + "/venv/bin/python")
+CLAW_DIR = env_path("CLAW", LOCK_ROOT + "/clawpack" if WINDOWS else GEOCLAW_WORK + "/clawpack")
 # run_geoclaw.py runs [$FC, "--version"] (FC default gfortran), so FC is one executable.
-FC = os.environ.get("FC", "gfortran")
+FC = os.environ.get("FC", TOOLCHAIN_DIRS[0] + "/gfortran.exe" if WINDOWS else "gfortran")
 # clawutil Makefile.common: CLAW_FC ?= $(FC) compiles, LINK ?= $(CLAW_FC) links. `?=` keeps
 # an explicitly set (even empty) value, so only an unset variable takes the default.
 CLAW_FC = os.environ.get("CLAW_FC", FC)
@@ -56,6 +68,13 @@ DEFAULT_BINARY = Path(
     "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/GeoClaw/source/repo/"
     "examples/tsunami/chile2010/xgeoclaw"
 )
+# Windows: the lock builds the manifest's native-build (bowl-radial Makefile) xgeoclaw.
+WINDOWS_BINARY = Path(LOCK_ROOT + "/clawpack/native-build/xgeoclaw.exe")
+
+
+def make_path(path: Path) -> str:
+    """A path as make sees it: forward slashes on Windows (MSYS2 sh), unchanged elsewhere."""
+    return path.as_posix() if WINDOWS else str(path)
 
 
 def fix_text(message: str) -> str:
@@ -441,7 +460,9 @@ def check_fortran_build() -> dict[str, object]:
             (root / "probe.f90").write_text(PROBE_PROGRAM)
             (root / "Makefile").write_text(PROBE_MAKEFILE)
             # Caller env kept as-is (incl. MAKEFLAGS), as the real `make .exe` inherits it.
-            env = dict(os.environ, CLAW=str(CLAW_DIR), CLAW_PYTHON=str(CLAW_PYTHON))
+            env = dict(os.environ, CLAW=make_path(CLAW_DIR), CLAW_PYTHON=make_path(CLAW_PYTHON))
+            if WINDOWS:
+                env["FC"] = FC.replace("\\", "/")
             # GNU make acts on MAKEFLAGS/MFLAGS/GNUMAKEFLAGS (and MAKEFILES) before it reads
             # any makefile line, so no makefile guard can protect against them. Only a small,
             # plain allowlist is accepted; anything else makes the probe refuse to run make.
@@ -470,7 +491,7 @@ def check_fortran_build() -> dict[str, object]:
             # EXE from the environment or MAKEFLAGS), so the build can only write inside this
             # temp dir. Which name the binary has does not matter for a toolchain test.
             exe = PROBE_EXE
-            exe_path = root / exe
+            exe_path = root / (exe + EXE_SUFFIX)
             proc = subprocess.run([make, ".exe", f"EXE={exe}"], cwd=tmp, env=env,
                                   capture_output=True, text=True, timeout=300)
             seen = make_vars(proc)
@@ -480,9 +501,9 @@ def check_fortran_build() -> dict[str, object]:
             if not seen:
                 lines = (proc.stderr or proc.stdout or "").strip().splitlines()
                 return fail("make stopped before reading the probe Makefile: " + (" | ".join(lines[-3:]) if lines else f"exit code {proc.returncode}"))
-            if seen.get("PREFLIGHT_CLAW") != str(CLAW_DIR):
+            if seen.get("PREFLIGHT_CLAW") != make_path(CLAW_DIR):
                 return fail(f"make sees CLAW={seen.get('PREFLIGHT_CLAW')!r}, but {CLAW_DIR} was checked (MAKEFLAGS override?)")
-            if seen.get("PREFLIGHT_CLAW_PYTHON") != str(CLAW_PYTHON):
+            if seen.get("PREFLIGHT_CLAW_PYTHON") != make_path(CLAW_PYTHON):
                 return fail(f"make sees CLAW_PYTHON={seen.get('PREFLIGHT_CLAW_PYTHON')!r}, but {CLAW_PYTHON} was checked (MAKEFLAGS override?)")
             if sorted(seen.get("PREFLIGHT_SOURCES", "").split()) != ["fixed_probe.f", "probe.f90"]:
                 return fail(f"check_src.py source consolidation via make gave {seen.get('PREFLIGHT_SOURCES')!r}")
@@ -506,10 +527,12 @@ def main() -> None:
 
     # Info only: the manifest binary is a prebuilt example (chile2010); GeoClaw compiles
     # xgeoclaw per case with `make .exe`, so it is not the engine for other cases.
-    binary = read_manifest_binary()
+    binary = WINDOWS_BINARY if WINDOWS else read_manifest_binary()
     checks.append(check_file(
         binary,
-        "Prebuilt example xgeoclaw (chile2010 only; GeoClaw compiles xgeoclaw per case; info only)",
+        ("Lock-built xgeoclaw (bowl-radial native-build; GeoClaw compiles xgeoclaw per case; info only)"
+         if WINDOWS else
+         "Prebuilt example xgeoclaw (chile2010 only; GeoClaw compiles xgeoclaw per case; info only)"),
         critical=False,
         executable=True,
     ))

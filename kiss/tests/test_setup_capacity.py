@@ -118,7 +118,7 @@ def test_startup_507_precedes_lease_log_request_and_provider(ready, monkeypatch)
     monkeypatch.setattr(setup_jobs, "start", lambda *a, **kw: pytest.fail("must not take lease"))
     monkeypatch.setattr(setup, "request", lambda *a, **kw: pytest.fail("must not migrate requests"))
     monkeypatch.setattr(api, "run", lambda *a, **kw: pytest.fail("must not call provider"))
-    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek"})
+    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek", "agent_mode": "direct"})
     status, payload = c.responses[0]
     assert status == 507 and payload["code"] == "setup_storage_capacity"
     assert payload["needs_user"] and "retry setup" in payload["error"]
@@ -130,7 +130,7 @@ def test_startup_full_disk_does_not_create_new_workspace(ready, monkeypatch):
     root = c.workroot / "new-workspace"
     c.handler._workdir = lambda ki: root
     monkeypatch.setattr(capacity, "_volume", lambda path: (1, "full-volume", 0))
-    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek"})
+    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek", "agent_mode": "direct"})
     assert c.responses[0][0] == 507 and not root.exists()
 
 
@@ -150,7 +150,7 @@ def test_capacity_drop_at_repair_checkpoint_waits_without_adoption(ready, monkey
         pytest.fail("low-capacity checkpoint must not return to adoption")
     monkeypatch.setattr(api, "run", provider)
     monkeypatch.setattr(setup_ki_repair, "run", repair)
-    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek"})
+    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek", "agent_mode": "direct"})
     assert events == ["initial capacity passed"]
     job = setup_jobs.status(c.workroot, "Demo")
     assert job["state"] == "waiting_for_user" and "disk space" in job["detail"]
@@ -182,7 +182,7 @@ def test_sufficient_capacity_preserves_normal_provider_and_verification(ready, m
         calls.append(True)
         yield "fixture setup done"
     monkeypatch.setattr(api, "run", provider)
-    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek"})
+    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek", "agent_mode": "direct"})
     assert calls == [True]
     assert setup_jobs.status(c.workroot, "Demo")["state"] == "completed", c.output
     assert json.loads((c.root / "status.json").read_text())["ok"] is True

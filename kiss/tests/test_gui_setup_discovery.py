@@ -85,7 +85,7 @@ def test_empty_discovery_pauses_before_agent_and_does_not_prove_absence(ready, m
     provider = Mock(side_effect=AssertionError("empty host search must not launch another agent search"))
     monkeypatch.setattr(setup_discovery, "discover", discovery)
     monkeypatch.setattr(api, "run", provider)
-    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek"})
+    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek", "agent_mode": "direct"})
     assert setup_jobs.status(c.workroot, "Demo")["state"] == "waiting_for_user"
     provider.assert_not_called()
     discovery.assert_called_once()
@@ -123,7 +123,7 @@ def test_resumed_cli_receives_current_path_and_contract(ready, monkeypatch, sear
     if installation_only:
         monkeypatch.setattr(install, "run_preflight", lambda *args, **kwargs:
                             pytest.fail("installation-only must never run preflight"))
-    c.handler._stream_agent_setup({"model": "Demo", "provider": "cli:fixture",
+    c.handler._stream_agent_setup({"model": "Demo", "provider": "cli:fixture", "agent_mode": "direct",
                                    "installation_only": installation_only})
     assert len(received) == 1
     assert str(candidate) in received[0] or json.dumps(str(candidate)) in received[0]
@@ -159,7 +159,7 @@ def test_new_installation_does_not_run_discovery(ready, monkeypatch):
     discovery = Mock(side_effect=AssertionError("new installs do not need existing-install searches"))
     monkeypatch.setattr(setup_discovery, "discover", discovery)
     monkeypatch.setattr(api, "run", lambda *args, **kwargs: iter(["install complete\n"]))
-    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek"})
+    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek", "agent_mode": "direct"})
     assert setup_jobs.status(c.workroot, "Demo")["state"] == "completed"
     discovery.assert_not_called()
 

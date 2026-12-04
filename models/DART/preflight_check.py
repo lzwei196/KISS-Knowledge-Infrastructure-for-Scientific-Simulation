@@ -15,16 +15,19 @@ PYTHON_ENV = Path("KISSPATH_PYTHON_ENV/bin/python")
 
 # Server default: the real Lorenz-63 build (filter + perfect_model_obs) used by tools/run_dart.py
 # (--work_dir that folder). Override with DART_FILTER_BINARY; an explicit override never falls back.
-DART_SERVER_FILTER = Path(
-    "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/DART/source/repo/models/lorenz_63/work/filter"
+EXE = ".exe" if os.name == "nt" else ""
+DART_SERVER_FILTER = (
+    # Windows: the lock builds the Lorenz-63 programs under the workspace binaries root
+    Path("KISSPATH_BINARIES/DART/source/repo/models/lorenz_63/work/filter.exe") if os.name == "nt"
+    else Path("KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/DART/source/repo/models/lorenz_63/work/filter")
 )
 # An override set to "" is invalid (it fails below); it does not fall back to the default.
 DART_FILTER_OVERRIDE = os.environ.get("DART_FILTER_BINARY")
 DART_FILTER_CANDIDATES = [Path(DART_FILTER_OVERRIDE)] if DART_FILTER_OVERRIDE is not None else [
     DART_SERVER_FILTER,
-    KI_DIR.parent / "source" / "repo" / "models" / "lorenz_63" / "work" / "filter",
-    KI_DIR.parent / "repo" / "models" / "lorenz_63" / "work" / "filter",
-    KI_DIR.parent / "DART" / "models" / "lorenz_63" / "work" / "filter",
+    KI_DIR.parent / "source" / "repo" / "models" / "lorenz_63" / "work" / f"filter{EXE}",
+    KI_DIR.parent / "repo" / "models" / "lorenz_63" / "work" / f"filter{EXE}",
+    KI_DIR.parent / "DART" / "models" / "lorenz_63" / "work" / f"filter{EXE}",
 ]
 
 
@@ -237,7 +240,7 @@ def check_dart_filter(checks):
         return
 
     real_binary = binary.resolve(strict=True)
-    programs = [real_binary, real_binary.parent / "perfect_model_obs"]
+    programs = [real_binary, real_binary.parent / f"perfect_model_obs{EXE}"]
     for program in programs:
         if not program.is_file():
             add_check(

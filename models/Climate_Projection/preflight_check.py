@@ -123,7 +123,12 @@ def main():
     # Python package: scipy (interpolation)
     check_import("scipy", "scipy (interpolation)")
     # Directory: Baseline forcing data
-    check_dir("KISSPATH_FORCING", "Baseline forcing data")
+    # Baseline forcing is project data the user brings, not software: a missing folder is a warning,
+    # so the installer can verify the Python environment before any project exists.
+    if os.path.isdir("KISSPATH_FORCING"):
+        check_dir("KISSPATH_FORCING", "Baseline forcing data")
+    else:
+        print("  WARN  Baseline forcing data: KISSPATH_FORCING not found (needed at run time, not for installation)")
 
     print()
 

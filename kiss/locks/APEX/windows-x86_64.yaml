@@ -1,0 +1,36 @@
+kiss_lock_version: 1
+model: APEX
+platform: windows
+architecture: x86_64
+status: manual
+generated: '2026-11-21'
+provenance:
+  method: 'hand-written from the KI''s kiss.windows.yaml (strategy: manual, exe: APEX0806.exe): the executable is licensed
+    by Texas A&M AgriLife BREC and is not redistributed; the user obtains it and GeoForge verifies it'
+  source: https://epicapex.tamu.edu/software/
+  note: APEX0806 is not interchangeable with the freely downloadable APEX1501 (input formats and operation codes differ);
+    the lock accepts only a Windows PE executable named APEX0806.exe. Its sha256 is unknown to the library; the host records
+    the supplied bytes at install and re-hashes them on every status read. The KI's Windows contract still expects Wine and
+    ki/reference placement; that is a KI authoring matter, not an installation one.
+artifacts:
+- name: apex0806
+  kind: manual
+  filename: APEX0806.exe
+  url: https://epicapex.tamu.edu/software/
+  accept:
+    pe: true
+    min_size: 200000
+toolchain: []
+build:
+  steps: []
+product:
+  path: APEX0806.exe
+  verify: probe
+  runtime_closure: []
+  probe_timeout: 25
+python:
+  requirements:
+  - numpy==2.4.6
+  - pandas==3.1.1
+  - python-dateutil==4.0.0
+  - tzdata==2026.6

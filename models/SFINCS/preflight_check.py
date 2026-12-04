@@ -20,7 +20,11 @@ MODEL_ID = "SFINCS"
 KI_DIR = Path(__file__).resolve().parent
 TRIPLETS = KI_DIR / "diagnostics" / "triplets.yaml"
 
-SFINCS_BINARY = Path("KISSPATH_BINARIES/sfincs/bin/sfincs")
+# Windows: the SFINCS lock builds v2.3.2 under binaries/SFINCS (source/repo/bin/sfincs.exe)
+SFINCS_BINARY = (
+    Path("KISSPATH_BINARIES/SFINCS/source/repo/bin/sfincs.exe") if os.name == "nt"
+    else Path("KISSPATH_BINARIES/sfincs/bin/sfincs")
+)
 HYDROCRAFT_PYTHON = Path("KISSPATH_PYTHON_ENV/bin/python")
 KI_TOOLS_COMMON = Path("KISSPATH_KI_TOOLS_COMMON")
 
@@ -169,7 +173,9 @@ def check_binary_starts(checks):
 
 def check_manifest_binary(checks):
     manifest = KI_DIR / "knowledge_infrastructure.yaml"
-    ok = manifest.is_file() and str(SFINCS_BINARY) in manifest.read_text(errors="replace")
+    # compare as POSIX text: the manifest records forward slashes, Path renders backslashes on Windows
+    text = manifest.read_text(errors="replace").replace("\\", "/") if manifest.is_file() else ""
+    ok = SFINCS_BINARY.as_posix() in text
     add_check(
         checks,
         "data",

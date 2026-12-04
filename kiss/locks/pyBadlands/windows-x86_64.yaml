@@ -1,0 +1,161 @@
+kiss_lock_version: 1
+model: pyBadlands
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-11-21'
+provenance:
+  method: 'hand-written build lock: the badlands 2.3.1 sdist (meson-python; Fortran
+    90 + C kernels wrapped by f2py) is compiled with the pinned WinLibs GCC/gfortran;
+    its meson.build shells out to `make`, which the lock provides by copying mingw32-make.exe
+    to make.exe inside the unpacked toolchain; CFLAGS -DMS_WIN64 (64-bit CPython headers
+    under MinGW) and LDFLAGS -static -lquadmath (GCC/gfortran runtimes linked in;
+    quadmath resolves libgfortran inside meson''s link group). badlands imports meshplex,
+    whose PyPI releases from 0.14 on are proprietary (MeshPro licence), so the open-source
+    kinnala fork is pinned by commit and installed first. Closure pinned from the
+    proving environment; product recorded by lock_prove'
+  distribution: badlands==2.3.1
+  upstream: https://github.com/badlands-model/badlands
+  meshplex_fork: https://github.com/kinnala/meshplex (commit 09f25dc1, 2020-09-11,
+    meshplex 0.13.3)
+  proved:
+    date: '2026-11-21'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+toolchain:
+- name: 7zr
+  kind: file
+  url: https://github.com/ip7z/7zip/releases/download/26.03/7zr.exe
+  sha256: ad4c82fadcbdf93c03b4fc440f300509c7d60c5c2f4d183e35d9d70d6957037d
+  size: 602624
+  member: 7zr.exe
+- name: winlibs
+  kind: archive
+  extract: false
+  url: https://github.com/brechtsanders/winlibs_mingw/releases/download/16.2.0posix-14.0.0-ucrt-r1/winlibs-x86_64-posix-seh-gcc-16.2.0-mingw-w64ucrt-14.0.0-r1.7z
+  sha256: 9714f9e55905000ec2a066ae033abdfe8c93083a925e3fe015d3c7cc4bb1c918
+  member: winlibs.7z
+  size: 110115225
+artifacts:
+- name: badlands-sdist
+  kind: archive
+  url: https://files.pythonhosted.org/packages/54/f5/ddb9983e1f285bae6b59b44f621b47cf9ce3e1575e30f243a56e6923cabd/badlands-2.3.1.tar.gz
+  sha256: b44dbf820e716fe9436c285b61a10dcdf2450c38c1a6b8d50833f968c10ec489
+  size: 524553
+  extract: true
+  strip_components: 1
+  into: source/badlands
+- name: meshplex-fork-source
+  kind: archive
+  url: https://github.com/kinnala/meshplex/archive/09f25dc16501803685eea8b9a50d963a5e0169ee.zip
+  sha256: 6cdd54f5a256c4a8e98591eee71471a109711c6ff59be5406c96de783f6fc2a8
+  size: 71745
+  extract: true
+  strip_components: 1
+  into: source/meshplex
+build:
+  steps:
+  - command:
+    - $PREFIX/.toolchain/7zr/7zr.exe
+    - x
+    - $PREFIX/.toolchain/winlibs/winlibs.7z
+    - -o$PREFIX/.toolchain/winlibs
+    - -y
+    timeout: 900
+  - command:
+    - $PYTHON
+    - -c
+    - import shutil; shutil.copy('$PREFIX_POSIX/.toolchain/winlibs/mingw64/bin/mingw32-make.exe',
+      '$PREFIX_POSIX/.toolchain/winlibs/mingw64/bin/make.exe'); print('make alias
+      placed')
+    timeout: 60
+  - command:
+    - $PYTHON
+    - -m
+    - pip
+    - install
+    - --quiet
+    - --no-deps
+    - --no-build-isolation
+    - --no-index
+    - $PREFIX/source/meshplex
+    timeout: 600
+    env:
+      PYTHONUTF8: '1'
+  - command:
+    - $PYTHON
+    - -m
+    - pip
+    - install
+    - --quiet
+    - --no-deps
+    - --no-build-isolation
+    - --no-index
+    - $PREFIX/source/badlands
+    timeout: 3600
+    env:
+      PYTHONUTF8: '1'
+      CC: gcc
+      CXX: g++
+      FC: gfortran
+      CFLAGS: -DMS_WIN64
+      LDFLAGS: -static -lquadmath
+  reproducible: false
+  reason: GCC/gfortran-built extension modules embed build paths and timestamps; the
+    product is verified by its import probe
+product:
+  kind: package
+  module: badlands
+  python_probe:
+  - -c
+  - import badlands, badlands.model, badlands.flowalgo, badlands.sfd, badlands.pdalgo,
+    badlands.fvframe, badlands.ormodel, badlands.waveseds, meshplex, importlib.metadata
+    as m, numpy; print('badlands', m.version('badlands'), 'numpy', numpy.__version__,
+    'meshplex', m.version('meshplex'))
+  expect_python_output: badlands 2\.3\.1 numpy 1\.26\.4 meshplex 0\.13\.3
+  probe_timeout: 300
+  observed_example:
+    module_file: $PYTHON_HOME\Lib\site-packages\badlands\__init__.py
+    module_sha256: 4326ac07e26266189b2f138e052ce4a565934d32891107c0decd2e6e1ee5eb71
+    module_size: 1334
+  observed_python_probe_output: badlands 2.3.1 numpy 1.26.4 meshplex 0.13.3
+python:
+  requirements:
+  - contourpy==1.3.3
+  - cycler==0.12.1
+  - fonttools==4.68.0
+  - gflex==1.3.0
+  - h5py==3.16.0
+  - ImageIO==2.38.2
+  - kiwisolver==1.5.1
+  - lazy-loader==0.6
+  - markdown-it-py==4.3.0
+  - matplotlib==3.11.2
+  - mdurl==0.1.2
+  - meshio==4.4.6
+  - meson-python==0.22.1
+  - meson==1.12.1
+  - networkx==3.6.1
+  - ninja==1.13.2
+  - npx==0.1.8
+  - numpy==1.26.4
+  - packaging==26.3
+  - pandas==3.0.6
+  - pillow==13.0.0
+  - Pygments==2.21.0
+  - pyparsing==3.3.3
+  - pyproject-metadata==0.12.1
+  - python-dateutil==4.0.0
+  - rich==15.0.0
+  - scikit-image==0.26.0
+  - scipy==1.17.1
+  - setuptools==84.2.1
+  - six==1.17.0
+  - tifffile==2026.3.3
+  - triangle==20250106
+  - tzdata==2026.6
+  - wheel==0.48.0
+  resolved_with: 'pip 26.3 on CPython 3.11 win-amd64, 2026-11-21: the closure installed
+    by the trial build (badlands runtime deps, the meshplex fork''s deps, and the
+    meson/meson-python/ninja/setuptools/wheel build backends needed without build
+    isolation)'

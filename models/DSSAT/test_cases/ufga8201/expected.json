@@ -1,0 +1,107 @@
+{
+  "description": "Expected results for DSSAT CSM experiment UFGA8201 (maize, Gainesville FL 1982, 'MZ NIT X IRR, GAINESVILLE 2N*3I', cultivar McCurdy 84aa, soil IBMZ910014 Millhopper Fine Sand) run with CERES-Maize (MZCER048) in batch mode for treatments 1-4 (rainfed low N, rainfed high N, irrigated low N, irrigated high N). Anchors are the Summary.OUT columns: HWAM harvested yield kg/ha, CWAM tops weight at maturity, ADAT anthesis date, MDAT maturity date (YYYYDDD), PRCM season precipitation mm, ETCM season ET mm. inputs/ are unmodified files of the pinned dssat-csm-os source (Data/) and of dssat-csm-data (experiment, weather, soil).",
+  "engine_version": "DSSAT CSM 4.8.5.041 (DSSAT/dssat-csm-os 40793f8d654ca033d027ec3a6cea53cf2f546602)",
+  "crop_module": "MZCER048",
+  "filex": "UFGA8201.MZX",
+  "treatments": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "result_files": [
+    "Summary.OUT",
+    "OVERVIEW.OUT",
+    "PlantGro.OUT",
+    "Evaluate.OUT"
+  ],
+  "numeric_checks": [
+    {
+      "name": "HWAM_kg_ha",
+      "column": "HWAM",
+      "expected": [
+        2293,
+        2293,
+        8207,
+        11854
+      ],
+      "tol": 1,
+      "why": "harvested grain yield per treatment, kg/ha"
+    },
+    {
+      "name": "CWAM_kg_ha",
+      "column": "CWAM",
+      "expected": [
+        6556,
+        7538,
+        14578,
+        22454
+      ],
+      "tol": 1,
+      "why": "tops dry weight at maturity, kg/ha"
+    },
+    {
+      "name": "ADAT",
+      "column": "ADAT",
+      "expected": [
+        1982133,
+        1982133,
+        1982133,
+        1982133
+      ],
+      "tol": 0,
+      "why": "anthesis date, YYYYDDD (13 May 1982)"
+    },
+    {
+      "name": "MDAT",
+      "column": "MDAT",
+      "expected": [
+        1982185,
+        1982185,
+        1982185,
+        1982185
+      ],
+      "tol": 0,
+      "why": "physiological maturity date, YYYYDDD (4 July 1982)"
+    },
+    {
+      "name": "PRCM_mm",
+      "column": "PRCM",
+      "expected": [
+        661,
+        661,
+        661,
+        661
+      ],
+      "tol": 1,
+      "why": "season precipitation, mm"
+    },
+    {
+      "name": "ETCM_mm",
+      "column": "ETCM",
+      "expected": [
+        290,
+        333,
+        428,
+        471
+      ],
+      "tol": 1,
+      "why": "season evapotranspiration, mm"
+    },
+    {
+      "name": "IRCM_mm",
+      "column": "IRCM",
+      "expected": [
+        13,
+        13,
+        264,
+        264
+      ],
+      "tol": 1,
+      "why": "season irrigation, mm"
+    }
+  ],
+  "recorded_on": "2026-12-03",
+  "recorded_with": "DSSAT CSM 4.8.5.041 (dscsm048.exe), Windows x86_64 lock build (kiss/locks/DSSAT/windows-x86_64.yaml)",
+  "provenance": "Engine data (Data/*.CDE, DSCSM048.CTR, MODEL.ERR, DSSATPRO.v48, Genotype/MZCER048.*, Pest/MZCER048.PST, StandardData/*) from the lock's pinned dssat-csm-os archive (BSD-3-Clause, DSSAT Foundation); experiment UFGA8201.MZX/.MZA, Weather/UFGA8201.WTH and Soil/SOIL.SOL from https://github.com/DSSAT/dssat-csm-data commit 99c95b340acb9515c2d0a8ab582f5fbbf076f345 (DSSAT Foundation sample data; that repository states no licence file). The Linux server has not run this case yet."
+}

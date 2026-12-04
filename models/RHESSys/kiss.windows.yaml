@@ -4,23 +4,27 @@ kiss_manifest_version: 1
 model: RHESSys
 binary_type: PE32
 verified: partial
-install_dir: RHESSys/source/repo
+install_dir: RHESSys
 
 acquire:
   strategy: build
   repo: https://github.com/RHESSys/RHESSys.git
-  ref: 91dccef178e5df33be2f8105f68e3cda819b7bb1
+  ref: f9d1bbf8d161aa55b6a51061dc320188ead44962
   commands:
     - make -C rhessys
-  produces: rhessys/rhessys7.4.exe
+  produces: source/repo/rhessys/rhessys7.4.exe
   system_deps: [git, make, gcc, flex, bison]
 
 system_deps: [git, make, gcc, flex, bison]
 python_deps: [numpy, pandas, netCDF4]
 
-reference_case: rhessys/rhessys7.4.exe --version
+reference_case: source/repo/rhessys/rhessys7.4.exe -version
 
 notes: >-
+  Lock (2026-12-01): kiss/locks/RHESSys/windows-x86_64.yaml builds commit f9d1bbf8d1 (the source the KI's
+  W8 reference case was recorded from, 365 commits after the 7.4 tag named before) with the pinned MSYS2
+  UCRT64 gcc, winflexbison and MSYS2 netCDF into binaries/RHESSys/source/repo/rhessys/rhessys7.4.exe; the
+  preflight reads that path on Windows. The agent route below is the fallback without the lock.
   Windows installation end state independently checked on 2026-09-06:
   runnable (pe) — FATAL ERROR: in construct_command_line option #1 is invalid.. This is partial recipe evidence; scientific validation and
   calibration readiness are not established by the installation probe.

@@ -24,8 +24,21 @@ KI_DIR = Path(__file__).resolve().parent
 MANIFEST = KI_DIR / "knowledge_infrastructure.yaml"
 TRIPLETS = KI_DIR / "diagnostics" / "triplets.yaml"
 
-DEFAULT_BINARY = Path("KISSPATH_BINARIES/rzwqm2/main_ryzen_patched")
+# One declared runtime per platform; tools/s8_execution/run_rzwqm2.py defaults to the
+# same paths. The two engines are different programs (a Windows PE and a Linux ELF):
+# never rename one into the other, and never relax the checks below to accept it.
+DEFAULT_BINARY = Path("KISSPATH_BINARIES/rzwqm2/main_ryzen_patched")   # Linux x86-64 engine (AVX2)
+WINDOWS_BINARY = Path("KISSPATH_BINARIES/rzwqm2/RZWQMrelease.exe")     # USDA-ARS Windows release engine, user-supplied (manual lock)
+# The template scenario is USER-SUPPLIED: an author-local Bengbu wheat project that is not
+# part of the official USDA-ARS release (its DATA library holds other examples such as
+# Corn-Akron). Downloading the release does not provide it; the user places their own
+# complete scenario (or an official DATA example) here. Never fabricate files to pass this.
 TEMPLATE_DIR = Path("KISSPATH_HOME/RZWQM2/RZWQM2/template_bengbu/bengbu_wheat")
+TEMPLATE_LABEL = "user-supplied scenario template (not part of the official RZWQM2 release)"
+TEMPLATE_FIX = (
+    f"Supply your complete RZWQM2 scenario (or an official DATA example) at {TEMPLATE_DIR}; "
+    "the USDA-ARS release does not ship this template and files must not be fabricated to pass this check"
+)
 PYTHON_ENV = Path("KISSPATH_PYTHON_ENV/bin/python")
 
 CHECKS = []
@@ -61,6 +74,9 @@ def emit_report(model_id, checks):
 
 
 def read_manifest_binary():
+    if os.name == "nt":
+        # Windows runs the user-supplied RZWQMrelease.exe from the RZWQM2 manual lock under the rzwqm2 prefix.
+        return WINDOWS_BINARY
     if not MANIFEST.is_file():
         return DEFAULT_BINARY
     text = MANIFEST.read_text(encoding="utf-8", errors="replace")
@@ -75,7 +91,7 @@ def read_manifest_tools():
     return sorted(set(re.findall(r"(?m)^\s{2}- (tools/[^\s]+\.py)\s*$", text)))
 
 
-def check_file(path, label, critical=True, executable=False, kind="data"):
+def check_file(path, label, critical=True, executable=False, kind="data", fix=None):
     path = Path(path)
     exists = path.is_file()
     can_execute = (not executable) or os.access(path, os.X_OK)
@@ -87,7 +103,7 @@ def check_file(path, label, critical=True, executable=False, kind="data"):
 
     if exists and executable and not can_execute:
         fix = diagnostic_fix(f"Run chmod +x {path}")
-    else:
+    elif fix is None:
         fix = diagnostic_fix(f"Restore or correct {label}: {path}")
 
     detail = label
@@ -97,11 +113,12 @@ def check_file(path, label, critical=True, executable=False, kind="data"):
     return passed
 
 
-def check_dir(path, label, critical=True, min_items=1):
+def check_dir(path, label, critical=True, min_items=1, fix=None):
     path = Path(path)
     count = len(list(path.iterdir())) if path.is_dir() else 0
     passed = path.is_dir() and count >= min_items
-    fix = diagnostic_fix(f"Restore or correct {label}: {path}")
+    if fix is None:
+        fix = diagnostic_fix(f"Restore or correct {label}: {path}")
     record("data", path, critical, passed, fix, f"{label}; items={count}" if path.is_dir() else label)
     return passed
 
@@ -137,7 +154,33 @@ def check_import(module, python_exe, critical=True):
     return passed
 
 
+def _magic(binary_path):
+    try:
+        with open(binary_path, "rb") as handle:
+            return handle.read(4)
+    except OSError:
+        return b""
+
+
 def check_elf_dependencies(binary_path):
+    """Verify the declared runtime's loader contract for this platform (header, then loader probe)."""
+    magic = _magic(binary_path)
+    if os.name == "nt":
+        # A Windows PE declares its imports in its header; the loader resolves them at start.
+        is_pe = magic[:2] == b"MZ"
+        record("binary", f"pe:{os.path.realpath(binary_path)}", True, is_pe,
+               diagnostic_fix(f"{binary_path} must be the Windows PE engine RZWQMrelease.exe from the USDA-ARS "
+                              "release; a renamed Linux main_ryzen_patched or a placeholder file is not an engine"),
+               "Windows PE binary; imports are resolved by the Windows loader" if is_pe
+               else f"not a Windows PE executable (header {magic!r})")
+        return is_pe
+    # os.name != "nt": the Linux ELF engine main_ryzen_patched; ldd is its loader probe.
+    if magic != b"\x7fELF":
+        record("binary", f"elf:{os.path.realpath(binary_path)}", True, False,
+               diagnostic_fix(f"{binary_path} must be the Linux ELF engine main_ryzen_patched; a renamed Windows "
+                              "RZWQMrelease.exe or a placeholder file is not a Linux engine"),
+               f"not an ELF executable (header {magic!r})")
+        return False
     result = subprocess.run(["ldd", str(binary_path)], capture_output=True, text=True, timeout=20)
     output = result.stdout + result.stderr
     passed = result.returncode == 0 and "not found" not in output
@@ -146,7 +189,7 @@ def check_elf_dependencies(binary_path):
         f"ldd:{os.path.realpath(binary_path)}",
         True,
         passed,
-        diagnostic_fix("Restore missing dynamic libraries or patch the ELF interpreter (dt_012)"),
+        diagnostic_fix("Restore missing dynamic libraries or patch the Linux loader path (dt_012)"),
         "dynamic libraries resolved" if passed else output.strip(),
     )
     return passed
@@ -228,24 +271,27 @@ def main():
     python_exe = PYTHON_ENV if PYTHON_ENV.is_file() and os.access(PYTHON_ENV, os.X_OK) else Path(sys.executable)
 
     print(f"  KI directory: {KI_DIR}")
-    print(f"  Binary path from manifest/default: {binary_path}")
+    print(f"  Declared runtime ({'Windows PE' if os.name == 'nt' else 'Linux ELF'}): {binary_path}")
     print(f"  Python import interpreter: {python_exe}")
     print()
 
-    binary_ok = check_file(binary_path, "RZWQM2 binary from manifest", critical=True, executable=True, kind="binary")
-    if binary_ok:
-        check_elf_dependencies(binary_path)
+    binary_ok = check_file(
+        binary_path, "RZWQM2 declared runtime for this platform", critical=True, executable=True, kind="binary",
+        fix=diagnostic_fix(f"Install the {'Windows' if os.name == 'nt' else 'Linux'} RZWQM2 engine at {binary_path}"
+                           + (" (user-supplied RZWQMrelease.exe from the USDA-ARS release, via the manual lock)"
+                              if os.name == "nt" else "")))
+    if binary_ok and check_elf_dependencies(binary_path):
         check_binary_launches(binary_path)
     check_avx2()
 
-    check_dir(TEMPLATE_DIR, "Canonical Bengbu wheat template", critical=True)
+    check_dir(TEMPLATE_DIR, TEMPLATE_LABEL, critical=True, fix=diagnostic_fix(TEMPLATE_FIX))
     for rel in [
         "IPNAMES.DAT",
         "rzwqm.dat",
         "rzinit.dat",
         "plgen.dat",
         "cntrl.dat",
-        "main_ryzen_patched",
+        *([] if os.name == "nt" else ["main_ryzen_patched"]),   # the Linux binary ships in the template
         "WHDSSAT.RZX",
         "WHCER040.CUL",
         "WHCER040.ECO",
@@ -255,7 +301,8 @@ def main():
         "DSSAT/WHCER040.SPE",
     ]:
         executable = rel == "main_ryzen_patched"
-        check_file(TEMPLATE_DIR / rel, f"Template {rel}", critical=True, executable=executable)
+        check_file(TEMPLATE_DIR / rel, f"Template {rel} ({TEMPLATE_LABEL})", critical=True,
+                   executable=executable, fix=diagnostic_fix(TEMPLATE_FIX))
 
     check_file(KI_DIR / "tools" / "s8_execution" / "run_rzwqm2.py", "RZWQM2 execution wrapper", critical=True)
     check_manifest_tools()

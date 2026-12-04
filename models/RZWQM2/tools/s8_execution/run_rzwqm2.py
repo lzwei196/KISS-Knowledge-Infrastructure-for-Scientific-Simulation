@@ -4,9 +4,10 @@ run_rzwqm2.py
 =============
 Execute the RZWQM2 binary from a scenario directory.
 
-Platform support:
-  - Windows: RZWQMRelease.exe (run directly)
-  - Linux:   main_ryzen (may need patchelf for interpreter, needs AVX2)
+Platform support (one declared runtime per platform, the same path
+preflight_check.py verifies; never rename one engine into the other):
+  - Windows: KISSPATH_BINARIES/rzwqm2/RZWQMrelease.exe (run directly)
+  - Linux:   KISSPATH_BINARIES/rzwqm2/main_ryzen_patched (AVX2; see dt_012 for the ELF interpreter)
 
 The binary reads ipnames.dat from its current working directory (CWD),
 so execution must happen from inside the scenario directory.
@@ -41,7 +42,14 @@ import platform
 # INPUTS
 # ---------------------------------------------------------------------------
 SCENARIO_DIR = ""       # Scenario directory containing ipnames.dat
-BINARY_PATH = "KISSPATH_HOME/RZWQM2/RZWQM2/linux/main_ryzen_patched"  # RZWQM2 executable (also copied into each scenario dir)
+# Declared runtime per platform: the executable preflight_check.py verifies. The
+# engine runs with the scenario directory as its working directory, so it does
+# not have to live inside the scenario.
+DECLARED_RUNTIMES = {
+    "nt": "KISSPATH_BINARIES/rzwqm2/RZWQMrelease.exe",        # USDA-ARS Windows release engine
+    "posix": "KISSPATH_BINARIES/rzwqm2/main_ryzen_patched",   # Linux x86-64 engine (AVX2)
+}
+BINARY_PATH = DECLARED_RUNTIMES["nt" if os.name == "nt" else "posix"]  # RZWQM2 executable
 TIMEOUT = "3600"        # Max execution time in seconds
 
 # ---------------------------------------------------------------------------

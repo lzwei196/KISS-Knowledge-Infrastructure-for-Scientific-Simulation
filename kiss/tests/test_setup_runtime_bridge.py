@@ -211,7 +211,7 @@ def test_every_provider_gets_same_live_host_operation_and_lifetime(ready, monkey
         yield "Fixture runtime prepared; host checks still required.\n"
     monkeypatch.setattr(api, "run", provider)
     monkeypatch.setattr(providers, "run", provider)
-    c.handler._stream_agent_setup({"model": "Demo", "provider": provider_name})
+    c.handler._stream_agent_setup({"model": "Demo", "provider": provider_name, "agent_mode": "direct"})
     assert [row[0] for row in calls] == ["runtime", "close"], c.output
     assert calls[0][1:] == ("3.12", c.library)
     with pytest.raises((ValueError, PermissionError)):
@@ -245,7 +245,7 @@ def test_cli_runtime_command_does_not_grant_all_host_python_arguments(ready, mon
         assert kwargs["extra_env"]["GEOFORGE_SETUP_RUNTIME_TOKEN"]
         yield "Fixture CLI complete.\n"
     monkeypatch.setattr(providers, "run", provider)
-    c.handler._stream_agent_setup({"model": "Demo", "provider": "cli:claude"})
+    c.handler._stream_agent_setup({"model": "Demo", "provider": "cli:claude", "agent_mode": "direct"})
     assert seen, c.output
     assert not any(grant.kind == "exec" and grant.path == str(Path(sys.executable))
                    for grant in seen[0].grants)

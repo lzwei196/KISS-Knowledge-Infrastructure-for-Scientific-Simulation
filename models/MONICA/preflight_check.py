@@ -13,8 +13,11 @@ KI_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_DIR = os.path.abspath(os.path.join(KI_DIR, os.pardir))
 TOOLS_DIR = os.path.join(KI_DIR, "tools")
 DIAGNOSTICS = os.path.join(KI_DIR, "diagnostics", "triplets.yaml")
-MONICA_BINARY = os.path.join(MODEL_DIR, "bin", "monica-run")
-PARAMETERS_DIR = os.path.join(MODEL_DIR, "source", "monica-parameters")
+# Windows: the official win64 release archive unpacks bin/ and monica-parameters/ side by side.
+MONICA_BINARY = ("KISSPATH_BINARIES/MONICA/bin/monica-run.exe" if os.name == "nt"
+                 else os.path.join(MODEL_DIR, "bin", "monica-run"))
+PARAMETERS_DIR = ("KISSPATH_BINARIES/MONICA/monica-parameters" if os.name == "nt"
+                  else os.path.join(MODEL_DIR, "source", "monica-parameters"))
 HYDROCRAFT_PYTHON = "KISSPATH_PYTHON_ENV/bin/python"
 
 

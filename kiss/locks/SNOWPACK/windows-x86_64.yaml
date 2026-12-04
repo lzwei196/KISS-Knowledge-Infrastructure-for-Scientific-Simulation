@@ -1,0 +1,90 @@
+kiss_lock_version: 1
+model: SNOWPACK
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-11-21'
+provenance:
+  method: hand-written from the WSL/SLF official Snowpack 3.7.0 Windows installer
+    (an NSIS archive, unpacked with pinned 7-Zip, never executed); product recorded
+    by lock_prove
+  upstream: https://gitlabext.wsl.ch/snow-models/snowpack
+  release: 3.7.0
+  proved:
+    date: '2026-11-21'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+toolchain:
+- name: 7zr
+  kind: file
+  url: https://github.com/ip7z/7zip/releases/download/26.03/7zr.exe
+  sha256: ad4c82fadcbdf93c03b4fc440f300509c7d60c5c2f4d183e35d9d70d6957037d
+  size: 602624
+  member: 7zr.exe
+- name: sevenzip
+  kind: archive
+  extract: false
+  url: https://github.com/ip7z/7zip/releases/download/26.03/7z2603-x64.exe
+  sha256: 0859c524b8a63551848f0c246abddcb1d0b7b656b0fbfe879f8d85e61a9e6edd
+  member: 7z2603-x64.exe
+  size: 1661239
+artifacts:
+- name: installer
+  kind: archive
+  extract: false
+  url: https://gitlabext.wsl.ch/api/v4/projects/32/packages/generic/snowpack/3.7.0/Snowpack-3.7.0-x86_64.exe
+  sha256: e9eca6822ec9c33cf02f2cf401f997841e1dddc35f9cb79eafc1a3901b2b1c13
+  member: Snowpack-3.7.0-x86_64.exe
+  size: 47608254
+build:
+  steps:
+  - command:
+    - $PREFIX/.toolchain/7zr/7zr.exe
+    - x
+    - $PREFIX/.toolchain/sevenzip/7z2603-x64.exe
+    - -o$PREFIX/.toolchain/sevenzip/full
+    - -y
+    timeout: 300
+  - command:
+    - $PREFIX/.toolchain/sevenzip/full/7z.exe
+    - x
+    - $PREFIX/Snowpack-3.7.0-x86_64.exe
+    - -o$PREFIX
+    - -y
+    - -x!$PLUGINSDIR
+    - -x!Uninstall.exe
+    timeout: 600
+product:
+  path: bin/snowpack.exe
+  version_probe:
+  - --version
+  expect_output: Snowpack version 3\.7\.0
+  probe_timeout: 60
+  runtime_closure:
+  - bin/libsnowpack.dll
+  - bin/libmeteoio.dll
+  - bin/libstdc++-6.dll
+  - bin/libgcc_s_seh-1.dll
+  - bin/libwinpthread-1.dll
+  sha256: 9400a6b50b5fdb716c4fc4f649c7772e36d0ddf0279b0716ca867cf47df82896
+  size: 6214979
+  observed_probe_output: "Snowpack version 3.7.0 compiled on Apr 26 2024 14:45:03\n\
+    \tLibsnowpack 3.7.0 compiled on Apr 26 2024 14:41:27\n\tMeteoIO 2.11.0 compiled\
+    \ on Apr 26 2024 11:41:56"
+python:
+  requirements:
+  - contourpy==1.3.3
+  - cycler==0.12.1
+  - fonttools==4.69.1
+  - kiwisolver==1.5.1
+  - matplotlib==3.11.2
+  - numpy==2.4.6
+  - packaging==26.4
+  - pandas==3.1.1
+  - pillow==13.0.0
+  - pyparsing==3.3.3
+  - python-dateutil==4.0.0
+  - PyYAML==6.0.4
+  - tzdata==2026.6
+  - xarray==2026.9.0
+  resolved_with: "pip dry-run report on CPython 3.11.0 win-amd64, 2026-11-28; closure of the KI preflight's imports (matplotlib, numpy, pandas, xarray, yaml) and the manifest's python_deps, versions shared with the other locks; proved 2026-11-28 on Windows 10 AMD64: the pins installed into a fresh venv (pip check ok) and the imports succeeded"

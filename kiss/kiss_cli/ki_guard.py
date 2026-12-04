@@ -13,6 +13,7 @@ import os
 import shutil
 import sys
 import threading
+import time
 import uuid
 from pathlib import Path
 
@@ -62,6 +63,31 @@ def _io(path: Path) -> Path:
     if os.name == "nt" and not value.startswith("\\\\?\\"):
         value = "\\\\?\\UNC\\" + value[2:] if value.startswith("\\\\") else "\\\\?\\" + value
     return Path(value)
+
+
+def _replace_record(temp: Path, target: Path) -> None:
+    """Publish signed bytes atomically, tolerating brief Windows readers.
+
+    A different Desktop process may still have the old record open without
+    FILE_SHARE_DELETE. Retry that replacement only; never redo validation or
+    signing, and never accept a persistent permission failure as success.
+    """
+    temp, target = _io(temp), _io(target)
+    try:
+        for attempt in range(40):
+            try:
+                temp.replace(target)
+                return
+            except PermissionError as error:
+                if (os.name != "nt" or getattr(error, "winerror", None) not in {5, 32, 33}
+                        or attempt == 39):
+                    raise
+                time.sleep(0.025)
+    finally:
+        try:
+            temp.unlink(missing_ok=True)
+        except OSError:
+            pass  # A cleanup failure must not hide the original replacement error.
 
 
 @contextlib.contextmanager
@@ -175,7 +201,7 @@ def _save(root: Path, digest: str, *, origin: str) -> dict:
     _io(entry).mkdir(parents=True, exist_ok=True)
     temp = entry / f"state-{uuid.uuid4().hex}.tmp"
     _io(temp).write_text(json.dumps(doc, indent=2), encoding="utf-8")
-    _io(temp).replace(_io(entry / "baseline.json"))
+    _replace_record(temp, entry / "baseline.json")
     return doc
 
 
@@ -279,7 +305,7 @@ def _legacy_inventory() -> tuple[dict, bool]:
         path.parent.mkdir(parents=True, exist_ok=True)
         temp = path.with_name(path.name + f".{uuid.uuid4().hex[:8]}.tmp")
         temp.write_text(json.dumps(doc, indent=2), encoding="utf-8")
-        temp.replace(path)
+        _replace_record(temp, path)
         return doc, True
 
 
@@ -352,7 +378,7 @@ def enroll_catalogue(catalog) -> dict:
         path.parent.mkdir(parents=True, exist_ok=True)
         temp = path.with_name(path.name + f".{uuid.uuid4().hex[:8]}.tmp")
         temp.write_text(json.dumps(doc, indent=2), encoding="utf-8")
-        temp.replace(path)
+        _replace_record(temp, path)
     return result
 
 
@@ -436,6 +462,32 @@ def retire_removed(root: Path) -> Path | None:
         _io(retired.parent).mkdir(parents=True, exist_ok=True)
         _io(_entry(root)).rename(_io(retired))
         return retired
+
+
+def release_untouched_projection(root: Path) -> Path | None:
+    """Set aside a host projection nobody edited, so the host may project the KI again.
+
+    The workspace bootstrap projects the KI for the provisional interpreter; a lock that
+    carries its own environment then rebinds the runtime, and the copy embeds the old one
+    (LISFLOOD, 2026-11-28). Only a copy whose bytes still equal its own baseline qualifies:
+    edited bytes stay where they are and keep their record. The record moves under
+    retired/, the tree is renamed beside the workspace; nothing is deleted.
+    """
+    root = Path(root).absolute()
+    with operation(root), _LOCK:
+        doc = _read(root)
+        if doc is None or not os.path.lexists(_io(root)) or root.is_symlink():
+            return None
+        if _digest(root) != doc["digest"]:
+            return None
+        _no_workers(root)
+        tag = uuid.uuid4().hex[:8]
+        retired = _home() / "retired" / f"{_entry(root).name}-{tag}"
+        _io(retired.parent).mkdir(parents=True, exist_ok=True)
+        _io(_entry(root)).rename(_io(retired))
+        aside = root.parent / f".geoforge-bootstrap-{root.name}-{tag}"
+        _io(root).rename(_io(aside))
+        return aside
 
 
 def require_intact(root: Path, *, required: bool = True) -> dict | None:

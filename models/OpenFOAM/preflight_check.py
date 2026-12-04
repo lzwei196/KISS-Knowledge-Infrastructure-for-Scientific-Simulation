@@ -19,6 +19,15 @@ OPENFOAM_BINARY_FROM_MANIFEST = (
     "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/OpenFOAM/"
     "source/repo/platforms/linux64GccDPInt32Opt/bin/foamRun"
 )
+# Windows: the OpenFOAM lock unpacks blueCFD-Core 2024-1 (OpenFOAM 12, the native MinGW-w64 build of the
+# Foundation line) under binaries/OpenFOAM. foamRun.exe and blockMesh.exe sit in the platform bin, etc/bashrc
+# three levels up; the environment etc/bashrc stands for is the one blueCFD's setvars_OF12.bat gives Windows
+# programs, set by the KI run tool (see source_openfoam_env_windows).
+OPENFOAM_BINARY_WINDOWS = Path(
+    "KISSPATH_BINARIES/OpenFOAM/blueCFD-Core-2024-1/OpenFOAM-12/platforms/mingw_w64Gcc122DPInt32Opt/bin/foamRun.exe"
+)
+OPENFOAM_BINARY_DEFAULT = OPENFOAM_BINARY_WINDOWS if os.name == "nt" else Path(OPENFOAM_BINARY_FROM_MANIFEST)
+_SOURCED_ENV_CACHE = {}
 REQUIRED_TOOL_MODULES = [
     "tools.check_case",
     "tools.configure_case",
@@ -81,9 +90,25 @@ def run_command(command, env=None, timeout=20):
     )
 
 
+def source_openfoam_env_windows(bashrc):
+    """Windows: the blueCFD-Core environment of the KI run tool (tools/run_openfoam.py bluecfd_environment)."""
+    try:
+        if str(KI_DIR) not in sys.path:
+            sys.path.insert(0, str(KI_DIR))
+        env = importlib.import_module("tools.run_openfoam").bluecfd_environment(str(bashrc))
+    except Exception:  # noqa: BLE001 - the executable checks below report the missing environment
+        env = None
+    return env if env is not None else os.environ.copy()
+
+
 def source_openfoam_env(bashrc):
     if not bashrc or not bashrc.is_file():
         return os.environ.copy()
+    if os.name == "nt":
+        key = str(bashrc)
+        if key not in _SOURCED_ENV_CACHE:
+            _SOURCED_ENV_CACHE[key] = source_openfoam_env_windows(bashrc)
+        return dict(_SOURCED_ENV_CACHE[key])
 
     proc = run_command(
         ["bash", "-lc", f"source {shlex_quote(str(bashrc))} >/dev/null 2>&1 && env"],
@@ -233,6 +258,9 @@ def check_manifest_binary_agrees(checks, foam_run):
     manifest_text = MANIFEST.read_text(encoding="utf-8", errors="replace")
     realpath = str(foam_run.resolve())
     ok = realpath in manifest_text
+    if not ok and os.name == "nt":
+        # the manifest names the Linux build; on Windows the lock's foamRun.exe is the declared engine
+        ok = foam_run.resolve() == OPENFOAM_BINARY_WINDOWS.resolve()
     add_check(
         checks,
         "data",
@@ -248,7 +276,7 @@ def main():
     print(f"{' PREFLIGHT: OpenFOAM ':=^60}")
     print(f"KI directory: {KI_DIR}")
 
-    preferred_foam = Path(OPENFOAM_BINARY_FROM_MANIFEST)
+    preferred_foam = OPENFOAM_BINARY_DEFAULT
     bashrc = find_openfoam_bashrc(preferred_foam)
     add_check(
         checks,

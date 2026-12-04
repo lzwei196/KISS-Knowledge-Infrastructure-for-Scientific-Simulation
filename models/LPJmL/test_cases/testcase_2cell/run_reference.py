@@ -18,9 +18,11 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 EXP_PATH = HERE / "expected.json"
 RUN_TOOL = HERE.parents[1] / "tools" / "run_lpjml.py"
-DEFAULT_BIN = "KISSPATH_HOME/engine_builds_20261006/lpjml_v6.1.9/LPJmL/bin/lpjml"
+DEFAULT_BIN = ("KISSPATH_BINARIES/LPJmL/source/repo/bin/lpjml.exe" if os.name == "nt"   # the Windows lock product
+               else "KISSPATH_HOME/engine_builds_20261006/lpjml_v6.1.9/LPJmL/bin/lpjml")
 NEED_VERSION = "6.1.9"
 SUCCESS_LINE = "lpjml successfully terminated, 2 grid cells processed"
+SUCCESS_RE = re.compile(r"lpjml(?:\.exe)? successfully terminated, 2 grid cells processed")   # the engine prints its program name
 CLEAR_ENV = ("LPJINPATH", "LPJOUTPATH", "LPJRESTARTPATH", "LPJOPTIONS", "LPJPREP", "LPJNOPP", "LPJROOT")
 BUDGET_S = 1200      # shared time budget for both runs (spinup ~2 min + transient ~6 min here)
 REF_DIR = HERE / "inputs" / "testcase_2cell"
@@ -37,7 +39,7 @@ def bin_version(path):
         r = subprocess.run([path, "-v"], capture_output=True, text=True, timeout=30, cwd=tempfile.gettempdir())
     except (OSError, subprocess.TimeoutExpired):
         return None
-    m = re.search(r"lpjml C Version (\S+)", r.stdout + r.stderr)
+    m = re.search(r"lpjml(?:\.exe)? C Version (\S+)", r.stdout + r.stderr)   # Windows prints the .exe name
     return m.group(1) if m else None
 
 
@@ -117,6 +119,14 @@ def main():
     try:
         if not RUN_TOOL.is_file():
             raise Missing(f"KI run tool not found: {RUN_TOOL}")
+        if os.name == "nt":
+            # the Windows lock ships GNU cpp in the toolchain beside the engine (binaries/LPJmL/.toolchain)
+            for cand in (a.lpjml_bin, os.environ.get("LPJML_BIN"), DEFAULT_BIN):
+                if cand and len(Path(cand).resolve().parents) > 3:
+                    tc = Path(cand).resolve().parents[3] / ".toolchain" / "msys2" / "root" / "ucrt64" / "bin"
+                    if tc.is_dir():
+                        os.environ["PATH"] = str(tc) + os.pathsep + os.environ.get("PATH", "")
+                        break
         if not shutil.which("cpp"):
             raise Missing("C preprocessor 'cpp' not on PATH (lpjml needs it to read the .cjson config)")
         engine = find_engine(a.lpjml_bin)
@@ -137,16 +147,22 @@ def main():
             (shutil.copytree if src.is_dir() else shutil.copy)(src, run / item)
         for d in ("output", "restart", "bin"):
             (run / d).mkdir()
-        os.symlink(engine, run / "bin" / "lpjml")
+        if os.name == "nt":
+            # no symlink privilege on Windows: copy the lock-built engine and its DLL closure
+            shutil.copy2(engine, run / "bin" / "lpjml.exe")
+            for dll in Path(engine).parent.glob("*.dll"):
+                shutil.copy2(dll, run / "bin" / dll.name)
+        else:
+            os.symlink(engine, run / "bin" / "lpjml")
         env = {k: v for k, v in os.environ.items() if k not in CLEAR_ENV}
 
         # ---- the two make-test runs through the KI tool ----
         t0 = time.time()
         for mode in ("spinup", "transient"):
             rc, out, err = run_tool(run, mode, env, int(BUDGET_S - (time.time() - t0)))
-            ok = rc == 0 and SUCCESS_LINE in out
+            ok = rc == 0 and SUCCESS_RE.search(out) is not None
             lines.append(f"{'ok  ' if ok else 'FAIL'} {mode} run: KI tool rc={rc}, success line "
-                         f"{'found' if SUCCESS_LINE in out else 'MISSING'}")
+                         f"{'found' if SUCCESS_RE.search(out) else 'MISSING'}")
             if not ok:
                 fails.append(f"{mode} run")
                 tail = "\n".join((out + "\n" + err).strip().splitlines()[-25:])

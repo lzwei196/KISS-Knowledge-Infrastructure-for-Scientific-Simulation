@@ -75,6 +75,10 @@ No KI tool fix for RZWQM2 has landed in this checkout since the case was made (l
   scenario folder with Windows paths and lower-case names therefore does not run as-is; the
   tool does not do the path / upper-case step that the RZWQM2 interface does. This case does
   that step itself in the temp copy.
-- **Still open:** `run_rzwqm2.py` default `BINARY_PATH` points to `KISSPATH_HOME/RZWQM2/RZWQM2/linux/main_ryzen_patched`,
-  not the preflight engine `KISSPATH_BINARIES/rzwqm2/main_ryzen_patched`;
-  this case always passes the binary path explicitly.
+- **Closed 2026-11-22:** `run_rzwqm2.py` default `BINARY_PATH` now is the KI's declared runtime for the
+  platform (`KISSPATH_BINARIES/rzwqm2/main_ryzen_patched` on Linux, `KISSPATH_BINARIES/rzwqm2/RZWQMrelease.exe`
+  on Windows), the same path `preflight_check.py` verifies; this case still passes the binary path explicitly.
+- **Closed 2026-11-22:** the upper-case alias step no longer copies a file onto itself on a case-insensitive
+  filesystem (Windows raised `SameFileError` before any run).
+- **Windows, still open:** the expected values above come from the Linux 4.6 engine. No Windows engine has run
+  this case in the library; a `RZWQMrelease.exe` run would be a comparison to record, not Windows acceptance.

@@ -61,6 +61,8 @@ button:disabled{opacity:.45;cursor:not-allowed}.shell{max-width:1260px;margin:0 
 .command{display:flex;gap:7px;align-items:center;margin:9px 0}.command code{flex:1;font:11px/17px ui-monospace,Menlo,monospace;overflow-wrap:anywhere;padding:8px 9px;background:var(--surface);border-radius:8px}.command button{white-space:nowrap}
 .request input[type=text]{width:100%;margin:6px 0 9px}.upload{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:9px 0}
 .upload input{max-width:100%;font-size:12px}.steps{margin-top:15px}.step{display:flex;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:12px}
+.download-prompt{width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 48px);overflow:auto;padding:22px;border:1px solid var(--line);border-radius:16px;background:var(--raised);color:var(--fg);box-shadow:0 18px 70px #0004}
+.download-prompt::backdrop{background:#0007}.download-prompt .prompt-head{display:flex;align-items:center;gap:12px}.download-prompt h3{margin:0;flex:1;font-size:19px}.download-prompt h4{margin-bottom:6px}.download-prompt a{color:var(--brand);font-weight:650}.download-prompt p{color:var(--fg2)}.download-prompt input[type=text]{width:100%;margin:6px 0 12px}.download-prompt .prompt-error{color:var(--bad);white-space:pre-wrap}
 .step:last-child{border:0}.step .icon{width:16px;font-weight:800}.step.good{color:var(--ok)}.step.bad{color:var(--bad)}.step.skip{color:var(--fg3)}
 .step details{color:var(--fg2)}.explain{color:var(--fg2);font-size:12px}.explain ol{padding-left:18px;margin:8px 0}
 .files{font-size:11px;color:var(--fg2);margin-top:8px}.success{text-align:center;padding:22px 12px}.success .big{font-size:28px;color:var(--ok)}
@@ -103,13 +105,14 @@ button:disabled{opacity:.45;cursor:not-allowed}.shell{max-width:1260px;margin:0 
             <div class="controls" style="margin-top:9px"><button id="findexisting">Let Agent find and verify it</button></div>
           </div>
         </div>
-        <div class="controls"><select id="provider"></select>
+        <div class="controls"><select id="provider"><option value="">Checking AI connections…</option></select>
           <select id="llm"></select>
           <button class="primary" id="start" disabled>Start agent setup</button>
           <button id="preparedata" style="display:none">Prepare required data</button>
           <button id="stop" style="display:none">Stop setup</button>
           <button id="chat" style="display:none">Use KI in chat</button></div>
         <div class="agent-note" id="jobnotice" role="status"></div>
+        <div class="agent-note" id="providernotice" role="status"></div>
         <div class="agent-note" id="requiredatanote" role="status"></div>
         <div class="install-location" id="caserepair" hidden>
           <b id="caserepairtitle"></b><p class="explain" id="caserepairexplain"></p>
@@ -148,6 +151,18 @@ button:disabled{opacity:.45;cursor:not-allowed}.shell{max-width:1260px;margin:0 
     </section>
   </div>
 </div>
+<dialog id="downloadprompt" class="download-prompt" aria-labelledby="downloadheading">
+  <div class="prompt-head"><h3 id="downloadheading">Download needed</h3><button id="downloaddismiss" type="button">Later</button></div>
+  <p id="downloadintro"></p><h4 id="downloadtitle"></h4><p id="downloadmessage"></p>
+  <p id="downloadlinkwrap"><a id="downloadlink" target="_blank" rel="noopener noreferrer">Open the official download page ↗</a></p>
+  <div id="downloadpath" class="path"></div>
+  <details id="downloadreport" class="request-details"><summary id="downloadreportlabel"></summary><div id="downloadreporttext" class="request-report"></div></details>
+  <label id="downloadfilelabel" for="downloadfile">Downloaded file</label>
+  <div class="upload"><input id="downloadfile" type="file"><button id="downloadupload" type="button">Give file to agent</button></div>
+  <input id="downloadnote" type="text" aria-label="Optional note for the agent">
+  <div class="controls"><button id="downloaddone" class="primary" type="button">I've placed the file — continue</button></div>
+  <p id="downloadfollowup"></p><p id="downloaderror" class="prompt-error" role="status"></p>
+</dialog>
 <script src="/ki-scope.js"></script>
 <script src="/clipboard.js"></script>
 <script src="/i18n.js"></script>
@@ -158,6 +173,7 @@ const esc=s=>String(s??"").replace(/[&<>\"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 let STATE=null, PROVIDERS=[], busy=false, rawLog="",runStartedAt=0,lastSignalAt=0,installPathDirty=false,existingPathDirty=false,selectedInstallMode=null;
 let dataPreparing=false, selectingKI=false, capacityIssue=null;
 let submitting=false,streaming=false,awaitingStatus=false,stopPending=false,stoppingJobId="",jobNotice="",statusUnavailable=false,stateMutationEpoch=0,stateLoadPromise=null;
+let providerLoadPromise=null,providersUnavailable=false;
 function activeSetupJob(){return !!(STATE&&STATE.job&&["running","stopping"].includes(STATE.job.state))}
 function projectSetup(){return !!(typeof DATA_SESSION!=="undefined"&&DATA_SESSION)}
 function caseSession(){return typeof CASE_SESSION!=="undefined"?CASE_SESSION:""}
@@ -292,9 +308,24 @@ async function useLatestKI(){
     location.href=target.pathname+target.search;
   }catch(error){status.textContent=String(error.message||error);selectingKI=false;button.disabled=false}
 }
-async function loadProviders(){const d=await (await fetch("/api/providers")).json();PROVIDERS=d.providers||[];
-  const usable=PROVIDERS.filter(p=>p.usable);$("#provider").innerHTML=PROVIDERS.map(p=>`<option value="${esc(p.name)}" ${p.usable?'':'disabled'}>${esc(p.label)}${p.usable?'':' — unavailable'}</option>`).join("");
-  const requested=params.get("provider")||"";$("#provider").value=(usable.find(p=>p.name===requested)||usable.find(p=>p.name===d.default)||usable[0]||{}).name||"";drawLLM();}
+async function loadProviders(){
+  if(!providerLoadPromise)providerLoadPromise=(async()=>{
+    try{
+      const r=await fetch("/api/providers");if(!r.ok)throw new Error(`HTTP ${r.status}`);
+      const d=await r.json();if(!Array.isArray(d.providers)||d.providers.some(p=>!p||typeof p.name!=="string"))throw new Error("Invalid AI connection status");
+      const requested=$("#provider").value||params.get("provider")||"";PROVIDERS=d.providers;
+      const usable=PROVIDERS.filter(p=>p.usable);$("#provider").innerHTML=PROVIDERS.map(p=>`<option value="${esc(p.name)}" ${p.usable?'':'disabled'}>${esc(p.label)}${p.usable?'':' — unavailable'}</option>`).join("");
+      $("#provider").value=(usable.find(p=>p.name===requested)||usable.find(p=>p.name===d.default)||usable[0]||{}).name||"";
+      providersUnavailable=false;$("#providernotice").textContent="";drawLLM();return true;
+    }catch(error){
+      providersUnavailable=true;
+      $("#providernotice").textContent=isZh()?"暂时无法检查 AI 连接，正在自动重试。":"Cannot check AI connections. Retrying automatically.";
+      if(!PROVIDERS.length)$("#provider").innerHTML=`<option value="">${isZh()?"AI 连接检查失败":"Could not check AI connections"}</option>`;
+      return false;
+    }finally{draw()}
+  })().finally(()=>{providerLoadPromise=null});
+  return providerLoadPromise;
+}
 function drawInstallLocation(){
   const loc=STATE&&STATE.install_location||{},input=$("#installpath"),existing=$("#existingpath");
   if(selectedInstallMode===null)selectedInstallMode=loc.installation_mode||"new";
@@ -350,6 +381,49 @@ function setupRecheckReason(sw=STATE?.software||{}){
   return isZh()?"当前 KI 和运行环境尚需验证，请查看检查详情。":
     "The current KI and runtime require verification. Check the details below.";
 }
+function setupRequestIdentity(req=STATE?.request){
+  if(!req)return "";
+  return JSON.stringify([req.id||"",req.created_at||"",req.kind,req.title,req.message,req.url||"",req.expected_path||"",req.command||"",req.resume_hint||"",req.rows||[],req.options||[]]);
+}
+function setupRequestKey(){
+  return JSON.stringify([MODEL,caseSession(),STATE?.workdir||"",STATE?.library_scope||"",STATE?.install_location?.path||"",STATE?.install_location?.existing_path||"",STATE?.job?.id||"",STATE?.setup_intent||null,setupRequestIdentity()]);
+}
+function handoffMatches(context,status){
+  if(!context||context.key!==setupRequestKey()||STATE?.request?.status!==status)return false;
+  const token=status==="ready"?context.readySha:context.requestSha;
+  return !token||STATE.request.request_sha256===token;
+}
+function drawDownloadPrompt(){
+  const dialog=$("#downloadprompt");if(!dialog||typeof dialog.showModal!=="function")return;
+  const req=STATE?.request,key=setupRequestKey(),waiting=req?.status==="waiting"&&req.kind==="download"&&!projectSetup();
+  if(!waiting){if(dialog.open)dialog.close();return}
+  if(dialog.__requestKey!==key){
+    if(dialog.open)dialog.close();dialog.__requestKey=key;
+    $("#downloadfile").value="";$("#downloadnote").value="";
+  }
+  const zh=isZh(),url=String(req.url||"");
+  $("#downloadheading").textContent=zh?"需要你下载文件":"Download needed";
+  $("#downloadintro").textContent=zh?"设置已暂停，需要你从官方页面下载文件。完成注册、登录或验证码后，将文件交给 Agent。":"Setup is paused for a file from the official source. Complete any registration, sign-in or CAPTCHA, then give the downloaded file to the agent.";
+  $("#downloadtitle").textContent=req.title;$("#downloadmessage").textContent=requestSummary(req);
+  $("#downloadlinkwrap").hidden=!/^https?:\/\//i.test(url);$("#downloadlink").href=/^https?:\/\//i.test(url)?url:"";
+  $("#downloadlink").textContent=zh?"打开官方下载页面 ↗":"Open the official download page ↗";
+  $("#downloadpath").hidden=!req.expected_path;$("#downloadpath").textContent=(zh?"或将文件放在：":"Or place the file at: ")+(req.expected_path||"");
+  $("#downloadreport").hidden=String(req.message||"").length<=650;
+  $("#downloadreportlabel").textContent=zh?"查看完整说明":"View the full explanation";$("#downloadreporttext").textContent=req.message||"";
+  $("#downloadfilelabel").textContent=zh?"已下载的文件":"Downloaded file";
+  $("#downloadnote").placeholder=zh?"给 Agent 的备注（可选）":"Optional note for the agent";
+  $("#downloadnote").setAttribute("aria-label",$("#downloadnote").placeholder);
+  $("#downloadupload").textContent=zh?"交给 Agent 并继续":"Give file to agent and continue";
+  $("#downloaddone").textContent=zh?"已放好文件 — 继续":"I've placed the file — continue";
+  $("#downloadfollowup").textContent=zh?"交付文件后，Agent 会继续本次设置并检查文件与软件。下载完成不代表软件已通过验证。":"After you supply the file, the agent will continue this setup and check the file and software. Downloading alone does not verify the software.";
+  $("#downloaderror").textContent=jobNotice;
+  $("#downloaddismiss").textContent=zh?"稍后处理":"Later";$("#downloaddismiss").onclick=()=>dialog.close();
+  $("#downloadupload").onclick=()=>uploadFile("#downloadfile","#downloadnote");
+  $("#downloaddone").onclick=()=>resumeAgent("#downloadnote");
+  for(const id of ["#downloadupload","#downloaddone","#downloadfile","#downloadnote"])$(id).disabled=busy||!$("#provider").value;
+  dialog.__seenRequests??=new Set();
+  if(!busy&&!dialog.__seenRequests.has(key)){dialog.__seenRequests.add(key);dialog.showModal()}
+}
 function drawVerification(sw){
   const zh=isZh(),capacity=currentCapacityIssue(),recheck=setupRecheckRequired(sw),steps=sw.steps||[],unfinished=unfinishedSetupJob(),history=!!capacity||busy||recheck||(unfinished&&STATE.job.state!=="failed");
   const recorded=zh?"已记录：":"Recorded: ";
@@ -360,10 +434,11 @@ function drawVerification(sw){
     return `<div class="step ${style}"><span class="icon">${icon}</span><div><b>${esc(s.name)}${history?' · '+recorded+outcome:s.recovered?' · '+outcome:s.deferred?' · '+outcome:''}</b>${s.detail?`<details><summary>${zh?'详情':'details'}</summary>${esc(s.detail)}</details>`:""}</div></div>`;
   }).join("");
   const when=sw.checked_at?`<div class="explain">${zh?'记录时间：':'Recorded check: '}${esc(sw.checked_at)}</div>`:"";
+  const v=sw.verdict||null,verdictLine=v?`<div class="explain verdict">${zh?'主机判定':'Host verdict'} · ${zh?'软件':'software'} <b>${esc(v.software)}</b> · ${zh?'契约':'contract'} <b>${esc(v.contract)}</b> · ${zh?'科学':'science'} <b>${esc(v.science)}</b>${v.blocking?` · <span class="bad">${esc(v.blocking_detail||v.blocking)}</span>`:''}<br><small>${zh?'只有 verified-native 或 lock-built 的软件才算已安装；预检通过不等于安装。':'Only verified-native or lock-built software counts as installed; a passed preflight is not an installation.'}</small></div>`:"";
   let message=busy?(requiredDataOperation()?(zh?"正在准备必需的运行数据。此操作不会运行模型或完成软件验证。":"Preparing required runtime data. This operation does not run the model or verify the software."):(zh?"验证正在进行。本次尝试的最终结果尚未确认。":"Verification is in progress. The final result of this attempt is not yet confirmed.")):
     capacity?capacityMessage():recheck?setupRecheckReason():unfinished?(zh?"本次设置未完成。以下记录不代表本次验证通过。":"This setup did not complete. Recorded checks do not establish a pass for this attempt."):"";
   if(busy&&recheck)message+=' '+setupRecheckReason();
-  $("#verification").innerHTML=(message?`<div class="explain">${esc(message)}</div>`:"")+
+  $("#verification").innerHTML=verdictLine+(message?`<div class="explain">${esc(message)}</div>`:"")+
     (steps.length?(history?`<details class="request-details"><summary>${zh?'以前记录的检查结果 · 不代表当前验证通过':'Previously recorded checks · not a current verification pass'}</summary>${when}<div class="steps">${stepRows}</div></details>`:
       `${when}<div class="steps">${stepRows}</div>`):
       (message?"":`<div class="explain">${zh?'尚未检查。Agent 将运行 KI 预检。':'Not checked yet. The agent will run the KI preflight.'}</div>`));
@@ -385,7 +460,12 @@ function drawCaseRepair(){
   $("#caseoutcome").textContent=saved?.session===sid?(isZh()?"案例要求尚未验证。":"Case requirement remains unverified. ")+(saved.detail||""):"";
 }
 function draw(){
-  if(!STATE){drawKISelection();return}busy=submitting||streaming||awaitingStatus||activeSetupJob();drawKISelection();
+  if(!STATE){
+    drawKISelection();if(MODEL)$("#title").textContent=MODEL;$("#start").disabled=true;
+    $("#statusbadge").textContent=statusUnavailable?(isZh()?"正在重新连接":"Reconnecting"):(isZh()?"正在检查":"Checking");
+    $("#jobnotice").textContent=statusUnavailable?(isZh()?"暂时无法读取设置状态，正在自动重试。":"Cannot load setup status. Retrying automatically."):(isZh()?"正在读取设置状态…":"Loading setup status…");
+    return;
+  }busy=submitting||streaming||awaitingStatus||activeSetupJob();drawKISelection();
   const sw=STATE.software||{},capacity=currentCapacityIssue(),recheck=setupRecheckRequired(sw),unfinished=unfinishedSetupJob(),ok=!!sw.can_run&&!recheck&&!unfinished&&!capacity,failed=sw.state==="failed"||STATE.job?.state==="failed";
   $("#title").textContent=STATE.name;$("#headmodel").textContent=STATE.name;$("#reference").textContent=STATE.reference||STATE.version||"Knowledge Infrastructure";
   $("#statusbadge").className=`badge ${busy||capacity?'warn':ok?'ok':failed?'bad':projectSetup()?'':'warn'}`;$("#statusbadge").textContent=setupStopping()?setupJobLabel():busy?(requiredDataOperation()?(isZh()?"正在准备必需数据":"Preparing required data"):(isZh()?"正在验证":"Verification in progress")):capacity?capacityLabel():unfinished?setupJobLabel():sw.label||"Setup needed";
@@ -400,12 +480,14 @@ function draw(){
   $("#jobnotice").textContent=statusUnavailable?(isZh()?"暂时无法读取服务器状态。连接恢复前将保留当前设置状态。":"Cannot read server status. Keeping the current setup state until the connection returns."):
     capacity?capacityMessage():jobNotice||(unfinished?`${setupJobLabel()}${STATE.job.detail?' · '+STATE.job.detail:''}`:"");
   const installMode=selectedInstallMode||(STATE.install_location||{}).installation_mode||"new";
-  $("#chat").style.display=ok&&!busy?"":"none";$("#start").textContent=ok?"Re-check with agent":installMode==="existing"?(isZh()?"验证已有软件":"Verify existing software"):STATE.agent_ready?"Continue agent":"Start agent setup";
+  $("#chat").style.display=ok&&!busy?"":"none";$("#start").textContent=ok?"Re-check with agent":installMode==="existing"?(isZh()?"验证已有软件":"Verify existing software"):lockRoute()?(isZh()?"按已验证的锁定安装（无 Agent）":"Install from the proven lock (no agent)"):lockAuthorMode()?(isZh()?"让 Agent 撰写锁定（修复模式）":"Agent authors a lock (repair mode)"):STATE.agent_ready?"Continue agent":"Start agent setup";
   const log=$(".log");if(!submitting&&!streaming&&typeof STATE.log_tail==="string"){rawLog=STATE.log_tail;log.textContent=presentSetupLog(rawLog);log.scrollTop=log.scrollHeight;}
   $("#logcontext").textContent=busy?(streaming?(isZh()?"当前尝试的实时日志":"Live log for the current attempt"):(isZh()?"正在刷新当前尝试保存的日志":"Refreshing the saved log for the current attempt")):STATE.log_tail?
     recheck?(isZh()?"已保存的设置日志 · 不代表更新后的 KI 已验证":"Saved setup log · does not establish verification for the updated KI"):
       (isZh()?"已保存的设置日志 · 可能包含以前的尝试":"Saved setup log · may include earlier attempts"):"";
   const req=STATE.request,att=STATE.attention;
+  const need=$("#need"),requestKey=req?.status==="waiting"&&!capacity&&!projectSetup()?setupRequestKey()+isZh():"";
+  if(!requestKey)need.__requestKey="";
   if(capacity&&!busy){
     $("#needbadge").className="badge warn";$("#needbadge").textContent=capacityLabel();
     $("#need").innerHTML=`<div class="request"><h4>${esc(capacityLabel())}</h4><p>${esc(capacityMessage())}</p>${capacityDetails(capacity)}<p>${isZh()?"这是空间估算，不是空间预留；重试后仍须通过软件验证。":"This is an estimate, not a space reservation; software verification must still pass after retrying."}</p><div class="controls"><button class="primary" id="capacityretry">${isZh()?"已释放空间，重试设置":"Space freed — retry setup"}</button></div></div>`;
@@ -430,18 +512,23 @@ function draw(){
     const link=req.url?`<p><a href="${esc(req.url)}" target="_blank" rel="noreferrer">Open the official page ↗</a></p>`:"";
     const path=req.expected_path?`<div class="path">Needed at: ${esc(req.expected_path)}</div>`:"";
     const command=req.command?`<div class="command"><code>${esc(req.command)}</code><button id="copycommand">Copy</button></div>`:"";
-    const upload=(["download","licence"].includes(req.kind))?`<div class="upload"><input id="userfile" type="file"><button id="upload">Give file to agent</button></div>`:"";
+    const upload=(["download","licence"].includes(req.kind))?`<div class="upload"><input id="userfile" type="file"><button id="upload">${lockAvailable()?(isZh()?"交给 GeoForge 验证并继续":"Give file to GeoForge and continue"):(isZh()?"交给 Agent 并继续":"Give file to agent and continue")}</button></div>${req.kind==="download"?`<button id="showdownload">${isZh()?"查看下载说明":"Show download instructions"}</button>`:""}`:"";
     const managedNote=managed?`<div class="managed-permission">${isZh()?"GeoForge 可以安全地为这个模型工作区授予权限。无需打开终端或修改 Claude 的全局设置。":"GeoForge can safely grant this inside the model workspace. You do not need Terminal or a global Claude settings change."}</div>`:"";
     const report=String(req.message||"").length>650?`<details class="request-details"><summary>${isZh()?"查看完整技术报告":"View the full technical report"}</summary><div class="request-report">${esc(req.message)}</div></details>`:"";
     const resumeLabel=managed?(isZh()?"允许此模型并继续":"Allow for this model — continue"):(isZh()?"我已完成 — 继续":"I've done this — continue");
-    $("#need").innerHTML=`<div class="request"><div class="label">${esc((req.kind||'ACTION').toUpperCase())}</div><h4>${esc(req.title)}</h4><p>${esc(requestSummary(req))}</p>${managedNote}${link}${path}
+    if(need.__requestKey!==requestKey){need.innerHTML=`<div class="request"><div class="label">${esc((req.kind||'ACTION').toUpperCase())}</div><h4>${esc(req.title)}</h4><p>${esc(requestSummary(req))}</p>${managedNote}${link}${path}
       ${command}${upload}
-      ${report}<input id="note" type="text" placeholder="Optional note for the agent"><div class="controls"><button class="primary" id="resume">${esc(resumeLabel)}</button><button id="askhelp">I can't do this — help me</button></div></div>`;
-    $("#resume").onclick=resumeAgent;$("#resume").disabled=busy||!$("#provider").value;$("#askhelp").onclick=chatForHelp;if($("#upload")){$("#upload").onclick=uploadFile;$("#upload").disabled=busy}if($("#userfile"))$("#userfile").disabled=busy;if($("#note"))$("#note").disabled=busy;if($("#copycommand"))$("#copycommand").onclick=async()=>{await GeoForgeClipboard.write(req.command);$("#copycommand").textContent="Copied"};$("#start").disabled=true;
+      ${report}<input id="note" type="text" placeholder="Optional note for the agent"><div class="controls"><button class="primary" id="resume">${esc(resumeLabel)}</button><button id="askhelp">I can't do this — help me</button></div></div>`;need.__requestKey=requestKey;}
+    $("#resume").onclick=()=>resumeAgent();$("#resume").disabled=busy||!$("#provider").value;$("#askhelp").onclick=chatForHelp;if($("#upload")){$("#upload").onclick=()=>uploadFile();$("#upload").disabled=busy||!$("#provider").value}if($("#userfile"))$("#userfile").disabled=busy;if($("#note"))$("#note").disabled=busy;if($("#copycommand"))$("#copycommand").onclick=async()=>{await GeoForgeClipboard.write(req.command);$("#copycommand").textContent="Copied"};$("#start").disabled=true;
+    if(req.kind==="download"&&$("#showdownload"))$("#showdownload").onclick=()=>{const dialog=$("#downloadprompt");if(dialog&&!dialog.open&&typeof dialog.showModal==="function")dialog.showModal()};
   }else if(busy){
     $("#needbadge").className="badge";$("#needbadge").textContent=isZh()?"正在处理":"Working";
     $("#need").innerHTML=`<div class="explain">${isZh()?"Agent 正在检查软件。目前没有需要你处理的请求；如需协助，将在这里显示。":"The agent is checking the software. No action is currently requested from you; a specific request will appear here if needed."}</div>`;
     $("#start").disabled=true;
+  }else if(req?.status==="ready"&&handoffMatches(submitSetupHandoff.pending,"ready")){
+    $("#needbadge").className="badge warn";$("#needbadge").textContent=isZh()?"可继续设置":"Ready to continue";
+    $("#need").innerHTML=`<div class="request"><h4>${isZh()?"文件已交付；继续设置":"File supplied; continue setup"}</h4><p>${isZh()?"文件与软件尚需 Agent 检查。点击继续本次设置。":"The agent still needs to check the file and software. Continue this setup when ready."}</p><button class="primary" id="retryhandoff">${isZh()?"继续设置":"Continue setup"}</button></div>`;
+    $("#retryhandoff").disabled=busy;$("#retryhandoff").onclick=()=>continueSetupHandoff(submitSetupHandoff.pending);$("#start").disabled=true;
   }else if(unfinished){
     $("#needbadge").className="badge warn";$("#needbadge").textContent=setupJobLabel();
     $("#need").innerHTML=`<div class="request"><h4>${esc(setupJobLabel())}</h4><p>${esc(STATE.job.detail||(isZh()?"本次尝试未完成验证。可以重新开始设置。":"This attempt did not complete verification. You can start setup again."))}</p><div class="controls"><button class="primary" id="retry">${isZh()?"重新开始设置":"Retry setup"}</button></div></div>`;
@@ -455,15 +542,29 @@ function draw(){
     $("#needbadge").className="badge warn";$("#needbadge").textContent="Action needed";
     $("#need").innerHTML=`<div class="request"><div class="label">${esc((att.kind||'RETRY').toUpperCase())}</div><h4>${esc(att.title)}</h4><p>${esc(att.message)}</p><div class="controls"><button class="primary" id="retry">${esc(att.action_label||'Continue repair')}</button><button id="askhelp">Ask what went wrong</button></div></div>`;
     $("#retry").onclick=()=>startAgent(false);$("#askhelp").onclick=chatForHelp;$("#start").disabled=busy||!$("#provider").value;
+  }else if(!ok&&lockAvailable()){
+    const lock=STATE.lock,zh=isZh();
+    $("#needbadge").className="badge ok";$("#needbadge").textContent=zh?"有已验证的锁定":"Proven lock available";
+    $("#need").innerHTML=`<div class="request"><div class="label">LOCK</div><h4>${zh?"确定性安装":"Deterministic installation"}</h4><p>${esc(lockSummary(lock))}</p><div class="controls"><button class="primary" id="startlock">${zh?"按已验证的锁定安装":"Install from the proven lock"}</button><button id="agentinstead">${agentAfterLock?(zh?"改回锁定安装":"Back to the lock"):(zh?"改用 Agent":"Use the agent instead")}</button></div>${agentAfterLock?`<p>${zh?"将启动 AI agent 而不是锁定安装；主机最终检查不变。":"The AI agent will run instead of the lock; the host's final check is unchanged."}</p>`:""}</div>`;
+    $("#startlock").disabled=busy;$("#startlock").onclick=()=>{agentAfterLock=false;startAgent(false)};
+    $("#agentinstead").disabled=busy;$("#agentinstead").onclick=()=>{agentAfterLock=!agentAfterLock;draw()};
+    $("#start").disabled=busy||(agentAfterLock&&!$("#provider").value);
   }else{
     $("#needbadge").className="badge";$("#needbadge").textContent=req&&req.status==="ready"?"Ready to resume":"None";
     const files=(STATE.uploads||[]).map(f=>`<div>${esc(f.name)} · ${fmtSize(f.size)}</div>`).join("");
-    $("#need").innerHTML=ok?`<div class="success"><div class="big">✓</div><b>No action needed</b><div class="explain">The software passed its check.</div></div>`:
-      `<div class="explain">Nothing is waiting on you. The agent can continue working autonomously.${files?`<div class="files"><b>Files supplied</b>${files}</div>`:""}</div>`;
+    const lockNote=STATE.lock&&!STATE.lock.usable&&!ok?`<div class="explain">${isZh()?"存在锁定文件但暂不可用：":"A lock exists but cannot be used yet: "}${esc((STATE.lock.errors||[]).join("; "))}</div>`:"";
+    // Stage 8: without a proven lock nothing is installed. The only agent route is repair mode.
+    const authorMode=lockAuthorMode();
+    if(authorMode){$("#needbadge").className="badge warn";$("#needbadge").textContent=isZh()?"尚无锁定":"No lock yet";}
+    const noLock=authorMode?`<div class="explain lock-author">${isZh()?`${esc(MODEL)} 在本机尚无已验证的安装锁定。GeoForge 没有锁定就不会安装任何东西：Agent 只能撰写候选锁定，由 GeoForge 在空目录中证明后安装。`:`${esc(MODEL)} has no proven installation lock on this computer. GeoForge installs nothing without a lock: the agent can only author a candidate lock, which GeoForge proves from an empty prefix and then installs.`}</div>`:"";
+    $("#need").innerHTML=(ok?`<div class="success"><div class="big">✓</div><b>No action needed</b><div class="explain">The software passed its check.</div></div>`:
+      authorMode?`<div class="explain">${isZh()?"没有等待你处理的事项。":"Nothing is waiting on you."}${files?`<div class="files"><b>Files supplied</b>${files}</div>`:""}</div>`:
+      `<div class="explain">Nothing is waiting on you. The agent can continue working autonomously.${files?`<div class="files"><b>Files supplied</b>${files}</div>`:""}</div>`)+lockNote+noLock;
     $("#start").disabled=busy||!$("#provider").value;
   }
   drawInstallLocation();drawRunState();drawCaseRepair();
   drawVerification(sw);
+  drawDownloadPrompt();
 }
 async function loadState(){
   if(!MODEL){$("#title").textContent="No KI selected";return false}
@@ -483,9 +584,28 @@ async function loadState(){
   const result=await stateLoadPromise;
   return result.epoch===stateMutationEpoch?result.ok:loadState();
 }
-async function startAgent(discoverExisting=false,requiredDataOnly=false,caseRepair=false){
+let agentAfterLock=false;
+function lockAuthorMode(){
+  // Stage 8: no proven lock and a new installation means the agent may only author a lock.
+  if(!STATE||lockAvailable()||projectSetup()||caseSession())return false;
+  const mode=selectedInstallMode||(STATE.install_location||{}).installation_mode||"new";
+  return mode==="new"&&!(STATE.software||{}).can_run;
+}
+function lockAvailable(){
+  const lock=STATE&&STATE.lock;if(!lock||!lock.usable)return false;
+  const mode=selectedInstallMode||(STATE.install_location||{}).installation_mode||"new";
+  return mode==="new"&&!caseSession()&&!projectSetup();
+}
+function lockRoute(){return lockAvailable()&&!agentAfterLock;}
+function lockSummary(lock){
+  const zh=isZh();
+  return zh?`${lock.identity}：${lock.artifacts} 个固定产物、${lock.toolchain} 个工具链产物、${lock.build_steps} 个构建步骤、${lock.python_pins} 个 Python 版本固定。GeoForge 将只安装这些经过哈希校验的字节，不涉及任何 AI agent。`:
+    `${lock.identity}: ${lock.artifacts} pinned artifact(s), ${lock.toolchain} toolchain artifact(s), ${lock.build_steps} build step(s), ${lock.python_pins} Python pin(s). GeoForge installs exactly these hash-checked bytes; no AI agent is involved.`;
+}
+async function startAgent(discoverExisting=false,requiredDataOnly=false,caseRepair=false,continuation=null){
   if(busy||!STATE)return;
-  const caseIntent=caseRepair?{kind:"case_repair",session:caseSession(),goal:$("#casegoal").value.trim()}:null;
+  if(continuation&&!handoffMatches(continuation,"ready"))return;
+  const caseIntent=continuation?.caseIntent||(caseRepair?{kind:"case_repair",session:caseSession(),goal:$("#casegoal").value.trim()}:null);
   if(caseRepair&&(!caseIntent.session||!caseIntent.goal||caseIntent.goal.length>4000||discoverExisting||requiredDataOnly))return;
   if(requiredDataOnly&&(!STATE.required_data?.can_prepare||installPathDirty||existingPathDirty||!!(selectedInstallMode&&selectedInstallMode!==(STATE.install_location||{}).installation_mode)))return;
   const projectCheck=projectSetup()&&!requiredDataOnly;
@@ -494,10 +614,11 @@ async function startAgent(discoverExisting=false,requiredDataOnly=false,caseRepa
   dataPreparing=requiredDataOnly;submitting=true;jobNotice="";runStartedAt=Date.now();draw();let sent=false;
   try{
     if(previousCapacity&&!await loadState()){capacityIssue=previousCapacity;return}
-    if((!requiredDataOnly&&!projectCheck&&!caseRepair&&!caseSession()&&!await saveInstallLocation(discoverExisting,true))||activeSetupJob())return;
+    if((!continuation&&!requiredDataOnly&&!projectCheck&&!caseRepair&&!caseSession()&&!await saveInstallLocation(discoverExisting,true))||activeSetupJob()||(continuation&&!handoffMatches(continuation,"ready")))return;
     rawLog="";runStartedAt=Date.now();lastSignalAt=runStartedAt;$(".log").textContent="";
     sent=true;awaitingStatus=true;stateMutationEpoch++;
-    const r=await fetch(projectCheck?"/api/setup-project-preflight":requiredDataOnly?"/api/setup-required-data":"/api/setup-agent",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(projectCheck?{model:MODEL,session:DATA_SESSION}:requiredDataOnly?{model:MODEL,...(typeof DATA_SESSION!=="undefined"&&DATA_SESSION?{session:DATA_SESSION}:{})}:{model:MODEL,provider:$("#provider").value,llm_model:$("#llm").value,discover_existing:!!discoverExisting,...(caseSession()?{session:caseSession()}:{}),...(caseIntent?{setup_intent:caseIntent}:{})})});
+    const useLock=lockRoute()&&!discoverExisting&&!requiredDataOnly&&!caseRepair&&!continuation&&!projectCheck;
+    const r=await fetch(projectCheck?"/api/setup-project-preflight":requiredDataOnly?"/api/setup-required-data":"/api/setup-agent",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(projectCheck?{model:MODEL,session:DATA_SESSION}:requiredDataOnly?{model:MODEL,...(typeof DATA_SESSION!=="undefined"&&DATA_SESSION?{session:DATA_SESSION}:{})}:{model:MODEL,provider:useLock?"":(continuation?.provider||$("#provider").value),llm_model:useLock?"":(continuation?continuation.llm:$("#llm").value),discover_existing:!!discoverExisting,...(lockAvailable()&&!useLock?{agent_after_lock:true}:{}),...(lockAuthorMode()&&!discoverExisting&&!caseRepair&&!continuation?{agent_mode:"lock-author"}:{}),...(caseSession()?{session:caseSession()}:{}),...(caseIntent?{setup_intent:caseIntent}:{})})});
     if(!r.ok){const d=await r.json().catch(()=>({}));if("job" in d)acceptSetupJob(d.job);awaitingStatus=false;
       if(d.code==="setup_storage_capacity")capacityIssue={context:capacityContext(),volumes:Array.isArray(d.capacity)?d.capacity.filter(v=>v&&typeof v==="object"):[],discoverExisting,requiredDataOnly,caseRepair};
       jobNotice=d.error||`HTTP ${r.status}`;return}
@@ -517,13 +638,43 @@ async function stopAgent(){
   }catch(e){jobNotice=isZh()?"无法确认停止请求，正在刷新服务器状态。":"Could not confirm the stop request; refreshing server status."}
   finally{stateMutationEpoch++;stopPending=false;draw();await loadState()}
 }
-async function resumeAgent(){
-  if(busy)return;const note=$("#note").value;submitting=true;draw();let resumed=false;
-  try{const r=await fetch("/api/setup-resume",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:MODEL,note,...(caseSession()?{session:caseSession()}:{})})});
-    const d=await r.json().catch(()=>({}));if(!r.ok){if("job" in d)acceptSetupJob(d.job);jobNotice=d.error||`HTTP ${r.status}`}else{stateMutationEpoch++;resumed=true;awaitingStatus=true}
-  }catch(e){jobNotice=isZh()?"无法提交继续请求。请重试。":"Could not submit the resume request. Please retry."}
-  finally{submitting=false;await loadState();draw()}
-  if(resumed&&!busy)await startAgent(false,false,!!(caseSession()&&STATE.setup_intent?.session===caseSession()));
+async function continueSetupHandoff(context){
+  if(busy||!context)return;
+  submitting=true;draw();let fresh=false;
+  try{fresh=await loadState()}finally{if(fresh)awaitingStatus=false;submitting=false;draw()}
+  if(!fresh||!handoffMatches(context,"ready")||activeSetupJob()){
+    jobNotice=isZh()?"无法确认原设置请求。请检查当前状态后再继续。":"Could not confirm the original setup request. Check the current status before continuing.";draw();return;
+  }
+  submitSetupHandoff.pending=null;
+  await startAgent(false,false,!!context.caseIntent,context);
+}
+async function submitSetupHandoff(file,note){
+  if(busy||projectSetup()||STATE?.request?.status!=="waiting"||!$("#provider").value)return;
+  const context={key:setupRequestKey(),requestIdentity:setupRequestIdentity(),requestSha:STATE.request.request_sha256||"",provider:$("#provider").value,llm:$("#llm").value,
+    caseIntent:caseSession()&&STATE.setup_intent?.session===caseSession()?{kind:STATE.setup_intent.kind,session:STATE.setup_intent.session,goal:STATE.setup_intent.goal}:null};
+  submitting=true;jobNotice="";draw();let accepted=false,fresh=false;
+  try{
+    const query=file?new URLSearchParams({model:MODEL,name:file.name,...(caseSession()?{session:caseSession()}:{}),...(context.requestSha?{expected_request_sha256:context.requestSha}:{})}):null;
+    const r=await fetch(file?"/api/setup-upload?"+query:"/api/setup-resume",file?{method:"POST",headers:{"X-GeoForge-Setup-Note":encodeURIComponent(note)},body:file}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:MODEL,note,...(caseSession()?{session:caseSession()}:{}),...(context.requestSha?{expected_request_sha256:context.requestSha}:{})})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok||d.ok!==true){if("job" in d)acceptSetupJob(d.job);jobNotice=d.error||(isZh()?"文件交付未被接受。请检查请求后重试。":"The handoff was not accepted. Check the request and retry.");return}
+    stateMutationEpoch++;
+    const sameCurrent=handoffMatches(context,"waiting")||(context.key===setupRequestKey()&&STATE?.request?.status==="ready"&&d.request?.request_sha256&&STATE.request.request_sha256===d.request.request_sha256);
+    if(!sameCurrent||(d.accepted_request_sha256&&d.accepted_request_sha256!==context.requestSha)||(d.request&&(d.request.status!=="ready"||setupRequestIdentity(d.request)!==context.requestIdentity))){
+      jobNotice=isZh()?"设置请求已改变。请查看当前请求；不会自动开始其他设置。":"The setup request changed. Review the current request; another setup will not start automatically.";return;
+    }
+    context.readySha=d.request?.request_sha256||"";accepted=true;awaitingStatus=true;submitSetupHandoff.pending=context;
+  }catch(e){jobNotice=isZh()?"无法交付文件或提交继续请求。请重试。":"Could not supply the file or submit the resume request. Please retry."}
+  finally{submitting=false;fresh=await loadState();draw()}
+  if(accepted&&fresh&&handoffMatches(context,"ready")&&!busy){
+    submitSetupHandoff.pending=null;
+    await startAgent(false,false,!!context.caseIntent,context);
+  }else if(accepted){
+    jobNotice=isZh()?"文件交付已记录，但尚未确认可以继续。请检查当前状态，再点击继续设置。":"The handoff was recorded, but continuation could not be confirmed. Check the current status, then choose Continue setup.";draw();
+  }
+}
+async function resumeAgent(noteSelector="#note"){
+  await submitSetupHandoff(null,$(noteSelector)?.value||"");
 }
 async function chatForHelp(){
   const block=(STATE.request&&STATE.request.status==="waiting")?STATE.request:(STATE.attention||{}),sw=STATE.software||{},primary=sw.primary_error||{};
@@ -533,8 +684,10 @@ async function chatForHelp(){
   if(!r.ok){const d=await r.json().catch(()=>({}));alert(d.error||"Could not open help chat");return}const s=await r.json();
   sessionStorage.setItem(`kiss.draft.${s.id}`,details);location.href=GeoForgeKIScope.url("/?session="+encodeURIComponent(s.id));
 }
-async function uploadFile(){if(busy)return;const f=$("#userfile").files[0];if(!f)return;$("#upload").disabled=true;const r=await fetch(`/api/setup-upload?model=${encodeURIComponent(MODEL)}&name=${encodeURIComponent(f.name)}`,{method:"POST",body:f});
-  if(!r.ok){const d=await r.json().catch(()=>({}));alert(d.error||"Upload failed");$("#upload").disabled=false;return}stateMutationEpoch++;await loadState();startAgent();}
+async function uploadFile(fileSelector="#userfile",noteSelector="#note"){
+  const file=$(fileSelector)?.files?.[0];if(!file)return;
+  await submitSetupHandoff(file,$(noteSelector)?.value||"");
+}
 async function useChat(){if(projectSetup()){location.href="/?session="+encodeURIComponent(DATA_SESSION);return}const r=await fetch("/api/sessions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({models:[MODEL],provider:$("#provider").value})});const s=await r.json();location.href=GeoForgeKIScope.url("/?session="+encodeURIComponent(s.id))}
 $("#latestki").onclick=useLatestKI;
 $("#runtimechoice").onclick=()=>{const q=new URLSearchParams({model:MODEL,provider:$("#provider").value||"api:deepseek"});location.href="/runtime?"+q};
@@ -544,5 +697,7 @@ $("#modenew").onclick=()=>chooseInstallMode("new");$("#modeexisting").onclick=()
 $("#chooseexistingfolder").onclick=()=>chooseExistingLocation("folder");$("#chooseexistingfile").onclick=()=>chooseExistingLocation("file");$("#saveexisting").onclick=()=>saveInstallLocation(false);$("#findexisting").onclick=()=>startAgent(true);
 $("#provider").onchange=()=>{drawLLM();draw()};$("#start").onclick=()=>startAgent(false);$("#preparedata").onclick=()=>startAgent(false,true);$("#stop").onclick=stopAgent;$("#chat").onclick=useChat;$("#theme").onclick=()=>{const d=document.body.hasAttribute("data-dark");d?document.body.removeAttribute("data-dark"):document.body.setAttribute("data-dark","");localStorage.setItem("kiss-dark",d?"0":"1")};
 if(localStorage.getItem("kiss-dark")==="1"||(localStorage.getItem("kiss-dark")===null&&matchMedia("(prefers-color-scheme:dark)").matches))document.body.setAttribute("data-dark","");
-Promise.all([loadProviders(),loadState()]).then(()=>{draw();setInterval(loadState,1500);setInterval(drawRunState,1000)});
+draw();void loadProviders();void loadState();
+setInterval(loadState,1500);setInterval(drawRunState,1000);
+setInterval(()=>{if(providersUnavailable)void loadProviders()},5000);
 </script></body></html>

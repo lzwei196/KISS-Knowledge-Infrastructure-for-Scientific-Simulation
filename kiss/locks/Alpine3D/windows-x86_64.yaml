@@ -1,0 +1,76 @@
+kiss_lock_version: 1
+model: Alpine3D
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-11-17'
+provenance:
+  method: hand-written from the observed Windows manifest; product recorded by lock_prove
+  proved:
+    date: '2026-11-17'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+toolchain:
+- name: 7zr
+  kind: file
+  url: https://github.com/ip7z/7zip/releases/download/26.03/7zr.exe
+  sha256: ad4c82fadcbdf93c03b4fc440f300509c7d60c5c2f4d183e35d9d70d6957037d
+  size: 602624
+  member: 7zr.exe
+- name: sevenzip
+  kind: archive
+  extract: false
+  url: https://github.com/ip7z/7zip/releases/download/26.03/7z2603-x64.exe
+  sha256: 0859c524b8a63551848f0c246abddcb1d0b7b656b0fbfe879f8d85e61a9e6edd
+  size: 1661239
+  member: 7z2603-x64.exe
+artifacts:
+- name: package
+  kind: archive
+  extract: false
+  url: https://gitlabext.wsl.ch/api/v4/projects/11/packages/generic/alpine3d/3.2.0/Alpine3d-3.2.0-x86_64.exe
+  sha256: 300c211c79aee15e8d823308c202e09745125e3ff619a52ef82586fdfa7dd13e
+  member: Alpine3d-3.2.0-x86_64.exe
+  size: 68665471
+build:
+  steps:
+  - command:
+    - $PREFIX/.toolchain/7zr/7zr.exe
+    - x
+    - $PREFIX/.toolchain/sevenzip/7z2603-x64.exe
+    - -o$PREFIX/.toolchain/sevenzip/full
+    - -y
+    timeout: 300
+  - command:
+    - $PREFIX/.toolchain/sevenzip/full/7z.exe
+    - x
+    - $PREFIX/Alpine3d-3.2.0-x86_64.exe
+    - -o$PREFIX/source/repo/Source/alpine3d
+    - -y
+    timeout: 600
+product:
+  path: source/repo/Source/alpine3d/bin/alpine3d.exe
+  version_probe:
+  - --help
+  expect_output: Alpine3D
+  runtime_closure:
+  - source/repo/Source/alpine3d/bin/libalpine3d.dll
+  - source/repo/Source/alpine3d/bin/libsnowpack.dll
+  - source/repo/Source/alpine3d/bin/libmeteoio.dll
+  - source/repo/Source/alpine3d/bin/libgcc_s_seh-1.dll
+  - source/repo/Source/alpine3d/bin/libstdc++-6.dll
+  - source/repo/Source/alpine3d/bin/libwinpthread-1.dll
+  sha256: 475e5c6f966629829257b9545dab488b5242bf0c5e0bfd5c37e4713666bd03ed
+  size: 4290548
+  observed_probe_output: ".exe --help\nUsage: $PREFIX/source/repo/Source/alpine3d/bin/alpine3d.exe\n\t-a, --startdate=YYYY-MM-DDTHH:MM\
+    \ (e.g.:2008-08-11T09:00)\n\t-z, --enddate=YYYY-MM-DDTHH:MM (e.g.:2008-08-11T09:00) OR -n, --steps=<number of timesteps>\n\
+    \t[--enable-eb] (default:off)\n\t[--enable-runoff] (default:off)\n\t[--enable-drift] (default:off)\n\t[--enable-da] (def"
+python:
+  requirements:
+  - PyYAML==6.0.3
+  - certifi==2026.10.23
+  - cftime==1.6.6.1
+  - netCDF4==1.7.5.1.post1
+  - numpy==2.4.6
+  - packaging==26.3
+  resolved_with: pip 22.3 dry-run report on CPython 3.11.0 win-amd64, 2026-11-17; full closure of the manifest's python_deps

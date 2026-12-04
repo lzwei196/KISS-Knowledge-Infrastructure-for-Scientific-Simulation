@@ -1,0 +1,63 @@
+{
+  "description": "Expected results for ForeFire's official tests/runff case: params.ff + data.nc (Corsica landscape, fuel, elevation, wind) + fuels.csv; real_case.ff ignites three fires, triggers a wind change at t=1200 s, propagates to t=2400 s, prints the fronts and saves the state (to_reload.ff, ForeFire.0.nc); reload_case.ff reloads that state, propagates 1200 s more and exports the front as real_case.kml. inputs/ are the unmodified repository files; the runner drops only the systemExec[bash check_data_nc.bash] line of real_case.ff. The repository's CI compares the KML against real_case.kml.ref with 1e-5 relative tolerance: the Windows build reproduces the 408 reference points to the printed 1e-5 degree. Recorded from a clean run of the installed forefire 2.5.0; deterministic.",
+  "engine_version": "ForeFire v2.5.0 (commit 0c0fa267fa0e6c0041c5802d3a92a2c3ceaae27a)",
+  "nc_min_bytes": 60000,
+  "output_files": [
+    "ForeFire.0.nc",
+    "to_reload.ff",
+    "real_case.kml"
+  ],
+  "numeric_checks": [
+    {
+      "name": "kml_points",
+      "expected": 408,
+      "tol": 0,
+      "why": "front vertices in real_case.kml (same count as real_case.kml.ref)"
+    },
+    {
+      "name": "kml_mean_lon",
+      "expected": 8.79618593,
+      "tol": 0.0002,
+      "why": "mean longitude of the final front, deg (ref 8.79618596)"
+    },
+    {
+      "name": "kml_mean_lat",
+      "expected": 41.96973294,
+      "tol": 0.0002,
+      "why": "mean latitude of the final front, deg (ref 41.96973248)"
+    },
+    {
+      "name": "kml_min_lon",
+      "expected": 8.78649,
+      "tol": 0.0003,
+      "why": "western extent of the front, deg"
+    },
+    {
+      "name": "kml_max_lon",
+      "expected": 8.80338,
+      "tol": 0.0003,
+      "why": "eastern extent of the front, deg"
+    },
+    {
+      "name": "kml_min_lat",
+      "expected": 41.96721,
+      "tol": 0.0003,
+      "why": "southern extent of the front, deg"
+    },
+    {
+      "name": "kml_max_lat",
+      "expected": 41.97251,
+      "tol": 0.0003,
+      "why": "northern extent of the front, deg"
+    },
+    {
+      "name": "reload_state_firenodes",
+      "expected": 367,
+      "tol": 0,
+      "why": "FireNode records saved in to_reload.ff at t=2400 s"
+    }
+  ],
+  "recorded_on": "2026-12-03",
+  "recorded_with": "forefire 2.5.0 (0c0fa267), Windows x86_64 lock build (kiss/locks/ForeFire/windows-x86_64.yaml)",
+  "upstream": "github.com/forefireAPI/firefront commit 0c0fa267fa0e6c0041c5802d3a92a2c3ceaae27a, tests/runff (GPL-2.0; data.nc is a git-LFS object, md5 f66abd2723db31ecaa8a56662c49d972 as check_data_nc.bash expects)"
+}

@@ -1,0 +1,56 @@
+KSATH           5.0     # horizontal saturated hydraulic conductivity
+KSATV           2.0     # vertical saturated hydraulic conductivity
+KINF            1.0     # vertical saturated hydraulic conductivity
+KMACSATH        3.5     # macropore horizontal saturated hydraulic conductivity
+KMACSATV        1.0     # macropore vertical saturated hydraulic conductivity
+DROOT           1.0     # rooting depth
+DMAC            1.6     # macropore depth
+POROSITY        0.85    # soil porosity
+ALPHA           1.0     # van Genuchten alpha
+BETA            1.05    # van Genuchten beta (n)
+MACVF           5.0     # macropore area fraction on a vertical cross-section
+MACHF           5.0     # macropore area fraction on a horizontal cross-section
+VEGFRAC         1.0     # areal fractional coverage of green vegetation
+ALBEDO          1.0     # surface albedo
+ROUGH           1.0     # surface roughness (Manning's n)
+ROUGH_RIV       5.0     # river channel roughness
+KRIVH           1.0     # bank hydraulic conductivity
+RIV_DPTH        1.0     # river channel depth
+RIV_WDTH        1.0     # river channel width
+
+LSM_CALIBRATION
+DRIP            1.0     # through-fall of precipitation and/or dew
+CMCMAX          2.0     # maximum canopy water capacity
+RS              0.8     # canopy resistance
+CZIL            1.0     # Zilitinkevich constant
+FXEXP           1.0     # soil evaporation exponent used in direct evaporation
+CFACTR          1.0     # parameter used in the canopy interception calculation
+RGL             1.0     # reference incoming solar flux
+HS              1.0     # parameter used in vapor pressure deficit function
+REFSMC          0.95    # soil moisture threshold where transpiration begins to stress
+WLTSMC          1.0     # wilting point
+
+DGW_CALIBRATION
+KSATH           1.0     # deep layer horizontal saturated hydraulic conductivity
+KSATV           1.0     # deep layer vertical saturated hydraulic conductivity
+POROSITY        1.0     # deep layer porosity
+ALPHA           1.0     # deep layer van Genuchten alpha
+BETA            1.0     # deep layer van Genuchten beta (n)
+KMACSATH        1.0     # deep layer macropore horizontal saturated hydraulic conductivity
+KMACSATV        1.0     # deep layer macropore vertical saturated hydraulic conductivity
+DMAC            1.0     # deep layer macropore depth
+MACVF           1.0     # deep layer macropore area fraction on a vertical cross-section
+MACHF           1.0     # deep layer macropore area fraction on a horizontal cross-section
+
+BGC_CALIBRATION
+MORTALITY       9.0     # mortality turnover rate
+SLA             1.0     # canopy average projected SLA
+
+RT_CALIBRATION
+RATE            0.0183
+SSA             0.3355
+XSORPTION       0.0
+
+SCENARIO
+PRCP            1.0     # precipitation multiplier
+SFCTMP          0.0     # air temperature offset (K)

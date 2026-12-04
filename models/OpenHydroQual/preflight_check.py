@@ -17,6 +17,7 @@ DIAGNOSTIC_FIX = f"See {TRIPLETS} for matching recovery triplets."
 
 OHQ_BINARY = Path(
     "KISSPATH_BINARIES/OpenHydroQual/source/repo/build-cli/OHQLibTest"
+    + (".exe" if os.name == "nt" else "")
 )
 OHQ_RESOURCES = (OHQ_BINARY.parent / "../resources").resolve()
 
@@ -88,11 +89,15 @@ def check_dir(path, label, critical=True):
 
 def check_ldd(binary):
     subject = str(binary.resolve()) if binary.exists() else str(binary)
+    if os.name == "nt":
+        # A Windows PE's imports are resolved by the loader; ldd is the Linux probe.
+        return make_check("run", f"PE imports for {subject}", True, "pass")
+    probe = f"ldd for {subject}"   # the Linux loader probe (os.name != "nt" from here on)
     ldd = shutil.which("ldd")
     if not ldd:
         return make_check(
             "run",
-            f"ldd for {subject}",
+            probe,
             False,
             "fail",
             f"Install ldd or verify shared libraries manually. {DIAGNOSTIC_FIX}",
@@ -100,12 +105,13 @@ def check_ldd(binary):
     if not binary.is_file():
         return make_check(
             "run",
-            f"ldd for {subject}",
+            probe,
             True,
             "fail",
             f"Cannot inspect shared libraries because the binary is missing. {DIAGNOSTIC_FIX}",
         )
     try:
+        assert os.name != "nt", "ldd is the Linux loader probe"
         proc = subprocess.run(
             [ldd, str(binary)],
             capture_output=True,
@@ -116,10 +122,10 @@ def check_ldd(binary):
     except subprocess.TimeoutExpired:
         return make_check(
             "run",
-            f"ldd for {subject}",
+            probe,
             True,
             "fail",
-            f"ldd timed out. Check shared library configuration. {DIAGNOSTIC_FIX}",
+            f"The loader probe timed out. Check shared library configuration. {DIAGNOSTIC_FIX}",
         )
 
     output = proc.stdout + proc.stderr
@@ -128,12 +134,12 @@ def check_ldd(binary):
         detail = "; ".join(missing) if missing else output.strip()[:500]
         return make_check(
             "run",
-            f"ldd for {subject}",
+            probe,
             True,
             "fail",
             f"Resolve missing shared libraries ({detail}). {DIAGNOSTIC_FIX}",
         )
-    return make_check("run", f"ldd for {subject}", True, "pass")
+    return make_check("run", probe, True, "pass")
 
 
 def check_binary_starts(binary):

@@ -31,9 +31,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Select Node for setup handoff checks
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          package-manager-cache: false
+      - name: Setup handoff UI regressions
+        run: node --test kiss/tests/ui/setup_download_handoff.test.cjs kiss/tests/ui/setup_connections.test.cjs
       - name: Test
         run: |
-          python -m pip install --quiet pyyaml pytest
+          python -m pip install --quiet pyyaml pytest "rasterio>=1.4.3,<2"
           python -m pytest kiss/tests -q
 
   # Apple Silicon builds in about a minute and gates the release. Intel is a
@@ -59,10 +66,12 @@ jobs:
       - name: Build
         run: |
           python -m pip install --quiet pyinstaller pyyaml pywebview truststore certifi \
+            "rasterio>=1.4.3,<2" \
             -r kiss/requirements-calibration.txt
           # gui.py resolves web/app.html relative to __file__; --add-data keeps
           # that path valid inside the frozen bundle.
           pyinstaller --onefile --name kiss \
+            --additional-hooks-dir kiss/pyinstaller_hooks --hidden-import rasterio \
             --collect-all truststore \
             --collect-data certifi \
             --add-data "kiss/kiss_cli/web:kiss_cli/web" \
@@ -77,6 +86,7 @@ jobs:
           # tarball, no first-run network. The bundle is read-only, which is
           # fine — installing a model materialises a copy into the workdir.
           pyinstaller --windowed --name "GeoForge Desktop" \
+            --additional-hooks-dir kiss/pyinstaller_hooks --hidden-import rasterio \
             --icon assets/logo.icns \
             --osx-bundle-identifier com.geoforge.desktop \
             --collect-all truststore \
@@ -178,10 +188,12 @@ jobs:
       - name: Build
         run: |
           python -m pip install --quiet pyinstaller pyyaml pywebview truststore certifi \
+            "rasterio>=1.4.3,<2" \
             -r kiss/requirements-calibration.txt
           # gui.py resolves web/app.html relative to __file__; --add-data keeps
           # that path valid inside the frozen bundle.
           pyinstaller --onefile --name kiss \
+            --additional-hooks-dir kiss/pyinstaller_hooks --hidden-import rasterio \
             --collect-all truststore \
             --collect-data certifi \
             --add-data "kiss/kiss_cli/web:kiss_cli/web" \
@@ -196,6 +208,7 @@ jobs:
           # tarball, no first-run network. The bundle is read-only, which is
           # fine — installing a model materialises a copy into the workdir.
           pyinstaller --windowed --name "GeoForge Desktop" \
+            --additional-hooks-dir kiss/pyinstaller_hooks --hidden-import rasterio \
             --icon assets/logo.icns \
             --osx-bundle-identifier com.geoforge.desktop \
             --collect-all truststore \
@@ -277,8 +290,10 @@ jobs:
       - name: Build
         run: |
           python -m pip install --quiet pyinstaller pyyaml truststore certifi \
+            "rasterio>=1.4.3,<2" \
             -r kiss/requirements-calibration.txt
           pyinstaller --onefile --name kiss \
+            --additional-hooks-dir kiss/pyinstaller_hooks --hidden-import rasterio \
             --collect-all truststore \
             --collect-data certifi \
             --add-data "kiss/kiss_cli/web:kiss_cli/web" \
@@ -293,6 +308,7 @@ jobs:
           # MB of copying before anything appears. macOS gets this for free
           # because a .app is already a directory; Linux has to ask for it.
           pyinstaller --onedir --name "GeoForge-Desktop" \
+            --additional-hooks-dir kiss/pyinstaller_hooks --hidden-import rasterio \
             --collect-all truststore \
             --collect-data certifi \
             --hidden-import spotpy \
@@ -495,18 +511,29 @@ jobs:
         env:
           MSYS2_ARG_CONV_EXCL: "*"
         run: |
-          python -m pip install --quiet pyinstaller pyyaml pywebview truststore certifi \
+          python -m pip install --quiet pyinstaller pyyaml truststore certifi \
+            "pywebview==6.2.1" "pythonnet==3.1.0" "clr_loader==0.3.1" \
+            "rasterio>=1.4.3,<2" \
             -r kiss/requirements-calibration.txt
           pyinstaller --onefile --name kiss \
+            --additional-hooks-dir kiss/pyinstaller_hooks --hidden-import rasterio \
+            --hidden-import webview --hidden-import webview.platforms.winforms \
+            --hidden-import webview.platforms.edgechromium \
+            --hidden-import clr --hidden-import pythonnet --hidden-import clr_loader \
+            --exclude-module webview.platforms.qt --exclude-module webview.platforms.gtk \
+            --exclude-module webview.platforms.cocoa --exclude-module webview.platforms.cef \
+            --exclude-module webview.platforms.mshtml --exclude-module webview.platforms.android \
+            --exclude-module PySide2 --exclude-module PySide6 --exclude-module PyQt5 \
+            --exclude-module PyQt6 --exclude-module qtpy --exclude-module gi --exclude-module cefpython3 \
             --collect-all truststore \
             --collect-data certifi \
             --add-data "kiss/kiss_cli/web;kiss_cli/web" \
             --paths kiss \
             kiss/kiss_entry.py
           ./dist/kiss.exe --help
-          # --windowed gives it no console; pywebview drives the WebView2
-          # runtime that ships with Windows 10 and 11. If that runtime is
-          # missing on a user's machine, app.py falls back to the browser.
+          # --windowed gives it no console; pywebview embeds WebView2 in the
+          # Desktop window. Its SDK/loader DLLs ship below; the Evergreen
+          # WebView2 Runtime must be installed on the user's machine.
           #
           # --onedir, not --onefile: onefile unpacks the ENTIRE bundle to %TEMP%
           # on every launch, and with the KI packages inside that is ~700 MB
@@ -514,6 +541,15 @@ jobs:
           # extraction. A directory also lets the steps below assert what is
           # actually inside the bundle, which a onefile .exe cannot show.
           pyinstaller --onedir --windowed --name "GeoForge Desktop" \
+            --additional-hooks-dir kiss/pyinstaller_hooks --hidden-import rasterio \
+            --hidden-import webview --hidden-import webview.platforms.winforms \
+            --hidden-import webview.platforms.edgechromium \
+            --hidden-import clr --hidden-import pythonnet --hidden-import clr_loader \
+            --exclude-module webview.platforms.qt --exclude-module webview.platforms.gtk \
+            --exclude-module webview.platforms.cocoa --exclude-module webview.platforms.cef \
+            --exclude-module webview.platforms.mshtml --exclude-module webview.platforms.android \
+            --exclude-module PySide2 --exclude-module PySide6 --exclude-module PyQt5 \
+            --exclude-module PyQt6 --exclude-module qtpy --exclude-module gi --exclude-module cefpython3 \
             --icon assets/logo.ico \
             --version-file version_info.txt \
             --collect-all truststore \
@@ -541,6 +577,13 @@ jobs:
           test -f "dist/GeoForge Desktop/GeoForge Desktop.exe"
           test -f "dist/GeoForge Desktop/_internal/kiss_cli/web/library.html"
           test -d "dist/GeoForge Desktop/_internal/models"
+          # These are bridge/loader assets, not a bundled browser runtime.
+          test -f "dist/GeoForge Desktop/_internal/webview/js/api.js"
+          test -f "dist/GeoForge Desktop/_internal/webview/lib/Microsoft.Web.WebView2.Core.dll"
+          test -f "dist/GeoForge Desktop/_internal/webview/lib/Microsoft.Web.WebView2.WinForms.dll"
+          test -f "dist/GeoForge Desktop/_internal/webview/lib/runtimes/win-x64/native/WebView2Loader.dll"
+          test -f "dist/GeoForge Desktop/_internal/pythonnet/runtime/Python.Runtime.dll"
+          test -f "dist/GeoForge Desktop/_internal/clr_loader/ffi/dlls/amd64/ClrLoader.dll"
           # Windows builds the calibration framework in but was the only
           # platform never checking that it survived freezing — the optimizers
           # come in through --hidden-import, which fails at runtime, not build

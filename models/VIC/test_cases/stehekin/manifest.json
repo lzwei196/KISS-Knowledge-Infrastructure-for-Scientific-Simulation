@@ -1,0 +1,157 @@
+{
+  "test_case": "VIC stehekin (UW-Hydro classic-driver Stehekin sample, 16 cells, 10 days)",
+  "engine": {
+    "name": "VIC",
+    "version": "5.0.1 classic driver (UW-Hydro/VIC 14a371a8dbee7ea834152f8ac65e2d6d54a9c30a, tag 5.1.0)",
+    "binary": "vic_classic",
+    "source": "https://github.com/UW-Hydro/VIC",
+    "license": "MIT (engine); sample data GPL-2"
+  },
+  "ki": {
+    "model": "VIC"
+  },
+  "simulation": {
+    "start": "1949-01-01",
+    "end": "1949-01-10",
+    "cells": 16,
+    "model_steps_per_day": 24,
+    "output": "daily fluxes, snow, snowband",
+    "basin": "Stehekin River, WA, 1/8 degree"
+  },
+  "files": {
+    "inputs/classic/LICENSE": {
+      "bytes": 18046,
+      "sha256": "db296f2f7f35bca3a174efb0eb392b3b17bd94b341851429a3dff411b1c2fc73"
+    },
+    "inputs/classic/Stehekin/forcings/full_data_48.1875_-120.6875": {
+      "bytes": 16404,
+      "sha256": "04526eb48ab90e017e94e3a647a2290a619b15a6d69f689d513e59d8908b9f98"
+    },
+    "inputs/classic/Stehekin/forcings/full_data_48.1875_-120.8125": {
+      "bytes": 16395,
+      "sha256": "e78d98f9dc214ab97a6d2b4a00ee084e5fd0392fdc966fcadef3a38cf3767d04"
+    },
+    "inputs/classic/Stehekin/forcings/full_data_48.1875_-120.9375": {
+      "bytes": 16415,
+      "sha256": "000c1b70be2e699c4153e453a61bc6d34abf5bbda0d1272705c72781e30e0c62"
+    },
+    "inputs/classic/Stehekin/forcings/full_data_48.3125_-120.5625": {
+      "bytes": 16442,
+      "sha256": "ecf8181ec8f210b93de7711485845cdbd07ad72429612aba926e7f73dcaef4a2"
+    },
+    "inputs/classic/Stehekin/forcings/full_data_48.3125_-120.6875": {
+      "bytes": 16399,
+      "sha256": "3f9c015a7babc4dca4b1777ff209b84100d129f47dd6d40de27a0dfe308c0d0f"
+    },
+    "inputs/classic/Stehekin/forcings/full_data_48.3125_-120.8125": {
+      "bytes": 16422,
+      "sha256": "ddc96df778a2a7e9af4f51969b79ad199b5bcbd4132cd86babedcb43cb84c720"
+    },
+    "inputs/classic/Stehekin/forcings/full_data_48.3125_-120.9375": {
+      "bytes": 16412,
+      "sha256": "9874fd80b90e465a2cd3ead7fb4b7559c36516b43eb5b15d99e9f3c8255e2543"
+    },
+    "inputs/classic/Stehekin/forcings/full_data_48.3125_-121.0625": {
+      "bytes": 16418,
+      "sha256": "bf1f2f28b0b100d93eb14bdf6fa378051d0f3595367d578b413706595e2202ad"
+    },
+    "inputs/classic/Stehekin/forcings/full_data_48.4375_-120.5625": {
+      "bytes": 16444,
+      "sha256": "4e9bd96e7ae3dcaaf66739b93ef35bf76796182e56cbf6e15418cad8d6f41980"
+    },
+    "inputs/classic/Stehekin/forcings/full_data_48.4375_-120.6875": {
+      "bytes": 16443,
+      "sha256": "b07f289dc97f7b2ffa936f3a5cb069cc468b011d5cc10fb73400f6d3b8135df3"
+    },
+    "inputs/classic/Stehekin/forcings/full_data_48.4375_-120.8125": {
+      "bytes": 16413,
+      "sha256": "58bfc767c838bf01ed830e1dd73196bfaa09bd5515fdf257060f2bab97b69060"
+    },
+    "inputs/classic/Stehekin/forcings/full_data_48.4375_-120.9375": {
+      "bytes": 16414,
+      "sha256": "d670416122deb01200fd22b160339ff383baec635d25f6be6b03c6d62dab6404"
+    },
+    "inputs/classic/Stehekin/forcings/full_data_48.4375_-121.0625": {
+      "bytes": 16416,
+      "sha256": "45ccca892206c407004f47af2766f81305afda65daf29caa4479e7224739b0e2"
+    },
+    "inputs/classic/Stehekin/forcings/full_data_48.5625_-120.6875": {
+      "bytes": 16447,
+      "sha256": "30fb52afb1dd6316e45b393793d677bbf166524cb28904527523d949458705a7"
+    },
+    "inputs/classic/Stehekin/forcings/full_data_48.5625_-120.8125": {
+      "bytes": 16425,
+      "sha256": "ec15c014717346bdb5f3dccfc9fe848484afabe1a66f0500bffbfaa4a64a1d81"
+    },
+    "inputs/classic/Stehekin/forcings/full_data_48.5625_-120.9375": {
+      "bytes": 16425,
+      "sha256": "da36ecfbe81d4ebb6faeecef93bf47e632b5f99b2df911625d3db3bd0441e13d"
+    },
+    "inputs/classic/Stehekin/forcings/README.md": {
+      "bytes": 751,
+      "sha256": "366d5c737c7c94ea6207750be299ea230318949bfeacb686bfc1671ac64c9b11"
+    },
+    "inputs/classic/Stehekin/parameters/Stehekin_snowbands.txt": {
+      "bytes": 1689,
+      "sha256": "dd3279045b8c1bffc03889cb0c2f48f0afd759ca92007905092b22a27cb51b8c"
+    },
+    "inputs/classic/Stehekin/parameters/Stehekin_soil.txt": {
+      "bytes": 6130,
+      "sha256": "9f473d8a6d25d92cd6cec9464391d6fd72fa08c4c633991ecfa0a409b9e704ff"
+    },
+    "inputs/classic/Stehekin/parameters/Stehekin_veglib.txt": {
+      "bytes": 3938,
+      "sha256": "e049248df69628ae3b5adb169f378e531a1287828b6c22f4c13a35356b639262"
+    },
+    "inputs/classic/Stehekin/parameters/Stehekin_vegparam.txt": {
+      "bytes": 12128,
+      "sha256": "cef90663e95154324c0e118481aba29e7dd085fc93f359f69914e4422db6b8cf"
+    },
+    "inputs/global_param.classic.STEHE.feb.txt": {
+      "bytes": 1388,
+      "sha256": "c9dbbdda77a2afc1e6575b01109584cb59f7aeabf0864dc743ff1bc04fc07b5f"
+    },
+    "expected.json": {
+      "bytes": 3455,
+      "sha256": "5d7d760fbd44fa06eddbd905f28cdd52b2e2e1fa7704b757d159defc6c379b8a"
+    }
+  },
+  "run": {
+    "cwd": "clean dir with classic/Stehekin/, global.txt (template with placeholders filled) and an empty out/",
+    "command": "vic_classic -g global.txt",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "url": "https://raw.githubusercontent.com/UW-Hydro/VIC_sample_data/997fc6bdc423cba72dac7895098d636172179967/ (per-file download; sha256 of every file in files above)",
+    "sha256": "per file: see files",
+    "members": [
+      "LICENSE",
+      "classic/Stehekin/forcings/README.md",
+      "classic/Stehekin/forcings/full_data_48.1875_-120.6875",
+      "classic/Stehekin/forcings/full_data_48.1875_-120.8125",
+      "classic/Stehekin/forcings/full_data_48.1875_-120.9375",
+      "classic/Stehekin/forcings/full_data_48.3125_-120.5625",
+      "classic/Stehekin/forcings/full_data_48.3125_-120.6875",
+      "classic/Stehekin/forcings/full_data_48.3125_-120.8125",
+      "classic/Stehekin/forcings/full_data_48.3125_-120.9375",
+      "classic/Stehekin/forcings/full_data_48.3125_-121.0625",
+      "classic/Stehekin/forcings/full_data_48.4375_-120.5625",
+      "classic/Stehekin/forcings/full_data_48.4375_-120.6875",
+      "classic/Stehekin/forcings/full_data_48.4375_-120.8125",
+      "classic/Stehekin/forcings/full_data_48.4375_-120.9375",
+      "classic/Stehekin/forcings/full_data_48.4375_-121.0625",
+      "classic/Stehekin/forcings/full_data_48.5625_-120.6875",
+      "classic/Stehekin/forcings/full_data_48.5625_-120.8125",
+      "classic/Stehekin/forcings/full_data_48.5625_-120.9375",
+      "classic/Stehekin/parameters/Stehekin_snowbands.txt",
+      "classic/Stehekin/parameters/Stehekin_soil.txt",
+      "classic/Stehekin/parameters/Stehekin_veglib.txt",
+      "classic/Stehekin/parameters/Stehekin_vegparam.txt"
+    ],
+    "global_template": {
+      "url": "https://github.com/UW-Hydro/VIC/archive/14a371a8dbee7ea834152f8ac65e2d6d54a9c30a.zip",
+      "sha256": "8a001fe0f4e5037193ece04436bd44c5f5e69330552e053d70c3804c8580f9c9",
+      "member": "VIC-14a371a8dbee7ea834152f8ac65e2d6d54a9c30a/tests/examples/global_param.classic.STEHE.feb.txt"
+    }
+  }
+}

@@ -10,8 +10,8 @@ acquire:
   strategy: download
   url: https://downloads.sourceforge.net/project/hype/release_hype_5_35_0/hype_5_35_0_exe.zip
   sha256: f029ddd0ab9377eea1effb2ae1081c236b6c99950bba3b947f012fbd405a966b
-  archive_member: hype_5_35_0_exe/HYPE.exe
-  produces: hype_5_35_0_exe/HYPE.exe
+  archive_member: hype_5_35_0_exe/HYPE_nobutton_DA.exe
+  produces: hype_5_35_0_exe/HYPE_nobutton_DA.exe
 
 python_deps:
   - numpy
@@ -24,7 +24,7 @@ python_deps:
 
 system_deps: []
 
-reference_case: hype_5_35_0_exe/HYPE.exe --version
+reference_case: hype_5_35_0_exe/HYPE_nobutton_DA.exe --version
 
 notes: >-
   OBSERVED on Windows on 2026-09-06: the official SMHI HYPE 5.35.0
@@ -36,7 +36,10 @@ notes: >-
 agent_hint: >-
   Download the official release archive from the pinned SourceForge file URL;
   the SourceForge project page is not a Git repository and must not be cloned.
-  Use the shipped HYPE.exe rather than rebuilding merely to prove installation.
+  Use the shipped HYPE_nobutton_DA.exe rather than rebuilding merely to prove
+  installation: HYPE.exe from the same archive pauses on the console after every
+  run and only ends by timeout under a script; the nobutton build exits normally
+  and gives identical results when info.txt enables no assimilation.
   Do not pass a demo/run directory in installation-only mode. The executable
   does not implement --help or --version: a bounded probe that loads the PE and
   reaches its HYPE 5.35.0 startup banner is sufficient; missing scientific run

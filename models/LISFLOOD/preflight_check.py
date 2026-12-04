@@ -21,7 +21,12 @@ MODEL_ID = "LISFLOOD"
 KI_DIR = Path(__file__).resolve().parent
 MANIFEST = KI_DIR / "knowledge_infrastructure.yaml"
 DIAGNOSTICS = KI_DIR / "diagnostics" / "triplets.yaml"
-DEFAULT_BINARY = Path("KISSPATH_HOME/miniconda3/envs/lisflood_pd2/bin/lisflood")
+# Windows installs lisflood-model from its lock into a conda environment; pip puts the console script at env/Scripts/lisflood.exe.
+DEFAULT_BINARY = Path(
+    "KISSPATH_BINARIES/LISFLOOD/env/Scripts/lisflood.exe"
+    if os.name == "nt"
+    else "KISSPATH_HOME/miniconda3/envs/lisflood_pd2/bin/lisflood"
+)
 CONFIGURED_PYTHON = Path("KISSPATH_PYTHON")
 # Separate env built from LISFLOOD's own environment.yml (py3.7, old xarray/dask);
 # needed ONLY for the official chunked-NetCDF test case inputs. GeoForge runs use

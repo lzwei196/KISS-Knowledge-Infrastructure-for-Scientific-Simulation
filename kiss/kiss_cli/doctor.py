@@ -236,6 +236,19 @@ def check_ki(ki) -> list[Finding]:
     if not ki.manifest and not shipped.exists():
         add(WARN, "no-manifest", "no kiss.yaml — install cannot be automated, agent must improvise")
 
+    # 10. Platform honesty --------------------------------------------------
+    # A contract written for another platform is recorded, never blocking: a
+    # library update must not fail because a KI is Linux-only. Setup refuses
+    # to start an agent against such a contract on its own (gui.py).
+    try:
+        from . import ki_platform_lint
+        host = ki_platform_lint.host_verdict(ki, legacy_manifest=shipped)
+    except Exception:  # noqa: BLE001 - lint problems never change doctor's verdict
+        host = None
+    if host is not None:
+        for finding in host.blocking:
+            add(INFO, f"platform-{host.platform}", f"{finding.code}: {finding.detail}")
+
     return out
 
 

@@ -65,8 +65,11 @@ def _import_pyswan():
 # Server default SWAN executable (serial swan.exe, SWAN 41.45, built from the
 # SWAN source bundled in ADCIRC thirdparty/swan).  Same binary GeoForge's real
 # cases use (models/SWAN/run_and_score.py SWAN_EXE).
-DEFAULT_SWAN_EXE = ("KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/"
-                    "ADCIRC/source/repo/thirdparty/swan/swan.exe")
+# Windows installs the serial swan.exe from the SWAN lock (SWAN 41.51 built with the pinned gfortran).
+DEFAULT_SWAN_EXE = (
+    "KISSPATH_BINARIES/SWAN/bin/swan.exe" if os.name == "nt"
+    else "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/ADCIRC/source/repo/thirdparty/swan/swan.exe"
+)
 
 
 def resolve_swan_binary(explicit=None):

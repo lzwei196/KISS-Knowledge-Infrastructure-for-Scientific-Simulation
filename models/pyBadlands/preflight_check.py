@@ -16,10 +16,13 @@ KI_DIR = Path(__file__).resolve().parent
 # tools/s5_run/run_badlands.py import badlands in-process, so they must be run with this python.
 # Override with PYBADLANDS_PYTHON. The path is used as given (never resolved), to keep the venv.
 # An override set to "" is invalid (it fails below); it does not fall back to the default.
+# Windows installs badlands (numpy<2 closure) from its lock into the HydroCraft environment; Linux keeps the venv.
 PYTHON = Path(
     os.environ.get(
         "PYBADLANDS_PYTHON",
-        "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/pyBadlands/venv/bin/python",
+        "KISSPATH_PYTHON_ENV/Scripts/python.exe"
+        if os.name == "nt"
+        else "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/pyBadlands/venv/bin/python",
     )
 )
 TRIPLETS = KI_DIR / "diagnostics" / "triplets.yaml"

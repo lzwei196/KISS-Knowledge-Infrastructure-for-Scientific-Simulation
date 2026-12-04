@@ -241,7 +241,9 @@ def generate_namelist(args):
     lines.append("")
     lines.append("/")
 
-    return "\n".join(lines)
+    # gfortran stops with "End of file" reading a namelist whose closing "/" ends the file
+    # without a newline (rapid_read_namelist.F90 line 26), so the file ends with one.
+    return "\n".join(lines) + "\n"
 
 
 # ---------------------------------------------------------------------------

@@ -1,0 +1,55 @@
+kiss_lock_version: 1
+model: Daisy
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-11-21'
+provenance:
+  method: hand-written from the KI's kiss.windows.yaml (official v7.1.14 Windows release
+    archive); product recorded by lock_prove
+  upstream: https://github.com/daisy-model/daisy
+  release: v7.1.14
+  version_note: '2026-11-28: the official Windows releases v7.1.5 (nine days after
+    commit a621e3b = Daisy 7.1.4, which the KI''s tutorial values were recorded with
+    on Linux) and v7.1.14 give identical results to 1e-5 on Windows, both about 0.09
+    % away from the Linux build in crop dry matter; the newest release stays pinned
+    and the KI tolerances carry the platform difference.'
+  proved:
+    date: '2026-11-28'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+toolchain: []
+artifacts:
+- name: daisy-windows
+  kind: archive
+  url: https://github.com/daisy-model/daisy/releases/download/v7.1.14/daisy-7.1.14-Windows-python3.13.zip
+  sha256: d2bdf99b907cda45f118e9719e5aa7597bc42bfa9352db05fd0a3d0afbdf3473
+  size: 27721632
+  extract: true
+  strip_components: 0
+product:
+  path: daisy-7.1.14-Windows-python3.13/bin/daisy-bin.exe
+  version_probe:
+  - -v
+  expect_output: Daisy crop/soil simulation version 7\.1\.14
+  probe_timeout: 60
+  runtime_closure:
+  - daisy-7.1.14-Windows-python3.13/lib
+  observed_probe_output: 'Daisy crop/soil simulation version 7.1.14. (Aug 31 2026)
+
+    Copyright 1996 - 2016 Per Abrahamsen, S鴕en Hansen and KU.
+
+    Storing ''daisy.log'' in ''$PREFIX\daisy-7.1.14-Windows-python3.13\bin'''
+  sha256: b5227a4406b215f1ba024ca356106b8a00f3317c6450e2b25fe5accb31bab4d0
+  size: 115080
+python:
+  requirements:
+  - numpy==2.4.6
+  - pandas==3.1.1
+  - python-dateutil==4.0.0
+  - PyYAML==6.0.4
+  - tzdata==2026.6
+  resolved_with: 'pip dry-run report on CPython 3.11.0 win-amd64, 2026-11-28; closure
+    of the KI preflight''s imports (numpy, pandas, yaml) and the manifest''s python_deps,
+    versions shared with the other locks; proved 2026-11-28 on Windows 10 AMD64: the
+    pins installed into a fresh venv (pip check ok) and the imports succeeded'

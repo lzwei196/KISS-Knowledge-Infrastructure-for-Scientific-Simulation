@@ -1,0 +1,88 @@
+{
+  "description": "Expected results for the VIC classic-driver Stehekin example: the 16-cell Stehekin River basin (WA, 1/8 degree) sample of UW-Hydro/VIC_sample_data, run with the upstream test global file global_param.classic.STEHE.feb.txt (full energy balance, 3 soil layers, 5 snow bands, hourly steps, 1949-01-01 .. 1949-01-10, daily output). inputs/ are the unmodified sample files; the runner only fills the template's $test_data_dir / $result_dir placeholders.",
+  "engine_version": "VIC 5.0.1 classic driver (UW-Hydro/VIC 14a371a8dbee7ea834152f8ac65e2d6d54a9c30a, git tag 5.1.0)",
+  "global_template": "global_param.classic.STEHE.feb.txt",
+  "n_flux_files": 16,
+  "result_files": [
+    "fluxes_48.1875_-120.6875.txt",
+    "snow_48.1875_-120.6875.txt",
+    "snowband_48.1875_-120.6875.txt",
+    "fluxes_48.5625_-120.9375.txt"
+  ],
+  "numeric_checks": [
+    {
+      "name": "rows_cell_48.1875_-120.6875",
+      "file": "fluxes_48.1875_-120.6875.txt",
+      "reduce": "n_rows",
+      "expected": 10,
+      "tol": 0,
+      "why": "10 daily records, 1949-01-01 .. 1949-01-10"
+    },
+    {
+      "name": "prec_cell_48.1875_-120.6875_mm",
+      "file": "fluxes_48.1875_-120.6875.txt",
+      "reduce": "sum",
+      "expected": 12.3216,
+      "tol": 0.01,
+      "why": "10-day precipitation of the outlet-side cell, mm",
+      "column": "OUT_PREC"
+    },
+    {
+      "name": "evap_cell_48.1875_-120.6875_mm",
+      "file": "fluxes_48.1875_-120.6875.txt",
+      "reduce": "sum",
+      "expected": 1.4709,
+      "tol": 0.005,
+      "why": "10-day evapotranspiration, mm",
+      "column": "OUT_EVAP"
+    },
+    {
+      "name": "baseflow_cell_48.1875_-120.6875_mm",
+      "file": "fluxes_48.1875_-120.6875.txt",
+      "reduce": "sum",
+      "expected": 3.6262,
+      "tol": 0.005,
+      "why": "10-day baseflow, mm",
+      "column": "OUT_BASEFLOW"
+    },
+    {
+      "name": "runoff_cell_48.1875_-120.6875_mm",
+      "file": "fluxes_48.1875_-120.6875.txt",
+      "reduce": "sum",
+      "expected": 0.0201,
+      "tol": 0.001,
+      "why": "10-day surface runoff, mm",
+      "column": "OUT_RUNOFF"
+    },
+    {
+      "name": "prec_all_cells_mm",
+      "file": "fluxes_*.txt",
+      "reduce": "sum_all_files",
+      "expected": 452.7336,
+      "tol": 0.05,
+      "why": "precipitation summed over all 16 cells and 10 days, mm",
+      "column": "OUT_PREC"
+    },
+    {
+      "name": "swe_last_cell_48.1875_-120.6875_mm",
+      "file": "snow_48.1875_-120.6875.txt",
+      "reduce": "last",
+      "expected": 9.4034,
+      "tol": 0.01,
+      "why": "snow water equivalent on 1949-01-10, mm",
+      "column": "OUT_SWE"
+    },
+    {
+      "name": "snow_depth_last_cell_48.1875_-120.6875_cm",
+      "file": "snow_48.1875_-120.6875.txt",
+      "reduce": "last",
+      "expected": 7.4858,
+      "tol": 0.01,
+      "why": "snow depth on 1949-01-10, cm",
+      "column": "OUT_SNOW_DEPTH"
+    }
+  ],
+  "recorded_on": "2026-12-03",
+  "recorded_with": "VIC 5.0.1 classic driver (UW-Hydro/VIC 14a371a8), Windows x86_64 lock build (kiss/locks/VIC/windows-x86_64.yaml)",
+  "provenance": "Sample data: https://github.com/UW-Hydro/VIC_sample_data commit 997fc6bdc423cba72dac7895098d636172179967, classic/Stehekin/ (GPL-2, LICENSE included); global file: tests/examples/global_param.classic.STEHE.feb.txt of the lock's pinned VIC archive (MIT). The Linux server has not run this case yet."
+}

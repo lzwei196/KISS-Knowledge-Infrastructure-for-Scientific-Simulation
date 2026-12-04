@@ -96,7 +96,7 @@ def test_setup_uses_new_location_after_status_on_same_connection(
         assert Path(saved["install_location"]["path"]) == target
 
         status, _ = request(connection, "POST", "/api/setup-agent", {
-            "model": "DSSAT", "provider": "api:fixture",
+            "model": "DSSAT", "provider": "api:fixture", "agent_mode": "direct",
         })
         assert status == 409  # the harmless waiting sentinel, never an agent
         assert env.roots[-1] == target

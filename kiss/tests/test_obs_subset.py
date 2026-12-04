@@ -173,6 +173,92 @@ def test_bad_outputs_not_published(tmp_path, fault):
     assert not (tmp_path/'inputs/geoforge_subsets'/ident).exists()
 
 
+@pytest.mark.parametrize('fault', ['wrong_job', 'part_count'])
+def test_manifest_rejection_is_saved_and_corrected_retry_reuses_approval(tmp_path, fault):
+    data = b'good'
+    digest = hashlib.sha256(data).hexdigest()
+    manifest = {'job_id': 'job1', 'dataset_id': BODY['dataset_id'], 'ready': True,
+                'n_parts': 1, 'total_bytes': len(data),
+                'parts': [{'n': 0, 'name': 'rain.dat', 'bytes': len(data), 'sha256': digest}]}
+    rejected = {**manifest, 'url': 'https://private.invalid/manifest?token=PRIVATE'}
+    rejected.update({'job_id': 'other'} if fault == 'wrong_job' else {'n_parts': 2})
+    c = client(json_response(EST), json_response({'job_id': 'job1'}),
+               json_response({'status': 'ready'}), json_response(rejected),
+               json_response({'status': 'ready'}), json_response(manifest),
+               Response(data, {'X-Content-SHA256': digest}))
+    ident = ready(tmp_path, c)
+    approved = s.read(tmp_path, ident)
+    reason = 'approved job/dataset' if fault == 'wrong_job' else 'part count'
+    with pytest.raises(ValueError, match=reason) as error:
+        s.download(tmp_path, ident, client=c)
+
+    saved = s.read(tmp_path, ident)
+    assert saved['status'] == 'download_failed'
+    assert saved['error'] and 'Retry' in saved['error']
+    assert saved['authorization'] == approved['authorization']
+    assert saved['job_id'] == approved['job_id']
+    assert 'acquisition_receipt' not in saved and not saved.get('bound_receipts')
+    assert not (tmp_path / 'inputs/geoforge_subsets' / ident).exists()
+    assert len(c._provided_opener.requests) == 4
+    assert not any('/parts/' in req.full_url for req, _ in c._provided_opener.requests)
+    assert 'PRIVATE' not in json.dumps(saved) + str(error.value)
+    assert 'private.invalid' not in json.dumps(s.presentation(tmp_path))
+
+    retried = s.download(tmp_path, ident, client=c)
+    assert retried['status'] == 'downloaded' and 'error' not in retried
+    assert retried['authorization'] == approved['authorization']
+    assert retried['job_id'] == approved['job_id']
+    assert s.verified_acquisition(tmp_path, retried)
+    assert retried['scientific_validation'] == 'pending'
+    assert (tmp_path / 'inputs/geoforge_subsets' / ident / 'rain.dat').read_bytes() == data
+    assert len(c._provided_opener.requests) == 7
+    assert sum(req.full_url.endswith('/subsets/jobs') for req, _ in c._provided_opener.requests) == 1
+
+
+def test_manifest_retry_recovers_published_receipt_without_redownloading(tmp_path, monkeypatch):
+    data = b'good'
+    digest = hashlib.sha256(data).hexdigest()
+    manifest = {'job_id': 'job1', 'dataset_id': BODY['dataset_id'], 'ready': True,
+                'n_parts': 1, 'total_bytes': len(data),
+                'parts': [{'n': 0, 'name': 'rain.dat', 'bytes': len(data), 'sha256': digest}]}
+    c = client(json_response(EST), json_response({'job_id': 'job1'}),
+               json_response({'status': 'ready'}), json_response(manifest),
+               Response(data, {'X-Content-SHA256': digest}),
+               json_response({'status': 'ready'}), json_response({**manifest, 'n_parts': 2}),
+               json_response({'status': 'ready'}), json_response(manifest))
+    ident = ready(tmp_path, c)
+    save = s._save
+    interrupted = False
+
+    def fail_recording_once(project, state):
+        nonlocal interrupted
+        if state['status'] == 'downloaded' and not interrupted:
+            interrupted = True
+            raise OSError('synthetic interruption after publication')
+        return save(project, state)
+
+    monkeypatch.setattr(s, '_save', fail_recording_once)
+    with pytest.raises(OSError, match='synthetic interruption'):
+        s.download(tmp_path, ident, client=c)
+    published = s.read(tmp_path, ident)
+    assert published['status'] == 'download_failed'
+    receipt = published['acquisition_receipt']
+    target = tmp_path / 'inputs/geoforge_subsets' / ident / 'rain.dat'
+    assert target.read_bytes() == data
+
+    with pytest.raises(ValueError, match='part count'):
+        s.download(tmp_path, ident, client=c)
+    assert target.read_bytes() == data
+    assert s.read(tmp_path, ident)['acquisition_receipt'] == receipt
+
+    recovered = s.download(tmp_path, ident, client=c)
+    assert recovered['status'] == 'downloaded' and 'error' not in recovered
+    assert recovered['acquisition_receipt'] == receipt
+    assert s.verified_acquisition(tmp_path, recovered) == receipt
+    assert target.read_bytes() == data
+    assert sum('/parts/' in req.full_url for req, _ in c._provided_opener.requests) == 1
+
+
 def test_request_rejects_silent_transform_and_bad_bbox():
     with pytest.raises(ValueError): s.request_body({**BODY,'target_crs':'EPSG:3857'})
     with pytest.raises(ValueError): s.request_body({**BODY,'bbox':[117,39,115,37]})

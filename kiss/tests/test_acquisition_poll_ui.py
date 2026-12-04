@@ -335,19 +335,19 @@ function element(selector){
 const acquiring={session:'A',selected_kis:[],project_preflights:[],goal:'A',status:'working',flow_state:'ACQUIRING',acquisition:{active:true,status:'waiting',
   automatic:[{id:'forcing',dataset_id:'cmfd-A',status:'pending',job_status:'running'}],
   manual:[{id:'yearbook',dataset_id:'yearbook-A',status:'waiting'}]}};
-// Include the real scope helper and the independent catalogue/status surfaces
-// openSession now loads before it commits the new current project.
+// Include the real scope helper and independent background catalogue/status
+// reads; neither may delay painting the selected conversation.
 const context={console,Date,URL,URLSearchParams,Headers,location:new URL('http://127.0.0.1:8799/'),
   history:{replaceState(){}},
   SESSIONS:[],KI_UPDATE_REVISION:'fixture',CUR:{id:'A'},RUN:null,INVESTIGATION:null,DRAFTS:new Map(),OPEN_SEQ:0,ACTION_SESSION:null,
-  MODELS:[],STATUS:{},LAST_STATUS_CHECK:0,
+  MODELS:[],STATUS:{},LAST_STATUS_CHECK:0,SESSION_CATALOGUE_READS:new Map(),SESSION_CATALOGUE_NOTICE:0,
   CHAT_FOLLOW:true,INFLIGHT:new Map(),DATA_ACTIONS:new Set(),$:element,sessionBusy:()=>false,
   chineseUI:()=>false,document:{hidden:false,querySelectorAll:()=>[],querySelector:()=>null,addEventListener(){}},
   runButtonLabel:()=>'Project status',runStateText:()=>'',closeActionPicker(){},drawSessions(){},
   rememberSessionSummary(){},mergeSessionSummaries:value=>value,
   drawModelLabel(){},drawSkillButton(){},addTurn:()=>element('turn'),messageHtml:()=>'',renderLiveTurn(){},
-  renderAttachments(){},drawProviders(){},async refreshViewStatus(){},async refreshProjectView(){},
-  setControls(){},async maybeShowAction(){},async refreshMachineStatus(){}};
+  renderAttachments(){},drawProviders(){},drawViewStatus(){},pauseProjectMedia(){},async refreshViewStatus(){},async refreshProjectView(){},
+  setControls(){},drawCatalogStatus(){},async maybeShowAction(){},async refreshMachineStatus(){}};
 context.fetch=async url=>{
   if(url==='/api/session/B')return {ok:true,status:200,json:async()=>({id:'B',title:'B',messages:[]})};
   if(url==='/api/models'||url==='/api/status'){
@@ -374,7 +374,7 @@ function shipped(start,end){
 shipped('// Project readiness is distinct','function stateClass');
 shipped('function runCompletionTitle(run){','function runButtonLabel');
 shipped('function drawRunStatus(','function drawViewStatus(');
-shipped('async function openSession(id){','function drawModelLabel(){');
+shipped('function showSessionNotice(','function drawModelLabel(){');
 const flush=async()=>{for(let n=0;n<50;n++)await Promise.resolve();};
 const banner=()=>({hidden:element('#acquisition-note').hidden,
   text:element('#acquisition-automatic').textContent+' '+element('#acquisition-manual').textContent});
@@ -433,10 +433,11 @@ context=vm.createContext({console,Date,URL,URLSearchParams,Headers,location,Prom
   sessionStorage:{getItem:key=>storage.get(key)||null,removeItem:key=>storage.delete(key)},
   document:{addEventListener(){}},$:element,OPEN_SEQ:0,CUR:sessions.A,SESSIONS:Object.values(sessions),
   DRAFTS:new Map(),ACTION_SESSION:null,INVESTIGATION:null,MODELS:[],STATUS:{},LAST_STATUS_CHECK:0,
+  KI_UPDATE_REVISION:'fixture',SESSION_CATALOGUE_READS:new Map(),SESSION_CATALOGUE_NOTICE:0,
   INFLIGHT:new Map([['A',{raw:'ongoing A response'}]]),CHAT_FOLLOW:true,
   drawSessions(){},rememberSessionSummary(){},mergeSessionSummaries:rows=>rows,invalidateProjectStatus(){},
   closeActionPicker(){},drawModelLabel(){},drawSkillButton(){},renderLiveTurn(){},renderAttachments(){},
-  drawProviders(){},drawRunStatus(){},refreshRun:async()=>{},refreshViewStatus:async()=>{},
+  drawProviders(){},drawRunStatus(){},drawViewStatus(){},pauseProjectMedia(){},drawCatalogStatus(){},refreshRun:async()=>{},refreshViewStatus:async()=>{},
   refreshProjectView:async()=>{},setControls(){},maybeShowAction:async()=>{},
   refreshProviders:async()=>{},refreshMachineStatus:async()=>{},drawEmpty(){},
   setTimeout(){},chineseUI:()=>false,esc:String,currentProviderReady:()=>false,
@@ -461,7 +462,7 @@ context=vm.createContext({console,Date,URL,URLSearchParams,Headers,location,Prom
   }});
 context.window=context;
 vm.runInContext(fs.readFileSync(path.join(path.dirname(process.argv[1]),'ki-scope.js'),'utf8'),context);
-vm.runInContext([fn('openSession'),fn('loadAll'),fn('createSessionAt'),fn('ensureSession')].join('\n'),context);
+vm.runInContext([fn('showSessionNotice'),fn('refreshSessionCatalogue'),fn('openSession'),fn('loadAll'),fn('createSessionAt'),fn('ensureSession')].join('\n'),context);
 const run=code=>vm.runInContext(code,context);
 (async()=>{
   if(mode==='bootstrap'){
@@ -481,19 +482,20 @@ const run=code=>vm.runInContext(code,context);
     assert.equal(element('#msg').value,'new project draft');
   }else if(['late-session','late-status'].includes(mode)){
     const opening=run('openSession("B")');await entered.promise;
-    assert.equal(writes.length,0,'pending session must not replace current URL');
+    assert.equal(writes.length,mode==='late-session'?0:1,'only the saved session read gates URL commitment');
     await run('openSession("C")');waiting.resolve();await opening;
   }else if(mode==='scope-changed'){
     const opening=run('openSession("B")');await entered.promise;
     context.GeoForgeKIScope.set('c'.repeat(32));waiting.resolve();await opening;
-    assert.equal(writes.length,0);assert.equal(context.CUR.id,'A');
+    assert.equal(writes.length,1);assert.equal(context.CUR.id,'B');
+    assert.equal(Object.keys(context.STATUS).length,0,'changed scope must reject old metadata');
   }else if(mode==='failed-status'){
     const opening=run('openSession("B")');await entered.promise;waiting.resolve();
-    await assert.rejects(opening,/Could not load/);assert.equal(writes.length,0);
-    assert.equal(context.CUR.id,'A');
+    assert.equal(await opening,true);await flush();assert.equal(writes.length,1);
+    assert.equal(context.CUR.id,'B');
+    assert.equal(context.GeoForgeKIScope.get(),nextScope);
   }else await run('openSession("B")');
-  const expected=['late-session','late-status'].includes(mode)?'C':
-    ['scope-changed','failed-status'].includes(mode)?'A':'B';
+  const expected=['late-session','late-status'].includes(mode)?'C':'B';
   assert.equal(context.CUR.id,expected);
   assert.equal(location.searchParams.get('session'),expected);
   assert.equal(location.searchParams.get('library_scope'),sessions[expected].library_scope||null);

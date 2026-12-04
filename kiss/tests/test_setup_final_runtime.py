@@ -87,6 +87,11 @@ def saved_status(case):
     return json.loads((case.root / "status.json").read_text(encoding="utf-8"))
 
 
+def preflight_step(status):
+    """The recorded preflight; the host verdict (stage 3) is recorded after it."""
+    return next(step for step in status["steps"] if step["name"] == "preflight")
+
+
 def assert_cleared(case):
     state = saved_status(case)
     assert not state["ok"]
@@ -159,7 +164,8 @@ def test_unchanged_saved_binding_reuses_early_check(case, monkeypatch):
     assert seen.preflight == []
     assert len(seen.requirements) == 1
     assert seen.requirements[0].python == case.cfg.python
-    assert saved_status(case)["steps"][-1]["detail"] == "early result"
+    assert preflight_step(saved_status(case))["detail"] == "early result"
+    assert saved_status(case)["steps"][-1]["name"] == "host-verdict"
 
 
 @pytest.mark.parametrize("invalid", ["missing", "malformed", "wrong_root", "missing_python",
@@ -311,7 +317,7 @@ def test_provider_saved_runtime_cannot_certify_the_previously_projected_ki(case,
         monkeypatch.setitem(providers.PROVIDERS, "fixture", fake)
         monkeypatch.setattr(providers, "run", provider)
         want = "cli:fixture"
-    handler._stream_agent_setup({"model": "Demo", "provider": want})
+    handler._stream_agent_setup({"model": "Demo", "provider": want, "agent_mode": "direct"})
     assert len(seen.preflight) == 1, "the final host gate must refuse the stale projection before launch"
     assert seen.requirements == []
     assert_cleared(case)

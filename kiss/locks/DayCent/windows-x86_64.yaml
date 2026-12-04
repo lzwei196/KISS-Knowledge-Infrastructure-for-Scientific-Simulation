@@ -1,0 +1,43 @@
+kiss_lock_version: 1
+model: DayCent
+platform: windows
+architecture: x86_64
+status: manual
+generated: '2026-11-22'
+provenance:
+  method: 'hand-written manual lock (stage 6 route): Colorado State University releases DayCent binaries on request,
+    so the user supplies the two Windows programs the KI contract names (the DailyDayCent model DDcentEVI and the
+    list100 output tool DDlist100, revision 491); the host verifies each structurally (PE, plausible size), records
+    their bytes and places them under the DayCent prefix with the KI''s file names; the preflight then starts each
+    and expects the banners ''DAILYDAYCENT SOIL ORGANIC MATTER'' and ''CENTURY List100'''
+  upstream: https://www2.nrel.colostate.edu/projects/daycent/
+  release: DDcentEVI revision 491 (trunk 2023-07-10)
+toolchain: []
+artifacts:
+- name: ddcentevi
+  kind: manual
+  filename: DDcentEVI_rev491.exe
+  url: https://www2.nrel.colostate.edu/projects/daycent/
+  accept:
+    pe: true
+    min_size: 500000
+- name: ddlist100
+  kind: manual
+  filename: DDlist100_rev491.exe
+  url: https://www2.nrel.colostate.edu/projects/daycent/
+  accept:
+    pe: true
+    min_size: 100000
+build:
+  steps: []
+product:
+  path: DDcentEVI_rev491.exe
+  verify: probe
+  runtime_closure:
+  - DDlist100_rev491.exe
+  probe_timeout: 25
+python:
+  requirements:
+  - numpy==2.4.6
+  - PyYAML==6.0.4
+  resolved_with: "pip dry-run report on CPython 3.11.0 win-amd64, 2026-11-28; closure of the KI preflight's imports (numpy, yaml) and the manifest's python_deps, versions shared with the other locks; proved 2026-11-28 on Windows 10 AMD64: the pins installed into a fresh venv (pip check ok) and the imports succeeded"

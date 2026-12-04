@@ -1,0 +1,117 @@
+kiss_lock_version: 1
+model: TRIGRS
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-11-21'
+provenance:
+  method: hand-written from the KI's kiss.windows.yaml (pinned official USGS commit fetched through the code.usgs.gov
+    GitLab API archive endpoint, serial `trg` target, pinned WinLibs UCRT gfortran); product recorded by lock_prove
+  upstream: https://code.usgs.gov/usgs/landslides-trigrs
+  commit: 969c409f7bc63e7616ebe34dfd5f6afd967f2d2d
+  proved:
+    date: '2026-11-21'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+  companion: '2026-11-28: TopoIndex (src/TopoIndex/tpx.exe) is compiled from the same archive with the same gfortran
+    and flags; the KI''s run_trigrs workflow and the usgs_tutorial reference case need it before trg'
+toolchain:
+- name: 7zr
+  kind: file
+  url: https://github.com/ip7z/7zip/releases/download/26.03/7zr.exe
+  sha256: ad4c82fadcbdf93c03b4fc440f300509c7d60c5c2f4d183e35d9d70d6957037d
+  size: 602624
+  member: 7zr.exe
+- name: winlibs
+  kind: archive
+  extract: false
+  url: https://github.com/brechtsanders/winlibs_mingw/releases/download/16.2.0posix-14.0.0-ucrt-r1/winlibs-x86_64-posix-seh-gcc-16.2.0-mingw-w64ucrt-14.0.0-r1.7z
+  sha256: 9714f9e55905000ec2a066ae033abdfe8c93083a925e3fe015d3c7cc4bb1c918
+  member: winlibs.7z
+  size: 110115225
+artifacts:
+- name: source
+  kind: archive
+  url: https://code.usgs.gov/api/v4/projects/261/repository/archive.zip?sha=969c409f7bc63e7616ebe34dfd5f6afd967f2d2d
+  sha256: 00c85eb71d90b934d30f719466c3d04f9ce8ddaaf487ed1b5a5a1e3a4820355f
+  size: 305256
+  strip_components: 1
+build:
+  steps:
+  - command:
+    - $PREFIX/.toolchain/7zr/7zr.exe
+    - x
+    - $PREFIX/.toolchain/winlibs/winlibs.7z
+    - -o$PREFIX/.toolchain/winlibs
+    - -y
+    timeout: 900
+  - command:
+    - $PREFIX/.toolchain/winlibs/mingw64/bin/mingw32-make.exe
+    - -C
+    - $PREFIX/src/TRIGRS
+    - trg
+    - F90=$PREFIX/.toolchain/winlibs/mingw64/bin/gfortran.exe
+    - MPIF90=$PREFIX/.toolchain/winlibs/mingw64/bin/gfortran.exe
+    - FC=$PREFIX/.toolchain/winlibs/mingw64/bin/gfortran.exe
+    - CC=$PREFIX/.toolchain/winlibs/mingw64/bin/gcc.exe
+    - F90FLAGS=-w -O3 -std=legacy -fallow-argument-mismatch
+    - LDFLAGS=-w -O3
+    - CCFLAGS=-lm
+    timeout: 1800
+    env:
+      SOURCE_DATE_EPOCH: '1700000000'
+  - command:
+    - $PREFIX/.toolchain/winlibs/mingw64/bin/gfortran.exe
+    - -w
+    - -O3
+    - -std=legacy
+    - -fallow-argument-mismatch
+    - -o
+    - $PREFIX/src/TopoIndex/tpx.exe
+    - $PREFIX/src/TopoIndex/isvgrd.f
+    - $PREFIX/src/TopoIndex/mpfldr.f
+    - $PREFIX/src/TopoIndex/nxtcel.f90
+    - $PREFIX/src/TopoIndex/rdflodir.f
+    - $PREFIX/src/TopoIndex/sindex.f
+    - $PREFIX/src/TopoIndex/slofac.f
+    - $PREFIX/src/TopoIndex/srdgrd1.f
+    - $PREFIX/src/TopoIndex/ssizgrd.f95
+    - $PREFIX/src/TopoIndex/tpindx.f90
+    timeout: 900
+    env:
+      SOURCE_DATE_EPOCH: '1700000000'
+  - command:
+    - $PYTHON
+    - -c
+    - import shutil; [shutil.copy2(".toolchain/winlibs/mingw64/bin/" + name, folder + name) for folder in ["src/TRIGRS/",
+      "src/TopoIndex/"] for name in ["libgfortran-5.dll", "libquadmath-0.dll", "libgcc_s_seh-1.dll", "libwinpthread-1.dll"]]
+    timeout: 60
+  reproducible: false
+  reason: gfortran 16.2 embeds absolute source paths in runtime location strings and ignores -ffile-prefix-map for
+    them (verified for DSSAT 2026-11-17); the executable is accepted by PE header, runtime closure and its startup
+    banner
+product:
+  path: src/TRIGRS/trg.exe
+  version_probe: []
+  expect_output: 'TRIGRS: Transient Rainfall Infiltration[\s\S]*Version 2\.1\.00a'
+  probe_timeout: 60
+  verify: probe
+  runtime_closure:
+  - src/TRIGRS/libgfortran-5.dll
+  - src/TRIGRS/libquadmath-0.dll
+  - src/TRIGRS/libgcc_s_seh-1.dll
+  - src/TRIGRS/libwinpthread-1.dll
+  - src/TopoIndex/tpx.exe
+  - src/TopoIndex/libgfortran-5.dll
+  observed_example:
+    sha256: a01a5cdab9efb2d391f4d19fb07033ae5b3dc9f4a36b8c0eaa57b6883a2db3aa
+    size: 437026
+  observed_probe_output: "                Analysis\n        Version 2.1.00a, 26 Aug 2016\n   By Rex L. Baum and\
+    \ William Z. Savage\n        U.S. Geological Survey\n -----------------------------------------\n \n Cannot\
+    \ locate default initialization file, <tr_in.txt>\n Type name of initialization file and\n press RETURN to continue\n\
+    At line 21 of file trini.f95 (unit = 5, file = 'stdin')\nFortran runtime error: End of file\n\nError term"
+python:
+  requirements:
+  - numpy==2.4.6
+  resolved_with: the manifest's python_deps (numpy) at the version every other Windows lock pins (pip 22.3 dry-run
+    report on CPython 3.11.0 win-amd64, 2026-11-17)

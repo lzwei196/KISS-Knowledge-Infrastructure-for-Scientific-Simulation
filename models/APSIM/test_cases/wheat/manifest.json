@@ -1,0 +1,48 @@
+{
+  "test_case": "APSIM wheat (official example Examples/Wheat.apsimx, Dalby 1900-2000)",
+  "engine": {
+    "name": "APSIM Next Generation",
+    "version": "ApsimX commit 9b1e6c5eac8de2326c8d0ff7e79d7e2319e39454 (net8.0)",
+    "binary": "apsim (APSIM.Cli)",
+    "source": "ApsimX repository Examples/",
+    "license": "APSIM General Use Licence Agreement"
+  },
+  "ki": {
+    "model": "APSIM"
+  },
+  "simulation": {
+    "start": "1900-01-01",
+    "end": "2000-12-31",
+    "site": "Dalby, Queensland (AU_Dalby.met)",
+    "crop": "Wheat, cultivar Hartog, sow-on-rainfall rule",
+    "report": "Report table, one row per [Wheat].Harvesting",
+    "note": "Weather FileName set to AU_Dalby.met in the work copy (shipped value %root%/Examples/WeatherFiles/Dalby.met)"
+  },
+  "files": {
+    "inputs/AU_Dalby.met": {
+      "bytes": 1956085,
+      "sha256": "8575af4fcbd72217ef42d80786314005e8dd54e0a03ded5d59b87da488d25f03"
+    },
+    "inputs/Wheat.apsimx": {
+      "bytes": 30309,
+      "sha256": "8036308f51795a708bc3fc8e7d058fc810537da7b22edba338e76ace008b68cd"
+    },
+    "expected.json": {
+      "bytes": 2459,
+      "sha256": "c158b81befbad4aa8ec171b12723a76729837c7af23a7cb5b48d139c918b0a24"
+    }
+  },
+  "run": {
+    "cwd": "clean dir with Wheat.apsimx (patched weather path) and AU_Dalby.met",
+    "command": "apsim run --single-threaded Wheat.apsimx",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "url": "https://github.com/APSIMInitiative/ApsimX/archive/9b1e6c5eac8de2326c8d0ff7e79d7e2319e39454.zip",
+    "sha256": "0167f1c717d21aba615776fb3e5faed06211e7864100be1361556bdc0ecc9b20",
+    "members": [
+      "ApsimX-9b1e6c5eac8de2326c8d0ff7e79d7e2319e39454/Examples/Wheat.apsimx",
+      "ApsimX-9b1e6c5eac8de2326c8d0ff7e79d7e2319e39454/Examples/WeatherFiles/AU_Dalby.met"
+    ]
+  }
+}

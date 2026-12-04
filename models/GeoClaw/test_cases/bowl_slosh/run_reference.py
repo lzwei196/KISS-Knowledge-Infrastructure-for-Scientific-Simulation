@@ -29,6 +29,12 @@ PARSE_TOOL = TOOLS / "parse_geoclaw_output.py"
 _WORK = "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/GeoClaw"
 _DEF_CLAW = _WORK + "/clawpack"
 _DEF_PY = _WORK + "/venv/bin/python"
+_DEF_FC = "gfortran"
+if os.name == "nt":  # the GeoForge Windows lock: binaries/GeoClaw + the workspace Python
+    _DEF_CLAW = "KISSPATH_BINARIES/GeoClaw/clawpack"
+    _DEF_PY = "KISSPATH_PYTHON_ENV/bin/python"
+    if os.path.isfile("KISSPATH_BINARIES/GeoClaw/.toolchain/msys2/root/ucrt64/bin/gfortran.exe"):
+        _DEF_FC = "KISSPATH_BINARIES/GeoClaw/.toolchain/msys2/root/ucrt64/bin/gfortran.exe"
 # python that starts the KI tools (env KI_TOOL_PY, default: the Clawpack python)
 TOOL_PY = os.environ.get("KI_TOOL_PY")
 NEEDED_SRC = ["clawutil/src/Makefile.common", "geoclaw/src/2d/shallow/Makefile.geoclaw",
@@ -81,7 +87,7 @@ def main():
     claw = first(a.claw_dir, os.environ.get("CLAW"), _DEF_CLAW)
     py = next((p for p in (a.claw_python, os.environ.get("CLAW_PYTHON"), _DEF_PY,
                            shutil.which("python3")) if p and Path(p).is_file() and has_clawpack(p)), None)
-    fc = first(a.fc, os.environ.get("FC"), "gfortran")
+    fc = first(a.fc, os.environ.get("FC"), _DEF_FC)
     fc_path = shutil.which(fc)
     miss = []
     if not claw or not all((Path(claw) / s).exists() for s in NEEDED_SRC):

@@ -49,6 +49,7 @@ def validate_inputs(args):
     if binary and not os.path.isfile(binary):
         # Try common locations
         alt_paths = [
+            "KISSPATH_BINARIES/APSIM/source/repo/bin/Release/net8.0/apsim.exe",  # the Windows lock product
             os.path.join(args.dotnet_project or "", "APSIM.Cli", "bin", "Release", "net8.0", "apsim"),
             os.path.join(args.dotnet_project or "", "APSIM.Cli", "bin", "Debug", "net8.0", "apsim"),
         ]
@@ -111,7 +112,9 @@ def process(args, binary, preflight_warnings):
     if args.simulation_names:
         cmd.extend(["--simulation-names", args.simulation_names])
 
-    # Execute
+    # Execute (Windows: the lock-built apphost needs the lock's .NET 8 SDK as DOTNET_ROOT)
+    if os.name == "nt":
+        os.environ.setdefault("DOTNET_ROOT", "KISSPATH_BINARIES/APSIM/.toolchain/dotnet")
     start_time = time.time()
     try:
         proc = subprocess.run(

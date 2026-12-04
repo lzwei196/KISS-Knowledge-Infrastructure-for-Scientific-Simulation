@@ -17,7 +17,12 @@ PYTHON_ENV = Path(os.environ.get("KI_PYTHON", sys.executable))
 # The REAL engine: official USACE HEC-HMS 4.14 Linux build, headless launcher.
 # Same default as tools/run_hms_engine.py; override with env HMS_ENGINE.
 # Made absolute here: the smoke run below is launched with cwd = a temp folder.
-ENGINE = Path(os.path.abspath(os.environ.get("HMS_ENGINE", "KISSPATH_HOME/engine_builds_20261006/HEC_HMS/run_hms_headless.sh")))
+# Windows: the HEC_HMS lock installs the official 4.14 portable package and writes run_hms_headless.cmd beside it.
+DEFAULT_ENGINE = ("KISSPATH_BINARIES/HEC_HMS/run_hms_headless.cmd" if os.name == "nt"
+                  else "KISSPATH_HOME/engine_builds_20261006/HEC_HMS/run_hms_headless.sh")
+ENGINE = Path(os.path.abspath(os.environ.get("HMS_ENGINE", DEFAULT_ENGINE)))
+# the Windows package names its JRE and native library with extensions
+HMS_FILES = ("hms.jar", "jre/bin/java.exe", "bin/javaHeclib.dll") if os.name == "nt" else ("hms.jar", "jre/bin/java", "bin/javaHeclib")
 ENGINE_TOOL = TOOLS_DIR / "run_hms_engine.py"
 JYTHON_SMOKE = "from hms.model import Project\nfrom hms import Hms\nprint('HMS_JYTHON_OK')\nHms.shutdownEngine()\n"
 
@@ -118,7 +123,7 @@ def main():
     add_check(checks, "binary", eng_real, True, eng_ok,
               fix_text(f"restore the headless HEC-HMS launcher {ENGINE} (see its BUILD_LOG.md) or set HMS_ENGINE"))
     hms_home = Path(eng_real).parent / "HEC-HMS-4.14"
-    for rel in ("hms.jar", "jre/bin/java", "bin/javaHeclib"):
+    for rel in HMS_FILES:
         add_check(checks, "data", hms_home / rel, True, (hms_home / rel).exists(),
                   fix_text(f"HEC-HMS install is incomplete ({hms_home / rel} missing); re-extract the official 4.14 tarball"))
     # Run the engine: a Jython script that imports the HMS API. The JVM exits 0

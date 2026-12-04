@@ -1,0 +1,60 @@
+{
+  "test_case": "RAPID muskingum_5reach (synthetic 5-reach network routing a 5-day storm)",
+  "engine": {
+    "name": "RAPID",
+    "version": "main@83145101 (c-h-david/rapid 83145101ac8b49b8269e330cfc1372876fce8d7d)",
+    "binary": "rapid",
+    "source": "https://github.com/c-h-david/rapid",
+    "license": "BSD-3-Clause"
+  },
+  "ki": {
+    "model": "RAPID"
+  },
+  "simulation": {
+    "network": "11, 12 -> 13; 13, 14 -> 15 (outlet)",
+    "IS_opt_run": 1,
+    "IS_opt_routing": 1,
+    "ZS_TauM": 432000,
+    "ZS_dtM": 86400,
+    "ZS_TauR": 10800,
+    "ZS_dtR": 900,
+    "start": "2020-01-01T00:00Z",
+    "outputs": "Qout.nc (40 x 5, float32)"
+  },
+  "files": {
+    "inputs/k.csv": {
+      "bytes": 38,
+      "sha256": "001966138f613be3caa6e40cb04671a3c13bdf53961734becdfa19f10d90a33c"
+    },
+    "inputs/rapid_connect.csv": {
+      "bytes": 63,
+      "sha256": "3724dd0f0484074221cbb655d69a49629609a2145e1970a6d1d98ddf0ea60d40"
+    },
+    "inputs/riv_bas_id.csv": {
+      "bytes": 15,
+      "sha256": "17cf7decd83315fcbeace141d404a5e2cd95c632724047e0e4c5e30925cd2abb"
+    },
+    "inputs/Vlat.nc": {
+      "bytes": 2420,
+      "sha256": "6f38416897b69f778fcaf3ab6d37665df4d0a87313d61c5f7dc92f0c80e7e762"
+    },
+    "inputs/x.csv": {
+      "bytes": 25,
+      "sha256": "f2c116fa2678a84cf9b0aea01a538aa856e626f90b1ea26e6d605ed1e95341dd"
+    }
+  },
+  "run": {
+    "cwd": "clean dir with the five input files",
+    "command": "python tools/generate_namelist.py ... ; python tools/run_rapid.py --rapid_bin rapid --namelist rapid_namelist",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "url": "none: synthetic inputs written for this case (see README for the generating formulas)",
+    "sha256": "n/a",
+    "members": [],
+    "engine_source": {
+      "url": "https://codeload.github.com/c-h-david/rapid/tar.gz/83145101ac8b49b8269e330cfc1372876fce8d7d",
+      "sha256": "f5c90f309384a8b00d51125239e9e046015a37d65bb5f86b7b53c5d8baf0e9c0"
+    }
+  }
+}

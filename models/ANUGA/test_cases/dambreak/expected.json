@@ -1,0 +1,80 @@
+{
+  "description": "Expected results for an ANUGA dam-break on a 20 m x 10 m flat basin meshed with anuga.rectangular_cross(20, 10) (800 triangles): stage 2.0 m for x < 5 m, 0.5 m elsewhere, elevation 0, Manning n 0.01, reflective walls, evolve to 5 s in 0.5 s yield steps (inputs/dambreak.json). Single process. Water volume must be conserved; depth and speed anchors come from the final centroid fields; mesh/timestep counts from the dambreak.sww file ANUGA writes.",
+  "engine_version": "anuga 4.2.0",
+  "simulation": {
+    "mesh": "rectangular_cross(20, 10), 800 triangles",
+    "finaltime_s": 5.0,
+    "yieldstep_s": 0.5,
+    "runtime_seconds": "about 2 (plus ~3 s import)"
+  },
+  "numeric_checks": [
+    {
+      "name": "n_triangles",
+      "expected": 800.0,
+      "tol": 0,
+      "why": "triangles in the domain"
+    },
+    {
+      "name": "n_yield_steps",
+      "expected": 11.0,
+      "tol": 0,
+      "why": "yield steps returned by domain.evolve"
+    },
+    {
+      "name": "final_time_s",
+      "expected": 5.0,
+      "tol": 1e-09,
+      "why": "domain time at the end (s)"
+    },
+    {
+      "name": "water_volume_m3",
+      "expected": 170.0,
+      "tol": 1e-06,
+      "why": "total water volume at the end (m3); conserved from the initial 170 m3"
+    },
+    {
+      "name": "max_depth_m",
+      "expected": 1.78590441,
+      "tol": 0.002,
+      "why": "largest centroid water depth at t = 5 s (m)"
+    },
+    {
+      "name": "min_depth_m",
+      "expected": 0.471421027,
+      "tol": 0.0005,
+      "why": "smallest centroid water depth at t = 5 s (m)"
+    },
+    {
+      "name": "max_speed_m_per_s",
+      "expected": 1.44194125,
+      "tol": 0.0015,
+      "why": "largest centroid speed |momentum|/depth at t = 5 s (m/s)"
+    },
+    {
+      "name": "sww_timesteps",
+      "expected": 11.0,
+      "tol": 0,
+      "why": "timesteps stored in dambreak.sww"
+    },
+    {
+      "name": "sww_volumes",
+      "expected": 800.0,
+      "tol": 0,
+      "why": "triangles stored in dambreak.sww"
+    },
+    {
+      "name": "sww_final_stage_max_m",
+      "expected": 1.78049159,
+      "tol": 0.002,
+      "why": "highest vertex stage in the last sww frame (m)"
+    }
+  ],
+  "finished_normally": "exit code 0 of run_reference.py: engine importable, output file(s) written, every anchor within tolerance",
+  "recorded_on": "2026-12-03",
+  "recorded_with": "anuga 4.2.0, Windows x86_64 lock build (kiss/locks/ANUGA/windows-x86_64.yaml)",
+  "provenance": {
+    "sample": "synthetic set-up written for this case after the ANUGA dam-break examples (inputs/dambreak.json); not an upstream data sample",
+    "license": "inputs: public domain (synthetic); ANUGA Apache-2.0"
+  },
+  "note": "Values recorded on Windows with the lock build on 2026-12-03 (two clean runs); the Linux server has not run this case yet."
+}

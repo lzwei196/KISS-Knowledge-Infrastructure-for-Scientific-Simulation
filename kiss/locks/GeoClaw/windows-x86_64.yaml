@@ -1,0 +1,402 @@
+kiss_lock_version: 1
+model: GeoClaw
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-12-04'
+provenance:
+  method: 'hand-written build lock for Clawpack/GeoClaw 5.14.0 (the version kiss.macos.arm64.yaml
+    and the bowl_slosh reference case were recorded with). PyPI has no Windows wheel
+    of clawpack 5.14.0 (only macOS arm64 wheels and the sdist), so the pinned sdist
+    is used twice: unpacked into clawpack/ it is the CLAW source tree make .exe compiles
+    from, and pip builds and installs it (meson-python, f2py) into the workspace Python
+    with the pinned MSYS2 UCRT64 gcc/gfortran (CFLAGS=-DMS_WIN64, LDFLAGS=-static
+    -lquadmath; --no-build-isolation against the pinned meson, meson-python, ninja
+    and numpy). GeoClaw compiles xgeoclaw per case with the Clawpack Makefile.common,
+    which needs a POSIX make and sh: MSYS2''s make 4.4.1, bash and coreutils (msys
+    repository) are pinned beside the UCRT64 compilers. The install probe is the manifest''s
+    native build: the bowl-radial Makefile copied into clawpack/native-build and `make
+    .exe` run serially; the gfortran runtime DLLs are copied beside xgeoclaw.exe.
+    The KI preflight, run tool and reference case find the tree, gfortran.exe and
+    the MSYS2 usr/bin under KISSPATH_BINARIES/GeoClaw on Windows. product recorded
+    by lock_prove'
+  upstream: https://github.com/clawpack/clawpack
+  release: 5.14.0
+  sdist: https://pypi.org/project/clawpack/5.14.0/ (clawpack-5.14.0.tar.gz)
+  msys2_packages: 30
+  msys2_resolution: the DART/SUMMA lock's pinned MSYS2 UCRT64 compiler set (gcc-fortran
+    16.2.0-7, binutils 2.47-5, ucrt64.db of 2026-11-22) and, from the msys repository
+    database of 2026-12-04, make 4.4.1-3 with sh (bash 5.3.20-3), coreutils 9.0-1
+    and their closure (msys2-runtime 3.6.12-1, gcc-libs, libiconv, libintl, gmp)
+  windows_scope: serial (no OpenMP) builds of the shallow-water GeoClaw solver; the
+    Python package's Fortran extensions (classic/pyclaw Riemann solvers) are built
+    statically
+  proved:
+    date: '2026-12-04'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+toolchain:
+- name: 7zr
+  kind: file
+  url: https://github.com/ip7z/7zip/releases/download/26.03/7zr.exe
+  sha256: ad4c82fadcbdf93c03b4fc440f300509c7d60c5c2f4d183e35d9d70d6957037d
+  size: 602624
+  member: 7zr.exe
+- name: sevenzip
+  kind: archive
+  extract: false
+  url: https://github.com/ip7z/7zip/releases/download/26.03/7z2603-x64.exe
+  sha256: 0859c524b8a63551848f0c246abddcb1d0b7b656b0fbfe879f8d85e61a9e6edd
+  size: 1661239
+  member: 7z2603-x64.exe
+artifacts:
+- name: source
+  kind: archive
+  url: https://files.pythonhosted.org/packages/6f/58/69deae7b519e581937d7431af0ae72cc6ab9432caf838601147fdb4cacb0/clawpack-5.14.0.tar.gz
+  sha256: b9f3208fe9e1d834122ae86e2af536a3010435d0d65e6629f360416ea9cffe89
+  size: 9748479
+  extract: true
+  strip_components: 1
+  into: clawpack
+- name: msys2:libwinpthread
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libwinpthread-14.0.0.r598.ge3d18511f-1-any.pkg.tar.zst
+  sha256: c35d6be83d141c8cfbb61f1637dd4b53aac8f5562d766aa26d0741c40bad4e4d
+  size: 34470
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libwinpthread-14.0.0.r598.ge3d18511f-1-any.pkg.tar.zst
+- name: msys2:libgcc
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libgcc-16.2.0-7-any.pkg.tar.zst
+  sha256: bc0ae31c582e0847964b4c8c4b55bb2404a9b7ddce7ebf0b176b6693b76e0c62
+  size: 77135
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libgcc-16.2.0-7-any.pkg.tar.zst
+- name: msys2:tzdata
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-tzdata-2026f-1-any.pkg.tar.zst
+  sha256: dd8af2f770b3241d8c299343c12cd4d7e3b94c47195608158d28788a01575323
+  size: 225917
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-tzdata-2026f-1-any.pkg.tar.zst
+- name: msys2:libstdc++
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libstdc++-16.2.0-7-any.pkg.tar.zst
+  sha256: 4dd4b216b0e92ffa160127dd50620372609e98cb219ff1c5dcb9b3fbfe153253
+  size: 795665
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libstdc++-16.2.0-7-any.pkg.tar.zst
+- name: msys2:cc-libs
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-cc-libs-16.2.0-7-any.pkg.tar.zst
+  sha256: bf7dea230d49527d4634cb959a9e500b0f15f44e8ccfc690b99cba2299f17797
+  size: 2359
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-cc-libs-16.2.0-7-any.pkg.tar.zst
+- name: msys2:libiconv
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libiconv-1.19.1-1-any.pkg.tar.zst
+  sha256: 8a45dc317a285a036bddd79e01505d67b79e44ff49fc3f6e7177a5ea98d098cf
+  size: 742799
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libiconv-1.19.1-1-any.pkg.tar.zst
+- name: msys2:gettext-runtime
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-gettext-runtime-1.0-1-any.pkg.tar.zst
+  sha256: ba693dda4ac375af76ce481ff3a6e7481286546cc7dc6d56c7021dae34084157
+  size: 417977
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-gettext-runtime-1.0-1-any.pkg.tar.zst
+- name: msys2:zlib
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-zlib-1.4-2-any.pkg.tar.zst
+  sha256: 172541cf5e2391a402f092104988699b0163129d22be1d6b4b201bfb84af6fcf
+  size: 889083
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-zlib-1.4-2-any.pkg.tar.zst
+- name: msys2:zstd
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-zstd-1.5.7-2-any.pkg.tar.zst
+  sha256: dbdb8427280046a2b41697780aa4c52983b708082b0da4755951dc3bea96ca89
+  size: 668277
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-zstd-1.5.7-2-any.pkg.tar.zst
+- name: msys2:binutils
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-binutils-2.47-5-any.pkg.tar.zst
+  sha256: 5a7d1127df76c2a06e37659cee57b18a3e4a59b2714e71469aa90049831a667d
+  size: 6625711
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-binutils-2.47-5-any.pkg.tar.zst
+- name: msys2:headers
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-headers-14.0.0.r598.ge3d18511f-1-any.pkg.tar.zst
+  sha256: b3cec87298555a7c6694bd4d421d586d08a1cb47bc5bc76e79602cbf4421d3c9
+  size: 6896905
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-headers-14.0.0.r598.ge3d18511f-1-any.pkg.tar.zst
+- name: msys2:crt
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-crt-14.0.0.r598.ge3d18511f-1-any.pkg.tar.zst
+  sha256: e863d0d1c5cef1269738f23dcc155b9b0d161d198b93d9d5aa481cb3a2f2cf53
+  size: 4097457
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-crt-14.0.0.r598.ge3d18511f-1-any.pkg.tar.zst
+- name: msys2:gmp
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-gmp-6.3.0-2-any.pkg.tar.zst
+  sha256: e82a75968a556484a50084578238a84eb60fb93e34986fd6695c537975bd39ea
+  size: 592359
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-gmp-6.3.0-2-any.pkg.tar.zst
+- name: msys2:isl
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-isl-0.28-1-any.pkg.tar.zst
+  sha256: 8594e01a253d5a72646c586cf5a1626c1b1c2be7c30060fe67abd9bebe3fe223
+  size: 1540719
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-isl-0.28-1-any.pkg.tar.zst
+- name: msys2:mpfr
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-mpfr-4.2.2-3-any.pkg.tar.zst
+  sha256: 6b70a275d2ec75c70aa50a236c218e6b7ee9a5ab4c6d52cb0b580267b7d200fe
+  size: 553765
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-mpfr-4.2.2-3-any.pkg.tar.zst
+- name: msys2:mpc
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-mpc-1.4.1-1-any.pkg.tar.zst
+  sha256: f06556e811c711ce91609484e31d358e4f495811ba29813bf2284a3b236d82ce
+  size: 139585
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-mpc-1.4.1-1-any.pkg.tar.zst
+- name: msys2:windows-default-manifest
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-windows-default-manifest-20260815-1-any.pkg.tar.zst
+  sha256: b39039f754a600cc0dec49df7d675a59a3cb2b63691d91b4ae60735ee7075eca
+  size: 2652
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-windows-default-manifest-20260815-1-any.pkg.tar.zst
+- name: msys2:winpthreads
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-winpthreads-14.0.0.r598.ge3d18511f-1-any.pkg.tar.zst
+  sha256: 282485a1e453e972b86639cedcf43686e0000dfe5eff0421e47a4405ecdd85ce
+  size: 46453
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-winpthreads-14.0.0.r598.ge3d18511f-1-any.pkg.tar.zst
+- name: msys2:gcc
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-gcc-16.2.0-7-any.pkg.tar.zst
+  sha256: c7c5ac5a7413e9a3b5afa367288568058dcecce8fdd690059c5bbfa07def01b9
+  size: 48090750
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-gcc-16.2.0-7-any.pkg.tar.zst
+- name: msys2:libquadmath
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libquadmath-16.2.0-7-any.pkg.tar.zst
+  sha256: 3ad7b841a0579da5462a6f82c773a2fe9ef4b7cfb5ba98474ad9a32365b5a508
+  size: 179299
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libquadmath-16.2.0-7-any.pkg.tar.zst
+- name: msys2:libgfortran
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libgfortran-16.2.0-7-any.pkg.tar.zst
+  sha256: 0546991e54fbcb42e2da8183d2929517f4b24f6e2f8c8f29dba4bc38bc91fbac
+  size: 1223276
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libgfortran-16.2.0-7-any.pkg.tar.zst
+- name: msys2:gcc-fortran
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-gcc-fortran-16.2.0-7-any.pkg.tar.zst
+  sha256: ca24c782b5c8243aeb81c6bb4baf5e296bc05cc3e0dee9583d1109e2f4a0f65f
+  size: 14514521
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-gcc-fortran-16.2.0-7-any.pkg.tar.zst
+- name: msys2-posix:msys2-runtime
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/msys2-runtime-3.6.12-1-x86_64.pkg.tar.zst
+  sha256: c0dbaa624e29be6d08cf5c65609dca6c749431109e4572bf446a3ca9b4c4fd7c
+  size: 2066848
+  member: .toolchain/msys2/pkgs/msys2-runtime-3.6.12-1-x86_64.pkg.tar.zst
+- name: msys2-posix:gcc-libs
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/gcc-libs-16.2.0-1-x86_64.pkg.tar.zst
+  sha256: 50e1bbbb1b4186ba1ed8c08cdbb5c0a8c2343e4b5747bace24273e26fb148471
+  size: 1080310
+  member: .toolchain/msys2/pkgs/gcc-libs-16.2.0-1-x86_64.pkg.tar.zst
+- name: msys2-posix:libiconv
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/libiconv-1.19.1-1-x86_64.pkg.tar.zst
+  sha256: 74efd2897aab2c68e465c6554e615d40c3c83d2e0a51a87309851030ca794cb9
+  size: 718984
+  member: .toolchain/msys2/pkgs/libiconv-1.19.1-1-x86_64.pkg.tar.zst
+- name: msys2-posix:libintl
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/libintl-0.22.5-1-x86_64.pkg.tar.zst
+  sha256: 336d66b9d95cf9c1804958f8e260762a3e83bf158ed5981f783bc772a31073cf
+  size: 50537
+  member: .toolchain/msys2/pkgs/libintl-0.22.5-1-x86_64.pkg.tar.zst
+- name: msys2-posix:gmp
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/gmp-6.3.0-2-x86_64.pkg.tar.zst
+  sha256: f84536138e618d47a1df2da83916cfebbd449f159ffad52f994a71060a41cf34
+  size: 396914
+  member: .toolchain/msys2/pkgs/gmp-6.3.0-2-x86_64.pkg.tar.zst
+- name: msys2-posix:bash
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/bash-5.3.20-3-x86_64.pkg.tar.zst
+  sha256: e7045fbbf82deb2551acd8386e1163236107c35952f0659bdbe4f5222269cd83
+  size: 2580791
+  member: .toolchain/msys2/pkgs/bash-5.3.20-3-x86_64.pkg.tar.zst
+- name: msys2-posix:coreutils
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/coreutils-9.0-1-x86_64.pkg.tar.zst
+  sha256: 5f7a90dcd42b9c01f254c87312e731344d84c46be495ac0432d674dab3ba2442
+  size: 2795737
+  member: .toolchain/msys2/pkgs/coreutils-9.0-1-x86_64.pkg.tar.zst
+- name: msys2-posix:make
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/make-4.4.1-3-x86_64.pkg.tar.zst
+  sha256: af0bdba17f06fe037f0194069adaa31a8fe45f1a11381501896aea1fae37bd5d
+  size: 514683
+  member: .toolchain/msys2/pkgs/make-4.4.1-3-x86_64.pkg.tar.zst
+build:
+  reason: gfortran embeds absolute source paths and the build has timestamps; the
+    executable is accepted by PE header, runtime closure and its start probe
+  reproducible: false
+  steps:
+  - command:
+    - $PREFIX/.toolchain/7zr/7zr.exe
+    - x
+    - $PREFIX/.toolchain/sevenzip/7z2603-x64.exe
+    - -o$PREFIX/.toolchain/sevenzip/full
+    - -y
+    timeout: 300
+  - command:
+    - $PYTHON
+    - -I
+    - -c
+    - "import pathlib, subprocess, sys, tempfile\nsevenz, pkgs, root = sys.argv[1],\
+      \ pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3])\nroot.mkdir(parents=True,\
+      \ exist_ok=True)\ncount = 0\nfor package in sorted(pkgs.glob('*.pkg.tar.zst')):\n\
+      \    with tempfile.TemporaryDirectory(dir=str(pkgs)) as tmp:\n        subprocess.run([sevenz,\
+      \ 'e', str(package), '-o' + tmp, '-y', '-bso0', '-bsp0'], check=True)\n    \
+      \    tar = next(pathlib.Path(tmp).glob('*.tar'))\n        subprocess.run([sevenz,\
+      \ 'x', str(tar), '-o' + str(root), '-y', '-bso0', '-bsp0',\n               \
+      \         '-xr!.BUILDINFO', '-xr!.MTREE', '-xr!.PKGINFO', '-xr!.INSTALL'], check=True)\n\
+      \    count += 1\n# the MSYS2 sh warns on every start without /tmp\n(root / 'tmp').mkdir(exist_ok=True)\n\
+      for tool in ('ucrt64/bin/gfortran.exe', 'ucrt64/bin/gcc.exe', 'usr/bin/make.exe',\
+      \ 'usr/bin/sh.exe', 'usr/bin/msys-2.0.dll'):\n    if not (root / tool).is_file():\n\
+      \        raise SystemExit('unpacked toolchain lacks ' + tool)\nprint(count,\
+      \ 'MSYS2 packages (UCRT64 compilers, MSYS make/sh/coreutils) unpacked into',\
+      \ root)\n"
+    - $PREFIX/.toolchain/sevenzip/full/7z.exe
+    - $PREFIX/.toolchain/msys2/pkgs
+    - $PREFIX/.toolchain/msys2/root
+    timeout: 1800
+  - command:
+    - $PYTHON
+    - -I
+    - -c
+    - "import os, pathlib, shutil, subprocess, sys\nroot, src = pathlib.Path(sys.argv[1]),\
+      \ pathlib.Path(sys.argv[2])\nwindir = os.environ.get('SystemRoot') or os.environ['WINDIR']\n\
+      scripts = pathlib.Path(sys.executable).parent\n# meson-python finds meson/ninja\
+      \ in the interpreter's Scripts folder (pinned pip packages);\n# f2py/meson compile\
+      \ the Fortran extensions with the pinned MSYS2 UCRT64 gcc/gfortran\nenv = dict(os.environ)\n\
+      env['PATH'] = os.pathsep.join([str(scripts), str(root / 'ucrt64' / 'bin'), str(root\
+      \ / 'usr' / 'bin'),\n                               os.path.join(windir, 'System32'),\
+      \ windir])\nenv.update(PYTHONUTF8='1', CC='gcc', CXX='g++', FC='gfortran',\n\
+      \           CFLAGS='-DMS_WIN64', LDFLAGS='-static -lquadmath')\ncmd = [sys.executable,\
+      \ '-m', 'pip', 'install', '--no-deps', '--no-build-isolation', '--no-index',\
+      \ str(src)]\nr = subprocess.run(cmd, env=env, stdin=subprocess.DEVNULL, capture_output=True,\
+      \ text=True,\n                   encoding='utf-8', errors='replace')\nif r.returncode:\n\
+      \    raise SystemExit('pip install of the Clawpack 5.14.0 source failed rc='\
+      \ + str(r.returncode) + chr(10)\n                     + (r.stdout + r.stderr)[-6000:])\n\
+      shutil.rmtree(src / 'build', ignore_errors=True)\n# the installed package must\
+      \ import without the toolchain on PATH (static extensions)\nclean = {k: v for\
+      \ k, v in os.environ.items() if k.upper() != 'PATH'}\nclean['PATH'] = os.pathsep.join([os.path.join(windir,\
+      \ 'System32'), windir])\ncheck = ('import importlib.metadata as m, clawpack,\
+      \ clawpack.geoclaw, clawpack.clawutil, clawpack.pyclaw, '\n         'clawpack.riemann,\
+      \ clawpack.visclaw; from clawpack.pyclaw import gauges; '\n         'from clawpack.geoclaw\
+      \ import fgmax_tools, topotools; print(\"clawpack\", m.version(\"clawpack\"\
+      ))')\nr = subprocess.run([sys.executable, '-I', '-c', check], env=clean, stdin=subprocess.DEVNULL,\n\
+      \                   capture_output=True, text=True, cwd=str(root))\nif r.returncode:\n\
+      \    raise SystemExit('installed clawpack does not import: ' + (r.stdout + r.stderr)[-3000:])\n\
+      print(r.stdout.strip(), 'installed into', sys.prefix)\n"
+    - $PREFIX/.toolchain/msys2/root
+    - $PREFIX/clawpack
+    timeout: 5400
+  - command:
+    - $PYTHON
+    - -I
+    - -c
+    - "import os, pathlib, shutil, struct, subprocess, sys\nroot, claw = pathlib.Path(sys.argv[1]),\
+      \ pathlib.Path(sys.argv[2])\nucrt, usr = root / 'ucrt64' / 'bin', root / 'usr'\
+      \ / 'bin'\nwindir = os.environ.get('SystemRoot') or os.environ['WINDIR']\n#\
+      \ kiss.macos.arm64.yaml's recipe: the bowl-radial Makefile in native-build,\
+      \ `make .exe` only, serial\nbuild = claw / 'native-build'\nbuild.mkdir(exist_ok=True)\n\
+      shutil.copy2(claw / 'geoclaw' / 'examples' / 'tsunami' / 'bowl-radial' / 'Makefile',\
+      \ build / 'Makefile')\nenv = {k: v for k, v in os.environ.items() if k.upper()\
+      \ not in ('PATH', 'MAKEFLAGS', 'MFLAGS', 'GNUMAKEFLAGS', 'MAKEFILES', 'FFLAGS')}\n\
+      env['PATH'] = os.pathsep.join([str(ucrt), str(usr), os.path.join(windir, 'System32'),\
+      \ windir])\n# make runs its recipes with the MSYS2 sh: every path it is handed\
+      \ uses forward slashes\ncmd = [str(usr / 'make.exe'), '-C', build.as_posix(),\
+      \ '-j1', '.exe', 'CLAW=' + claw.as_posix(),\n       'FC=' + (ucrt / 'gfortran.exe').as_posix(),\
+      \ 'CLAW_PYTHON=' + pathlib.Path(sys.executable).as_posix()]\nr = subprocess.run(cmd,\
+      \ env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True,\n     \
+      \              encoding='utf-8', errors='replace')\nexe = build / 'xgeoclaw.exe'\n\
+      if r.returncode or not exe.is_file():\n    raise SystemExit('make .exe failed\
+      \ rc=' + str(r.returncode) + chr(10) + (r.stdout + r.stderr)[-6000:])\nprint('built',\
+      \ exe, exe.stat().st_size, 'bytes')\n\ndef imports(path):\n    data = path.read_bytes()\n\
+      \    pe = struct.unpack_from('<I', data, 60)[0]\n    sections = struct.unpack_from('<H',\
+      \ data, pe + 6)[0]\n    opt_size = struct.unpack_from('<H', data, pe + 20)[0]\n\
+      \    opt = pe + 24\n    magic = struct.unpack_from('<H', data, opt)[0]\n   \
+      \ dd = opt + (112 if magic == 0x20B else 96)\n    import_rva = struct.unpack_from('<I',\
+      \ data, dd + 8)[0]\n    if not import_rva:\n        return []\n    sec = opt\
+      \ + opt_size\n    table = []\n    for i in range(sections):\n        vsize,\
+      \ vaddr, rsize, raddr = struct.unpack_from('<IIII', data, sec + 40 * i + 8)\n\
+      \        table.append((vaddr, max(vsize, rsize), raddr))\n    def off(rva):\n\
+      \        for vaddr, size, raddr in table:\n            if vaddr <= rva < vaddr\
+      \ + size:\n                return raddr + rva - vaddr\n        raise ValueError(rva)\n\
+      \    names = []\n    desc = off(import_rva)\n    while True:\n        name_rva\
+      \ = struct.unpack_from('<I', data, desc + 12)[0]\n        if not name_rva:\n\
+      \            break\n        at = off(name_rva)\n        names.append(data[at:data.index(b'\\\
+      x00', at)].decode('ascii', 'replace'))\n        desc += 20\n    return names\n\
+      \n# the gfortran runtime DLL closure beside the product, so it starts without\
+      \ the toolchain on PATH\nindex = {dll.name.lower(): dll for dll in ucrt.glob('*.dll')}\n\
+      seen, queue, copied = set(), [exe], []\nwhile queue:\n    current = queue.pop()\n\
+      \    for name in imports(current):\n        key = name.lower()\n        if key\
+      \ in seen:\n            continue\n        seen.add(key)\n        source = index.get(key)\n\
+      \        if source is None:\n            continue\n        dest = exe.parent\
+      \ / source.name\n        if not dest.exists():\n            shutil.copy2(source,\
+      \ dest)\n            copied.append(source.name)\n        queue.append(dest)\n\
+      print(exe.name + ':', len(copied), 'toolchain DLLs copied beside it:', sorted(copied))\n"
+    - $PREFIX/.toolchain/msys2/root
+    - $PREFIX/clawpack
+    timeout: 3600
+product:
+  path: clawpack/native-build/xgeoclaw.exe
+  version_probe: []
+  expect_output: in opendatafile, file not found:\s*claw\.data
+  probe_timeout: 60
+  verify: probe
+  runtime_closure: []
+  python_probe:
+  - -c
+  - import importlib.metadata as m, clawpack.geoclaw, clawpack.clawutil, clawpack.pyclaw;
+    print('clawpack', m.version('clawpack'))
+  expect_python_output: clawpack 5\.14\.0
+  observed_example:
+    sha256: f85a80ce68bb142baa3d0febff0200c2c8beff44704e19292b603035d7805428
+    size: 1015443
+  observed_probe_output: '*** in opendatafile, file not found:claw.data'
+  observed_python_probe_output: clawpack 5.14.0
+python:
+  requirements:
+  - certifi==2026.11.20
+  - cftime==1.6.6.1
+  - charset-normalizer==3.5.3
+  - contourpy==1.3.3
+  - cycler==0.12.1
+  - fonttools==4.69.1
+  - idna==3.21
+  - kiwisolver==1.5.1
+  - matplotlib==3.11.2
+  - meson==1.12.1
+  - meson-python==0.22.1
+  - netCDF4==1.7.5.1.post1
+  - ninja==1.13.2
+  - numpy==2.4.6
+  - packaging==26.4
+  - pillow==13.0.0
+  - pyparsing==3.3.3
+  - pyproject-metadata==0.12.1
+  - python-dateutil==4.0.0
+  - PyYAML==6.0.4
+  - requests==2.34.2
+  - scipy==1.17.1
+  - tzdata==2026.6
+  - urllib3==2.8.0
+  resolved_with: pip dry-run closure on CPython 3.11 win-amd64, 2026-12-04, of the
+    manifest's python_deps (numpy, scipy, matplotlib, netCDF4, pyyaml, requests) and
+    clawpack 5.14.0's build requirements (meson-python, meson, ninja, numpy); versions
+    shared with the other locks. clawpack itself is built from the pinned sdist by
+    a build step

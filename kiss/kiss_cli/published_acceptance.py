@@ -18,7 +18,9 @@ from . import doctor, kdtstudio, ki_verification
 
 POLICY = "official-published-ki-v2"
 SCOPE = "official_published_package"
-SNAPSHOT_CONTRACT = "all-packages-current-published-kdt-v1"
+SNAPSHOT_CONTRACT = "per-package-current-published-kdt-v2"
+#: Snapshots sealed before stage 7 required every package to be accepted; they stay valid.
+SNAPSHOT_CONTRACTS = (SNAPSHOT_CONTRACT, "all-packages-current-published-kdt-v1")
 REPOSITORY = "lzwei196/KISS---Knowledge-Infrastructure-for-Scientific-Simulation"
 
 
@@ -139,13 +141,24 @@ def _require_package_reports(root: Path, origin: dict, rows: list[dict]) -> None
             or any(not isinstance(row, dict) or not isinstance(row.get("name"), str) for row in rows)
             or len(rows) != len(expected) or {row["name"] for row in rows} != set(expected)):
         raise ValueError("Official snapshot acceptance does not cover every package")
+    accepted = 0
     for row in rows:
         item = expected[row["name"]]
+        if row.get("state") == "PublicationRejected":
+            # Stage 7: a rejected package rides along inactive; it is never bound
+            # to the catalogue (catalogue_bindings skips it) and reads as not
+            # accepted on this computer. One bad package no longer blocks the rest.
+            if not isinstance(row.get("detail"), str) or not row["detail"]:
+                raise ValueError(f"A rejected package must carry its reason: {row['name']}")
+            continue
         if (row.get("state") != "PublishedPackageAccepted"
                 or row.get("candidate_digest") != item.get("digest")
                 or not isinstance(row.get("report"), dict)):
-            raise ValueError(f"Every package needs current published KDT acceptance: {row['name']}")
+            raise ValueError(f"Every package needs current published KDT acceptance or a recorded rejection: {row['name']}")
         require_current(root / item["path"], row["report"], name=row["name"], origin=origin)
+        accepted += 1
+    if not accepted:
+        raise ValueError("Official snapshot acceptance accepted no package")
 
 
 def _seal_snapshot(root: Path, *, origin: dict, rows: list[dict], revision: str) -> dict:
@@ -173,7 +186,7 @@ def require_snapshot(root: Path, meta: dict) -> dict:
             or root.name != meta.get("revision") or not _authentic(root, envelope)
             or envelope.get("scope") != "official_published_snapshot"
             or envelope.get("policy") != POLICY or envelope.get("revision") != root.name
-            or envelope.get("package_validation") != SNAPSHOT_CONTRACT
+            or envelope.get("package_validation") not in SNAPSHOT_CONTRACTS
             or envelope.get("profile_digest") != profile_digest()
             or envelope.get("engine_policy") != kdtstudio.REVIEWED_COMMIT
             or envelope.get("engine_source_digest") != kdtstudio.engine_source_digest()

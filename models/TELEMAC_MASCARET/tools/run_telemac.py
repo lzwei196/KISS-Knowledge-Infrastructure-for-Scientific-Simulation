@@ -53,8 +53,10 @@ RUNNER_SCRIPTS = {
 }
 
 
-# Server defaults (same as preflight_check.py): TELEMAC tree and build.
-SERVER_HOMETEL = ("KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/"
+# Server defaults (same as preflight_check.py): TELEMAC tree and build. On Windows the
+# TELEMAC_MASCARET lock builds the same tree under binaries/TELEMAC_MASCARET/source/repo.
+SERVER_HOMETEL = ("KISSPATH_BINARIES/TELEMAC_MASCARET/source/repo" if os.name == "nt"
+                  else "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/"
                   "TELEMAC_MASCARET/source/repo")
 DEFAULT_BUILD_NAME = "main_gfortran_release"
 
@@ -100,6 +102,18 @@ def resolve_build_dir(hometel, cli_build_dir, opt_build_dir):
     if os.path.isdir(os.path.join(hometel, "bin")):
         return os.path.abspath(hometel)
     return os.path.join(os.path.abspath(hometel), "builds", DEFAULT_BUILD_NAME)
+
+
+def windows_runtime_dirs(hometel, build_dir):
+    """PATH entries a Windows run needs in front: <build>/bin, where CMake put libtelemac2d.dll and the
+    other module DLLs beside telemac2d.exe, and the lock toolchain's bin (gfortran compiles a case's
+    user Fortran at run time; the lock unpacks it under the install prefix, two levels above HOMETEL)."""
+    dirs = [os.path.join(build_dir, "bin")]
+    prefix = os.path.dirname(os.path.dirname(os.path.abspath(hometel)))
+    toolchain = os.path.join(prefix, ".toolchain", "msys2", "root", "ucrt64", "bin")
+    if os.path.isdir(toolchain):
+        dirs.append(toolchain)
+    return dirs
 
 
 def dependency_dirs(build_dir):
@@ -321,9 +335,11 @@ def run_simulation(hometel, module, cas_path, nproc, extra_options, build_dir=No
     env = os.environ.copy()
     env["HOMETEL"] = hometel
     env["BUILD_DIR"] = build
-    env["PATH"] = scripts_dir + ":" + env.get("PATH", "")
-    env["LD_LIBRARY_PATH"] = lib_dir + (":" + env["LD_LIBRARY_PATH"]
+    env["PATH"] = scripts_dir + os.pathsep + env.get("PATH", "")
+    env["LD_LIBRARY_PATH"] = lib_dir + (os.pathsep + env["LD_LIBRARY_PATH"]
                                         if env.get("LD_LIBRARY_PATH") else "")
+    if os.name == "nt":
+        env["PATH"] = os.pathsep.join(windows_runtime_dirs(hometel, build) + [env["PATH"]])
 
     # Build command
     cmd = [sys.executable, runner, cas_path]

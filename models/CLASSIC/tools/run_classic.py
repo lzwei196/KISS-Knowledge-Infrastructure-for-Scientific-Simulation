@@ -151,7 +151,7 @@ def validate_input_files(source_dir, job_opts_path):
 
 def compile_classic(source_dir, mode="serial"):
     """Compile CLASSIC using make."""
-    binary_name = f"CLASSIC_{mode}"
+    binary_name = f"CLASSIC_{mode}" + (".exe" if os.name == "nt" else "")
     binary_path = os.path.join(source_dir, "bin", binary_name)
 
     if os.path.isfile(binary_path):
@@ -284,10 +284,10 @@ def main():
             sys.exit(1)
         binary_path = compile_result.get("binary",
                                           os.path.join(args.source_dir, "bin",
-                                                       f"CLASSIC_{args.mode}"))
+                                                       f"CLASSIC_{args.mode}" + (".exe" if os.name == "nt" else "")))
     else:
         binary_path = os.path.join(args.source_dir, "bin",
-                                    f"CLASSIC_{args.mode}")
+                                    f"CLASSIC_{args.mode}" + (".exe" if os.name == "nt" else ""))
         report["compilation"] = {"status": "skipped"}
 
     # 4. Run

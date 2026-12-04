@@ -474,6 +474,12 @@ def verify(project, project_ki, manifest, *, source_ki=None, library_root=None,
             install.check_cancelled()
             if not step.ok:
                 raise ValueError(step.detail or "Project KI preflight failed")
+            from . import install_verdict
+            false_pass = install_verdict.false_pass(step, workspace=home, live_root=ki.root)
+            if false_pass:
+                doc["checks"].append({"name": "host-verdict", "ok": False, "detail": false_pass,
+                                      "commands": [], "skipped": False, "evidence": {}})
+                raise ValueError("Project KI preflight is a false pass: " + false_pass)
             step = software_verification.requirements(man, cfg, dependency_check=dependency_check)
             doc["checks"].append(asdict(step))
             install.check_cancelled()

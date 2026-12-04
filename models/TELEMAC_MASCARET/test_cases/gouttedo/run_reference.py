@@ -9,7 +9,8 @@ Exit 0 PASS, 2 checks failed, 3 engine/dependency missing.
 Run it with a Python that has numpy (the server python_env), because telemac2d.py
 is started with the same interpreter.
 
-TELEMAC lookup: --hometel -> $HOMETEL -> which telemac2d.py (../..) -> server default.
+TELEMAC lookup: --hometel -> $HOMETEL -> which telemac2d.py (../..) -> the tree of an engine handed as
+$TELEMAC_MASCARET_BIN / $TELEMAC2D_BIN (<home>/builds/<build>/bin/telemac2d) -> server default.
 Build dir:      --build-dir -> $BUILD_DIR -> <hometel>/builds/main_gfortran_release.
 """
 import argparse, glob, json, os, re, shutil, subprocess, sys, tempfile
@@ -23,7 +24,11 @@ sys.path.insert(0, str(TOOLS))
 from parse_selafin import SelafinReader  # noqa: E402  (KI parse tool)
 
 EXP = json.loads((HERE / "expected.json").read_text())
-_DEF_HOME = "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/TELEMAC_MASCARET/source/repo"
+_DEF_HOME = ("KISSPATH_BINARIES/TELEMAC_MASCARET/source/repo" if os.name == "nt"   # the Windows lock's tree
+             else "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/TELEMAC_MASCARET/source/repo")
+EXE = ".exe" if os.name == "nt" else ""
+# CMake puts the module DLLs beside telemac2d.exe in bin/ on Windows, the .so files in lib/ elsewhere
+LIB = ("bin", "libtelemac2d.dll") if os.name == "nt" else ("lib", "libtelemac2d.so")
 INPUTS = ["t2d_gouttedo.cas", "geo_gouttedo.slf", "geo_gouttedo.cli", "user_fortran"]
 RESULT = "r2d_gouttedo_v1p0.slf"
 VARS = {"VELOCITY_U": "VELOCITY U      M/S", "VELOCITY_V": "VELOCITY V      M/S",
@@ -32,10 +37,23 @@ VARS = {"VELOCITY_U": "VELOCITY U      M/S", "VELOCITY_V": "VELOCITY V      M/S"
 
 def find_home(arg):
     w = shutil.which("telemac2d.py")
-    for c in (arg, os.environ.get("HOMETEL"), str(Path(w).resolve().parents[2]) if w else None, _DEF_HOME):
+    # an engine path handed by a harness: <home>/builds/<build>/bin/telemac2d(.exe) -> <home>
+    engines = [str(Path(e).resolve().parents[3]) for e in (os.environ.get("TELEMAC_MASCARET_BIN"),
+               os.environ.get("TELEMAC2D_BIN")) if e and len(Path(e).resolve().parents) > 3]
+    for c in (arg, os.environ.get("HOMETEL"), str(Path(w).resolve().parents[2]) if w else None, *engines, _DEF_HOME):
         if c and (Path(c) / "scripts" / "python3" / "telemac2d.py").is_file():
             return Path(c)
     return None
+
+
+def find_build(home, arg):
+    """Build dir: --build-dir -> $BUILD_DIR -> <home>/builds/main_gfortran_release. A candidate without
+    bin/telemac2d is skipped (the acceptance harness hands BUILD_DIR a guessed tree)."""
+    cands = [c for c in (arg, os.environ.get("BUILD_DIR"), str(home / "builds" / "main_gfortran_release")) if c]
+    for c in cands:
+        if (Path(c) / "bin" / ("telemac2d" + EXE)).is_file():
+            return Path(c)
+    return Path(cands[0])
 
 
 def read_all(path):
@@ -83,10 +101,16 @@ def main():
         print("MISSING DEPENDENCY: TELEMAC tree with scripts/python3/telemac2d.py not found "
               "(set HOMETEL). NOT run.", file=sys.stderr)
         return 3
-    build = Path(a.build_dir or os.environ.get("BUILD_DIR") or home / "builds" / "main_gfortran_release")
-    missing = [str(p) for p in (build / "bin" / "telemac2d", build / "lib" / "libtelemac2d.so",
+    build = find_build(home, a.build_dir)
+    missing = [str(p) for p in (build / "bin" / ("telemac2d" + EXE), build / LIB[0] / LIB[1],
                                 build / "systel.cfg", build / "build_commands.json") if not p.is_file()]
-    if not shutil.which("f95"):
+    if os.name == "nt":  # the Windows lock's gfortran (under the install prefix) compiles user_fortran at run time
+        tc = home.parents[1] / ".toolchain" / "msys2" / "root" / "ucrt64" / "bin"
+        if tc.is_dir():
+            os.environ["PATH"] = str(tc) + os.pathsep + os.environ.get("PATH", "")
+        if not shutil.which("gfortran"):
+            missing.append("gfortran (the lock toolchain) for the case's user_fortran")
+    elif not shutil.which("f95"):
         missing.append("f95 (gfortran) for the case's user_fortran")
     if missing:
         print("MISSING DEPENDENCY: " + ", ".join(missing) + ". NOT run.", file=sys.stderr)

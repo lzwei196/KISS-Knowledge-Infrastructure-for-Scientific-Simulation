@@ -85,35 +85,26 @@ test('a link to a different saved project does not inherit current scope', () =>
 
 test('a slower old scoped catalogue cannot overwrite a newer opened global project', async () => {
   const html = fs.readFileSync(path.resolve(__dirname, '../../kiss_cli/web/app.html'), 'utf8');
-  const start = html.indexOf('async function openSession(');
-  const end = html.indexOf('  rememberSessionSummary(CUR);', start);
-  // Execute the shipped fetch/binding/cache portion; unrelated DOM painting
-  // follows the accepted CUR assignment and does not control this race.
-  const shipped = html.slice(start, end) + 'return CUR;\n}';
-  let active = '', resolveA, resolveB;
-  const urls = [];
+  const start = html.indexOf('async function refreshSessionCatalogue(');
+  const end = html.indexOf('async function openSession(', start);
+  let active = scope, resolveA, resolveB;
   const catalogueA = new Promise(resolve => {resolveA = resolve;});
   const catalogueB = new Promise(resolve => {resolveB = resolve;});
   const response = value => ({ok: true, json: async () => value});
-  const context = vm.createContext({OPEN_SEQ: 0, CUR: null, ACTION_SESSION: null,
-    MODELS: [], STATUS: {}, STATUS_REFRESHING: null, LAST_STATUS_CHECK: 0,
-    GeoForgeKIScope: {get: () => active, set: value => {active = value;},
-      url: value => value + (active ? '&library_scope=' + active : '')},
-    history: {replaceState: (_state, _title, url) => urls.push(url)},
-    refreshMachineStatus: async () => {},
+  const context = vm.createContext({OPEN_SEQ: 1, CUR: {id: 'A'},
+    MODELS: [], STATUS: {}, LAST_STATUS_CHECK: 0, KI_UPDATE_REVISION: 'fixture',
+    SESSION_CATALOGUE_READS: new Map(), SESSION_CATALOGUE_NOTICE: 0,
+    GeoForgeKIScope: {get: () => active},
+    showSessionNotice() {}, chineseUI: () => false, drawCatalogStatus() {},
     fetch: async url => {
-      if (url === '/api/session/A') return response({id: 'A', library_scope: scope});
-      if (url === '/api/session/B') return response({id: 'B'});
       if (url === '/api/models') return active ? catalogueA : catalogueB;
       if (url === '/api/status') return response({});
       throw new Error(url);
     }});
-  vm.runInContext(shipped, context);
-  const old = context.openSession('A');
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(active, scope);
-  const current = context.openSession('B');
-  await new Promise(resolve => setImmediate(resolve));
+  vm.runInContext(html.slice(start, end), context);
+  const old = context.refreshSessionCatalogue('A', 1, scope);
+  active = ''; context.OPEN_SEQ = 2; context.CUR = {id: 'B'};
+  const current = context.refreshSessionCatalogue('B', 2, '');
   resolveB(response([{name: 'GLOBAL'}]));
   await current;
   resolveA(response([{name: 'SCOPED'}]));
@@ -121,44 +112,37 @@ test('a slower old scoped catalogue cannot overwrite a newer opened global proje
   assert.equal(context.CUR.id, 'B');
   assert.equal(context.MODELS[0].name, 'GLOBAL');
   assert.equal(active, '');
-  assert.deepEqual(urls, ['/?session=B']);
 });
 
 test('overlapping opens in the same new scope still load its catalogue and installation status', async () => {
   const html = fs.readFileSync(path.resolve(__dirname, '../../kiss_cli/web/app.html'), 'utf8');
-  const start = html.indexOf('async function openSession(');
-  const end = html.indexOf('  rememberSessionSummary(CUR);', start);
-  const shipped = html.slice(start, end) + 'return CUR;\n}';
-  let active = '', finishA, finishB, catalogueCalls = 0;
-  const urls = [];
+  const start = html.indexOf('async function refreshSessionCatalogue(');
+  const end = html.indexOf('async function openSession(', start);
+  let finishA, catalogueCalls = 0, statusCalls = 0;
   const catalogueA = new Promise(resolve => {finishA = resolve;});
-  const catalogueB = new Promise(resolve => {finishB = resolve;});
   const response = value => ({ok: true, json: async () => value});
-  const context = vm.createContext({OPEN_SEQ: 0, CUR: null, ACTION_SESSION: null,
+  const context = vm.createContext({OPEN_SEQ: 1, CUR: {id: 'A'},
     MODELS: [{name: 'GLOBAL'}], STATUS: {GLOBAL: {}}, LAST_STATUS_CHECK: Date.now(),
-    GeoForgeKIScope: {get: () => active, set: value => {active = value;},
-      url: value => value + (active ? '&library_scope=' + active : '')},
-    history: {replaceState: (_state, _title, url) => urls.push(url)},
+    KI_UPDATE_REVISION: 'fixture', SESSION_CATALOGUE_READS: new Map(), SESSION_CATALOGUE_NOTICE: 0,
+    GeoForgeKIScope: {get: () => scope},
+    showSessionNotice() {}, chineseUI: () => false, drawCatalogStatus() {},
     fetch: async url => {
-      if (url.startsWith('/api/session/')) return response({id: url.at(-1), library_scope: scope});
-      if (url === '/api/models') return ++catalogueCalls === 1 ? catalogueA : catalogueB;
-      if (url === '/api/status') return response({SCOPED: {can_run: false}});
+      if (url === '/api/models') {catalogueCalls++; return catalogueA;}
+      if (url === '/api/status') {statusCalls++; return response({SCOPED: {can_run: false}});}
       throw new Error(url);
     }});
-  vm.runInContext(shipped, context);
-  const old = context.openSession('A');
-  await new Promise(resolve => setImmediate(resolve));
-  const current = context.openSession('B');
-  await new Promise(resolve => setImmediate(resolve));
-  finishB(response([{name: 'SCOPED'}]));
-  await current;
-  finishA(response([{name: 'STALE'}]));
-  await old;
+  vm.runInContext(html.slice(start, end), context);
+  const old = context.refreshSessionCatalogue('A', 1, scope);
+  context.OPEN_SEQ = 2; context.CUR = {id: 'B'};
+  const current = context.refreshSessionCatalogue('B', 2, scope);
+  finishA(response([{name: 'SCOPED'}]));
+  await Promise.all([old, current]);
   assert.equal(context.CUR.id, 'B');
   assert.equal(context.MODELS[0].name, 'SCOPED');
   assert.equal(context.STATUS.SCOPED.can_run, false);
   assert.equal(context.STATUS.GLOBAL, undefined);
-  assert.deepEqual(urls, ['/?session=B&library_scope=' + scope]);
+  assert.equal(catalogueCalls, 1);
+  assert.equal(statusCalls, 1);
 });
 
 test('a pending global update watcher cannot overwrite a newly selected project scope', async () => {

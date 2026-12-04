@@ -20,7 +20,9 @@ from pathlib import Path
 
 KI_DIR = Path(__file__).resolve().parent.parent
 # QUINCY_ENGINE_ROOT: the engine build folder (binary, src/data, src/src, run_builtin_* references)
-ENGINE_ROOT = Path(os.environ.get("QUINCY_ENGINE_ROOT", "KISSPATH_HOME/engine_builds_20261006/QUINCY")).expanduser().absolute()
+_DEFAULT_ENGINE_ROOT = ("KISSPATH_BINARIES/QUINCY/engine" if os.name == "nt"  # the Windows lock's engine folder
+                        else "KISSPATH_HOME/engine_builds_20261006/QUINCY")
+ENGINE_ROOT = Path(os.environ.get("QUINCY_ENGINE_ROOT", _DEFAULT_ENGINE_ROOT)).expanduser().absolute()
 ENGINE_BIN = Path(os.environ.get("QUINCY_BIN", ENGINE_ROOT / "src/x86_64-gfortran/bin/qs.bin")).expanduser().absolute()
 ENGINE_DATA = ENGINE_ROOT / "src/data"
 LCTLIB = ENGINE_DATA / "lctlib_quincy_nlct14.def"

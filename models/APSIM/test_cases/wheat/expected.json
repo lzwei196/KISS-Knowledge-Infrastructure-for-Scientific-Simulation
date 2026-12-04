@@ -1,0 +1,62 @@
+{
+  "description": "Expected results for the official APSIM Next Generation example Examples/Wheat.apsimx (continuous wheat, Dalby Queensland, 1900-01-01..2000-12-31, Hartog cultivar sown on a rainfall rule, Report on [Wheat].Harvesting) run with the installed apsim CLI; the weather file reference %root%/Examples/WeatherFiles/Dalby.met is pointed at the example's AU_Dalby.met in the work copy. inputs/ are the unmodified repository files. Recorded from a clean run of the installed apsim (ApsimX commit 9b1e6c5e, net8.0); deterministic.",
+  "engine_version": "APSIM Next Generation, ApsimX commit 9b1e6c5eac8de2326c8d0ff7e79d7e2319e39454 (net8.0 build)",
+  "output_files": [
+    "Wheat.db (SQLite; tables Report, _Simulations, _Messages, ...)"
+  ],
+  "first_harvest": "1900-11-13",
+  "last_harvest": "2000-11-18",
+  "numeric_checks": [
+    {
+      "name": "harvests",
+      "expected": 77,
+      "tol": 0,
+      "why": "Report rows (one per wheat harvest 1900-2000)"
+    },
+    {
+      "name": "yield_mean_kg_ha",
+      "expected": 3885.711161033694,
+      "tol": 4.0,
+      "why": "mean grain yield, kg/ha"
+    },
+    {
+      "name": "yield_max_kg_ha",
+      "expected": 6472.443350340608,
+      "tol": 7.0,
+      "why": "best harvest, kg/ha"
+    },
+    {
+      "name": "yield_min_kg_ha",
+      "expected": 161.35745876579205,
+      "tol": 1.0,
+      "why": "worst harvest, kg/ha"
+    },
+    {
+      "name": "yield_first_kg_ha",
+      "expected": 4770.884702013764,
+      "tol": 5.0,
+      "why": "yield of the 1900 harvest, kg/ha"
+    },
+    {
+      "name": "yield_last_kg_ha",
+      "expected": 2510.119078661921,
+      "tol": 3.0,
+      "why": "yield of the 2000 harvest, kg/ha"
+    },
+    {
+      "name": "aboveground_wt_mean_g_m2",
+      "expected": 1030.8251524791685,
+      "tol": 2.0,
+      "why": "mean above-ground biomass at harvest, g/m2"
+    },
+    {
+      "name": "grain_protein_mean_pct",
+      "expected": 15.951426354128621,
+      "tol": 0.05,
+      "why": "mean grain protein, percent"
+    }
+  ],
+  "recorded_on": "2026-12-03",
+  "recorded_with": "apsim (ApsimX 9b1e6c5e, .NET 8), Windows x86_64 lock build (kiss/locks/APSIM/windows-x86_64.yaml)",
+  "upstream": "github.com/APSIMInitiative/ApsimX commit 9b1e6c5eac8de2326c8d0ff7e79d7e2319e39454, Examples/Wheat.apsimx and Examples/WeatherFiles/AU_Dalby.met (APSIM General Use Licence, LICENSE.md of the public repository)"
+}

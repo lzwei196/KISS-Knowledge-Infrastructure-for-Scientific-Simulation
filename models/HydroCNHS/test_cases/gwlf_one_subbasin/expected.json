@@ -1,0 +1,71 @@
+{
+  "description": "Expected results for a one-subbasin HydroCNHS model (GWLF rainfall-runoff, Lohmann routing with FlowLength 0 at the gauged outlet Sub1, PET by Hamon inside the engine). Subbasin 5000 ha at 45 N; CN2 75, IS 0.05, Res 0.05, Sep 0.02, Alpha 0.9, Beta 0.1, Ur 10, Df 0.3, Kc 1.0; GShape 2, GScale 1. Daily synthetic forcing 2001-01-01 to 2002-12-31 (inputs/forcing.csv: temp degC, prec cm).",
+  "engine_version": "hydrocnhs 1.2.0",
+  "simulation": {
+    "start": "2001/01/01",
+    "end": "2002/12/31",
+    "days": 730,
+    "subbasins": 1,
+    "rainfall_runoff": "GWLF",
+    "routing": "Lohmann",
+    "runtime_seconds": "about 2"
+  },
+  "numeric_checks": [
+    {
+      "name": "n_days",
+      "expected": 730.0,
+      "tol": 0,
+      "why": "daily streamflow values returned for outlet Sub1"
+    },
+    {
+      "name": "Q_sum_cms",
+      "expected": 379.031883,
+      "tol": 0.4,
+      "why": "sum of daily streamflow at Sub1 (m3/s)"
+    },
+    {
+      "name": "Q_mean_cms",
+      "expected": 0.519221758,
+      "tol": 0.0005,
+      "why": "mean daily streamflow (m3/s)"
+    },
+    {
+      "name": "Q_peak_cms",
+      "expected": 13.5209786,
+      "tol": 0.014,
+      "why": "peak daily streamflow (m3/s)"
+    },
+    {
+      "name": "Q_peak_day_index",
+      "expected": 421.0,
+      "tol": 0,
+      "why": "0-based day index of the peak"
+    },
+    {
+      "name": "Q_min_cms",
+      "expected": 6.76e-09,
+      "tol": 1e-06,
+      "why": "smallest daily streamflow (m3/s); must not be negative"
+    },
+    {
+      "name": "n_days_with_flow",
+      "expected": 730.0,
+      "tol": 0,
+      "why": "days with positive streamflow"
+    },
+    {
+      "name": "precip_sum_cm",
+      "expected": 178.1798,
+      "tol": 0.001,
+      "why": "total precipitation read from inputs/forcing.csv (cm)"
+    }
+  ],
+  "finished_normally": "exit code 0 of run_reference.py: engine importable, output file(s) written, every anchor within tolerance",
+  "recorded_on": "2026-12-03",
+  "recorded_with": "hydrocnhs 1.2.0, Windows x86_64 lock build (kiss/locks/HydroCNHS/windows-x86_64.yaml)",
+  "provenance": {
+    "sample": "synthetic model and forcing written for this case (inputs/model.yaml built with hydrocnhs.ModelBuilder, inputs/forcing.csv from a seeded generator); not an upstream sample",
+    "license": "inputs: public domain (synthetic); hydrocnhs BSD-3-Clause"
+  },
+  "note": "Values recorded on Windows with the lock build on 2026-12-03 (two clean runs); the Linux server has not run this case yet."
+}

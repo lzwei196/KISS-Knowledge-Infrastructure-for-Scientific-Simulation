@@ -18,10 +18,15 @@ from pathlib import Path
 MODEL_ID = "APSIM"
 KI_DIR = Path(__file__).resolve().parent
 PYTHON_ENV = Path("KISSPATH_PYTHON_ENV/bin/python")
-DOTNET_ROOT = Path("KISSPATH_HOME/.dotnet")
-APSIM_BINARY = Path(
-    "KISSPATH_KI_ROOT/APSIM/source/repo/bin/Release/net8.0/apsim"
-).resolve()
+# Windows: the APSIM lock builds the pinned ApsimX source with its own .NET 8 SDK under binaries/APSIM;
+# the framework-dependent apphost finds the runtime through DOTNET_ROOT, which points at that SDK.
+if os.name == "nt":
+    DOTNET_ROOT = Path("KISSPATH_BINARIES/APSIM/.toolchain/dotnet")
+    APSIM_BINARY = Path("KISSPATH_BINARIES/APSIM/source/repo/bin/Release/net8.0/apsim.exe").resolve()
+else:
+    DOTNET_ROOT = Path("KISSPATH_HOME/.dotnet")
+    APSIM_BINARY = Path("KISSPATH_KI_ROOT/APSIM/source/repo/bin/Release/net8.0/apsim").resolve()
+DOTNET_EXE = "dotnet.exe" if os.name == "nt" else "dotnet"
 
 TOOLS = [
     "tools/build_apsimx.py",
@@ -170,7 +175,7 @@ def check_tool_syntax(tool_relpath: str) -> None:
 
 
 def check_dotnet_runtime() -> None:
-    dotnet = DOTNET_ROOT / "dotnet"
+    dotnet = DOTNET_ROOT / DOTNET_EXE
     if not dotnet.is_file():
         add_check(
             "binary",
@@ -181,8 +186,8 @@ def check_dotnet_runtime() -> None:
         )
         return
 
-    env = dict(os.environ, DOTNET_ROOT=str(DOTNET_ROOT), PATH=f"{DOTNET_ROOT}:{os.environ.get('PATH', '')}")
-    proc = run_command([str(dotnet), "--list-runtimes"], timeout=20, env=env)
+    env = dict(os.environ, DOTNET_ROOT=str(DOTNET_ROOT), PATH=f"{DOTNET_ROOT}{os.pathsep}{os.environ.get('PATH', '')}")
+    proc = run_command([str(dotnet), "--list-runtimes"], timeout=60, env=env)
     passed = proc is not None and proc.returncode == 0 and "Microsoft.NETCore.App 8." in proc.stdout
     add_check(
         "binary",
@@ -199,8 +204,8 @@ def check_apsim_binary() -> None:
     if not APSIM_BINARY.is_file() or not os.access(APSIM_BINARY, os.X_OK):
         return
 
-    env = dict(os.environ, DOTNET_ROOT=str(DOTNET_ROOT), PATH=f"{DOTNET_ROOT}:{os.environ.get('PATH', '')}")
-    proc = run_command([subject, "--help"], timeout=20, env=env)
+    env = dict(os.environ, DOTNET_ROOT=str(DOTNET_ROOT), PATH=f"{DOTNET_ROOT}{os.pathsep}{os.environ.get('PATH', '')}")
+    proc = run_command([subject, "--help"], timeout=120, env=env)
     passed = (
         proc is not None
         and proc.returncode == 0

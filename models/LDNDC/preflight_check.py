@@ -20,7 +20,7 @@ KI_DIR = Path(__file__).resolve().parent
 HYDROCRAFT_ROOT = Path("KISSPATH_ROOT")
 PYTHON_ENV = HYDROCRAFT_ROOT / "python_env" / "bin" / "python"
 LDNDC_BASE = HYDROCRAFT_ROOT / "model" / "ldndc" / "ldndc-1.37.linux64"
-LDNDC_BINARY = LDNDC_BASE / "bin" / "ldndc"
+LDNDC_BINARY = LDNDC_BASE / "bin" / ("ldndc.exe" if os.name == "nt" else "ldndc")
 TRIPLETS = KI_DIR / "diagnostics" / "triplets.yaml"
 
 COMMON_DATA_DIRS = [
@@ -163,6 +163,11 @@ def check_binary_in_path(checks, name, label, critical=True):
 
 
 def check_ldd(checks):
+    if os.name == "nt":
+        # A Windows PE's imports are resolved by the loader; ldd is the Linux probe.
+        report_check(checks, "binary", f"pe {LDNDC_BINARY}", True, "pass", "")
+        print_check("LDNDC shared libraries", "pass", "Windows PE; imports resolved by the loader")
+        return True
     subject = f"ldd {LDNDC_BINARY.resolve() if LDNDC_BINARY.exists() else LDNDC_BINARY}"
     if not LDNDC_BINARY.is_file():
         fix = recovery_fix(f"Restore LDNDC binary before running ldd: {LDNDC_BINARY}")
@@ -173,13 +178,13 @@ def check_ldd(checks):
     result = subprocess.run(["ldd", str(LDNDC_BINARY)], capture_output=True, text=True, timeout=10)
     combined = (result.stdout or "") + (result.stderr or "")
     if result.returncode != 0 or "not found" in combined:
-        fix = recovery_fix("Install missing shared libraries reported by ldd")
+        fix = recovery_fix("Install the missing shared libraries the loader reported")
         report_check(checks, "binary", subject, True, "fail", fix)
         print_check("LDNDC shared libraries", "fail", combined.strip()[:300], fix)
         return False
 
     report_check(checks, "binary", subject, True, "pass", "")
-    print_check("LDNDC shared libraries", "pass", "ldd reports no missing libraries")
+    print_check("LDNDC shared libraries", "pass", "ldd reports no missing libraries" if os.name != "nt" else "n/a")
     return True
 
 

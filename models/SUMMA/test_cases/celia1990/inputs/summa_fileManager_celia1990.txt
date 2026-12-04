@@ -1,0 +1,21 @@
+controlVersion       'SUMMA_FILE_MANAGER_V3.0.0' !  fman_ver
+simStartTime         '2000-01-01 00:30' ! 
+simEndTime           '2000-01-03 12:00' ! 
+tmZoneInfo           'localTime' ! 
+settingsPath         './settings/' !  setting_path
+forcingPath          './forcing/' !  input_path
+outputPath           './output/' !  output_path
+decisionsFile        'celia1990/summa_zDecisions_celia1990.txt' !  decision
+outputControlFile    'meta/Model_Output.txt' !  OUTPUT_CONTROL
+globalHruParamFile   'celia1990/summa_zLocalParamInfo.txt' !  local_par
+globalGruParamFile   'celia1990/summa_zBasinParamInfo.txt' !  basin_par
+attributeFile        'celia1990/summa_zLocalAttributes.nc' !  local_attr
+trialParamFile       'celia1990/summa_zParamTrial_celia1990.nc' !  para_trial
+forcingListFile      'celia1990/summa_zForcingFileList.txt' !  forcing_list
+initConditionFile    'celia1990/summa_zInitialCond_celia1990.nc' !  initial_cond
+outFilePrefix        'celia1990' !  output_prefix
+vegTableFile         'VEGPARM.TBL' ! 
+soilTableFile        'SOILPARM.TBL' ! 
+generalTableFile     'GENPARM.TBL' ! 
+noahmpTableFile      'MPTABLE.TBL' ! 
+! history Mon Jul 20 16:08:18 2020: /pool0/home/andrbenn/data/summa_3/utils/convert_summa_config_v2_v3.py ./celia1990/summa_fileManager_celia1990.txt

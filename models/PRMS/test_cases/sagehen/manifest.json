@@ -1,0 +1,78 @@
+{
+  "test_case": "PRMS sagehen (official USGS sample project)",
+  "engine": {
+    "name": "PRMS (Precipitation-Runoff Modeling System)",
+    "version": "6.0.0",
+    "binary": "prms",
+    "source": "USGS PRMS 6.0.0 distribution, projects/sagehen",
+    "license": "USGS software, public domain"
+  },
+  "ki": {
+    "model": "PRMS"
+  },
+  "simulation": {
+    "start": "1980-10-01",
+    "end": "1983-09-30",
+    "end_in_shipped_control_file": "1996-09-30",
+    "shortened_by": "command line: -set end_time 1983,9,30,0,0,0 (plus aniOutON_OFF 0, nhruOutON_OFF 0, print_debug -1)",
+    "hrus": 128,
+    "warmup_years": 2
+  },
+  "files": {
+    "inputs/control/sagehen.control": {
+      "bytes": 3204,
+      "sha256": "f5be05dc424c1de13580d864e27dc1e0f8192d8c7c9ad2937b962ea0616c679c"
+    },
+    "inputs/input/gis.params": {
+      "bytes": 15407,
+      "sha256": "fe53ae0cd9bcf6bdd33588e2a7131c7c3f5a83993ec08cb8b2ff0ee590bfecda"
+    },
+    "inputs/input/ncascade.params": {
+      "bytes": 6183,
+      "sha256": "3051309da25c47431d441f446a1873afc82b167aff934f3ac97e443b7a21f024"
+    },
+    "inputs/input/ncascdgw.params": {
+      "bytes": 6179,
+      "sha256": "fc36162cd450e691cdb1439555f3d2968ae2daba7ea4e9a8a4ff5b7edf6fdb40"
+    },
+    "inputs/input/sagehen.data": {
+      "bytes": 468104,
+      "sha256": "940badaf19760ebc8934b19896e50ac5a689e50574ed44717fc6926701f5a40a"
+    },
+    "inputs/input/sagehen.params": {
+      "bytes": 72939,
+      "sha256": "a072a3309395ac45f41c8717b600a67dddeaa7164081cb51fbef9f2511988b66"
+    },
+    "inputs/input/strmflow_in_out.params": {
+      "bytes": 252,
+      "sha256": "995b5599d148201d8ab2f882dd67656d15bdea743e0d3ba8116319adbd1e95ba"
+    },
+    "inputs/input/subbasin.params": {
+      "bytes": 467,
+      "sha256": "1960a126caaa17d6810e4e3d0d16f34db85e8377a8e4374bfed16b7a2133b5d7"
+    },
+    "expected.json": {
+      "bytes": 2404,
+      "sha256": "a94c755ad60d6093e45dee0e712bba4ca2b9f67f3c90b1f1fd0126057e81dea4"
+    }
+  },
+  "run": {
+    "cwd": "clean dir with input/, control/ and an empty output/",
+    "command": "prms control/sagehen.control -set end_time 1983,9,30,0,0,0 -set aniOutON_OFF 0 -set nhruOutON_OFF 0 -set print_debug -1",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "url": "https://water.usgs.gov/water-resources/software/PRMS/prms_6.0.0.zip",
+    "sha256": "052e9b0dd178b9cbdbe83aace1275fb5a572f389becb2d61d354ea8dcf80a4ef",
+    "members": [
+      "prms_6.0.0/projects/sagehen/control/sagehen.control",
+      "prms_6.0.0/projects/sagehen/input/sagehen.data",
+      "prms_6.0.0/projects/sagehen/input/sagehen.params",
+      "prms_6.0.0/projects/sagehen/input/gis.params",
+      "prms_6.0.0/projects/sagehen/input/ncascade.params",
+      "prms_6.0.0/projects/sagehen/input/ncascdgw.params",
+      "prms_6.0.0/projects/sagehen/input/subbasin.params",
+      "prms_6.0.0/projects/sagehen/input/strmflow_in_out.params"
+    ]
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "test_case": "SFINCS tidal_slope (synthetic 20 x 20 sloping beach forced by a 6-hour tide)",
+  "engine": {
+    "name": "SFINCS",
+    "version": "v2.3.2 mt. Faber+ (Deltares/SFINCS fbdd23d618075833a67e9e40baf83872b74b3f7b)",
+    "binary": "sfincs",
+    "source": "https://github.com/Deltares/SFINCS",
+    "license": "GPL-3"
+  },
+  "ki": {
+    "model": "SFINCS"
+  },
+  "simulation": {
+    "grid": "20 x 20 cells, 100 m, EPSG 32631",
+    "tref": "2020-01-01T00:00",
+    "tstart": "2020-01-01T00:00",
+    "tstop": "2020-01-01T06:00",
+    "forcing": "water-level tide 0.5 + 1.5 sin(2 pi t / 12.42 h) m on the southern row",
+    "bed": "-5 m (south) to +3 m (north), linear",
+    "outputs": "zsmax.dat, zs.dat (1800 s), zst.txt (600 s)"
+  },
+  "files": {
+    "inputs/sfincs.bnd": {
+      "bytes": 34,
+      "sha256": "e9656a893cdb14fe4c10d8fd06f41a7eef719a7d9ecb40c8db5581a39abf5deb"
+    },
+    "inputs/sfincs.bzs": {
+      "bytes": 978,
+      "sha256": "9b9a21da732d6c816ceccda758cdde993f70d719e1e27e12214023f0cebcf849"
+    },
+    "inputs/sfincs.dep": {
+      "bytes": 2640,
+      "sha256": "6589d2f20a45b666f100c7ebf25d39c75a15015f6f42dd7ee2653f7b46d2f65d"
+    },
+    "inputs/sfincs.inp": {
+      "bytes": 392,
+      "sha256": "20cd7053e76a92548286fa27eece55084b4b3336a2c7d03c5d8e9a4bdb44dc2d"
+    },
+    "inputs/sfincs.msk": {
+      "bytes": 800,
+      "sha256": "3a654e89b0e3067e12df910995a5c6aee025756500728c26b38f042e0dd7730f"
+    },
+    "inputs/sfincs.obs": {
+      "bytes": 40,
+      "sha256": "a983efac6287b0868ed00feffcdb5c71245c8f8573d8173c6cfc65d452c4215e"
+    },
+    "expected.json": {
+      "bytes": 4463,
+      "sha256": "88ed628b816e0a1998620f6c447818d67e8531adbc0b4b6026a55bb200593f68"
+    }
+  },
+  "run": {
+    "cwd": "clean dir with the six input files",
+    "command": "sfincs",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "url": "none: synthetic inputs written for this case (see README for the generating formulas)",
+    "sha256": "n/a",
+    "members": [],
+    "engine_source": {
+      "url": "https://github.com/Deltares/SFINCS/archive/fbdd23d618075833a67e9e40baf83872b74b3f7b.zip",
+      "sha256": "74db2d698ca4bff269daf19c565a9461fd046806951fb21bc743e4b24068d823"
+    }
+  }
+}

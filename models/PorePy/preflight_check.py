@@ -16,7 +16,12 @@ KI_DIR = Path(__file__).resolve().parent
 DIAGNOSTICS = KI_DIR / "diagnostics" / "triplets.yaml"
 # The PorePy engine venv. $POREPY_PYTHON (same name as the official test cases)
 # overrides it; an explicit value is used as-is, with no fallback.
-DEFAULT_POREPY_PYTHON = "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/PorePy/venv/bin/python"
+# Windows installs porepy from its lock into the HydroCraft environment; Linux keeps the engine venv.
+DEFAULT_POREPY_PYTHON = (
+    "KISSPATH_PYTHON_ENV/Scripts/python.exe"
+    if os.name == "nt"
+    else "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/PorePy/venv/bin/python"
+)
 _POREPY_PYTHON_ENV = os.environ.get("POREPY_PYTHON")
 if _POREPY_PYTHON_ENV is None:
     HYDROCRAFT_PYTHON = Path(DEFAULT_POREPY_PYTHON)

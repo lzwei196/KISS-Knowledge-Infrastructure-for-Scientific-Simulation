@@ -1,0 +1,59 @@
+{
+  "test_case": "COSIPY synthetic_point_7d (cosipymodel 2.0.2 on one synthetic glacier cell, 168 hourly steps, 2009-07-01 .. 2009-07-07)",
+  "engine": {
+    "name": "COSIPY (cosipymodel)",
+    "version": "cosipymodel 2.0.2",
+    "binary": "COSIPY:main (the cosipy-run entry point) executed by the workspace interpreter with cwd = the case copy; dask LocalCluster, one worker",
+    "source": "synthetic forcing written for this case; package https://github.com/cryotools/cosipy (PyPI cosipymodel 2.0.2); constants.toml and slurm_config.toml are the package's setup templates",
+    "license": "GPL-3.0 (COSIPY)"
+  },
+  "ki": {
+    "model": "COSIPY"
+  },
+  "simulation": {
+    "cell": "1 x 1, MASK 1, HGT 4500 m, SLOPE 10, ASPECT 180",
+    "period": "2009-07-01T00:00 .. 2009-07-07T23:00, dt 3600 s",
+    "steps": 168,
+    "forcing": "T2, RH2, U2, PRES, G, RRR, N",
+    "constants": "package template (0.2 m snow on 40 m ice, Secant, Oerlemans98, Boone)",
+    "parallelization": "workers = 1, local_port = 0, slurm_use = false",
+    "runtime_seconds": "about 25 (about 20 of them dask LocalCluster start, compute and stop)"
+  },
+  "files": {
+    "inputs/config.toml": {
+      "bytes": 2216,
+      "sha256": "4e186df89535dafcb22935085783093ce818a85a06d7626421f2e6e973992050"
+    },
+    "inputs/constants.toml": {
+      "bytes": 6757,
+      "sha256": "e0920896c16714a5159bea865474f12dc3bc2cf7fa24817f201b6538c6765583"
+    },
+    "inputs/slurm_config.toml": {
+      "bytes": 902,
+      "sha256": "6ad706371fccb01a994f1a762d5f21122879cf3627c38037d2635ef3a88ab8bf"
+    },
+    "inputs/point_7d.nc": {
+      "bytes": 31107,
+      "sha256": "736e91f01e6a764d84000d868b90a5b76ecdc8e1cadf193768dacaa5b8fdbed3"
+    },
+    "expected.json": {
+      "bytes": 4690,
+      "sha256": "2c9b19dc850c6b2020ab497b8eca6c0d7154267cbdd7b566be49003f96601c64"
+    }
+  },
+  "run": {
+    "cwd": "fresh temp dir holding the three .toml files and data/input/synthetic/point_7d.nc",
+    "command": "python -c \"from COSIPY import main; main()\"",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "url": "https://files.pythonhosted.org/packages/c1/f7/118a8fa75e20cab90ae57b35678f6a0dd25f51479b5fdbe865b4b44d4499/cosipymodel-2.0.2-py3-none-any.whl",
+    "sha256": "43bbe757d40098add874b42e53e71bd69574edc84cb717db16da86ed6adc874f",
+    "members": [
+      "cosipy/utilities/setup_cosipy/constants.toml (copied unchanged to inputs/constants.toml)",
+      "cosipy/utilities/setup_cosipy/slurm_config.toml (copied unchanged to inputs/slurm_config.toml)",
+      "cosipy/utilities/setup_cosipy/config.toml (inputs/config.toml = this template with period, file names, workers = 1, local_port = 0 changed)"
+    ]
+  },
+  "environment_note": "Recorded with the lock's pins except pandas 2.3.3 instead of pandas 3.1.1: cosipymodel 2.0.2 aborts with pandas 3 at cosipy_core.py line 496 (restart dimension-coordinate values read-only). The lock needs pandas<3; the numerics do not depend on pandas."
+}

@@ -36,7 +36,9 @@ _PY_ENV = Path("KISSPATH_PYTHON_ENV/bin/python")
 PYTHON = os.environ.get("KI_PYTHON") or (str(_PY_ENV) if _PY_ENV.exists() else sys.executable)
 DB = Path("KISSPATH_ROOT/hydrocraft.db")
 # QUINCY_ENGINE_ROOT: the engine build folder (binary, src/data, src/src, run_builtin_* references)
-ENGINE_ROOT = Path(os.environ.get("QUINCY_ENGINE_ROOT", "KISSPATH_HOME/engine_builds_20261006/QUINCY")).expanduser().absolute()
+_DEFAULT_ENGINE_ROOT = ("KISSPATH_BINARIES/QUINCY/engine" if os.name == "nt"  # the Windows lock's engine folder
+                        else "KISSPATH_HOME/engine_builds_20261006/QUINCY")
+ENGINE_ROOT = Path(os.environ.get("QUINCY_ENGINE_ROOT", _DEFAULT_ENGINE_ROOT)).expanduser().absolute()
 BINARY = Path(os.environ.get("QUINCY_BIN", ENGINE_ROOT / "src/x86_64-gfortran/bin/qs.bin")).expanduser().absolute()
 REFERENCES = {"test_canopy": (ENGINE_ROOT / "run_builtin_test_canopy", True),
               "test_radiation": (ENGINE_ROOT / "run_builtin_test_radiation", False)}

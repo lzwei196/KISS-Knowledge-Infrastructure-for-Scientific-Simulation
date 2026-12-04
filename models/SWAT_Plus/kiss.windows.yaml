@@ -26,11 +26,13 @@ python_deps: [numpy, pandas]
 data:
   - role: static
     name: TxtInOut project directory
+    optional: true   # project input built by the KI's own tools (s1..s5) or QSWAT+, not an installation requirement
     why: >-
       SWAT+ runs against a prepared TxtInOut directory (HRUs, soils, weather,
       management). Build it with QSWAT+ or the tools under tools/s1..s5 in this KI.
   - role: forcing
     name: Daily weather (pcp, tmp, slr, hmd, wnd)
+    optional: true   # per-project forcing converted by tools/s3, not an installation requirement
     why: SWAT+ reads its own station text format; tools/s3 converts common sources.
     variables: [pcp, tmp, slr, hmd, wnd]
 

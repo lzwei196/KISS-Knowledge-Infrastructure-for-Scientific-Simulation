@@ -1,0 +1,86 @@
+{
+  "description": "Expected results for one AquaCrop-OSPy wheat season on the Tunis climate file bundled with the aquacrop package (aquacrop/data/tunis_climate.txt; inputs/ holds the unmodified copy). Wheat planted 1979-10-01 on SandyLoam at field capacity, soil-moisture-threshold irrigation at 70 % TAW, simulated 1979-10-01 .. 1980-05-31. Recorded from clean runs of the installed aquacrop 3.0.12; deterministic (two runs gave identical values).",
+  "engine_version": "aquacrop 3.0.12",
+  "simulation": {
+    "sim_start": "1979/10/01",
+    "sim_end": "1980/05/31",
+    "crop": "Wheat",
+    "planting_date": "10/01",
+    "soil": "SandyLoam",
+    "initial_water_content": "FC",
+    "irrigation": "method 1 (soil moisture threshold), SMT 70 % TAW in all four growth stages",
+    "smt_pct": 70
+  },
+  "harvest_date": "1980-04-15",
+  "numeric_checks": [
+    {
+      "name": "weather_rows",
+      "expected": 8552,
+      "tol": 0,
+      "why": "daily weather records read from tunis_climate.txt (1979-01-01 .. 2002-05-31)"
+    },
+    {
+      "name": "n_days",
+      "expected": 244,
+      "tol": 0,
+      "why": "simulated days 1979-10-01 .. 1980-05-31"
+    },
+    {
+      "name": "harvest_step",
+      "expected": 196,
+      "tol": 0,
+      "why": "day of the season on which the crop matures and is harvested"
+    },
+    {
+      "name": "dry_yield_t_ha",
+      "expected": 8.94014,
+      "tol": 0.009,
+      "why": "final dry yield (tonne/ha), the model's main output"
+    },
+    {
+      "name": "fresh_yield_t_ha",
+      "expected": 9.933489,
+      "tol": 0.01,
+      "why": "final fresh yield (tonne/ha)"
+    },
+    {
+      "name": "yield_potential_t_ha",
+      "expected": 8.945246,
+      "tol": 0.009,
+      "why": "yield without water stress (tonne/ha)"
+    },
+    {
+      "name": "seasonal_irrigation_mm",
+      "expected": 30.95,
+      "tol": 0.05,
+      "why": "irrigation applied by the 70 % TAW threshold rule (mm)"
+    },
+    {
+      "name": "irrigation_days",
+      "expected": 2,
+      "tol": 0,
+      "why": "days on which irrigation was applied"
+    },
+    {
+      "name": "biomass_max",
+      "expected": 1862.5278,
+      "tol": 1.9,
+      "why": "peak above-ground biomass over the season"
+    },
+    {
+      "name": "canopy_cover_max",
+      "expected": 0.936032,
+      "tol": 0.001,
+      "why": "peak canopy cover fraction"
+    },
+    {
+      "name": "transpiration_total_mm",
+      "expected": 229.3158,
+      "tol": 0.25,
+      "why": "season total crop transpiration (mm)"
+    }
+  ],
+  "recorded_on": "2026-12-03",
+  "recorded_with": "aquacrop 3.0.12, Windows x86_64 lock build (kiss/locks/AquaCrop/windows-x86_64.yaml)",
+  "provenance": "inputs/tunis_climate.txt = aquacrop/data/tunis_climate.txt from the aquacrop 3.0.12 wheel pinned by the lock (sha256 5da8ee184e107ba1e37a842ec024987c042fb715463dcbcb5d591c3e2b701ccd), upstream https://github.com/aquacropos/aquacrop (MIT)."
+}

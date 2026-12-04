@@ -21,7 +21,8 @@ PYTHON = Path(os.path.abspath(_PY_PICK) if (os.sep in _PY_PICK or os.path.exists
 # SNOWPACK engine, looked up in this order: server managed install, then the
 # desktop (KISS) source build. SNOWPACK_BIN is the first one that is an
 # executable file, or None (critical FAIL naming both).
-MANAGED_BIN = Path("KISSPATH_BINARIES/SNOWPACK/bin/snowpack")
+MANAGED_BIN = Path("KISSPATH_BINARIES/SNOWPACK/bin/snowpack.exe" if os.name == "nt"
+                   else "KISSPATH_BINARIES/SNOWPACK/bin/snowpack")
 SOURCE_BUILD_BIN = Path("KISSPATH_BINARIES/SNOWPACK/source/repo/Source/snowpack/bin/snowpack")
 SNOWPACK_BIN_CANDIDATES = (MANAGED_BIN, SOURCE_BUILD_BIN)
 SNOWPACK_BIN = next(
@@ -224,7 +225,7 @@ def check_binary(checks):
     # Literal paths on purpose: installers read the literal path given to check_file to learn
     # where this KI expects its binary.
     if SNOWPACK_BIN == MANAGED_BIN:
-        found = check_file("KISSPATH_BINARIES/SNOWPACK/bin/snowpack",
+        found = check_file(str(MANAGED_BIN) if os.name == "nt" else "KISSPATH_BINARIES/SNOWPACK/bin/snowpack",
                            "SNOWPACK binary (managed install)", checks, executable=True)
     else:
         found = check_file("KISSPATH_BINARIES/SNOWPACK/source/repo/Source/snowpack/bin/snowpack",

@@ -1,0 +1,60 @@
+kiss_lock_version: 1
+model: Raven
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-11-21'
+provenance:
+  method: hand-written from the Raven project's official Windows 64-bit executable
+    release (v4.1, December 2025); product recorded by lock_prove
+  upstream: https://raven.uwaterloo.ca/Downloads.html
+  release: v4.1
+  proved:
+    date: '2026-11-21'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+toolchain: []
+artifacts:
+- name: raven-win64
+  kind: archive
+  url: https://raven.uwaterloo.ca/files/v4.1/RavenExecutableWin64_v4.1.zip
+  sha256: 606c5888b270d7daecf2d17d828d2562296a25c227fdd70e1a19dc5954e1c460
+  size: 3267043
+  extract: true
+  strip_components: 0
+product:
+  path: Raven.exe
+  version_probe: []
+  expect_output: RAVEN[\s\S]*Version 4\.1
+  probe_timeout: 60
+  sha256: 3305c1a13a11cbe6d20ffc9559d183370d28ba58fe8562cb3b86402550244b5f
+  size: 3381760
+  observed_probe_output: "============================================================\n\
+    \                        RAVEN                               \n a robust semi-distributed\
+    \ hydrological modelling framework \n    Copyright 2008-2025, the Raven Development\
+    \ Team \n                    Version 4.1\n                BuildDate Dec  8 2025\n\
+    ============================================================\nCannot find file\
+    \ nomodel.rvi\n===="
+python:
+  requirements:
+  - affine==3.0.1
+  - attrs==26.1.0
+  - certifi==2026.11.20
+  - cftime==1.6.6.1
+  - click-plugins==1.1.1.2
+  - click==8.5.1
+  - cligj==0.7.2
+  - geopandas==1.2.0
+  - netCDF4==1.7.5.1.post1
+  - numpy==2.4.6
+  - packaging==26.4
+  - pandas==3.1.1
+  - pyogrio==0.13.0
+  - pyparsing==3.3.3
+  - pyproj==3.7.2
+  - python-dateutil==4.0.0
+  - rasterio==1.4.4
+  - shapely==2.2.0
+  - tzdata==2026.6
+  - xarray==2026.9.0
+  resolved_with: "pip dry-run report on CPython 3.11.0 win-amd64, 2026-11-28; closure of the KI preflight's imports (geopandas, netCDF4, numpy, pandas, rasterio, shapely, xarray) and the manifest's python_deps, versions shared with the other locks; proved 2026-11-28 on Windows 10 AMD64: the pins installed into a fresh venv (pip check ok) and the imports succeeded"

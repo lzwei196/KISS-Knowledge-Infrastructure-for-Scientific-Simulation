@@ -1,0 +1,66 @@
+{
+  "test_case": "KINEROS2 ars_samples (official USDA-ARS EX1 and Walnut Gulch WG11 sample events)",
+  "engine": {
+    "name": "KINEROS2",
+    "version": "ARS-SWRC/KINEROS2 f0bbae2a19238fe98d5b42fbc9e55a993bfbba41",
+    "binary": "k2_x64.exe",
+    "source": "https://github.com/ARS-SWRC/KINEROS2",
+    "license": "MIT (engine); ARS public sample data"
+  },
+  "ki": {
+    "model": "KINEROS2"
+  },
+  "simulation": {
+    "events": [
+      "wg11: 360 min, dt 3 min, Courant adjust, runoff only, 17 elements, 10 gauges",
+      "ex1: 200 min, dt 1 min, sediment on, 1 plane + 1 channel"
+    ]
+  },
+  "files": {
+    "inputs/4Aug80.pre": {
+      "bytes": 5033,
+      "sha256": "f5ac6c0d2cc020ed9d56848363bc18bada6fb708d8e2e1f19bab8c23347f4098"
+    },
+    "inputs/EX1.PAR": {
+      "bytes": 914,
+      "sha256": "4704a473d683d6096bebcd53b798d9e52a70c39ebc17589b7ebb5a182e304876"
+    },
+    "inputs/EX1.PRE": {
+      "bytes": 229,
+      "sha256": "302b192520329873cbfe9bbc09b5740adfd2b4eef0e1a3c41f657d56557c7b9d"
+    },
+    "inputs/readme.txt": {
+      "bytes": 1923,
+      "sha256": "740c387c4afff240478f0bd252f4fa8937b5c0a6b58be81c93b2e19752578c61"
+    },
+    "inputs/wg11.par": {
+      "bytes": 4911,
+      "sha256": "14bff88b6cce26598bfe52cba7f7aae1bdd8d7c979b22ba6687ba80a9c64749a"
+    },
+    "inputs/wg11_mult.txt": {
+      "bytes": 35,
+      "sha256": "af0f79219438f91c4828913dd46bedbd4fdd36b164f8b37e2fa71a78a79dc7a3"
+    },
+    "expected.json": {
+      "bytes": 6351,
+      "sha256": "08a974c5d1fedfa5991ca654ab74d7f561304134e7dd0857908b2d72f926c05e"
+    }
+  },
+  "run": {
+    "cwd": "clean dir with the inputs; runner writes kin_wg11.fil and kin_ex1.fil",
+    "command": "k2_x64.exe -b kin_wg11.fil ; k2_x64.exe -b kin_ex1.fil",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "url": "USDA-ARS SWRC KINEROS2 Samples.zip (public sample package, readme 3/2002), shipped with the KI as examples/ars_samples/",
+    "sha256": "4842737128bb1409fbd8d2eaa9f9e9e8f4b3c086dc34ca151e25c95eb950dc7c",
+    "members": [
+      "EX1.PAR",
+      "EX1.PRE",
+      "wg11.par",
+      "4Aug80.pre",
+      "readme.txt"
+    ],
+    "note": "wg11_mult.txt holds the readme's multipliers (Ks 0.5, Manning 1.0, CV 1.0, G 1.5, interception 1.0, cohesion 1.0, splash 1.0) in the engine's multiplier-file layout"
+  }
+}

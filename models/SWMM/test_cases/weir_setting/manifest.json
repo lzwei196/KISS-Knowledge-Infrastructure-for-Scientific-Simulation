@@ -1,0 +1,42 @@
+{
+  "test_case": "SWMM weir_setting (pyswmm bundled test model model_weir_setting.inp)",
+  "engine": {
+    "name": "pyswmm + swmm-toolkit (EPA SWMM)",
+    "version": "pyswmm 2.2.0, swmm-toolkit 0.17.0, SWMM 5.2.4",
+    "binary": "the workspace Python interpreter of the SWMM lock (kiss/locks/SWMM/windows-x86_64.yaml, product kind package, module pyswmm)",
+    "source": "pyswmm/tests/data/model_weir_setting.inp from the pyswmm 2.2.0 wheel (upstream https://github.com/pyswmm/pyswmm, tag v2.2.0, same path)",
+    "license": "BSD-2-Clause (pyswmm); SWMM engine US EPA public domain"
+  },
+  "ki": {
+    "model": "SWMM"
+  },
+  "simulation": {
+    "start": "2015-11-01 14:00",
+    "end": "2015-11-04 00:00",
+    "flow_units": "CFS",
+    "routing": "DYNWAVE, 1 s",
+    "elements": "3 subcatchments, junctions J1 J2 J3 J5, conduits C1 C1:C2 C2, weir C3, outfall J4, 1 rain gage",
+    "runtime_seconds": "about 1"
+  },
+  "files": {
+    "inputs/model_weir_setting.inp": {
+      "bytes": 13325,
+      "sha256": "34a5781433287eb88d107ce3b48d9d9f12b937bd3f0252efe6efcaa3071a9c87"
+    },
+    "expected.json": {
+      "bytes": 3062,
+      "sha256": "3889401265bd59312c43be13a9d31c61c897545db350458512b68fb24f125c3e"
+    }
+  },
+  "run": {
+    "cwd": "clean dir with model_weir_setting.inp",
+    "command": "python -c \"from pyswmm import Simulation; ...\" (see run_reference.py)",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "name": "pyswmm-2.2.0-py3-none-any.whl (installed by the lock; the .inp is copied from the installed package, bytes unchanged)",
+    "members": [
+      "pyswmm/tests/data/model_weir_setting.inp"
+    ]
+  }
+}

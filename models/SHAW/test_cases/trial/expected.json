@@ -9,11 +9,12 @@
   "output_line_counts": {
     "water.out": 20,
     "frost.out": 54,
-    "out.out": 599,
+    "out.out": 601,
     "temp.out": 303,
     "moist.out": 303,
     "energy.out": 308
   },
+  "output_line_counts_note": "out.out: 601 lines is the official count. The SHAW 3.0.3 distribution ships Output/Trial/out.out for this demo and the Windows shaw303 run is byte-identical to it (modulo CRLF); the 599 recorded earlier came from a Linux rebuild of the same source.",
   "numeric_checks": [
     {"name": "final_cumulative_ET_mm", "file": "water.out", "day": 350, "column": "CUM. ET",
      "expected": 4.0, "tol": 0.3,

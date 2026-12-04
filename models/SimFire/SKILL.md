@@ -603,7 +603,7 @@ states **no cited threshold** instead of inventing a percent-error cutoff.
 | dt_021 | silent | parameter | `wind.simple.speed` is the **midflame** wind, not the 10 m/2 m met wind — apply the log profile + Albini-Baughman WAF |
 | dt_022 | silent | unit_conversion | `ki_tools_common.humidity.specific_humidity_to_rh` wants KELVIN; `load_forcing` gives Celsius → RH collapses to 0 |
 | dt_023 | silent | parameter | simfire treats 0.0002778 deg as 30 m in BOTH lat and lon → the domain is silently truncated east-west; request native Albers + widen the AOI |
-| dt_024 | fatal | dependency | `geotiff`/`tifffile` need `zarr>=3,<3.2`; both zarr<3 and zarr>=3.2 raise the same misleading "zarr X < 3 is not supported" |
+| dt_024 | fatal | dependency | `geotiff`/`tifffile`/`zarr` must be a matching pair (tifffile<2025 with zarr 2.12 and numcodecs<0.16, or tifffile 2025.x with zarr>=3,<3.2); any other pairing raises the same misleading "zarr X < 3 is not supported" |
 | dt_025 | silent | convention | `fire_initial_position` is **(X, Y) = (col, row)**, not (row, col) — a transposed ignition point |
 
 See `diagnostics/triplets.yaml` for full symptom→diagnosis→remedy details.

@@ -20,6 +20,8 @@ MODEL_ID = "DSSAT"
 KI_DIR = Path(__file__).resolve().parent
 TRIPLETS = KI_DIR / "diagnostics" / "triplets.yaml"
 
+# One static declaration: the host reads it to place the DSSAT tree where this KI expects it and,
+# on Windows, to alias the built dscsm048.exe under this suffix-less name.
 DSSAT_BINARY = Path("KISSPATH_HOME/DSSAT/build/bin/dscsm048")
 DSSAT_DATA = Path("KISSPATH_HOME/DSSAT/Data")
 HYDROCRAFT_PYTHON = Path("KISSPATH_PYTHON_ENV/bin/python")
@@ -203,14 +205,15 @@ def main() -> None:
     check_binary_starts(DSSAT_BINARY)
 
     check_file(DSSAT_DATA / "MODEL.ERR", "DSSAT MODEL.ERR support file", critical=True)
-    check_dir(DSSAT_DATA / "Genotype" / "China", "Chinese cultivar library", critical=True)
+    # The Chinese cultivar library is prepared per simulation (see README); its absence must not block the install.
+    check_dir(DSSAT_DATA / "Genotype" / "China", "Chinese cultivar library", critical=False)
     for cultivar in [
         "MZCER048_China.CUL",
         "WHCER048_China.CUL",
         "RICER048_China.CUL",
         "SBGRO048_China.CUL",
     ]:
-        check_file(DSSAT_DATA / "Genotype" / "China" / cultivar, f"cultivar file {cultivar}", critical=True)
+        check_file(DSSAT_DATA / "Genotype" / "China" / cultivar, f"cultivar file {cultivar}", critical=False)
 
     check_executable(HYDROCRAFT_PYTHON, "HydroCraft Python interpreter", critical=True)
     for module in ["numpy", "pandas", "scipy", "ki_tools_common.crop_obs", "ki_tools_common.metrics"]:

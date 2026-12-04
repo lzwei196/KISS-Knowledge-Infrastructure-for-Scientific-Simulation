@@ -100,11 +100,21 @@ generate correctly without a validated starting point.
 KISSPATH_HOME/RZWQM2/RZWQM2/template_bengbu/
 ```
 
-This is a clean wheat template project with:
+**This template is a user-supplied scenario, not part of the official USDA-ARS RZWQM2 release.** It is an
+author-local Bengbu wheat project, and downloading the release does not provide it (the
+release's `DATA` example library holds other scenarios, e.g. Corn-Akron, see
+`test_cases/corn_akron_irr1_1985`). Whoever sets up this KI places their own complete scenario (or an
+official `DATA` example) at this path; never fabricate files to make the preflight's template check pass.
+
+A complete template project contains:
 - All 8 required input files (cntrl.dat, rzwqm.dat, rzinit.dat, plgen.dat, .met, .brk, .sno, .ana path)
 - DSSAT crop databases for maize, wheat, and soybean (.CUL, .ECO, .SPE + RZX files)
-- Pre-patched Linux binary (`main_ryzen_patched`) with correct ELF interpreter
 - Output files removed (clean state for new runs)
+
+The engine is not part of the template. It is one declared runtime per platform, the path
+`preflight_check.py` verifies and `run_rzwqm2.py` uses by default: `KISSPATH_BINARIES/rzwqm2/RZWQMrelease.exe`
+on Windows, `KISSPATH_BINARIES/rzwqm2/main_ryzen_patched` on Linux (the author's Linux template copy also
+carried that pre-patched binary). Never rename one engine into the other.
 
 ### How to create a new project
 
@@ -246,7 +256,7 @@ No achieved calibration, validation, or full-period metric values are stated in 
 
 1. **Read `knowledge_infrastructure.yaml`** to understand the full pipeline: 12 stages, their dependencies, tools, milestones, and validation checks.
 2. **Identify which stage(s) the user needs.** You do not always need to run the full pipeline. If the user already has met files, skip S2/S3. If they have a configured scenario, go straight to S8.
-3. **Check the platform.** RZWQM2 runs as a Fortran binary: `RZWQMRelease.exe` on Windows, `main_ryzen` on Linux (x86-64 with AVX2). On Linux, you may need to patch the ELF interpreter (see dt_012).
+3. **Check the platform.** RZWQM2 runs as a Fortran binary, one declared runtime per platform: `KISSPATH_BINARIES/rzwqm2/RZWQMrelease.exe` on Windows (user-supplied from the registration-gated USDA-ARS release; see `kiss.windows.yaml`), `KISSPATH_BINARIES/rzwqm2/main_ryzen_patched` on Linux (x86-64 with AVX2). The two are not interchangeable and are never renamed into each other. On Linux, you may need to patch the ELF interpreter (see dt_012).
 
 ---
 

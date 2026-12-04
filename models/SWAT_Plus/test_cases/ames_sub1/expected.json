@@ -1,0 +1,137 @@
+{
+  "description": "Expected results for the SWAT+ reference data set refdata/Ames_sub1 of the swatplus repository at tag 62.0.1: one subbasin near Ames, Iowa (12 HRUs, corn/soybean rotations, ames.pcp daily precipitation, weather generator for the other variables), simulated 1975-1977 (the upstream time.sim runs 1975-2020). The runner rewrites only time.sim (end year) and print.prt (period; HRU water balance yearly + average annual, everything else off); all other inputs are the unmodified upstream files. Anchors from hru_wb_aa.txt (1975-1977 average annual HRU water balance), hru_wb_yr.txt and crop_yld_aa.txt. The engine is the SWAT+ 62.0.1 release build; the values are what that build produces (the upstream reference outputs were made with 61.0.1 over 46 years and are not comparable).",
+  "engine_version": "SWAT+ 62.0.1 (swatplus-62.0.1-gnu-win_amd64-Rel, 'MODULAR Rev 2026.62.0.1')",
+  "years": [
+    1975,
+    1977
+  ],
+  "stdout_contains": "Execution successfully completed",
+  "result_files": [
+    "hru_wb_yr.txt",
+    "hru_wb_aa.txt",
+    "crop_yld_aa.txt",
+    "simulation.out",
+    "diagnostics.out"
+  ],
+  "numeric_checks": [
+    {
+      "name": "wb_yr_rows",
+      "file": "hru_wb_yr.txt",
+      "reduce": "n_rows",
+      "expected": 36,
+      "tol": 0,
+      "why": "12 HRUs x 3 years"
+    },
+    {
+      "name": "wb_aa_rows",
+      "file": "hru_wb_aa.txt",
+      "reduce": "n_rows",
+      "expected": 12,
+      "tol": 0,
+      "why": "12 HRUs"
+    },
+    {
+      "name": "hru1_precip_aa_mm",
+      "file": "hru_wb_aa.txt",
+      "reduce": "value",
+      "column": "precip",
+      "where": {
+        "name": "hru0001"
+      },
+      "expected": 786.039,
+      "tol": 0.1,
+      "why": "average annual precipitation 1975-1977, mm"
+    },
+    {
+      "name": "hru1_et_aa_mm",
+      "file": "hru_wb_aa.txt",
+      "reduce": "value",
+      "column": "et",
+      "where": {
+        "name": "hru0001"
+      },
+      "expected": 955.436,
+      "tol": 1.0,
+      "why": "average annual ET of HRU 1, mm"
+    },
+    {
+      "name": "hru1_surq_aa_mm",
+      "file": "hru_wb_aa.txt",
+      "reduce": "value",
+      "column": "surq_gen",
+      "where": {
+        "name": "hru0001"
+      },
+      "expected": 14.815,
+      "tol": 0.05,
+      "why": "average annual surface runoff of HRU 1, mm"
+    },
+    {
+      "name": "hru1_sw_final_mm",
+      "file": "hru_wb_aa.txt",
+      "reduce": "value",
+      "column": "sw_final",
+      "where": {
+        "name": "hru0001"
+      },
+      "expected": 137.466,
+      "tol": 0.2,
+      "why": "soil water at the end of 1977, HRU 1, mm"
+    },
+    {
+      "name": "hru1_1975_et_mm",
+      "file": "hru_wb_yr.txt",
+      "reduce": "value",
+      "column": "et",
+      "where": {
+        "name": "hru0001",
+        "yr": "1975"
+      },
+      "expected": 1110.486,
+      "tol": 1.0,
+      "why": "ET of HRU 1 in 1975, mm"
+    },
+    {
+      "name": "hru2_1975_surq_mm",
+      "file": "hru_wb_yr.txt",
+      "reduce": "value",
+      "column": "surq_gen",
+      "where": {
+        "name": "hru0002",
+        "yr": "1975"
+      },
+      "expected": 7.327,
+      "tol": 0.05,
+      "why": "surface runoff of HRU 2 in 1975, mm"
+    },
+    {
+      "name": "hru1_corn_yield_kg_ha",
+      "file": "crop_yld_aa.txt",
+      "reduce": "value",
+      "column": "MASS",
+      "where": {
+        "unit": "1",
+        "PLANTNM": "corn"
+      },
+      "expected": 2476.222,
+      "tol": 2.0,
+      "why": "average annual corn yield of HRU 1, kg/ha"
+    },
+    {
+      "name": "hru2_corn_yield_kg_ha",
+      "file": "crop_yld_aa.txt",
+      "reduce": "value",
+      "column": "MASS",
+      "where": {
+        "unit": "2",
+        "PLANTNM": "corn"
+      },
+      "expected": 2953.97,
+      "tol": 2.0,
+      "why": "average annual corn yield of HRU 2, kg/ha"
+    }
+  ],
+  "recorded_on": "2026-12-03",
+  "recorded_with": "SWAT+ 62.0.1 release build, Windows x86_64 lock build (kiss/locks/SWAT_Plus/windows-x86_64.yaml)",
+  "provenance": "refdata/Ames_sub1 of https://github.com/swat-model/swatplus at commit 6f515368525e7d84089ae0f9d33f4c9115de5679 (tag 62.0.1), LGPL-2.1. The Linux server has not run this case yet."
+}

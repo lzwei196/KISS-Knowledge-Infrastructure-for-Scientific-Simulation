@@ -938,7 +938,10 @@ print(MARKER, len(text), implementation.__file__)
             )
             self.assertTrue((root / "Demo").is_dir())
             self.assertEqual((root / "Demo").resolve(), prefix.resolve())
-            self.assertIn("linked install tree", notes[0])
+            self.assertTrue(any("linked install tree" in n for n in notes), notes)
+            # the Linux-named engine the KI declares now exists with the built bytes
+            self.assertTrue(any("aliased demo -> demo.exe" in n for n in notes), notes)
+            self.assertEqual((root / "Demo" / "build" / "bin" / "demo").read_bytes(), b"MZ")
 
     def test_agent_distribution_is_placed_at_manifest_path(self):
         with tempfile.TemporaryDirectory() as td:
@@ -1285,6 +1288,10 @@ print(MARKER, len(text), implementation.__file__)
                 path_items.index(str(resolved_prefix / "Library" / "bin")),
                 path_items.index("C:\\base"),
             )
+            # UTF-8 mode by default for the environment's interpreter; an explicit caller value wins
+            self.assertEqual(env["PYTHONUTF8"], "1")
+            kept = paths.with_python_runtime(python, {"PATH": "C:\\base", "PYTHONUTF8": "0"})
+            self.assertEqual(kept["PYTHONUTF8"], "0")
 
     @unittest.skipUnless(os.name == "nt", "Windows conda activation layout")
     def test_runnable_probe_activates_recorded_conda_python(self):
@@ -1770,21 +1777,21 @@ class ClipboardTests(unittest.TestCase):
             native = SimpleNamespace(FOLDER_DIALOG="folder")
             bridge = desktop_app._DesktopApi(native)
             selected = str(Path(td) / "research")
-            bridge.window = SimpleNamespace(
+            bridge._window = SimpleNamespace(
                 create_file_dialog=mock.Mock(return_value=(selected,)))
 
             self.assertEqual(bridge.choose_project_parent(td), selected)
-            bridge.window.create_file_dialog.assert_called_once_with(
+            bridge._window.create_file_dialog.assert_called_once_with(
                 "folder", directory=td, allow_multiple=False)
 
     def test_native_project_folder_picker_starts_at_existing_ancestor(self):
         native = SimpleNamespace(FOLDER_DIALOG="folder")
         bridge = desktop_app._DesktopApi(native)
-        bridge.window = SimpleNamespace(create_file_dialog=mock.Mock(return_value=None))
+        bridge._window = SimpleNamespace(create_file_dialog=mock.Mock(return_value=None))
         missing = Path(tempfile.gettempdir()) / "not-created" / "new-location"
 
         self.assertIsNone(bridge.choose_project_parent(str(missing)))
-        bridge.window.create_file_dialog.assert_called_once_with(
+        bridge._window.create_file_dialog.assert_called_once_with(
             "folder", directory=str(Path(tempfile.gettempdir())),
             allow_multiple=False)
 
@@ -3911,7 +3918,7 @@ class AgentSetupTests(unittest.TestCase):
             self.assertTrue(status["ok"])
             self.assertTrue(status["agent_setup"])
             self.assertIsNotNone(status["verified_at"])
-            self.assertEqual(status["steps"][-1]["name"], "preflight")
+            self.assertEqual([s["name"] for s in status["steps"]][-2:], ["preflight", "host-verdict"])
             self.assertEqual(status["ki_content_digest"], ki_verification.content_digest(live))
             ki_guard.require_intact(live)
 

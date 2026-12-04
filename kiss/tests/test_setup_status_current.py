@@ -43,7 +43,7 @@ def test_final_pass_keeps_source_evidence_in_history_not_active_failed_rows(case
     assert finish(case)
     current = saved_status(case)
     assert current["ok"] and current["primary_error"] is None
-    assert [row["name"] for row in current["steps"]] == ["manifest-requirements", "preflight"]
+    assert [row["name"] for row in current["steps"]] == ["manifest-requirements", "preflight", "host-verdict"]
     assert all(row["ok"] for row in current["steps"])
     assert history(case) == [prior]
     prompt = setup_status.guidance(case.root)
@@ -79,7 +79,7 @@ def test_failed_initial_check_is_published_before_provider_and_recovery_is_fresh
         monkeypatch.setitem(providers.PROVIDERS, "fixture", fake)
         monkeypatch.setattr(providers, "run", provider)
         want = "cli:fixture"
-    c.handler._stream_agent_setup({"model": "Demo", "provider": want})
+    c.handler._stream_agent_setup({"model": "Demo", "provider": want, "agent_mode": "direct"})
     assert observed
     assert setup_jobs.status(c.workroot, "Demo")["state"] == "completed"
     assert saved_status(c)["ok"]
@@ -104,7 +104,7 @@ def test_passed_script_but_failed_host_projection_is_the_actual_provider_blocker
         assert "old compiler error" not in tasks[-1]
         yield "Current projection remains blocked.\n"
     monkeypatch.setattr(api, "run", provider)
-    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek"})
+    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek", "agent_mode": "direct"})
     assert tasks and not saved_status(c)["ok"]
     assert saved_status(c)["primary_error"]["detail"] == "current source identity changed"
     assert setup_jobs.status(c.workroot, "Demo")["state"] == "failed"
@@ -130,7 +130,7 @@ def test_error_before_initial_check_does_not_replay_old_acquisition_failure(read
         raise ValueError("current preparation refused")
     monkeypatch.setattr(setup, "prepare", fail)
     monkeypatch.setattr(api, "run", lambda *a, **k: pytest.fail("provider must not launch"))
-    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek"})
+    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek", "agent_mode": "direct"})
     current = saved_status(c)
     assert not current["ok"] and current["steps"] == []
     assert "current preparation refused" in current["primary_error"]["detail"]
@@ -155,7 +155,7 @@ def test_host_exception_replaces_pending_verification_without_reviving_history(r
         raise RuntimeError("current host verification failed unexpectedly")
     monkeypatch.setattr(gui, "_setup_projection_check", fail)
     monkeypatch.setattr(api, "run", lambda *a, **k: pytest.fail("provider must not launch"))
-    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek"})
+    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek", "agent_mode": "direct"})
     current = saved_status(c)
     assert not current["ok"] and current["primary_error"]["name"] == "setup-job"
     assert "current host verification failed unexpectedly" in current["primary_error"]["detail"]

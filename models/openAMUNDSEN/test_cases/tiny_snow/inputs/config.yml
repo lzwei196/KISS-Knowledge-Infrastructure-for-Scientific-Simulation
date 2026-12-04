@@ -1,0 +1,37 @@
+domain: tiny
+start_date: 2020-01-01
+end_date: 2020-01-10
+resolution: 100
+timestep: h
+crs: epsg:32632
+timezone: 1
+results_dir: results
+log_level: WARNING
+input_data:
+  grids:
+    dir: grids
+  meteo:
+    dir: meteo
+    format: csv
+    crs: epsg:32632
+output_data:
+  grids:
+    format: memory
+    variables:
+      - var: snow.swe
+        freq: D
+        agg: mean
+      - var: snow.runoff
+        freq: D
+        agg: sum
+      - var: snow.melt
+        freq: D
+        agg: sum
+      - var: meteo.precip
+        freq: D
+        agg: sum
+  timeseries:
+    format: csv
+    points:
+      - x: 650250.0
+        y: 5200250.0

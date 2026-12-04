@@ -1,0 +1,35 @@
+{
+  "test_case": "PyDeltaRCM tiny_delta (synthetic 12x24-cell seeded delta, 3 steps)",
+  "engine": {
+    "name": "pyDeltaRCM",
+    "version": "2.2.0",
+    "binary": "the workspace Python interpreter of the PyDeltaRCM lock (kiss/locks/PyDeltaRCM/windows-x86_64.yaml, product kind package, module pyDeltaRCM)",
+    "source": "synthetic YAML configuration written for this case",
+    "license": "inputs public domain; pyDeltaRCM MIT"
+  },
+  "ki": {
+    "model": "PyDeltaRCM"
+  },
+  "simulation": {
+    "n_update_steps": 3,
+    "dt_s": 15000,
+    "grid": "12x24 cells, dx 50 m",
+    "seed": 42,
+    "runtime_seconds": "about 20"
+  },
+  "files": {
+    "inputs/tiny.yaml": {
+      "bytes": 194,
+      "sha256": "801b438741b270cc499fa33b4ef64b6c54ce0eea17cc58b97934073cc12941ef"
+    },
+    "expected.json": {
+      "bytes": 2773,
+      "sha256": "2aa6a8c9ed0329b98e487a9fc55f514e3bda034ff4842785b67498ccce50873c"
+    }
+  },
+  "run": {
+    "cwd": "clean dir with tiny.yaml",
+    "command": "python -c \"import pyDeltaRCM; m=pyDeltaRCM.DeltaModel(input_file='tiny.yaml'); [m.update() for _ in range(3)]; m.finalize()\"",
+    "reference": "python run_reference.py"
+  }
+}

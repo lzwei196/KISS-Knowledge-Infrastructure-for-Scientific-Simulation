@@ -11,8 +11,9 @@ from pathlib import Path
 MODEL_ID = "PIHM"
 KI_DIR = Path(__file__).resolve().parent
 MODEL_ROOT = KI_DIR.parent
-REPO_DIR = MODEL_ROOT / "source" / "repo"
-PIHM_BINARY = REPO_DIR / "flux-pihm"
+# Windows: the PIHM lock unpacks MM-PIHM v1.0.0 under the workspace prefix and builds flux-pihm.exe at its root.
+REPO_DIR = Path("KISSPATH_BINARIES/PIHM/source/repo") if os.name == "nt" else MODEL_ROOT / "source" / "repo"
+PIHM_BINARY = REPO_DIR / ("flux-pihm.exe" if os.name == "nt" else "flux-pihm")
 HYDRO_PYTHON = Path("KISSPATH_PYTHON_ENV/bin/python")
 TRIPLETS = KI_DIR / "diagnostics" / "triplets.yaml"
 

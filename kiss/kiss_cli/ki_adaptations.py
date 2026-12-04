@@ -175,6 +175,18 @@ def _portable_path_identity():
                   "manifest": implementation_identity.module_digest(manifest)})
 
 
+def _fresh_projector(model=None, report=None):
+    """Dispatch exact Desktop path policies without interpreting model science."""
+    from . import ki_fresh_paths, ki_modflow_paths
+    if report is not None:
+        policy = report.get("policy") if isinstance(report, dict) else None
+        for projector in (ki_fresh_paths, ki_modflow_paths):
+            if policy == projector.FRESH_POLICY:
+                return projector
+        raise AdaptationError("Unknown Desktop path projection policy")
+    return ki_modflow_paths if model == "MODFLOW6" else ki_fresh_paths
+
+
 def _runtime_target(cfg, model, target_root):
     """Only the host's own installation/project KI directory may be bound."""
     if (not isinstance(model, str) or not model or model in {".", ".."}
@@ -202,13 +214,13 @@ def _context(source, cfg, *, model=None, library_root=None, manifest=None, helpe
     # The cache marker only proves local consistency. Reuse additionally needs
     # the host-selected source comparison, captured in signed provenance here.
     helpers = prepared if prepared is not None and expected == prepared else None
-    from . import ki_fresh_paths
     context = {"model": model, "upstream_digest": _digest(source),
             "platform": installation_platform(), "architecture": platform.machine().casefold(),
             "effective_manifest_digest": _hash(recipe), "helper_source_digest": helpers,
             "projection_policy": PROJECTION_POLICY,
             "path_normalizer": (_portable_path_identity() if declaration else
-                                ki_fresh_paths.source_digest() if model == "WOFOST" else None)}
+                                _fresh_projector(model).source_digest()
+                                if model in {"WOFOST", "MODFLOW6"} else None)}
     if declaration is not None:
         context["runtime_paths"] = declaration
     return context
@@ -329,13 +341,13 @@ def _projection_doc(source, dest, cfg, context, selected, *, library_root=None, 
     portable = selected["portable_root"] if selected else str(upstream)
     portable_digest = selected["portable_digest"] if selected else upstream_digest
     if path_projection is not None:
-        from . import ki_fresh_paths
+        projector = _fresh_projector(report=path_projection)
         # Persist evidence against retained exact source bytes, never a
         # disposable download/draft which may disappear after adoption.
-        path_projection = ki_fresh_paths.validate_fresh_projection(Path(portable), dest, cfg,
+        path_projection = projector.validate_fresh_projection(Path(portable), dest, cfg,
             target_root=target_root or dest, ordinary_digest=path_projection["ordinary_digest"],
             ordinary_files=path_projection["ordinary_files"])
-        ki_fresh_paths.require_fresh_current(path_projection)
+        projector.require_fresh_current(path_projection)
     recipe = _recipe(source, context["model"], manifest)
     if _hash(recipe) != context["effective_manifest_digest"]:
         raise AdaptationError("Effective recipe changed before its projection was recorded")
@@ -407,6 +419,7 @@ def project_runtime(source, dest, cfg, *, model, target_root, manifest=None):
     All KI projection callers use it; shared helper packages still use port.
     """
     from . import ki_fresh_paths
+    projector = _fresh_projector(model)
     source = Path(source).absolute()
     dest = port.validate_materialisation_destination(Path(dest).absolute())
     if dest.exists() and any(dest.iterdir()):
@@ -422,8 +435,8 @@ def project_runtime(source, dest, cfg, *, model, target_root, manifest=None):
         # An explicit convention is selected BEFORE the legacy rewrite. An
         # unrecognized legacy package must never fall through on an exception.
         changes = ({} if declaration else
-                   ki_fresh_paths.expected_fresh_changes(source, model, cfg, target_root=target_root))
-        runtime_paths = ki_fresh_paths._fresh_runtime(cfg) if changes else None
+                   projector.expected_fresh_changes(source, model, cfg, target_root=target_root))
+        runtime_paths = projector._fresh_runtime(cfg) if changes else None
     except (ValueError, OSError, SyntaxError, TypeError) as error:
         raise AdaptationError(f"Unsupported {model} fresh path contract; verify a reconciled KI before use: {error}") from error
     # Every KI binds its own paths to its final directory, not this physical
@@ -439,14 +452,21 @@ def project_runtime(source, dest, cfg, *, model, target_root, manifest=None):
         ordinary_files = ki_fresh_paths.tree_files(dest)
         for name, value in changes.items():
             target = dest / name
-            ki_fresh_paths._ordinary(target)  # Ordinary, unshared files only.
-            target.write_bytes(value)
-        path_projection = ki_fresh_paths.validate_fresh_projection(
+            if name in ordinary_files:
+                ki_fresh_paths._ordinary(target)  # Ordinary, unshared files only.
+                target.write_bytes(value)
+            elif name in getattr(projector, "NEW_FILES", ()):
+                port.validate_materialisation_destination(target.parent)
+                with target.open("xb") as stream:
+                    stream.write(value)
+            else:
+                raise AdaptationError("Desktop path projection introduced an undeclared file")
+        path_projection = projector.validate_fresh_projection(
             source, dest, cfg, target_root=target_root,
             ordinary_digest=ordinary_digest, ordinary_files=ordinary_files)
         if path_projection["runtime"] != runtime_paths:
             raise AdaptationError("Runtime/helper bytes changed during fresh path projection")
-        ki_fresh_paths.require_fresh_current(path_projection)
+        projector.require_fresh_current(path_projection)
     if (_digest(source) != source_before or _hash(_recipe(source, model, manifest)) != recipe_before
             or software_verification.runtime_identity(cfg) != runtime_before):
         raise AdaptationError("Source or saved runtime context changed during KI projection")
@@ -523,12 +543,11 @@ def projection(live, cfg):
     if doc.get("portable_report"):
         ki_verification.require_current(root, doc["portable_report"])
     if doc.get("path_projection") is not None:
-        from . import ki_fresh_paths
         report = doc["path_projection"]
         if (report.get("logical_target") != doc.get("logical_target")
                 or report.get("policy_sha256") != doc["context"].get("path_normalizer")):
             raise AdaptationError("Fresh projection policy/target differs from its signed lineage")
-        ki_fresh_paths.require_fresh_current(report, candidate_root=live)
+        _fresh_projector(report=report).require_fresh_current(report, candidate_root=live)
     return doc
 
 
@@ -682,16 +701,16 @@ def _legacy_source_only_change(doc, cfg):
 
 def _recheck_fresh_policy(doc, live):
     """Only the policy fingerprint may expire in an otherwise exact proof."""
-    from . import ki_fresh_paths
     report = doc.get("path_projection")
     if (not isinstance(report, dict)
             or report.get("logical_target") != doc.get("logical_target")
             or report.get("policy_sha256") != doc["context"].get("path_normalizer")):
         raise AdaptationError("Fresh projection policy/target differs from its signed lineage")
-    checked = {**report, "policy_sha256": ki_fresh_paths.source_digest()}
+    projector = _fresh_projector(report=report)
+    checked = {**report, "policy_sha256": projector.source_digest()}
     # Full source/runtime/ordinary inventory and unchanged decisions must still
     # reproduce under the current verifier. This is not an exception fallback.
-    ki_fresh_paths.require_fresh_current(checked, candidate_root=live)
+    projector.require_fresh_current(checked, candidate_root=live)
 
 
 def refresh_project_projection(live, cfg, *, model, manifest=None):
@@ -740,10 +759,9 @@ def refresh_projection(live, cfg, *, source, model, library_root, manifest=None)
         except AdaptationError:
             pass
         except ValueError:
-            from . import ki_fresh_paths
             old_paths = original.get("path_projection")
             if (not isinstance(old_paths, dict)
-                    or old_paths.get("policy_sha256") == ki_fresh_paths.source_digest()):
+                    or old_paths.get("policy_sha256") == _fresh_projector(report=old_paths).source_digest()):
                 raise
             _recheck_fresh_policy(original, live)
         _runtime_target(cfg, model, live)
@@ -788,8 +806,7 @@ def refresh_projection(live, cfg, *, source, model, library_root, manifest=None)
             ki_verification.require_current(portable, original["portable_report"])
         old_paths = original.get("path_projection")
         if old_paths is not None:
-            from . import ki_fresh_paths
-            if old_paths.get("runtime") != ki_fresh_paths._fresh_runtime(cfg):
+            if old_paths.get("runtime") != _fresh_projector(report=old_paths)._fresh_runtime(cfg):
                 raise AdaptationError("Fresh-path runtime bytes changed; application refresh cannot replace their proof")
             _recheck_fresh_policy(original, live)
         selected = ({key: original[key] for key in
@@ -1010,11 +1027,11 @@ def prepare_registration(live, cfg, portable, portable_report, runtime_candidate
     origin = projection(live, cfg)
     if origin is None or not origin.get("reusable"):
         raise AdaptationError("Reusable repair requires proven portable KI and helper provenance")
-    from . import ki_fresh_paths
     if (origin["context"].get("projection_policy") != PROJECTION_POLICY
-            or (origin["context"].get("model") == "WOFOST"
+            or (origin["context"].get("model") in {"WOFOST", "MODFLOW6"}
                 and not origin["context"].get("runtime_paths")
-                and origin["context"].get("path_normalizer") != ki_fresh_paths.source_digest())):
+                and origin["context"].get("path_normalizer") !=
+                    _fresh_projector(origin["context"]["model"]).source_digest())):
         raise AdaptationError("Portable lineage uses an older path projection policy; reconcile and review its source before reuse")
     portable, runtime_candidate = Path(portable), Path(runtime_candidate)
     ki_verification.require_current(portable, portable_report, kind=ki_verification.detect_kind(portable))
@@ -1031,17 +1048,17 @@ def prepare_registration(live, cfg, portable, portable_report, runtime_candidate
             raise AdaptationError("Runtime candidate is not the exact projection of the portable repair")
         path_projection = None
         if expected_paths is not None:
-            from . import ki_fresh_paths
-            path_projection = ki_fresh_paths.validate_fresh_projection(portable, runtime_candidate, cfg,
+            projector = _fresh_projector(report=expected_paths)
+            path_projection = projector.validate_fresh_projection(portable, runtime_candidate, cfg,
                 target_root=live, ordinary_digest=expected_paths["ordinary_digest"],
                 ordinary_files=expected_paths["ordinary_files"])
     retained, digest = _remember(portable)
     ki_verification.require_current(retained, portable_report)
     if path_projection is not None:
-        path_projection = ki_fresh_paths.validate_fresh_projection(retained, runtime_candidate, cfg,
+        path_projection = projector.validate_fresh_projection(retained, runtime_candidate, cfg,
             target_root=live, ordinary_digest=path_projection["ordinary_digest"],
             ordinary_files=path_projection["ordinary_files"])
-        ki_fresh_paths.require_fresh_current(path_projection)
+        projector.require_fresh_current(path_projection)
     ki_verification.require_current(runtime_candidate, runtime_report)
     if projection(live, cfg) != origin:
         raise AdaptationError("Project lineage changed while preparing its reusable repair")
@@ -1088,8 +1105,8 @@ def register(prepared, live, cfg):
                        reconciliation=None, path_projection=prepared.get("path_projection"),
                        logical_target=str(live))
         if updated["path_projection"] is not None:
-            from . import ki_fresh_paths
-            ki_fresh_paths.require_fresh_current(updated["path_projection"], candidate_root=live)
+            _fresh_projector(report=updated["path_projection"]).require_fresh_current(
+                updated["path_projection"], candidate_root=live)
         # Publish reuse authority last. A failed projection write cannot leave
         # a new repair available to unrelated projects. If publication fails,
         # keep the valid local lineage and report failure; no new registry

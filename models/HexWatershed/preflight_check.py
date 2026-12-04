@@ -64,6 +64,9 @@ def manifest_binary_path():
 
 
 def discover_binary():
+    if os.name == "nt":
+        # Windows installs the lock's build/hexwatershed.exe under the HexWatershed prefix (kiss.windows.yaml produces).
+        return Path("KISSPATH_BINARIES/HexWatershed/build/hexwatershed.exe")
     from_manifest = manifest_binary_path()
     if from_manifest is not None:
         return from_manifest

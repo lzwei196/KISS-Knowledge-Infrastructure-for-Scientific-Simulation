@@ -14,6 +14,7 @@ lets an agent adapt a general KI to one case without mutating the curated KI.
 from __future__ import annotations
 
 import contextlib
+import copy
 import hashlib
 import importlib
 import importlib.metadata
@@ -25,6 +26,7 @@ import shlex
 import shutil
 import sys
 import tempfile
+import threading
 import time
 import uuid
 from pathlib import Path
@@ -56,6 +58,11 @@ BACKEND_MODULES = (
     "pymoo.util.ref_dirs",
 )
 ALGORITHMS = frozenset(("dds", "sceua", "dream", "nsga2", "nsga3", "moead"))
+_PROBE_TIMEOUT = 15.0
+_PROBE_READY_TTL = 60.0
+_PROBE_FAILURE_TTL = 10.0
+_PROBE_LOCK = threading.Lock()
+_PROBE_CACHE = None
 
 
 def _valid_framework(path: Path) -> bool:
@@ -149,7 +156,12 @@ def backend_module_status() -> dict[str, dict]:
     return out
 
 
-def framework_status() -> dict:
+def framework_status_direct() -> dict:
+    """Import numerical backends only in the explicit calibration-status child.
+
+    Native numerical DLL initialization can block other threads in a frozen
+    Windows process. Desktop requests must use framework_status instead.
+    """
     root = framework_root()
     dependencies = dependency_status()
     backend_modules = backend_module_status()
@@ -164,7 +176,114 @@ def framework_status() -> dict:
         "mode": "shared-engine",
         "dependencies": dependencies,
         "backend_modules": backend_modules,
+        "probe_state": "verified",
     }
+
+
+def _probe_failure(root: Path | None, kind: str, message: str) -> dict:
+    return {
+        "available": root is not None, "ready": False,
+        "repository": FRAMEWORK_REPOSITORY, "commit": FRAMEWORK_COMMIT,
+        "engine_root": str(root) if root else None, "mode": "shared-engine",
+        # A failed inspection establishes nothing about individual imports.
+        "dependencies": {}, "backend_modules": {}, "probe_state": "error",
+        "probe_error": {"kind": kind, "message": message},
+    }
+
+
+def _probe_file_key(path) -> tuple:
+    try:
+        value = Path(path).stat()
+        return (str(path), value.st_size, value.st_mtime_ns)
+    except OSError:
+        return (str(path), None, None)
+
+
+def _probe_context(root: Path | None) -> tuple[tuple, list[str], dict]:
+    frozen = bool(getattr(sys, "frozen", False))
+    package_root = Path(__file__).resolve().parents[1]
+    env = dict(os.environ)
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    if root is not None:
+        env["GEOFORGE_CALIBRATION_FRAMEWORK"] = str(root)
+    if not frozen:
+        env["PYTHONPATH"] = str(package_root) + os.pathsep + env.get("PYTHONPATH", "")
+    prefix = [sys.executable] if frozen else [sys.executable, "-m", "kiss_cli"]
+    key = (
+        _probe_file_key(sys.executable), frozen, sys.prefix,
+        str(getattr(sys, "_MEIPASS", "")), str(root),
+        _probe_file_key(__file__), _probe_file_key(package_root / "kiss_cli/cli.py"),
+        tuple(_probe_file_key(root / relative) for relative in (
+            "calibration_kit/__init__.py", "calibration_kit/CALIBRATION_YAML_SCHEMA.md",
+            "calibration_kit/CALIBRATION_FRAMEWORK_DESIGN.md")) if root else (),
+        tuple(env.get(name, "") for name in (
+            "GEOFORGE_CALIBRATION_FRAMEWORK", "PYTHONPATH", "PYTHONHOME", "PATH")),
+    )
+    return key, [*prefix, "calibration-status"], env
+
+
+def _framework_probe(root: Path | None, command: list[str], env: dict) -> dict:
+    from . import execution
+    # The shared launcher hides Windows console windows, owns the child tree,
+    # kills/reaps it on timeout, and includes it in Desktop shutdown cleanup.
+    result = execution.run_process(
+        command, cwd=Path(sys.executable).resolve().parent, env=env,
+        timeout=_PROBE_TIMEOUT)
+    if result.status == "timed_out":
+        return _probe_failure(root, "timeout",
+            f"Calibration capability check timed out after {_PROBE_TIMEOUT:g} seconds; "
+            "dependency usability was not verified.")
+    if result.status not in {"succeeded", "failed"} or result.returncode not in (0, 1):
+        return _probe_failure(root, result.status,
+            "The calibration capability check could not complete; dependency usability was not verified.")
+    try:
+        status = json.loads(result.stdout)
+        if not isinstance(status, dict):
+            raise ValueError("expected an object")
+        for field, names in (("dependencies", REQUIRED_DEPENDENCIES),
+                             ("backend_modules", BACKEND_MODULES)):
+            values = status.get(field)
+            if (not isinstance(values, dict) or set(values) != set(names) or
+                    any(not isinstance(item, dict) or type(item.get("available")) is not bool
+                        for item in values.values())):
+                raise ValueError("incomplete import evidence")
+        ready = (root is not None and all(item["available"] for field in
+                 ("dependencies", "backend_modules") for item in status[field].values()))
+        expected = {
+            "repository": FRAMEWORK_REPOSITORY, "commit": FRAMEWORK_COMMIT,
+            "engine_root": str(root) if root else None, "mode": "shared-engine",
+            "probe_state": "verified",
+        }
+        if (any(status.get(key) != value for key, value in expected.items()) or
+                status.get("available") is not (root is not None) or
+                status.get("ready") is not ready or result.returncode != (0 if ready else 1) or
+                "probe_error" in status):
+            raise ValueError("inconsistent capability evidence")
+        return status
+    except (TypeError, ValueError):
+        return _probe_failure(root, "invalid_output",
+            "The calibration capability check returned invalid evidence; dependency usability was not verified.")
+
+
+def framework_status() -> dict:
+    """Read bounded, briefly cached import evidence from an isolated child.
+
+    Never load numerical libraries into the Desktop's HTTP process. A single
+    lock deduplicates concurrent first requests; callers receive independent
+    copies so project manifests cannot modify the shared observation.
+    """
+    global _PROBE_CACHE
+    root = framework_root()
+    key, command, env = _probe_context(root)
+    with _PROBE_LOCK:
+        if _PROBE_CACHE is not None:
+            cached_key, expires, status = _PROBE_CACHE
+            if cached_key == key and time.monotonic() < expires:
+                return copy.deepcopy(status)
+        status = _framework_probe(root, command, env)
+        ttl = _PROBE_READY_TTL if status["ready"] else _PROBE_FAILURE_TTL
+        _PROBE_CACHE = (key, time.monotonic() + ttl, status)
+        return copy.deepcopy(status)
 
 
 def with_framework_env(env: dict[str, str] | None = None) -> dict[str, str]:
@@ -773,6 +892,8 @@ def run_project(*, project: Path, ki_name: str, ki_path: Path,
                            "reason": "Stopped by the user before calibration started."}}
     status = framework_status()
     if not status.get("ready"):
+        if status.get("probe_error"):
+            raise RuntimeError(status["probe_error"]["message"])
         missing = [name for name, item in {**status.get("dependencies", {}),
                                          **status.get("backend_modules", {})}.items()
                    if not item.get("available")]
@@ -1052,6 +1173,12 @@ def prompt_block(project: Path, kis=()) -> str:
             f"Pinned framework commit: {status['commit']}",
             "The required numpy, PyYAML, SPOTPY, and pymoo runtimes are bundled.",
             "Direct API: call the typed run_calibration tool; do not launch system Python.",
+        ]
+    elif status.get("probe_error"):
+        lines += [
+            "The shared numerical engine's usability has not been verified.",
+            status["probe_error"]["message"],
+            "You may prepare an adapter and case plan, but do not claim that optimization ran.",
         ]
     else:
         lines += [

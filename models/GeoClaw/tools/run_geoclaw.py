@@ -39,8 +39,20 @@ import shutil
 # An explicit value is used as given; if it does not work the run fails (no fallback).
 # ---------------------------------------------------------------------------
 GEOCLAW_WORK = "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/GeoClaw"
-CLAW_PYTHON_DEFAULT = GEOCLAW_WORK + "/venv/bin/python"
-CLAW_DIR_DEFAULT = GEOCLAW_WORK + "/clawpack"
+WINDOWS = os.name == "nt"
+# Windows: the GeoForge lock installs the Clawpack tree, the MSYS2 UCRT64 gfortran and the
+# MSYS2 make/sh under the GeoClaw binaries folder and clawpack into the workspace Python;
+# make .exe writes xgeoclaw.exe.
+LOCK_ROOT = "KISSPATH_BINARIES/GeoClaw"
+FC_DEFAULT = "gfortran"
+if WINDOWS:
+    CLAW_PYTHON_DEFAULT = "KISSPATH_PYTHON_ENV/bin/python"
+    CLAW_DIR_DEFAULT = LOCK_ROOT + "/clawpack"
+    if os.path.isfile(LOCK_ROOT + "/.toolchain/msys2/root/ucrt64/bin/gfortran.exe"):
+        FC_DEFAULT = LOCK_ROOT + "/.toolchain/msys2/root/ucrt64/bin/gfortran.exe"
+else:
+    CLAW_PYTHON_DEFAULT = GEOCLAW_WORK + "/venv/bin/python"
+    CLAW_DIR_DEFAULT = GEOCLAW_WORK + "/clawpack"
 CLAW_IMPORT_CHECK = "import clawpack.geoclaw, clawpack.clawutil"
 
 # Files xgeoclaw writes into the output folder (removed before a fresh run with --overwrite)
@@ -95,7 +107,7 @@ def resolve_engine(args):
         errors.append(f"Clawpack source tree not usable: {claw!r} ({src}); set --claw-dir / CLAW "
                       f"(server default {CLAW_DIR_DEFAULT}, see its setup_env.sh)")
 
-    fc, src = _pick(args.fc, "--fc", "FC", "gfortran")
+    fc, src = _pick(args.fc, "--fc", "FC", FC_DEFAULT)
     if fc and os.sep in fc:  # a path (not a bare command name): make runs in run_dir
         fc = os.path.abspath(fc)
     eng["fc"], eng["fc_source"] = fc, src
@@ -110,6 +122,16 @@ def engine_env(eng):
     if eng.get("claw_dir"):
         env["CLAW"] = eng["claw_dir"]
     env["PATH"] = os.path.dirname(eng["claw_python"]) + os.pathsep + env.get("PATH", "")
+    if WINDOWS:
+        # make runs its recipes with the MSYS2 sh: forward-slash paths, and the compiler's
+        # folder plus the MSYS2 usr/bin (make, sh, coreutils) beside it on PATH
+        for name in ("CLAW_PYTHON", "FC", "CLAW"):
+            if env.get(name):
+                env[name] = env[name].replace("\\", "/")
+        fc_dir = os.path.dirname(env["FC"]) if os.path.isabs(env["FC"]) else ""
+        extra = [d for d in (fc_dir, os.path.join(fc_dir, "..", "..", "usr", "bin"))
+                 if fc_dir and os.path.isdir(d)]
+        env["PATH"] = os.pathsep.join([os.path.normpath(d) for d in extra] + [env["PATH"]])
     return env
 
 
@@ -241,9 +263,12 @@ def _run_setrun(run_dir, timeout, claw_python, env):
 
 def _compile(run_dir, timeout, env):
     """Compile Fortran sources using Makefile."""
+    # Windows looks a bare program name up on this process's PATH, not env's: resolve make
+    # on the PATH engine_env built (the lock's MSYS2 usr/bin)
+    make = (shutil.which("make", path=env.get("PATH")) or "make") if WINDOWS else "make"
     try:
         proc = subprocess.run(
-            ["make", ".exe"],
+            [make, ".exe"],
             cwd=run_dir,
             capture_output=True,
             text=True,
@@ -282,6 +307,8 @@ def _run_executable(run_dir, executable, timeout, env, overwrite=False):
     # Find executable
     exe_path = None
     candidates = ["xgeoclaw", "xgeo", "xclaw"]
+    if WINDOWS:
+        candidates = [c + ".exe" for c in candidates]
     if executable:
         exe_path = os.path.abspath(executable)
     else:

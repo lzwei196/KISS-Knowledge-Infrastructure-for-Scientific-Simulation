@@ -139,7 +139,7 @@ class Preflight:
             )
         return self.record("import", module, critical, True, label)
 
-    def check_epic_starts(self, binary, wine):
+    def check_epic_starts(self, binary, wine_runtime):
         subject = os.path.realpath(binary)
         try:
             with tempfile.TemporaryDirectory(prefix="epic_preflight_") as work:
@@ -149,8 +149,10 @@ class Preflight:
                         shutil.copy2(src, os.path.join(work, fn))
                 exe = os.path.join(work, os.path.basename(binary))
                 shutil.copy2(binary, exe)
+                # EPIC is a Windows program: run it natively on Windows, through Wine elsewhere.
+                launcher = [exe] if os.name == "nt" else [wine_runtime, exe]
                 proc = subprocess.run(
-                    [wine, exe],
+                    launcher,
                     cwd=work,
                     stdin=subprocess.DEVNULL,
                     stdout=subprocess.PIPE,
@@ -226,10 +228,14 @@ def main():
     add_kdt_common_to_path()
 
     binary = resolve_epic_binary(ki_dir)
-    wine = shutil.which("wine") or "wine"
+    native_windows = os.name == "nt"
+    wine_runtime = None if native_windows else (shutil.which("wine") or "wine")
 
     preflight.check_file(binary, "EPIC 1102 binary", kind="binary", executable=True)
-    preflight.check_binary_in_path("wine", "Wine runtime")
+    if native_windows:
+        preflight.record("binary", "native Windows runtime", True, True, "Windows runtime")
+    else:
+        preflight.check_binary_in_path("wine", "Wine runtime")
     preflight.check_dir(templates_dir, "templates/")
     for fn in REQUIRED_TEMPLATES:
         preflight.check_file(os.path.join(templates_dir, fn), f"template {fn}")
@@ -250,7 +256,7 @@ def main():
         preflight.check_import(module, label)
 
     print()
-    preflight.check_epic_starts(binary, wine)
+    preflight.check_epic_starts(binary, wine_runtime)
 
     print()
     triplets = triplets_path(ki_dir)

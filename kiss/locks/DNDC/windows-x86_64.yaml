@@ -1,0 +1,34 @@
+kiss_lock_version: 1
+model: DNDC
+platform: windows
+architecture: x86_64
+status: manual
+generated: '2026-11-22'
+provenance:
+  method: 'hand-written manual lock (stage 6 route, like APEX): DNDC95.exe is a native Windows program the Institute
+    for the Study of Earth, Oceans and Space (UNH) distributes from an unversioned download page, so the user supplies
+    the file and the host verifies it structurally (a PE executable of plausible size), records its bytes and places
+    it as the product; the KI preflight already checks the MZ header and, on Windows, runs the program natively
+    instead of under Wine'
+  upstream: https://www.dndc.sr.unh.edu/
+  release: 'DNDC 9.5 (the version the KI contract names: DNDC95.exe)'
+toolchain: []
+artifacts:
+- name: dndc95
+  kind: manual
+  filename: DNDC95.exe
+  url: https://www.dndc.sr.unh.edu/
+  accept:
+    pe: true
+    min_size: 500000
+build:
+  steps: []
+product:
+  path: DNDC95.exe
+  verify: probe
+  runtime_closure: []
+  probe_timeout: 25
+python:
+  requirements:
+  - PyYAML==6.0.4
+  resolved_with: "pip dry-run report on CPython 3.11.0 win-amd64, 2026-11-28; closure of the KI preflight's imports (yaml) and the manifest's python_deps, versions shared with the other locks; proved 2026-11-28 on Windows 10 AMD64: the pins installed into a fresh venv (pip check ok) and the imports succeeded"

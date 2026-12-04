@@ -23,6 +23,26 @@ import tempfile
 from pathlib import Path
 from datetime import datetime
 
+# Windows: the GR4J___airGR lock installs conda-forge R with airGR under the workspace prefix; R.dll needs the
+# environment's library folders on PATH. Elsewhere Rscript comes from PATH as before.
+R_ENV = Path("KISSPATH_BINARIES/GR4J___airGR/env") if os.name == "nt" else None
+
+
+def rscript_executable():
+    if R_ENV is not None and (R_ENV / "Lib" / "R" / "bin" / "Rscript.exe").is_file():
+        return str(R_ENV / "Lib" / "R" / "bin" / "Rscript.exe")
+    return "Rscript"
+
+
+def rscript_env():
+    env = os.environ.copy()
+    if R_ENV is None:
+        return env
+    folders = [R_ENV / "Lib" / "R" / "bin" / "x64", R_ENV / "Lib" / "R" / "bin", R_ENV / "Library" / "mingw-w64" / "bin",
+               R_ENV / "Library" / "usr" / "bin", R_ENV / "Library" / "bin", R_ENV / "Library" / "lib", R_ENV / "Scripts", R_ENV]
+    env["PATH"] = os.pathsep.join([str(f) for f in folders if f.is_dir()] + [env.get("PATH", "")])
+    return env
+
 import numpy as np
 import pandas as pd
 
@@ -454,8 +474,8 @@ def _run_gr4j_to_tmp(forcing_csv, output_csv, tmp_csv, output_json, tmp_json,
     print(f"[run_gr4j] Executing R script: {r_script_path}")
     try:
         proc = subprocess.run(
-            ["Rscript", "--vanilla", r_script_path],
-            capture_output=True, text=True, timeout=600
+            [rscript_executable(), "--vanilla", r_script_path],
+            capture_output=True, text=True, timeout=600, env=rscript_env(),
         )
     finally:
         # R stdout/stderr are kept in the result; the script file is not needed.

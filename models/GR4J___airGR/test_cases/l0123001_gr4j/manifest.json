@@ -1,0 +1,43 @@
+{
+  "test_case": "GR4J___airGR l0123001_gr4j (airGR RunModel_GR4J on the bundled L0123001 catchment, 1990-1991)",
+  "engine": {
+    "name": "Rscript + airGR",
+    "version": "airGR 1.7.8, R 4.4.3",
+    "binary": "Rscript",
+    "source": "dataset L0123001 inside CRAN airGR 1.7.8 (https://cran.r-project.org/package=airGR); R script = the ?RunModel_GR4J example",
+    "license": "GPL-2 (airGR and its data)"
+  },
+  "ki": {
+    "model": "GR4J___airGR"
+  },
+  "simulation": {
+    "catchment": "L0123001 Blue River at Nourlangie Rock, 360 km2",
+    "warm_up": "1989 (default one year)",
+    "run": "1990-01-01 .. 1991-12-31",
+    "parameters": "X1 257.238, X2 1.012, X3 88.235, X4 2.208",
+    "days": 730,
+    "runtime_seconds": "about 1.5"
+  },
+  "files": {
+    "inputs/gr4j_l0123001.R": {
+      "bytes": 1331,
+      "sha256": "f70e848583b93a348c4272fe93d3ff34184172d19c87163830eeed1d3370c65a"
+    },
+    "expected.json": {
+      "bytes": 1710,
+      "sha256": "d22f5e7c080a9742d3e13517bd9d470442fc6bbf109157d7c8f0351ab7313964"
+    }
+  },
+  "run": {
+    "cwd": "fresh temp dir holding gr4j_l0123001.R",
+    "command": "Rscript gr4j_l0123001.R",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "url": "https://cran.r-project.org/bin/windows/contrib/4.4/airGR_1.7.8.zip",
+    "sha256": "2fbd318ffde04ef52bad7e5ccb503862554da5cfba54b9194b16caa0ca8f2122",
+    "members": [
+      "airGR/data/L0123001.rda (BasinObs, BasinInfo)"
+    ]
+  }
+}

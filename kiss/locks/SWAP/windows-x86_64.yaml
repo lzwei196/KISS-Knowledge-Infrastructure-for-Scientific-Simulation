@@ -1,0 +1,41 @@
+kiss_lock_version: 1
+model: SWAP
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-11-17'
+provenance:
+  method: hand-written from the observed Windows manifest; product recorded by lock_prove
+  proved:
+    date: '2026-11-17'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+artifacts:
+- name: release
+  kind: file
+  url: https://github.com/SWAP-model/SWAP/releases/download/v4.2.0/swap4.2.0-mingw.exe
+  sha256: 55a0de22beb0dfedf9d0bca64a7a6ac816ccef02237b2ce9f94c3e750127b257
+  member: swap.exe
+  size: 3564502
+toolchain: []
+build:
+  steps: []
+product:
+  path: swap.exe
+  version_probe: null
+  sha256: 55a0de22beb0dfedf9d0bca64a7a6ac816ccef02237b2ce9f94c3e750127b257
+  size: 3564502
+python:
+  requirements:
+  - contourpy==1.3.3
+  - cycler==0.12.1
+  - fonttools==4.68.0
+  - kiwisolver==1.5.1
+  - matplotlib==3.11.2
+  - numpy==2.4.6
+  - packaging==26.3
+  - pillow==13.0.0
+  - pyparsing==3.3.3
+  - python-dateutil==4.0.0
+  - tzdata==2026.6
+  resolved_with: pip 22.3 dry-run report on CPython 3.11.0 win-amd64, 2026-11-17; full closure of the manifest's python_deps

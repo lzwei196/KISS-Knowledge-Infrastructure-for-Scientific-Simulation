@@ -42,8 +42,11 @@ import tempfile
 from pathlib import Path
 
 DEFAULT_ENGINE_ROOT = "KISSPATH_HOME/engine_builds_20261006/wasp"
+# Windows: the WASP lock installs EPA's WASP8 tree under the WASP prefix; wasptool.exe runs natively from it.
+NATIVE_WINDOWS = os.name == "nt"
+WINDOWS_ROOT = "KISSPATH_BINARIES/WASP/WASP8"
 TOOL_WIN = r"C:\WASP8\wasp\bin\wasptool.exe"
-TOOL_REL = Path("drive_c/WASP8/wasp/bin/wasptool.exe")
+TOOL_REL = Path("wasp/bin/wasptool.exe") if NATIVE_WINDOWS else Path("drive_c/WASP8/wasp/bin/wasptool.exe")
 _FIELD = re.compile(r"^  (\S.*?): (.*?) \((INTEGER|REAL|STRING)\)\s*$")
 _CMD = re.compile(r"^[PG][A-Z0-9]+( |$)")
 _FATAL = ("ERROR while", "ERROR command failed", "WASP COMMAND FAILED", "Unhandled page fault",
@@ -67,6 +70,9 @@ class WifApiError(RuntimeError):
 
 def default_wineprefix():
     """$WASP_WINEPREFIX -> $WASP_ENGINE_ROOT/wineprefix -> server default (absolute path)."""
+    if NATIVE_WINDOWS:
+        p = os.environ.get("WASP_WINEPREFIX") or os.environ.get("WASP_ENGINE_ROOT") or WINDOWS_ROOT
+        return Path(p).expanduser().absolute()
     p = os.environ.get("WASP_WINEPREFIX") or str(
         Path(os.environ.get("WASP_ENGINE_ROOT") or DEFAULT_ENGINE_ROOT).expanduser() / "wineprefix")
     return Path(p).expanduser().absolute()
@@ -77,6 +83,8 @@ def resolve(wineprefix=None, wine=None):
     prefix = Path(wineprefix).expanduser().absolute() if wineprefix else default_wineprefix()
     if not (prefix / TOOL_REL).is_file():
         raise FileNotFoundError(f"wasptool.exe not found under WINE prefix {prefix}")
+    if NATIVE_WINDOWS:
+        return None, prefix
     w = wine or os.environ.get("WASP_WINE") or shutil.which("wine")
     if not w or not os.access(w, os.X_OK):
         raise FileNotFoundError("wine executable not found (set --wine or $WASP_WINE)")
@@ -118,7 +126,7 @@ def run_commands(cmds, cwd, wineprefix=None, wine=None, timeout=900):
     env = dict(os.environ, WINEPREFIX=str(prefix), WINEDEBUG="-all")
     env.pop("DISPLAY", None)
     try:
-        r = subprocess.run([w, TOOL_WIN, cf.name], cwd=cwd, env=env, capture_output=True,
+        r = subprocess.run(([str(prefix / TOOL_REL)] if NATIVE_WINDOWS else [w, TOOL_WIN]) + [cf.name], cwd=cwd, env=env, capture_output=True,
                            text=True, errors="replace", timeout=timeout)
     except subprocess.TimeoutExpired:
         raise WifApiError(f"wasptool timed out after {timeout}s")

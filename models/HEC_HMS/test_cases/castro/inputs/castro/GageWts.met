@@ -1,0 +1,83 @@
+Meteorology: GageWts
+     Description: Thiessen weights; 10-min data
+     Last Modified Date: 20 July 2015
+     Last Modified Time: 17:37:43
+     Version: 4.14
+     Unit System: English
+     Set Missing Data to Default: Yes
+     Precipitation Method: Weighted Gages
+     Air Temperature Method: None
+     Atmospheric Pressure Method: None
+     Dew Point Method: None
+     Wind Speed Method: None
+     Shortwave Radiation Method: None
+     Longwave Radiation Method: None
+     Snowmelt Method: None
+     Evapotranspiration Method: No Evapotranspiration
+     Use Basin Model: Castro 1
+     Use Basin Model: Castro 2
+End:
+
+Gage: Proctor School
+     Type: Total Storm
+     Total Precipitation: 1.92
+End:
+
+Gage: Sidney School
+     Type: Total Storm
+     Total Precipitation: 1.37
+End:
+
+Gage: Fire Dept.
+     Type: Recording
+End:
+
+Precip Method Parameters: Weighted Gages
+     Last Modified Date: 20 July 2015
+     Last Modified Time: 17:37:43
+     Use HEC1 Weighting Scheme: Yes
+     Use Indexing: No
+     Allow Depth Override: Yes
+End:
+
+Subbasin: Subbasin-1
+     Last Modified Date: 11 September 2018
+     Last Modified Time: 02:54:56
+     Gage: Proctor School
+     Volume Weight: 1
+     Gage: Fire Dept.
+     Volume Weight: 0
+     Temporal Distribution Weight: 1
+End:
+
+Subbasin: Subbasin-2
+     Last Modified Date: 11 September 2018
+     Last Modified Time: 02:54:56
+     Gage: Proctor School
+     Volume Weight: 0.2
+     Gage: Fire Dept.
+     Volume Weight: 0.8
+     Temporal Distribution Weight: 1
+End:
+
+Subbasin: Subbasin-3
+     Last Modified Date: 11 September 2018
+     Last Modified Time: 02:54:56
+     Gage: Proctor School
+     Volume Weight: 0.33
+     Gage: Fire Dept.
+     Volume Weight: 0.33
+     Temporal Distribution Weight: 1
+     Gage: Sidney School
+     Volume Weight: 0.33
+End:
+
+Subbasin: Subbasin-4
+     Last Modified Date: 11 September 2018
+     Last Modified Time: 02:54:56
+     Gage: Sidney School
+     Volume Weight: 0.2
+     Gage: Fire Dept.
+     Volume Weight: 0.8
+     Temporal Distribution Weight: 1.0
+End:

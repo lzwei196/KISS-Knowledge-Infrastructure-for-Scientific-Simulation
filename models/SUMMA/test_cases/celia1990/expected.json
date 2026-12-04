@@ -1,0 +1,56 @@
+{
+  "description": "Expected results for SUMMA's official synthetic test case 1, celia1990 (Celia et al., WRR 1990: infiltration into a 1-D 100-layer soil column with prescribed-head boundaries; 1 GRU/1 HRU, 120 half-hourly steps 2000-01-01 00:30 .. 2000-01-03 12:00). inputs/ are the unmodified summaTestCases_3.0 files except the file manager, whose <BASEDIR> paths were made relative (see README). Recorded from a clean run of the installed summa.exe; identical to the upstream output_benchmark NetCDF to all printed digits.",
+  "engine_version": "3.0.0 (commit 2213bc5)",
+  "file_manager": "summa_fileManager_celia1990.txt",
+  "suffix": "_testSumma",
+  "stdout_contains": "finished simulation successfully",
+  "output_file": "output/celia1990_testSumma_timestep.nc",
+  "time_steps": 120,
+  "n_soil_layers": 100,
+  "numeric_checks": [
+    {
+      "name": "final_infiltration_m_s",
+      "expected": 1.75034868e-07,
+      "rtol": 0.001,
+      "why": "surface infiltration rate at the last step (scalarInfiltration); upstream benchmark 1.75034868e-07 m/s"
+    },
+    {
+      "name": "final_surface_runoff_m_s",
+      "expected": 0.0,
+      "tol": 1e-12,
+      "why": "no surface runoff in the Celia infiltration test"
+    },
+    {
+      "name": "final_top_matric_head_m",
+      "expected": -0.7488638,
+      "rtol": 0.001,
+      "why": "matric head of the top soil layer at the last step (mLayerMatricHead[0]); upstream benchmark -0.7488638 m"
+    },
+    {
+      "name": "final_bottom_matric_head_m",
+      "expected": -0.28819311316997176,
+      "why": "matric head of the bottom (100th) soil layer at the last step (mLayerMatricHead[99])",
+      "rtol": 0.001
+    },
+    {
+      "name": "final_total_soil_water_m",
+      "expected": 0.1397778342437554,
+      "rtol": 0.001,
+      "why": "sum(mLayerVolFracLiq*mLayerDepth) over the 100 soil layers at the last step (0.0702 m at the first step: the column wets up)"
+    },
+    {
+      "name": "final_top_vol_frac_liq",
+      "expected": 0.20049458,
+      "rtol": 0.001,
+      "why": "volumetric liquid water of the top layer at the last step; upstream benchmark 0.20049458"
+    }
+  ],
+  "recorded_on": "2026-12-03",
+  "recorded_with": "summa 3.0.0 (commit 2213bc5), Windows x86_64 lock build (kiss/locks/SUMMA/windows-x86_64.yaml)",
+  "upstream": {
+    "archive": "https://www.hydroshare.org/resource/e4df3065264341a48017f6d2f4ad030c/data/contents/summaTestCases_3.0.tar.gz",
+    "sha256": "35a66bd3fadf3e4cd3a1ba4a1fcc328b8d69c06f1264a29068751da25e23d829",
+    "resource": "https://www.hydroshare.org/resource/e4df3065264341a48017f6d2f4ad030c/ (SUMMA v3.x Test Cases, CC BY 4.0)"
+  },
+  "note": "The Linux server has not run this case yet."
+}

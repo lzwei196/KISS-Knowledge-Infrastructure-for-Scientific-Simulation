@@ -1,0 +1,72 @@
+kiss_lock_version: 1
+model: DSSAT
+platform: windows
+architecture: x86_64
+status: draft
+generated: '2026-11-21'
+provenance:
+  method: forged by tools/forge.py from the proven build lock; the product tree was built once on a clean prefix and packaged
+    as a deterministic release asset
+  forged_from:
+    lock: DSSAT windows-x86_64 lock (proven, 2026-11-17)
+    lock_file: windows-x86_64.yaml
+    lock_sha256: f4c8c7abbf91b6c5ec26e22b4a8d36a630aa8416cfb25eadbea4b0165c9a4372
+    artifacts:
+    - name: source
+      sha256: 3b030a0e9e8bd1166f74981ba669306bc779d8c35110b00eb352b6969b2a2854
+      size: 12209108
+    toolchain:
+    - name: 7zr
+      sha256: ad4c82fadcbdf93c03b4fc440f300509c7d60c5c2f4d183e35d9d70d6957037d
+      size: 602624
+    - name: winlibs
+      sha256: 9714f9e55905000ec2a066ae033abdfe8c93083a925e3fe015d3c7cc4bb1c918
+      size: 110115225
+    - name: cmake
+      sha256: d5521b4a9e864505c550abae99ff593d501bd08225583e69b3a9a4ca7f36a03f
+      size: 42321091
+    - name: ninja
+      sha256: 1293f4078278b70d0ee4b6cc8f3a9e030656c9b2f59909970343c4fe76070118
+      size: 311798
+    build_steps: 3
+    build_reproducible: false
+    build_reason: gfortran 16.2 embeds absolute source paths in runtime location strings and ignores -ffile-prefix-map for
+      them; cmake passes absolute paths (verified 2026-11-17)
+  forge_machine: Windows 10 AMD64
+  asset:
+    name: DSSAT-windows-x86_64.zip
+    tag: forge-windows-2026-11
+    sha256: f339e073ba3de3b89468ab7bd71f07bb6a12596957335401e18355a2b24bafeb
+    size: 12922007
+    note: draft until the asset is published at this URL and lock_prove --record proves it
+artifacts:
+- name: prebuilt
+  kind: archive
+  url: https://github.com/lzwei196/KISS-Knowledge-Infrastructure-for-Scientific-Simulation/releases/download/forge-windows-2026-11/DSSAT-windows-x86_64.zip
+  sha256: f339e073ba3de3b89468ab7bd71f07bb6a12596957335401e18355a2b24bafeb
+  size: 12922007
+  extract: true
+toolchain: []
+build:
+  steps: []
+product:
+  path: build/bin/dscsm048.exe
+  sha256: 4d2a5ef9d0e50f02739bfd89a05a655861255c77da04245e8216f8fca4e3a469
+  size: 15204996
+  runtime_closure: []
+  verify: bytes
+  probe_timeout: 60
+  version_probe: []
+  expect_output: Run sequence simulation listed in DSSBATCH
+python:
+  requirements:
+  - certifi==2026.10.23
+  - cftime==1.6.6.1
+  - netCDF4==1.7.5.1.post1
+  - numpy==2.4.6
+  - packaging==26.3
+  - pandas==3.1.1
+  - python-dateutil==4.0.0
+  - scipy==1.17.1
+  - tzdata==2026.6
+  - xarray==2026.9.0

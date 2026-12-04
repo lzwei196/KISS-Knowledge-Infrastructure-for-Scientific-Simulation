@@ -1,0 +1,22 @@
+{
+  "description": "Expected results for a small synthetic MODFLOW 6 model built with FloPy and run with mf6: one confined layer, 10 x 10 cells of 100 m, K = 10 m/d, constant heads 12 m along the west column and 8 m along the east column, one well pumping 500 m3/d at the centre cell (row 5, column 5), one steady-state stress period (inputs/model.json). Recorded from clean runs of the installed flopy 3.11.0 + MODFLOW 6.6.3; deterministic (two runs gave identical values).",
+  "engine_version": "flopy 3.11.0, MODFLOW 6.6.3",
+  "simulation": {
+    "model": "GWF, DIS 1 x 10 x 10, NPF confined, IC 10 m, CHD west 12 m / east 8 m, WEL -500 m3/d at (1,5,5), TDIS one steady-state period, IMS SIMPLE/CG dvclose 1e-9"
+  },
+  "numeric_checks": [
+    {"name": "n_cells", "expected": 100, "tol": 0, "why": "heads read for all 100 cells"},
+    {"name": "head_max_m", "expected": 12.0, "tol": 1e-06, "why": "west constant-head column"},
+    {"name": "head_min_m", "expected": 8.0, "tol": 1e-06, "why": "east constant-head column"},
+    {"name": "head_well_cell_m", "expected": 9.668617701434224, "tol": 0.001, "why": "head in the pumped cell (row 5, column 5)"},
+    {"name": "head_r1_c6_m", "expected": 9.643653747404713, "tol": 0.001, "why": "head at row 1, column 6 (drawdown cone edge)"},
+    {"name": "head_r10_c3_m", "expected": 11.045981986467233, "tol": 0.001, "why": "head at row 10, column 3 (near the west boundary)"},
+    {"name": "wel_out_m3_d", "expected": 500.0, "tol": 0.5, "why": "well withdrawal in the volumetric budget (m3/d)"},
+    {"name": "chd_in_m3_d", "expected": 2500.0, "tol": 2.5, "why": "inflow from the constant-head cells (m3/d)"},
+    {"name": "chd_out_m3_d", "expected": 2000.0, "tol": 2.0, "why": "outflow to the constant-head cells (m3/d) = CHD in - well"},
+    {"name": "percent_discrepancy", "expected": 0.0, "tol": 0.001, "why": "volumetric budget percent discrepancy from the listing file"}
+  ],
+  "recorded_on": "2026-12-03",
+  "recorded_with": "flopy 3.11.0 + mf6 6.6.3 (mf6.6.3_win64), Windows x86_64 lock build (kiss/locks/FloPy/windows-x86_64.yaml)",
+  "provenance": "Synthetic model (inputs/model.json) written for this case; MODFLOW 6 is public domain (USGS), flopy CC0-1.0."
+}

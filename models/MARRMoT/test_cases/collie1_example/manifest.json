@@ -1,0 +1,52 @@
+{
+  "test_case": "MARRMoT collie1_example (m_01_collie1_1p_1s over the toolbox example data, GNU Octave)",
+  "engine": {
+    "name": "MARRMoT on GNU Octave",
+    "version": "MARRMoT a95b925669385e6c747637dec45c848601177ea4; Octave 11.3.0",
+    "binary": "octave-cli",
+    "source": "https://github.com/wknoben/MARRMoT",
+    "license": "GPL-3"
+  },
+  "ki": {
+    "model": "MARRMoT"
+  },
+  "simulation": {
+    "model": "m_01_collie1_1p_1s",
+    "theta": [
+      1000
+    ],
+    "S0": [
+      500
+    ],
+    "steps": 1461,
+    "delta_t_days": 1,
+    "solver": "default (resnorm_tolerance 0.1, resnorm_maxiter 6)"
+  },
+  "files": {
+    "inputs/driver.m": {
+      "bytes": 1076,
+      "sha256": "bada0ec8862a14cf01921cf350daac9616c3c0ffe66dbdb4aa4870f706ad9f58"
+    },
+    "inputs/MARRMoT_example_data.mat": {
+      "bytes": 28606,
+      "sha256": "a044c233171cad6d87c80cf9f8f44aedb87b7e65f6fe33cbb1685220659618c3"
+    },
+    "expected.json": {
+      "bytes": 2089,
+      "sha256": "e102ed0fd09ad9f4fee16b528638e87188f5f8561303d2d5d38e6d55c67b269d"
+    }
+  },
+  "run": {
+    "cwd": "clean dir with MARRMoT_example_data.mat and driver.m; env MARRMOT_SRC = MARRMoT toolbox folder",
+    "command": "octave-cli --no-gui --no-window-system --norc --no-history --quiet driver.m",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "url": "https://github.com/wknoben/MARRMoT/archive/a95b925669385e6c747637dec45c848601177ea4.zip",
+    "sha256": "51a0f0130aa72c7cbc9c07872acc5a354aa16e9452cf2959780d34124dc71410",
+    "members": [
+      "MARRMoT-a95b925669385e6c747637dec45c848601177ea4/MARRMoT/User manual/Examples/MARRMoT_example_data.mat"
+    ],
+    "note": "driver.m is written for this case (mirrors User manual/Examples/workflow_example_1.m)"
+  }
+}

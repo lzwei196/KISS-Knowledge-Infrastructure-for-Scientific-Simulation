@@ -11,9 +11,14 @@ MODEL_ID = "GSFLOW"
 KI_DIR = os.path.dirname(os.path.abspath(__file__))
 DIAGNOSTICS = os.path.join(KI_DIR, "diagnostics", "triplets.yaml")
 PYTHON_ENV = "KISSPATH_PYTHON_ENV/bin/python"
+# Windows installs the official USGS gsflow.exe from the GSFLOW lock; Linux keeps the source-built autotest/gsflow.
 GSFLOW_BINARY = (
-    "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/"
-    "GSFLOW/source/repo/autotest/gsflow"
+    "KISSPATH_BINARIES/GSFLOW/bin/gsflow.exe"
+    if os.name == "nt"
+    else (
+        "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/"
+        "GSFLOW/source/repo/autotest/gsflow"
+    )
 )
 
 

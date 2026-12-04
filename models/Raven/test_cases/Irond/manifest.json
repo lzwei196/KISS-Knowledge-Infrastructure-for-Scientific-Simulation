@@ -1,0 +1,76 @@
+{
+  "test_case": "Raven Irond (official Tutorial #1: Irondequoit Creek GR4J emulation)",
+  "engine": {
+    "name": "Raven",
+    "version": "4.1",
+    "binary": "Raven.exe",
+    "source": "Raven project official Win64 v4.1 release (raven.uwaterloo.ca)",
+    "license": "Artistic License 2.0 (Raven); tutorial files distributed by the Raven Development Team on raven.uwaterloo.ca"
+  },
+  "ki": {
+    "model": "Raven"
+  },
+  "simulation": {
+    "start": "2000-01-01",
+    "duration_days": 366,
+    "timestep_days": 1.0,
+    "subbasins": 1,
+    "hrus": 1,
+    "model": "GR4J emulation (SOIL_MULTILAYER 4, ROUTE_NONE/ROUTE_DUMP)"
+  },
+  "files": {
+    "inputs/Irond.rvc": {
+      "bytes": 757,
+      "sha256": "f3b3c71605423522e8805f79f91497f2f1a0afb0b88b6c4e8da78aa43e5f792e"
+    },
+    "inputs/Irond.rvh": {
+      "bytes": 1356,
+      "sha256": "c33fb39bed964e0f491c455994c49eb7544c3f3bf72c305a3a16b771cf0fb7af"
+    },
+    "inputs/Irond.rvi": {
+      "bytes": 5984,
+      "sha256": "2a3e55a23de1667dc706f01768a1e02386e709bbc069e12bd2fd12fb9fbf3e61"
+    },
+    "inputs/Irond.rvp": {
+      "bytes": 1709,
+      "sha256": "20810cff5adaa00e28de6b175f5b233fbf4f4252d38bd0ccb441a818be12f87f"
+    },
+    "inputs/Irond.rvt": {
+      "bytes": 149,
+      "sha256": "dcffcb3b795e4dfa52dcbf07fab6c79cee85d876cefddd6899af9773d5a42eff"
+    },
+    "inputs/IrondGauge.rvt": {
+      "bytes": 193639,
+      "sha256": "5272142fe114033023cef7e789e9cb25a00ee9af2cc6d02db5ffc942ba102659"
+    },
+    "inputs/IrondObserved.rvt": {
+      "bytes": 37910,
+      "sha256": "bad03a89cd4ad7f2ff915aaa6d67181788d04f302b2cef47bf5e3d05821b6552"
+    },
+    "expected.json": {
+      "bytes": 2508,
+      "sha256": "730e049a8b816935559be9cef35bb9ab362e59bd3258644c6a8efbfbdeecdf98"
+    }
+  },
+  "run": {
+    "cwd": "clean dir with the seven Irond input files and an empty output/",
+    "command": "Raven Irond -o output/",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "url": "https://raven.uwaterloo.ca/files/RavenTutorialFiles.zip",
+    "sha256": "0544b97e394d077f0d8cf614def2af41f47f78d8cf3eec89829b5ca57fec91bd",
+    "bytes": 11213626,
+    "downloaded": "2026-12-03",
+    "members": [
+      "RavenTutorialFiles/Irond/Irond.rvi",
+      "RavenTutorialFiles/Irond/Irond.rvh",
+      "RavenTutorialFiles/Irond/Irond.rvp",
+      "RavenTutorialFiles/Irond/Irond.rvt",
+      "RavenTutorialFiles/Irond/Irond.rvc",
+      "RavenTutorialFiles/Irond/IrondGauge.rvt",
+      "RavenTutorialFiles/Irond/IrondObserved.rvt"
+    ],
+    "note": "the folder's Irond.json (RavenView metadata) and the tutorial PDFs/32-bit exe are not shipped"
+  }
+}

@@ -50,7 +50,7 @@ def test_paused_preview_admits_chat_then_discards_its_old_snapshot(controller, m
         assert release.wait(5)
         return {'items':[{'path':REL,'eligible':True}],'archives':[],'busy':False}
     monkeypatch.setattr(gui.artifact_archive,'preview',preview)
-    h._stream_session_chat_owned=lambda sid,req:accepted.append((sid,req))
+    h._stream_session_chat_owned=lambda sid,req,lifecycle:accepted.append((sid,req))
     def read():
         try:h._project_artifact_archive(SID)
         except BaseException as e:errors.append(e)

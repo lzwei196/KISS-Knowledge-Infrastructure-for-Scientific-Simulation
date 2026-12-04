@@ -18,6 +18,8 @@ PYTHON_SITE = Path("KISSPATH_PYTHON_ENV/lib/python3.12/site-packages")
 DIAGNOSTICS = KI_DIR / "diagnostics" / "triplets.yaml"
 
 BINARY_CANDIDATES = [
+    # Windows: the DHSVM lock builds v3.2 with the pinned WinLibs gcc into the workspace prefix.
+    Path("KISSPATH_BINARIES/DHSVM/source/repo/build/DHSVM/sourcecode/DHSVM.exe"),
     MODEL_ROOT / "source" / "repo" / "build" / "DHSVM" / "sourcecode" / "DHSVM",
     MODEL_ROOT / "source" / "repo" / "build_fresh" / "DHSVM" / "sourcecode" / "DHSVM",
     MODEL_ROOT / "source" / "build" / "DHSVM" / "sourcecode" / "DHSVM",

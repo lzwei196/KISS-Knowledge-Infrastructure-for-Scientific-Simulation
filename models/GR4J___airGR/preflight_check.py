@@ -16,11 +16,28 @@ TRIPLETS = KI_DIR / "diagnostics" / "triplets.yaml"
 
 HYDROCRAFT_PYTHON = Path("KISSPATH_PYTHON_ENV/bin/python")
 PYTHON = HYDROCRAFT_PYTHON if HYDROCRAFT_PYTHON.is_file() else Path(sys.executable)
-RSCRIPT = Path(shutil.which("Rscript") or "/usr/bin/Rscript")
-AIRGR_LIB = Path("KISSPATH_HOME/R/library/airGR/libs") / (
-    "airGR.dll" if os.name == "nt" else "airGR.so"
-)
+# Windows: the GR4J___airGR lock installs conda-forge R 4.4 with CRAN's airGR 1.7.8 Windows binary package into
+# KISSPATH_BINARIES/GR4J___airGR/env; Rscript and the airGR shared library live inside that environment.
+if os.name == "nt":
+    R_ENV = Path("KISSPATH_BINARIES/GR4J___airGR/env")
+    RSCRIPT = Path("KISSPATH_BINARIES/GR4J___airGR/env/Lib/R/bin/Rscript.exe")
+    AIRGR_LIB = Path("KISSPATH_BINARIES/GR4J___airGR/env/Lib/R/library/airGR/libs/x64/airGR.dll")
+else:
+    R_ENV = None
+    RSCRIPT = Path(shutil.which("Rscript") or "/usr/bin/Rscript")
+    AIRGR_LIB = Path("KISSPATH_HOME/R/library/airGR/libs") / "airGR.so"
 AIRGR_PROBE = TOOLS_DIR / "probe_airgr.R"
+
+
+def r_env():
+    """Environment for R on Windows: the conda environment's library folders on PATH (R.dll needs them)."""
+    env = os.environ.copy()
+    if R_ENV is None:
+        return env
+    folders = [R_ENV / "Lib" / "R" / "bin" / "x64", R_ENV / "Lib" / "R" / "bin", R_ENV / "Library" / "mingw-w64" / "bin",
+               R_ENV / "Library" / "usr" / "bin", R_ENV / "Library" / "bin", R_ENV / "Library" / "lib", R_ENV / "Scripts", R_ENV]
+    env["PATH"] = os.pathsep.join([str(f) for f in folders if f.is_dir()] + [env.get("PATH", "")])
+    return env
 
 
 def make_check(kind, subject, critical, status, fix):
@@ -207,6 +224,7 @@ def main():
         critical=True,
         fix=f"Install or repair Rscript; see {TRIPLETS} for recovery guidance.",
         timeout=10,
+        env=r_env(),
     )
     run_command_check(
         checks,
@@ -225,6 +243,7 @@ def main():
         "run",
         str(AIRGR_LIB.resolve()) if AIRGR_LIB.exists() else str(AIRGR_LIB),
         critical=True,
+        env=r_env(),
         fix=(
             'Install/load airGR in KISSPATH_HOME/R/library; in R run '
             'install.packages("airGR", lib="KISSPATH_HOME/R/library"). '

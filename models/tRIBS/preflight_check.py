@@ -12,7 +12,9 @@ KI_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_ROOT = os.path.abspath(os.path.join(KI_DIR, os.pardir))
 TRIPLETS = os.path.join(KI_DIR, "diagnostics", "triplets.yaml")
 HYDRO_PYTHON = "KISSPATH_PYTHON_ENV/bin/python"
-TRIBS_BINARY = os.path.join(MODEL_ROOT, "source", "repo", "build", "tRIBS")
+# Windows: the tRIBS lock builds v5.3.1 (serial) with the pinned CMake and WinLibs g++ under the workspace prefix.
+TRIBS_BINARY = ("KISSPATH_BINARIES/tRIBS/source/repo/build/tRIBS.exe" if os.name == "nt"
+                else os.path.join(MODEL_ROOT, "source", "repo", "build", "tRIBS"))
 
 
 checks = []
@@ -208,7 +210,8 @@ def main():
     check_file(os.path.join(KI_DIR, "dag.yaml"), "KI DAG", critical=True)
     check_file(TRIPLETS, "diagnostic triplets", critical=True)
     check_file(
-        os.path.join(MODEL_ROOT, "source", "repo", "build", "CMakeCache.txt"),
+        ("KISSPATH_BINARIES/tRIBS/source/repo/build/CMakeCache.txt" if os.name == "nt"
+         else os.path.join(MODEL_ROOT, "source", "repo", "build", "CMakeCache.txt")),
         "tRIBS build metadata",
         critical=False,
     )

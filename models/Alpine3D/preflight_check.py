@@ -13,6 +13,7 @@ HYDROCRAFT_PYTHON = "KISSPATH_PYTHON_ENV/bin/python"
 MANIFEST_BINARY = (
     "KISSPATH_BINARIES/Alpine3D/"
     "source/repo/Source/alpine3d/bin/alpine3d"
+    + (".exe" if os.name == "nt" else "")   # the Windows lock builds alpine3d.exe
 )
 
 

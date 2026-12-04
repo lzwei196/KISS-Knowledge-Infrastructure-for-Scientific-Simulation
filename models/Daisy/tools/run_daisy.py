@@ -59,7 +59,7 @@ def validate_inputs(dai_file, work_dir, binary_path):
     # Parse .dai file to find referenced files
     referenced_files = []
     if os.path.isfile(dai_file):
-        with open(dai_file) as f:
+        with open(dai_file, encoding="utf-8", errors="replace") as f:
             for line in f:
                 line = line.strip()
                 if line.startswith("(input file"):
@@ -282,7 +282,7 @@ def parse_daisy_log(log_path):
         result["errors"].append("daisy.log not found")
         return result
 
-    with open(log_path) as f:
+    with open(log_path, encoding="utf-8", errors="replace") as f:
         lines = f.readlines()
 
     for line in lines:
@@ -359,7 +359,7 @@ def process(dai_file, work_dir, binary_path, timeout=600, source_dir=None,
             cwd=work_dir,
             env=env,
             capture_output=True,
-            text=True,
+            text=True, encoding="utf-8", errors="replace",   # Daisy prints Latin-1 letters
             timeout=timeout,
         )
         elapsed = time.time() - start_time

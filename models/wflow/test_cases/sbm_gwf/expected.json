@@ -1,0 +1,53 @@
+{
+  "description": "Expected results for Wflow.jl's official sbm_gwf test model (test/sbm_gwf_config.toml: SBM soil column + unconfined groundwater flow + kinematic wave, synthetic small catchment, 30 daily steps 2000-05-31..2000-06-30, cold start). inputs/ are the unmodified upstream files. Recorded from a clean run of the installed Julia 1.10.7 + Wflow.jl; deterministic.",
+  "engine_version": "Wflow.jl 1.1.0-dev (pinned by the KI's julia Manifest.toml) on Julia 1.10.7",
+  "config": "sbm_gwf_config.toml",
+  "output_files": [
+    "data/output/output_example-sbm-gwf.csv",
+    "data/output/output_example-sbm-gwf.nc",
+    "data/output/outstates-example-sbm-gwf.nc"
+  ],
+  "csv": "data/output/output_example-sbm-gwf.csv",
+  "csv_rows": 30,
+  "numeric_checks": [
+    {
+      "name": "first_day_Q_av_m3s",
+      "column": "Q_av",
+      "reduce": "first",
+      "expected": 0.01619703129434486,
+      "rtol": 0.001,
+      "why": "river discharge at cell 5 after the first daily step (matches upstream test/run_sbm_gwf.jl: row.Q_av = 0.01619703129434486)"
+    },
+    {
+      "name": "first_day_head_m",
+      "column": "head",
+      "reduce": "first",
+      "expected": 1.6466006412729106,
+      "rtol": 0.001,
+      "why": "groundwater head at cell 5 after the first step (upstream test: row.head = 1.6466006412729106)"
+    },
+    {
+      "name": "last_day_Q_av_m3s",
+      "column": "Q_av",
+      "reduce": "last",
+      "expected": 0.002645598364383701,
+      "rtol": 0.001,
+      "why": "river discharge at cell 5 on 2000-06-30 (recession)"
+    },
+    {
+      "name": "last_day_head_m",
+      "column": "head",
+      "reduce": "last",
+      "expected": 1.7478801244199877,
+      "rtol": 0.001,
+      "why": "groundwater head at cell 5 on 2000-06-30"
+    }
+  ],
+  "recorded_on": "2026-12-03",
+  "recorded_with": "julia 1.10.7 + Wflow.jl 1.1.0-dev, Windows x86_64 lock build (kiss/locks/wflow/windows-x86_64.yaml)",
+  "upstream": {
+    "config": "Wflow.jl repository Wflow/test/sbm_gwf_config.toml (copy installed with the Wflow package in the lock's depot)",
+    "data": "https://github.com/visr/wflow-artifacts/releases/tag/v1.0.0"
+  },
+  "note": "csv_rows counts DATA rows (one per daily step). The Linux server has not run this case yet."
+}

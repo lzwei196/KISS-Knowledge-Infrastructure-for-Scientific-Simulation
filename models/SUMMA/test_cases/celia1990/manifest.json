@@ -1,0 +1,116 @@
+{
+  "test_case": "SUMMA celia1990 (official synthetic test case 1: Celia et al. 1990 infiltration)",
+  "engine": {
+    "name": "SUMMA",
+    "version": "3.0.0 (commit 2213bc57358e6709b48217cfce64f96a4b90b287)",
+    "binary": "bin/summa.exe",
+    "source": "https://github.com/CH-Earth/summa built by the Windows lock (MSYS2 UCRT64 gfortran + netCDF-Fortran)",
+    "license": "GPL-3.0 (SUMMA); test cases CC BY 4.0 (HydroShare resource e4df3065264341a48017f6d2f4ad030c)"
+  },
+  "ki": {
+    "model": "SUMMA"
+  },
+  "simulation": {
+    "start": "2000-01-01 00:30",
+    "end": "2000-01-03 12:00",
+    "timestep_s": 1800,
+    "steps": 120,
+    "gru": 1,
+    "hru": 1,
+    "soil_layers": 100
+  },
+  "files": {
+    "inputs/forcing/celia1990_forcing.nc": {
+      "bytes": 11340,
+      "sha256": "5b44e22897dbef18fe91017a8101bcb9d0df64047dfe29703630d96f916a54ef"
+    },
+    "inputs/settings/celia1990/summa_zBasinParamInfo.txt": {
+      "bytes": 2383,
+      "sha256": "6624ff56e88940769ed5eebc0aa4fb1c0bbf6e4aa5bb1124441f46a33b5d94b1"
+    },
+    "inputs/settings/celia1990/summa_zDecisions_celia1990.txt": {
+      "bytes": 12050,
+      "sha256": "c2f9af38d335f27f918272f67d4052ec5d21fafbca49acc980e449710f68aa9f"
+    },
+    "inputs/settings/celia1990/summa_zForcingFileList.txt": {
+      "bytes": 389,
+      "sha256": "24a491cf235a8c47f4a3092252bf50246822bf98dee8d8389856a46e3a60f06d"
+    },
+    "inputs/settings/celia1990/summa_zForcingInfo_celia1990.txt": {
+      "bytes": 2217,
+      "sha256": "be5f7ac85deae4d9ed42fa517587b1216b47a5553bfb587422028e3e1abb769e"
+    },
+    "inputs/settings/celia1990/summa_zInitialCond_celia1990.nc": {
+      "bytes": 20783,
+      "sha256": "7d05884fd56f69ca3e8ded305128597b58c83762ab18acda40fedca879e9eb2c"
+    },
+    "inputs/settings/celia1990/summa_zLocalAttributes.nc": {
+      "bytes": 2156,
+      "sha256": "51e2976f622f36d66ec6935bcb47ad1408c5ca0d4fd8553698920436a2006804"
+    },
+    "inputs/settings/celia1990/summa_zLocalParamInfo.txt": {
+      "bytes": 15298,
+      "sha256": "8eb9504b103462256aa5daa589be63080a17ed3362d5c779e00ae39ab3f45466"
+    },
+    "inputs/settings/celia1990/summa_zParamTrial_celia1990.nc": {
+      "bytes": 23995,
+      "sha256": "fe8521433945ee0abce00f51a3446c2852e5d708dde4c2744705f180398a83c4"
+    },
+    "inputs/settings/GENPARM.TBL": {
+      "bytes": 261,
+      "sha256": "9c02832a0e4a2ecaf47fcee485539aad95cd732c379c5c258161a88eb3d25ea2"
+    },
+    "inputs/settings/meta/Model_Output.txt": {
+      "bytes": 1062,
+      "sha256": "658bdbbe9c50bcc44db3fcab16342eaa4c45c7c7124ba49b6f128611f7d0161a"
+    },
+    "inputs/settings/MPTABLE.TBL": {
+      "bytes": 33398,
+      "sha256": "ffacce494a0f19635606abf8d6c0effd7a3023ef7934c376bdfff63ac34c5df8"
+    },
+    "inputs/settings/SOILPARM.TBL": {
+      "bytes": 7015,
+      "sha256": "a8e9fb0f893c6d8aea2bffafda7389f3b9d2566acf42a6ff0932efd2430df131"
+    },
+    "inputs/settings/VEGPARM.TBL": {
+      "bytes": 11511,
+      "sha256": "1e4869833f65cedb3a9e692a7c62bc453b0bd5a3694f0b0bcead2575092199ae"
+    },
+    "inputs/summa_fileManager_celia1990.txt": {
+      "bytes": 1274,
+      "sha256": "ae5e3eeffb0b6183481a04fa7fc8e672f123e954bcf349b6ca9914cfb5a97732"
+    },
+    "expected.json": {
+      "bytes": 2749,
+      "sha256": "bf2d3013b611da9fb2279209ddb6e432fd0f407658fdfcb3c30e5bc942b11a68"
+    }
+  },
+  "run": {
+    "cwd": "clean dir with summa_fileManager_celia1990.txt, settings/ (celia1990/, meta/, *.TBL), forcing/ and an empty output/",
+    "command": "summa -p never -s _testSumma -m summa_fileManager_celia1990.txt",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "url": "https://www.hydroshare.org/resource/e4df3065264341a48017f6d2f4ad030c/data/contents/summaTestCases_3.0.tar.gz",
+    "sha256": "35a66bd3fadf3e4cd3a1ba4a1fcc328b8d69c06f1264a29068751da25e23d829",
+    "bytes": 649281726,
+    "downloaded": "2026-12-03",
+    "members": [
+      "summaTestCases_3.0/settings_org/syntheticTestCases/celia1990/summa_fileManager_celia1990.txt  (shipped as inputs/summa_fileManager_celia1990.txt with <BASEDIR> paths made relative)",
+      "summaTestCases_3.0/settings_org/syntheticTestCases/celia1990/summa_zBasinParamInfo.txt",
+      "summaTestCases_3.0/settings_org/syntheticTestCases/celia1990/summa_zDecisions_celia1990.txt",
+      "summaTestCases_3.0/settings_org/syntheticTestCases/celia1990/summa_zForcingFileList.txt",
+      "summaTestCases_3.0/settings_org/syntheticTestCases/celia1990/summa_zForcingInfo_celia1990.txt",
+      "summaTestCases_3.0/settings_org/syntheticTestCases/celia1990/summa_zInitialCond_celia1990.nc",
+      "summaTestCases_3.0/settings_org/syntheticTestCases/celia1990/summa_zLocalAttributes.nc",
+      "summaTestCases_3.0/settings_org/syntheticTestCases/celia1990/summa_zLocalParamInfo.txt",
+      "summaTestCases_3.0/settings_org/syntheticTestCases/celia1990/summa_zParamTrial_celia1990.nc",
+      "summaTestCases_3.0/settings_org/meta/Model_Output.txt",
+      "summaTestCases_3.0/settings_org/GENPARM.TBL",
+      "summaTestCases_3.0/settings_org/MPTABLE.TBL",
+      "summaTestCases_3.0/settings_org/SOILPARM.TBL",
+      "summaTestCases_3.0/settings_org/VEGPARM.TBL",
+      "summaTestCases_3.0/testCases_data_org/inputData/syntheticData/celia1990/celia1990_forcing.nc"
+    ]
+  }
+}

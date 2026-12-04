@@ -10,17 +10,42 @@ basin output -b, growth mode -g) through the KI's own tools/run_rhessys.py, then
     reference/base_basin_daily.csv.
 Exit 0 PASS, 2 checks failed, 3 engine missing.
 
+Expected values are platform-recorded: expected.<os>-<arch>.json (for example
+expected.windows-x86_64.json) is used when it exists for the running platform, else
+expected.json (the Linux server recording). The engine is deterministic on each platform
+but the C math library differs between glibc and the Windows UCRT, so the two recordings
+differ by up to 3 % on one threshold day (see README, 'Windows').
+
 Binary lookup: --rhessys-bin -> $RHESSYS_BIN -> `which rhessys7.4` -> server default.
 """
-import argparse, json, os, shutil, subprocess, sys, tempfile
+import argparse, json, os, platform, shutil, subprocess, sys, tempfile
 from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-EXP = json.loads((HERE / "expected.json").read_text())
+
+
+def platform_tag():
+    """'windows-x86_64', 'linux-x86_64', 'macos-arm64', ...: the suffix of a platform recording."""
+    system = ("windows" if sys.platform.startswith("win") else
+              "macos" if sys.platform == "darwin" else sys.platform)
+    machine = platform.machine().lower()
+    arch = {"amd64": "x86_64", "x86_64": "x86_64", "arm64": "arm64", "aarch64": "arm64"}.get(machine, machine)
+    return f"{system}-{arch}"
+
+
+def expected_for_platform():
+    """expected.<platform tag>.json if recorded for this platform, else expected.json (Linux)."""
+    fp = HERE / f"expected.{platform_tag()}.json"
+    if not fp.is_file():
+        fp = HERE / "expected.json"
+    return fp.name, json.loads(fp.read_text())
+
+
+EXP_NAME, EXP = expected_for_platform()
 RUN_TOOL = HERE.parents[1] / "tools" / "run_rhessys.py"
-_DEF = ("KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/RHESSys/source/repo/"
-        "rhessys/rhessys7.4")
+_DEF = ("KISSPATH_BINARIES/RHESSys/source/repo/rhessys/rhessys7.4.exe" if os.name == "nt" else
+        "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/RHESSys/source/repo/rhessys/rhessys7.4")
 ZERO = 1e-5  # rhessys/test/rhessystest.py
 
 
@@ -61,6 +86,7 @@ def main():
               "--rhessys-bin). NOT run.", file=sys.stderr)
         return 3
 
+    print(f"Expected values: {EXP_NAME} (platform {platform_tag()}, recorded {EXP.get('recorded_on')})")
     run = Path(tempfile.mkdtemp(prefix="rhessys_w8_"))
     shutil.copytree(HERE / "inputs", run, dirs_exist_ok=True)
     (run / "out").mkdir(exist_ok=True)
@@ -137,7 +163,7 @@ def main():
         for f in fails:
             print("  -", f, file=sys.stderr)
         return 2
-    print("PASS: RHESSys W8 official test case reproduced the expected results.")
+    print(f"PASS: RHESSys W8 official test case reproduced the expected results ({EXP_NAME}).")
     return 0
 
 

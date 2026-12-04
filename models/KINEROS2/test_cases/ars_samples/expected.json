@@ -1,0 +1,173 @@
+{
+  "description": "Expected results for the two official USDA-ARS KINEROS2 sample runs (Samples.zip, readme dated 3/2002): EX1 (one plane draining into one channel, erosion + sediment, metric) and Walnut Gulch subwatershed 11 (17 elements, 10 rain gauges, storm of 4 Aug 1980, English units, Courant time-step adjustment, readme multipliers via wg11_mult.txt). inputs/ are the unmodified sample files; the batch control (.fil) files are written by the runner from the readme's answers.",
+  "engine_version": "KINEROS2 k2_x64.exe (ARS-SWRC/KINEROS2 f0bbae2a19238fe98d5b42fbc9e55a993bfbba41)",
+  "stdout_contains": "Event Volume Summary",
+  "events": [
+    {
+      "name": "wg11",
+      "filfile": "kin_wg11.fil",
+      "parfile": "wg11.par",
+      "rainfile": "4Aug80.pre",
+      "outfile": "wg11.out",
+      "title": "Subwatershed 11, storm of August 4, 1980",
+      "tfin_min": 360,
+      "dt_min": 3,
+      "courant": "Y",
+      "sediment": "N",
+      "multfile": "wg11_mult.txt"
+    },
+    {
+      "name": "ex1",
+      "filfile": "kin_ex1.fil",
+      "parfile": "EX1.PAR",
+      "rainfile": "EX1.PRE",
+      "outfile": "ex1.out",
+      "title": "Example Run",
+      "tfin_min": 200,
+      "dt_min": 1,
+      "courant": "N",
+      "sediment": "Y",
+      "multfile": "N"
+    }
+  ],
+  "numeric_checks": [
+    {
+      "name": "wg11_peak_cfs",
+      "file": "wg11.out",
+      "pattern": "Peak flow =\\s*([-+]?\\d*\\.?\\d+(?:[EeDd][-+]?\\d+)?)",
+      "group": 1,
+      "expected": 668.402,
+      "tol": 0.07,
+      "why": "outlet peak discharge, ft3/s"
+    },
+    {
+      "name": "wg11_peak_time_min",
+      "file": "wg11.out",
+      "pattern": "Peak flow =.*?\\)\\s*at\\s*([-+]?\\d*\\.?\\d+(?:[EeDd][-+]?\\d+)?)\\s*min",
+      "group": 1,
+      "expected": 64.7,
+      "tol": 0.2,
+      "why": "time of peak, min after rain-file origin"
+    },
+    {
+      "name": "wg11_rainfall_in",
+      "file": "wg11.out",
+      "pattern": "^\\s*Rainfall\\s+([-+]?\\d*\\.?\\d+(?:[EeDd][-+]?\\d+)?)\\s+in\\s+([-+]?\\d*\\.?\\d+(?:[EeDd][-+]?\\d+)?)",
+      "group": 1,
+      "expected": 1.3642,
+      "tol": 0.0002,
+      "why": "basin-average rainfall depth, in"
+    },
+    {
+      "name": "wg11_rainfall_ft3",
+      "file": "wg11.out",
+      "pattern": "^\\s*Rainfall\\s+([-+]?\\d*\\.?\\d+(?:[EeDd][-+]?\\d+)?)\\s+in\\s+([-+]?\\d*\\.?\\d+(?:[EeDd][-+]?\\d+)?)",
+      "group": 2,
+      "expected": 7680759.0,
+      "tol": 800.0,
+      "why": "rainfall volume, ft3"
+    },
+    {
+      "name": "wg11_outflow_in",
+      "file": "wg11.out",
+      "pattern": "^\\s*Outflow\\s+([-+]?\\d*\\.?\\d+(?:[EeDd][-+]?\\d+)?)\\s+([-+]?\\d*\\.?\\d+(?:[EeDd][-+]?\\d+)?)",
+      "group": 1,
+      "expected": 0.292209,
+      "tol": 3e-05,
+      "why": "runoff depth at the outlet, in"
+    },
+    {
+      "name": "wg11_outflow_ft3",
+      "file": "wg11.out",
+      "pattern": "^\\s*Outflow\\s+([-+]?\\d*\\.?\\d+(?:[EeDd][-+]?\\d+)?)\\s+([-+]?\\d*\\.?\\d+(?:[EeDd][-+]?\\d+)?)",
+      "group": 2,
+      "expected": 1645204.0,
+      "tol": 200.0,
+      "why": "runoff volume at the outlet, ft3"
+    },
+    {
+      "name": "wg11_plane_infil_in",
+      "file": "wg11.out",
+      "pattern": "^\\s*Plane infiltration\\s+([-+]?\\d*\\.?\\d+(?:[EeDd][-+]?\\d+)?)",
+      "group": 1,
+      "expected": 0.94959,
+      "tol": 0.0001,
+      "why": "plane infiltration depth, in"
+    },
+    {
+      "name": "wg11_area_ac",
+      "file": "wg11.out",
+      "pattern": "Total watershed area =\\s*([-+]?\\d*\\.?\\d+(?:[EeDd][-+]?\\d+)?)",
+      "group": 1,
+      "expected": 1551.028,
+      "tol": 0.01,
+      "why": "watershed area, acres"
+    },
+    {
+      "name": "wg11_outlet_channel_27_ft3",
+      "file": "wg11.out",
+      "pattern": "^\\s*27\\s+Channel\\s+([-+]?\\d*\\.?\\d+(?:[EeDd][-+]?\\d+)?)\\s+([-+]?\\d*\\.?\\d+(?:[EeDd][-+]?\\d+)?)\\s+([-+]?\\d*\\.?\\d+(?:[EeDd][-+]?\\d+)?)\\s+([-+]?\\d*\\.?\\d+(?:[EeDd][-+]?\\d+)?)\\s+([-+]?\\d*\\.?\\d+(?:[EeDd][-+]?\\d+)?)",
+      "group": 5,
+      "expected": 1645204.0,
+      "tol": 200.0,
+      "why": "tabular summary: outflow of outlet channel 27, ft3"
+    },
+    {
+      "name": "ex1_rainfall_mm",
+      "file": "ex1.out",
+      "pattern": "^\\s*Rainfall\\s+([-+]?\\d*\\.?\\d+(?:[EeDd][-+]?\\d+)?)\\s+mm\\s+([-+]?\\d*\\.?\\d+(?:[EeDd][-+]?\\d+)?)",
+      "group": 1,
+      "expected": 77.0,
+      "tol": 0.001,
+      "why": "rainfall depth, mm"
+    },
+    {
+      "name": "ex1_plane_infil_mm",
+      "file": "ex1.out",
+      "pattern": "^\\s*Plane infiltration\\s+([-+]?\\d*\\.?\\d+(?:[EeDd][-+]?\\d+)?)",
+      "group": 1,
+      "expected": 41.51009,
+      "tol": 0.005,
+      "why": "plane infiltration depth, mm"
+    },
+    {
+      "name": "ex1_outflow_mm",
+      "file": "ex1.out",
+      "pattern": "^\\s*Outflow\\s+([-+]?\\d*\\.?\\d+(?:[EeDd][-+]?\\d+)?)\\s+([-+]?\\d*\\.?\\d+(?:[EeDd][-+]?\\d+)?)",
+      "group": 1,
+      "expected": 35.29865,
+      "tol": 0.004,
+      "why": "runoff depth, mm"
+    },
+    {
+      "name": "ex1_outflow_m3",
+      "file": "ex1.out",
+      "pattern": "^\\s*Outflow\\s+([-+]?\\d*\\.?\\d+(?:[EeDd][-+]?\\d+)?)\\s+([-+]?\\d*\\.?\\d+(?:[EeDd][-+]?\\d+)?)",
+      "group": 2,
+      "expected": 705.973,
+      "tol": 0.08,
+      "why": "runoff volume, m3"
+    },
+    {
+      "name": "ex1_area_ha",
+      "file": "ex1.out",
+      "pattern": "Total watershed area =\\s*([-+]?\\d*\\.?\\d+(?:[EeDd][-+]?\\d+)?)",
+      "group": 1,
+      "expected": 2.0,
+      "tol": 0.0001,
+      "why": "watershed area, ha"
+    },
+    {
+      "name": "ex1_sediment_t_per_ha",
+      "file": "ex1.out",
+      "pattern": "Sediment yield =\\s*([-+]?\\d*\\.?\\d+(?:[EeDd][-+]?\\d+)?)",
+      "group": 1,
+      "expected": 5.172339,
+      "tol": 0.0006,
+      "why": "sediment yield, t/ha"
+    }
+  ],
+  "recorded_on": "2026-12-03",
+  "recorded_with": "KINEROS2 k2_x64.exe (ARS-SWRC/KINEROS2 f0bbae2), Windows x86_64 lock build (kiss/locks/KINEROS2/windows-x86_64.yaml)",
+  "provenance": "USDA-ARS Southwest Watershed Research Center public KINEROS2 Samples.zip (sha256 4842737128bb1409fbd8d2eaa9f9e9e8f4b3c086dc34ca151e25c95eb950dc7c), shipped with the KI as examples/ars_samples/; engine repository licence MIT. The Linux server has not run this case yet."
+}

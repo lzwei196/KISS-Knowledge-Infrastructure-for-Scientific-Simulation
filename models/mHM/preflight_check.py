@@ -22,7 +22,9 @@ KI_DIR = Path(__file__).resolve().parent
 TRIPLETS = KI_DIR / "diagnostics" / "triplets.yaml"
 HYDROCRAFT_ROOT = Path(os.environ.get("HYDROCRAFT_ROOT", "KISSPATH_ROOT"))
 PYTHON_ENV = HYDROCRAFT_ROOT / "python_env" / "bin" / "python"
-MHM_BINARY = HYDROCRAFT_ROOT / "model" / "mhm" / "mhm"
+# Windows: the mHM lock builds v5.13.1 into binaries/mHM/build/mhm.exe with its netCDF/gfortran DLLs beside it.
+MHM_BINARY = (Path("KISSPATH_BINARIES/mHM/build/mhm.exe") if os.name == "nt"
+              else HYDROCRAFT_ROOT / "model" / "mhm" / "mhm")
 
 TOOL_FILES = [
     "tools/s0_config/configure_mhm_basin.py",
@@ -133,6 +135,8 @@ def check_dir(path, label, critical=True):
 
 
 def check_binary_search(name, label):
+    if os.name == "nt" and MHM_BINARY.is_file():
+        return add_check("binary", MHM_BINARY.resolve(strict=False), True, True)
     found = shutil.which(name)
     if found:
         return add_check("binary", Path(found).resolve(strict=False), True, True)

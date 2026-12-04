@@ -37,6 +37,54 @@ def previous_failure(manager):
     return refused
 
 
+def test_first_launch_has_no_historical_report_and_does_not_start_a_check(case):
+    report = case.manager.status()
+    assert report["state"] == "idle"
+    assert report["report_from_previous_session"] is False
+    assert case.manager._thread is None
+    assert not (case.fixture.home / "last-report.json").exists()
+
+
+def test_reopened_failure_is_historical_without_rewriting_its_evidence(case):
+    previous_failure(case.manager)
+    path = case.fixture.home / "last-report.json"
+    original_bytes = path.read_bytes()
+    previous = case.manager.status()
+    reopened = ki_updates.UpdateManager(case.fixture.base, lambda _: None)
+    report = reopened.status()
+    assert report["report_from_previous_session"] is True
+    for key in ("state", "summary", "error", "checked_at", "source_commit",
+                "validation_failure", "ki_verification", "refused"):
+        assert report[key] == previous[key]
+    assert reopened._thread is None
+    assert path.read_bytes() == original_bytes
+
+
+def test_retry_is_current_before_worker_and_next_reopen_is_historical(case, monkeypatch):
+    previous_failure(case.manager)
+    reopened = ki_updates.UpdateManager(case.fixture.base, lambda _: None)
+    assert reopened.status()["report_from_previous_session"] is True
+    release = threading.Event()
+    monkeypatch.setattr(reopened, "_run", lambda: release.wait(5))
+    try:
+        assert reopened.start()
+        report = reopened.status()
+        assert report["state"] == "checking"
+        assert report["report_from_previous_session"] is False
+        assert report["error"] is None and report["checked_at"] is None
+        persisted = json.loads((case.fixture.home / "last-report.json").read_text(encoding="utf-8"))
+        assert persisted == report
+        assert not reopened.start()
+        assert reopened.status() == report
+    finally:
+        release.set()
+        reopened.wait(5)
+    next_launch = ki_updates.UpdateManager(case.fixture.base, lambda _: None).status()
+    assert next_launch["state"] == "idle"
+    assert next_launch["report_from_previous_session"] is True
+    assert "interrupted" in next_launch["summary"]
+
+
 def test_new_attempt_clears_stale_results_but_retains_refusal_cache(case):
     manager = case.manager
     prior_refusal = previous_failure(manager)
@@ -138,13 +186,15 @@ def test_real_update_flow_reports_stages_and_only_finished_package_counts(case):
 
 
 def test_rejected_package_finishes_a_check_without_claiming_a_pass(case):
+    # Stage 7: per-package acceptance. The rejected package rides along inactive
+    # with its reason; the accepted one activates; nothing claims a pass for it.
     report, frames = run_pipeline(case, reject=True)
-    assert report["state"] == "error" and "Fixture package rejected" in report["error"]
+    assert report["state"] == "updated" and report["error"] is None
     assert report["progress"] is None
     counts = [f["progress"] for f in frames if f["progress"].get("total") == 2]
     assert counts[-1] == {"stage": "validate", "checked": 2, "total": 2, "current": None}
-    assert not any(f["progress"]["stage"] == "activate" for f in frames)
     assert {row["state"] for row in report["ki_verification"]} == {"PublicationRejected", "PublishedPackageAccepted"}
+    assert len(report["rejected_packages"]) == 1 and "Fixture package rejected" in report["rejected_packages"][0]["detail"]
     assert "passed" not in frames[-1]["summary"].lower()
 
 

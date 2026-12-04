@@ -236,6 +236,7 @@ def request(root: Path, *, archive_obsolete: bool = True) -> dict | None:
         "options": _request_options(raw.get("options")),
         "allow_note": bool(raw.get("allow_note", True)),
         **_request_history(root, raw, hashlib.sha256(data).hexdigest()),
+        "request_sha256": hashlib.sha256(data).hexdigest(),
     }
 
 
@@ -348,7 +349,7 @@ def request_for_provider_connection(root: Path, provider: str,
             f"{label} could not reach {host}. The model installation has not "
             "failed; its setup agent stopped because the AI connection is "
             "offline. Check DNS, VPN, or your network. If this provider needs "
-            "a proxy on this Mac, open AI Settings, enable the proxy for "
+            "a proxy on this computer, open AI Settings, enable the proxy for "
             f"{label}, save, then continue the repair."
         ),
         "allow_note": False,
@@ -405,8 +406,9 @@ def resume(root: Path, note: str = "") -> dict | None:
     doc["status"] = "ready"
     doc["user_note"] = str(note).strip()[:4000]
     doc["resolved_at"] = time.time()
+    doc.pop("request_sha256", None)  # host projection identifies bytes; never write it into them
     path.write_text(json.dumps(doc, indent=2), encoding="utf-8")
-    return doc
+    return request(root)
 
 
 def clear_request(root: Path) -> None:
@@ -782,10 +784,22 @@ def prepare_common(cfg, repo_root: Path) -> Path:
     if target.is_dir():
         actual = source_files(target)
         if actual:
-            if not equivalent(target, actual):
+            if equivalent(target, actual):
+                return target
+            try:
+                _, _, legacy = helper_identity.checked_marker(target) if (target / marker).exists() else (None, None, True)
+            except ValueError:
+                legacy = True   # edited, or not a copy this host wrote: keep it
+            if legacy:
                 raise ValueError(
                     f"Shared helpers differ from the selected source/runtime binding; preserved without overwriting: {target}")
-            return target
+            # A v2 marker whose file inventory still matches is exactly what this host projected
+            # for an earlier runtime binding: the bootstrap interpreter, before a lock bound its
+            # own environment (LISFLOOD, 2026-11-28). Nobody edited it and its location does not
+            # change, so it is projected again for the selected binding instead of refused.
+            import shutil as _shutil
+            _shutil.rmtree(target)
+            new_target = True
     report = port.materialise(source, target, cfg)
     if report.unresolved or report.corrupted:
         detail = "; ".join(filter(None, [
@@ -1065,12 +1079,22 @@ def prepare_readonly_helpers(cfg, repo_root: Path):
         f"Workspace helpers prepared at {live}; nothing installed into the existing Python environment.")
 
 
-def check_existing_python_dependencies(man, cfg):
-    """Check installed distributions in the selected environment; never run pip."""
+def check_existing_python_dependencies(man, cfg, optional: set | None = None):
+    """Check installed distributions in the selected environment; never run pip.
+
+    ``optional`` names distributions the KI preflight checks only as optional; a manifest
+    that lists them under python_deps does not make their absence an installation failure.
+    """
     from .software_verification import _REQUIREMENT_PROBE
-    if not man.python_deps:
+    from . import ki_updates
+    skip = {s.lower() for s in (optional or set())}
+    if os.name == "nt":
+        skip |= ki_updates.OPTIONAL_IMPORTS_ON_WINDOWS   # no Windows install can provide these (cfunits)
+    deps = [d for d in (man.python_deps or [])
+            if str(d).split("==")[0].strip().lower().replace("_", "-") not in {s.replace("_", "-") for s in skip}]
+    if not deps:
         return install.Step("python-deps", True, "No Python dependencies declared.")
-    argv = [cfg.python, "-I", "-B", "-c", _REQUIREMENT_PROBE, json.dumps(man.python_deps)]
+    argv = [cfg.python, "-I", "-B", "-c", _REQUIREMENT_PROBE, json.dumps(deps)]
     rc, output = install._run(argv, cwd=cfg.root, timeout=60)
     return install.Step("python-deps", rc == 0,
         output.strip()[-3000:] or "Existing Python dependency check failed.",

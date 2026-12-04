@@ -1,0 +1,134 @@
+kiss_lock_version: 1
+model: DHSVM
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-11-29'
+provenance:
+  method: 'hand-written from the PNNL DHSVM-PNNL repository tag v3.2 (the KI''s version):
+    the BinIO library and DHSVM_SRC source lists of DHSVM/sourcecode/CMakeLists.txt
+    are compiled in one gcc call with the pinned WinLibs toolchain, with the shipped
+    tableio.c (no flex) and the optional NetCDF and X11 features off as the CMake
+    options allow; the executable lands at build/DHSVM/sourcecode/DHSVM.exe, the layout
+    the KI preflight expects under its model root; product recorded by lock_prove'
+  upstream: https://github.com/pnnl/DHSVM-PNNL
+  release: v3.2 (4108ab931f)
+  proved:
+    date: '2026-11-29'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+toolchain:
+- name: 7zr
+  kind: file
+  url: https://github.com/ip7z/7zip/releases/download/26.03/7zr.exe
+  sha256: ad4c82fadcbdf93c03b4fc440f300509c7d60c5c2f4d183e35d9d70d6957037d
+  size: 602624
+  member: 7zr.exe
+- name: winlibs
+  kind: archive
+  extract: false
+  url: https://github.com/brechtsanders/winlibs_mingw/releases/download/16.2.0posix-14.0.0-ucrt-r1/winlibs-x86_64-posix-seh-gcc-16.2.0-mingw-w64ucrt-14.0.0-r1.7z
+  sha256: 9714f9e55905000ec2a066ae033abdfe8c93083a925e3fe015d3c7cc4bb1c918
+  member: winlibs.7z
+  size: 110115225
+artifacts:
+- name: source
+  kind: archive
+  url: https://github.com/pnnl/DHSVM-PNNL/archive/refs/tags/v3.2.zip
+  sha256: 0847a5ef403a8a08a46df698858285ca85303022e34f9ef014fbf4d56eb9d8da
+  size: 21553027
+  extract: true
+  strip_components: 1
+  into: source/repo
+build:
+  reason: gfortran 16.2 embeds absolute source paths in runtime location strings and
+    ignores -ffile-prefix-map for them (verified for DSSAT 2026-11-17); the executable
+    is accepted by PE header, runtime closure and its startup banner
+  reproducible: false
+  steps:
+  - command:
+    - $PREFIX/.toolchain/7zr/7zr.exe
+    - x
+    - $PREFIX/.toolchain/winlibs/winlibs.7z
+    - -o$PREFIX/.toolchain/winlibs
+    - -y
+    timeout: 900
+  - command:
+    - $PYTHON
+    - -I
+    - -c
+    - "import pathlib, subprocess, sys\ngcc, repo = sys.argv[1], pathlib.Path(sys.argv[2])\n\
+      src = repo / 'DHSVM' / 'sourcecode'\ntext = (src / 'CMakeLists.txt').read_text(encoding='utf-8',\
+      \ errors='replace')\ndef block(marker):\n    start = text.index(marker) + len(marker)\n\
+      \    body = text[start:text.index(')', start)]\n    return [t for t in body.split()\
+      \ if t.endswith('.c')]\nbinio = block('add_library(BinIO STATIC')\nmain = block('set(DHSVM_SRC')\
+      \ + ['tableio.c']   # the FLEX output placeholder stands for the shipped tableio.c\n\
+      out = repo / 'build' / 'DHSVM' / 'sourcecode'\nout.mkdir(parents=True, exist_ok=True)\n\
+      # -fpermissive: gcc 14+ makes the 1990s tree's implicit int/pointer conversions\
+      \ errors; the CMake build uses the same sources unchanged\ncmd = [gcc, '-O2',\
+      \ '-w', '-fpermissive', '-I', str(src), *[str(src / f) for f in binio + main],\
+      \ '-o', str(out / 'DHSVM.exe'), '-lm']\nr = subprocess.run(cmd, capture_output=True,\
+      \ text=True)\nif r.returncode:\n    print(r.stderr[-4000:]); raise SystemExit('gcc\
+      \ exited ' + str(r.returncode))\nprint('DHSVM.exe built from', len(binio) +\
+      \ len(main), 'C files (no NetCDF, no X11, as the CMake options allow)')\n"
+    - $PREFIX/.toolchain/winlibs/mingw64/bin/gcc.exe
+    - $PREFIX/source/repo
+    env:
+      SOURCE_DATE_EPOCH: '1700000000'
+    timeout: 1800
+product:
+  path: source/repo/build/DHSVM/sourcecode/DHSVM.exe
+  version_probe:
+  - -h
+  expect_output: Running DHSVM Version 3\.2
+  probe_timeout: 60
+  verify: probe
+  runtime_closure: []
+  observed_example:
+    sha256: 68f319715a85e86d7d2cf8d0c5becdd10849c5862b9dd7d38af0826498f7bdee
+    size: 561439
+  observed_probe_output: "$PREFIX\\source\\repo\\build\\DHSVM\\sourcecode\\DHSVM.exe\
+    \ -h \n\nRunning DHSVM Version 3.2\n\nSTARTING INITIALIZATION PROCEDURES\n\nCannot\
+    \ open file: -h\n$PREFIX\\source\\repo\\build\\DHSVM\\sourcecode\\DHSVM.exe -h"
+python:
+  requirements:
+  - affine==3.0.1
+  - attrs==26.1.0
+  - certifi==2026.11.20
+  - click-plugins==1.1.1.2
+  - click==8.5.1
+  - cligj==0.7.2
+  - contourpy==1.3.3
+  - cycler==0.12.1
+  - fonttools==4.69.1
+  - geojson==3.3.0
+  - ImageIO==2.38.2
+  - kiwisolver==1.5.1
+  - lazy-loader==0.6
+  - llvmlite==0.50.0
+  - looseversion==1.3.0
+  - matplotlib==3.11.2
+  - networkx==3.6.1
+  - numba==0.68.1
+  - numpy==2.4.6
+  - packaging==26.4
+  - pandas==3.1.1
+  - pillow==13.0.0
+  - pyflwdir==0.6.0
+  - pyparsing==3.3.3
+  - pyproj==3.7.2
+  - pysheds==0.5
+  - python-dateutil==4.0.0
+  - PyYAML==6.0.4
+  - rasterio==1.4.4
+  - scikit-image==0.26.0
+  - scipy==1.17.1
+  - tifffile==2026.3.3
+  - tzdata==2026.6
+  resolved_with: 'pip dry-run report on CPython 3.11.0 win-amd64, 2026-11-29; closure
+    of the KI preflight''s imports (matplotlib, numpy, pandas, rasterio, yaml) and
+    the manifest''s python_deps, versions shared with the other locks; proved 2026-11-29
+    on Windows 10 AMD64: the pins installed into a fresh venv (pip check ok) and the
+    imports succeeded; pysheds and pyflwdir (the preflight lists them in a tuple table
+    that tools/lock_pin_python.py does not read) and their closure added from a pip
+    26.3 dry-run on CPython 3.11, 2026-11-29'

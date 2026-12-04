@@ -13,8 +13,11 @@ from pathlib import Path
 MODEL_ID = "RAPID"
 KI_DIR = Path(__file__).resolve().parent
 TRIPLETS = KI_DIR / "diagnostics" / "triplets.yaml"
-RAPID_BINARY = Path(
-    "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/RAPID/source/repo/src/rapid"
+# Windows: the RAPID lock builds commit 83145101 against PETSc 3.13.6 under binaries/RAPID
+# (install_dir RAPID/source/repo; the DLL closure sits beside src/rapid.exe)
+RAPID_BINARY = (
+    Path("KISSPATH_BINARIES/RAPID/source/repo/src/rapid.exe") if os.name == "nt"
+    else Path("KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/RAPID/source/repo/src/rapid")
 )
 
 REQUIRED_KI_FILES = [

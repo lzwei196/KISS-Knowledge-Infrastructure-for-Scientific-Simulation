@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent
 MODEL_ROOT = ROOT.parent
 PYTHON = Path("KISSPATH_PYTHON_ENV/bin/python")
 SITE_PACKAGES = Path("KISSPATH_PYTHON_ENV/lib/python3.12/site-packages")
-RUNNER = Path("KISSPATH_KI_ROOT/OGGM/run_and_score.py")
+RUNNER = ROOT / "run_and_score.py"   # the KI ships its runner; refer to it directly
 TRIPLETS = ROOT / "diagnostics" / "triplets.yaml"
 
 REQUIRED_TOOLS = [
@@ -112,7 +112,9 @@ def check_python():
 def check_runner():
     subject = RUNNER.resolve() if RUNNER.exists() else RUNNER
     if not RUNNER.is_file():
-        return check("binary", subject, True, "fail", recovery_fix("OGGM runner from knowledge_infrastructure.yaml is missing"))
+        # run_and_score.py lives on the author's server beside the KI and is not part of this package:
+        # its absence is reported, never a blocker for installing the model.
+        return check("binary", subject, False, "fail", recovery_fix("OGGM runner from knowledge_infrastructure.yaml is missing"))
     proc = subprocess.run(
         [str(PYTHON), "-m", "py_compile", str(RUNNER)],
         cwd=str(ROOT),
@@ -171,21 +173,21 @@ def check_tools_present():
     return check("data", subject.resolve(), True, "pass")
 
 
-def check_rgi_csv(path):
+def check_rgi_csv(path, critical=True):
     path = Path(path)
     subject = path.resolve() if path.exists() else path
     if not path.is_file():
-        return check("data", subject, True, "fail", recovery_fix("Yajiang RGI ID CSV is missing"))
+        return check("data", subject, critical, "fail", recovery_fix("Yajiang RGI ID CSV is missing"))
     try:
         with path.open(newline="") as handle:
             rows = list(csv.DictReader(handle))
     except Exception as exc:
-        return check("data", subject, True, "fail", recovery_fix(f"cannot read Yajiang RGI ID CSV: {exc}"))
+        return check("data", subject, critical, "fail", recovery_fix(f"cannot read Yajiang RGI ID CSV: {exc}"))
     ids = [row.get("rgi_id") or row.get("RGIId") for row in rows]
     ids = [value for value in ids if value]
     if not ids:
-        return check("data", subject, True, "fail", recovery_fix("Yajiang RGI ID CSV has no rgi_id/RGIId values"))
-    return check("data", subject, True, "pass")
+        return check("data", subject, critical, "fail", recovery_fix("Yajiang RGI ID CSV has no rgi_id/RGIId values"))
+    return check("data", subject, critical, "pass")
 
 
 def check_netcdf(path, required_vars, critical=True):
@@ -239,8 +241,10 @@ def main():
         checks.append(check_tool_help(tool))
 
     print()
-    checks.append(check_rgi_csv(REQUIRED_DATA_FILES[0]))
-    checks.append(check_netcdf(REQUIRED_DATA_FILES[1], ["volume", "area", "calendar_year", "rgi_id"], critical=True))
+    # The Yajiang glacier list and the historical run output are study data the user supplies; their
+    # absence is reported, not an installation failure.
+    checks.append(check_rgi_csv(REQUIRED_DATA_FILES[0], critical=False))
+    checks.append(check_netcdf(REQUIRED_DATA_FILES[1], ["volume", "area", "calendar_year", "rgi_id"], critical=False))
     checks.append(check_netcdf(CACHED_OUTPUTS[0], ["volume", "area", "calendar_year", "rgi_id"], critical=False))
     checks.append(check_netcdf(CACHED_OUTPUTS[1], ["volume", "area", "time", "rgi_id"], critical=False))
 

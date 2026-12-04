@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import math
 import os
 import re
@@ -623,77 +624,100 @@ def download(project, ident, *, client=None):
         if data_contract.normalize_estimate(state['request'], state['estimate'], MAX_OUTPUT)['blockers']:
             raise ValueError('The previously approved selection is not confirmed; obtain a corrected estimate and review before downloading')
         route = '/subsets/jobs/' + state['job_id']
-        manifest = client._json(route + '/manifest')
-        if manifest.get('job_id') != state['job_id'] or manifest.get('dataset_id') != state['request']['dataset_id'] or manifest.get('ready') is not True:
-            raise ValueError('Manifest does not belong to the approved job/dataset')
-        parts = manifest.get('parts')
-        if not isinstance(parts, list) or not parts:
-            raise ValueError('Manifest has no parts')
-        if manifest.get('n_parts') != len(parts) or state['estimate'].get('n_parts', len(parts)) != len(parts):
-            raise ValueError('Manifest part count differs from estimate')
-        total = 0
-        names = set()
-        indices = set()
-        for part in parts:
-            name = part.get('name', '')
-            if not re.fullmatch(r'[\w.-]{1,200}', name) or name in {'.', '..'} or name in names:
-                raise ValueError('Unsafe or duplicate part filename')
-            names.add(name)
-            index = part.get('n')
-            if type(index) is not int or index < 0 or index in indices:
-                raise ValueError('Invalid or duplicate part index')
-            indices.add(index)
-            size = part.get('bytes')
-            if type(size) is not int or size < 0 or not re.fullmatch(r'[a-fA-F0-9]{64}', str(part.get('sha256', ''))):
-                raise ValueError('Invalid manifest size/checksum')
-            total += size
-        if manifest.get('total_bytes') != total:
-            raise ValueError('Manifest total does not match its parts')
-        for key in ('processing_version', 'source_version'):
-            if state['estimate'].get(key) and manifest.get(key) and manifest[key] != state['estimate'][key]:
-                raise ValueError(f'Server {key} changed after approval; re-estimate and review before downloading')
-        unreadable = manifest.get('unreadable_files') or []
-        if not isinstance(unreadable, list) or any(not isinstance(v, str) for v in unreadable):
-            raise ValueError('Invalid manifest unreadable_files')
-        unreadable = sorted({Path(v).name[:120] for v in unreadable if Path(v).name})
-        summary = {k: manifest[k] for k in MANIFEST_PUBLIC if k in manifest
-                   and isinstance(manifest[k], (str, int)) or (
-                       k == 'time_range' and isinstance(manifest.get(k), list)
-                       and all(isinstance(v, str) for v in manifest[k]))}
-        summary['unreadable_files'] = unreadable
-        # obs_subset/3 skips unreadable members instead of failing the job. The
-        # estimate's member count is the promise; a shorter manifest is partial
-        # even when the server forgets to list the skipped members.
-        expected_files = state['estimate'].get('n_files')
-        summary['missing_members'] = (expected_files - len(parts)
-                                      if type(expected_files) is int and expected_files > len(parts) else 0)
-        if summary['missing_members'] and expected_files:
-            summary['n_files'] = expected_files
-        scope = data_contract.check_manifest_scope(state['request'], state['estimate'], parts)
-        # The server estimates array payload; every NetCDF/GeoTIFF part carries its own
-        # header (about 25 KB for a single-cell CMFD file, 176 of them for 22 years).
-        budget = state['estimate']['estimated_output_bytes'] * 2 + 1024**2 + PART_OVERHEAD * len(parts)
-        if total > MAX_OUTPUT or total > budget:
-            raise ValueError(f'Actual output {total} bytes exceeds the approval budget {budget} bytes; '
-                             're-estimate before downloading')
-        parent = Path(project).resolve() / 'inputs' / 'geoforge_subsets'
-        if not parent.resolve().is_relative_to(Path(project).resolve()):
-            raise ValueError('Download destination escapes project')
-        parent.mkdir(parents=True, exist_ok=True)
-        if shutil.disk_usage(parent).free < total + 32 * 1024**2:
-            raise ValueError('Insufficient local disk space for the complete verified acquisition')
-        target = parent / ident
-        if target.exists():
-            # A previous attempt published the files but failed to record them:
-            # re-verify against the signed acquisition receipt instead of refusing forever.
-            doc = state.get('acquisition_receipt') or {}
-            if doc and _receipts().verify(Path(project), doc):
-                state.update(status='downloaded', path=str(target))
-                verified_acquisition(project, state)
-                state['bound_receipts'] = bind_approved(project, ident)
-                return _save(project, state)
-            raise ValueError(f'Destination {target} already exists without acquisition evidence; '
-                             'move it away and retry')
+        try:
+            manifest = client._json(route + '/manifest')
+            if manifest.get('job_id') != state['job_id'] or manifest.get('dataset_id') != state['request']['dataset_id'] or manifest.get('ready') is not True:
+                raise ValueError('Manifest does not belong to the approved job/dataset')
+            parts = manifest.get('parts')
+            if not isinstance(parts, list) or not parts:
+                raise ValueError('Manifest has no parts')
+            if manifest.get('n_parts') != len(parts) or state['estimate'].get('n_parts', len(parts)) != len(parts):
+                raise ValueError('Manifest part count differs from estimate')
+            total = 0
+            names = set()
+            indices = set()
+            for part in parts:
+                name = part.get('name', '')
+                if not re.fullmatch(r'[\w.-]{1,200}', name) or name in {'.', '..'} or name in names:
+                    raise ValueError('Unsafe or duplicate part filename')
+                names.add(name)
+                index = part.get('n')
+                if type(index) is not int or index < 0 or index in indices:
+                    raise ValueError('Invalid or duplicate part index')
+                indices.add(index)
+                size = part.get('bytes')
+                if type(size) is not int or size < 0 or not re.fullmatch(r'[a-fA-F0-9]{64}', str(part.get('sha256', ''))):
+                    raise ValueError('Invalid manifest size/checksum')
+                total += size
+            if manifest.get('total_bytes') != total:
+                raise ValueError('Manifest total does not match its parts')
+            for key in ('processing_version', 'source_version'):
+                if state['estimate'].get(key) and manifest.get(key) and manifest[key] != state['estimate'][key]:
+                    raise ValueError(f'Server {key} changed after approval; re-estimate and review before downloading')
+            unreadable = manifest.get('unreadable_files') or []
+            if not isinstance(unreadable, list) or any(not isinstance(v, str) for v in unreadable):
+                raise ValueError('Invalid manifest unreadable_files')
+            unreadable = sorted({Path(v).name[:120] for v in unreadable if Path(v).name})
+            summary = {k: manifest[k] for k in MANIFEST_PUBLIC if k in manifest
+                       and isinstance(manifest[k], (str, int)) or (
+                           k == 'time_range' and isinstance(manifest.get(k), list)
+                           and all(isinstance(v, str) for v in manifest[k]))}
+            summary['unreadable_files'] = unreadable
+            # obs_subset/3 skips unreadable members instead of failing the job. The
+            # estimate's member count is the promise; a shorter manifest is partial
+            # even when the server forgets to list the skipped members.
+            expected_files = state['estimate'].get('n_files')
+            summary['missing_members'] = (expected_files - len(parts)
+                                          if type(expected_files) is int and expected_files > len(parts) else 0)
+            if summary['missing_members'] and expected_files:
+                summary['n_files'] = expected_files
+            scope = data_contract.check_manifest_scope(state['request'], state['estimate'], parts)
+            # The server estimates array payload; every NetCDF/GeoTIFF part carries its own
+            # header (about 25 KB for a single-cell CMFD file, 176 of them for 22 years).
+            budget = state['estimate']['estimated_output_bytes'] * 2 + 1024**2 + PART_OVERHEAD * len(parts)
+            if total > MAX_OUTPUT or total > budget:
+                raise ValueError(f'Actual output {total} bytes exceeds the approval budget {budget} bytes; '
+                                 're-estimate before downloading')
+        except Exception:
+            # Manifest rejection is a failed local acquisition, even when the
+            # remote job is ready. Never persist raw errors or manifest URLs.
+            state.update(status='download_failed', error=
+                         'Download not accepted; no partial inputs published. Retry status before downloading again.')
+            _save(project, state)
+            raise
+        try:
+            parent = Path(project).resolve() / 'inputs' / 'geoforge_subsets'
+            if not parent.resolve().is_relative_to(Path(project).resolve()):
+                raise ValueError('Download destination escapes project')
+            parent.mkdir(parents=True, exist_ok=True)
+            if shutil.disk_usage(parent).free < total + 32 * 1024**2:
+                raise ValueError('Insufficient local disk space for the complete verified acquisition')
+            target = parent / ident
+            if target.exists():
+                # A previous attempt published the files but failed to record them:
+                # re-verify against the signed acquisition receipt instead of refusing forever.
+                doc = state.get('acquisition_receipt') or {}
+                if doc and _receipts().verify(Path(project), doc):
+                    state.update(status='downloaded', path=str(target))
+                    verified_acquisition(project, state)
+                    state['bound_receipts'] = bind_approved(project, ident)
+                    state.pop('error', None)
+                    return _save(project, state)
+                raise ValueError(f'Destination {target} already exists without acquisition evidence; '
+                                 'move it away and retry')
+        except Exception:
+            # Remote readiness does not mean local acquisition succeeded. Keep
+            # signed evidence for recovery, but never persist raw filesystem paths.
+            state.update(status='download_failed', error=
+                         'Download could not proceed; check free space and the destination, '
+                         'preserve existing inputs, then retry.')
+            try:
+                _save(project, state)
+            except Exception:
+                # A second storage failure must not replace the original cause.
+                logging.getLogger(__name__).warning(
+                    'Could not persist subset download failure status; inspect local project storage.')
+            raise
         state.update(status='downloading', received_bytes=0)
         state.pop('error', None)
         _save(project, state)

@@ -1,0 +1,114 @@
+{
+  "description": "Expected results for a SYNTHETIC SFINCS case written for this KI (no small public SFINCS sample exists under a redistributable licence): a 20 x 20 cell, 100 m regular grid (x0 = y0 = 0, EPSG 32631) whose bed rises linearly from -5 m along the southern row to +3 m along the northern row (sfincs.dep, ASCII); every cell active (sfincs.msk = 1), the southern row a water-level boundary (msk = 2) with three boundary points (sfincs.bnd) forced by the same tide zs = 0.5 + 1.5 sin(2 pi t / 12.42 h) for 6 hours (sfincs.bzs, 10-min values; the water rises from 0.5 m to the 2.0 m high tide at t = 3.1 h and falls back to 0.66 m); initial level 0.5 m, Manning 0.03, alpha 0.5, dtmax 60 s; two observation points (sfincs.obs) at x = 1050 m, y = 250 m ('south') and y = 1050 m ('middle'). outputformat = bin: zsmax.dat (float32, one value per active cell, -999 where dry), zs.dat (float64 per map output, 13 records every 1800 s), zst.txt (water level at the observation points every 600 s). The tide should flood the slope up to the 2.0 m contour (rows with zb < 2.0 m: 17 of 20 rows = 340 cells) and the observation points should follow the boundary tide with a lag of a few minutes.",
+  "engine_version": "SFINCS v2.3.2 'mt. Faber+' (Deltares/SFINCS fbdd23d618075833a67e9e40baf83872b74b3f7b)",
+  "stdout_contains": "Simulation finished",
+  "result_files": [
+    "zsmax.dat",
+    "zs.dat",
+    "zst.txt",
+    "sfincs.log"
+  ],
+  "numeric_checks": [
+    {
+      "name": "zsmax_values",
+      "file": "zsmax.dat",
+      "reduce": "n_values",
+      "expected": 400,
+      "tol": 0,
+      "why": "one zsmax value per active cell (20 x 20)",
+      "dtype": "<f4"
+    },
+    {
+      "name": "zsmax_max_m",
+      "file": "zsmax.dat",
+      "reduce": "max",
+      "expected": 2.00206,
+      "tol": 0.003,
+      "why": "maximum water level reached anywhere, m (high tide 2.0 m plus a few mm of set-up)",
+      "dtype": "<f4"
+    },
+    {
+      "name": "zsmax_wet_cells",
+      "file": "zsmax.dat",
+      "reduce": "n_wet",
+      "expected": 340,
+      "tol": 0,
+      "why": "cells that got wet: 17 rows with bed below the 2.0 m high tide",
+      "dtype": "<f4"
+    },
+    {
+      "name": "zsmax_wet_mean_m",
+      "file": "zsmax.dat",
+      "reduce": "mean_wet",
+      "expected": 2.0002,
+      "tol": 0.003,
+      "why": "mean maximum level over wet cells, m (flat high-tide surface)",
+      "dtype": "<f4"
+    },
+    {
+      "name": "zs_records",
+      "file": "zs.dat",
+      "reduce": "n_records",
+      "expected": 13,
+      "tol": 0,
+      "why": "map output every 1800 s from t = 0 to 21600 s",
+      "dtype": "<f8"
+    },
+    {
+      "name": "zs_final_min_m",
+      "file": "zs.dat",
+      "reduce": "min",
+      "expected": 0.657896,
+      "tol": 0.003,
+      "why": "water level in the wet area at t = 6 h (falling tide at 0.658 m), m",
+      "dtype": "<f8"
+    },
+    {
+      "name": "his_rows",
+      "file": "zst.txt",
+      "reduce": "n_rows",
+      "expected": 37,
+      "tol": 0,
+      "why": "observation-point output every 600 s"
+    },
+    {
+      "name": "his_south_max_m",
+      "file": "zst.txt",
+      "reduce": "col_max",
+      "expected": 1.9996,
+      "tol": 0.003,
+      "why": "high-tide level at the 'south' observation point, m",
+      "col": 1
+    },
+    {
+      "name": "his_middle_max_m",
+      "file": "zst.txt",
+      "reduce": "col_max",
+      "expected": 2.0,
+      "tol": 0.003,
+      "why": "high-tide level at the 'middle' observation point, m",
+      "col": 2
+    },
+    {
+      "name": "his_south_last_m",
+      "file": "zst.txt",
+      "reduce": "col_last",
+      "expected": 0.658,
+      "tol": 0.003,
+      "why": "level at the 'south' point at t = 6 h, m",
+      "col": 1
+    },
+    {
+      "name": "his_middle_peak_index",
+      "file": "zst.txt",
+      "reduce": "col_argmax",
+      "expected": 19,
+      "tol": 1,
+      "why": "row of the peak at 'middle' (t = 11400 s, high tide at 11178 s plus lag)",
+      "col": 2
+    }
+  ],
+  "recorded_on": "2026-12-03",
+  "recorded_with": "SFINCS v2.3.2 (Deltares/SFINCS fbdd23d6), Windows x86_64 lock build (kiss/locks/SFINCS/windows-x86_64.yaml)",
+  "provenance": "Synthetic inputs generated for this case from the SFINCS input format (sfincs_input.f90 keywords, ASCII dep/msk/bnd/bzs/obs); engine GPL-3. The Linux server has not run this case yet."
+}

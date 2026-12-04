@@ -22,6 +22,7 @@ DIAGNOSTICS = KI_DIR / "diagnostics" / "triplets.yaml"
 PYWR_PYTHON = Path("KISSPATH_PYTHON_ENV/bin/python")
 RUN_PYWR = KI_DIR / "tools" / "s8_execution" / "run_pywr.py"
 GRAND_DB = Path("KISSPATH_BINARIES/cmf_v420_pkg/map/data/GRanD_allocated.csv")
+GRAND_CRITICAL = False   # the GRanD reservoir table is the user's data, not part of the pywr install
 
 REQUIRED_TOOLS = [
     KI_DIR / "tools" / "s1_installation" / "verify_pywr_installation.py",
@@ -185,7 +186,7 @@ def check_grand_database(checks):
         checks,
         "data",
         GRAND_DB,
-        True,
+        GRAND_CRITICAL,
         passed,
         "Restore GRanD_allocated.csv at the HydroCraft model data path used by find_dams_in_basin.py",
     )

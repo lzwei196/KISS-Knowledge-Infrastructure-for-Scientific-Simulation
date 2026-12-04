@@ -163,8 +163,10 @@ def _run(cmd: list[str] | str, cwd: Path | None = None, timeout: int = 1800,
         return rc, output
     shell = isinstance(cmd, str)
     try:
+        # No terminal for install children: an engine that prompts (TRIGRS asks for its input
+        # file) must hit end-of-file at once, as it does under the supervised Desktop path.
         p = subprocess.run(
-            cmd, cwd=cwd, shell=shell, timeout=timeout,
+            cmd, cwd=cwd, shell=shell, timeout=timeout, stdin=subprocess.DEVNULL,
             capture_output=True, text=True, errors="replace",
             env=child_env, **({"encoding": encoding} if encoding else {}),
         )
@@ -182,6 +184,41 @@ def check_system_deps(deps: list[str]) -> Step:
         return Step("system-deps", False,
                     f"not on PATH: {', '.join(missing)} — install them with your package manager")
     return Step("system-deps", True, f"{len(deps)} present" if deps else "none required")
+
+
+_DECLARED_BINARIES_DIR = re.compile(r"KISSPATH_BINARIES/([A-Za-z0-9_.-]+)")
+
+
+def install_dir_for(ki, man) -> str:
+    """The directory under the workspace's binaries root a KI expects its software in.
+
+    The manifest's ``install_dir`` wins. Without one, the KI's own preflight is
+    the contract: ``KISSPATH_BINARIES/<dir>/...`` names the author's directory
+    (CaMa-Flood expects ``cmf_v420_pkg``, Lohmann routing ``route_1.0``). The
+    first Desktop acceptance run (2026-11-28) installed CaMa-Flood's engine
+    correctly into ``binaries/CaMa_Flood`` while its preflight looked in
+    ``binaries/cmf_v420_pkg``. When a preflight names several directories (a
+    coupled model), the one spelled like the KI wins; otherwise the KI's name.
+    """
+    declared = str(getattr(man, "install_dir", "") or "").strip()
+    if declared:
+        return declared
+    preflight = Path(getattr(ki, "root", "")) / "preflight_check.py" if getattr(ki, "root", None) else None
+    names: list[str] = []
+    if preflight is not None and preflight.is_file():
+        try:
+            text = preflight.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            text = ""
+        for match in _DECLARED_BINARIES_DIR.finditer(text):
+            if match.group(1) not in names:
+                names.append(match.group(1))
+    if len(names) == 1:
+        return names[0]
+    for name in names:
+        if name.casefold() == str(ki.name).casefold():
+            return name
+    return ki.name
 
 
 def needs_shared_tools(ki, man: Manifest) -> bool:
@@ -893,11 +930,27 @@ def place_where_the_ki_expects(ki, binary: Path | None, cfg,
                     continue
                 declared_tail = tuple(want.parts[-len(rel_binary.parts):])
                 same_relative = declared_tail == rel_binary.parts
+                linux_name = False
                 if (not same_relative and os.name == "nt" and
                         rel_binary.suffix.lower() == ".exe"):
                     same_relative = declared_tail == rel_binary.with_suffix("").parts
+                    linux_name = same_relative
                 if not same_relative:
                     continue
+                if linux_name:
+                    # The KI spells the engine the Linux way (dscsm048); the lock built dscsm048.exe.
+                    # Give the suffix-less name the same bytes so the KI's own checks and launches
+                    # find it, instead of asking every KI to spell the Windows name (DSSAT, 2026-11-28).
+                    twin = prefix / rel_binary.with_suffix("")
+                    if not twin.exists():
+                        try:
+                            try:
+                                os.link(binary, twin)
+                            except OSError:
+                                shutil.copy2(binary, twin)
+                            notes.append(f"aliased {twin.name} -> {Path(binary).name} (the KI declares the Linux name)")
+                        except OSError as e:
+                            notes.append(f"could not alias {twin}: {e}")
                 declared_root = want
                 for _ in rel_binary.parts:
                     declared_root = declared_root.parent
@@ -1393,6 +1446,12 @@ def check_data(man: Manifest, cfg) -> Step:
     return Step("data", True, f"{len(man.data)} dataset(s) present")
 
 
+#: CPython versions a workspace environment may be built from, in the order the
+#: library prefers: the Windows locks' wheels and pins were resolved on 3.11.
+LOCK_PYTHON_VERSIONS = ("3.11", "3.12", "3.13", "3.10")
+LOCK_PYTHON_NAMES = ("python3.11", "python3.12", "python3.13", "python3.10", "python3")
+
+
 def find_base_python() -> str | None:
     """A real Python interpreter to build venvs from.
 
@@ -1409,10 +1468,21 @@ def find_base_python() -> str | None:
         return os.environ["KISS_PYTHON"]
     if not getattr(sys, "frozen", False):
         return sys.executable
-    for name in ("python3.12", "python3.11", "python3.13", "python3.10", "python3"):
+    probe = "import venv, pip, sys; print('ok', sys.executable)"
+    if os.name == "nt":
+        # Windows installs are python.exe, never python3.11.exe: ask the py launcher
+        # for each version in the library's order. The locks' wheels and pins were
+        # resolved on the first entry; a 3.13 venv refuses a cp311 wheel outright.
+        launcher = shutil.which("py")
+        if launcher:
+            for version in LOCK_PYTHON_VERSIONS:
+                rc, out = _run([launcher, f"-{version}", "-c", probe])
+                if rc == 0 and out.strip().startswith("ok "):
+                    return out.strip().split(" ", 1)[1].strip()
+    for name in LOCK_PYTHON_NAMES:
         found = shutil.which(name)
         if found:
-            rc, out = _run([found, "-c", "import venv, pip; print('ok')"])
+            rc, out = _run([found, "-c", probe])
             if rc == 0 and "ok" in out:
                 return found
     return None
@@ -1429,6 +1499,14 @@ def runtime_python(configured: str | None = None) -> str:
     import shutil
     import sys
 
+    if (configured and getattr(sys, "frozen", False) and Path(configured).name == configured
+            and not os.environ.get("KISS_PYTHON")):
+        # A bare name ("python3", the kiss.toml default) resolves through PATH to
+        # whichever install owns that alias (C:\Python313 here). The library's
+        # locks were resolved on a specific CPython; prefer that one when present.
+        preferred = find_base_python()
+        if preferred:
+            return preferred
     if configured:
         discovered = shutil.which(configured)
         resolved = discovered or configured
@@ -1575,6 +1653,44 @@ def ensure_python_env(cfg, base_python: str | None = None) -> Step:
     return Step("python-env", True, f"{'repaired pip in' if existing else 'created'} isolated interpreter {interpreter}", commands=commands)
 
 
+FROZEN_LISTING = """
+import importlib.metadata as m
+for d in m.distributions():
+    name = d.metadata['Name'] if d.metadata else None
+    if name and d.version:
+        print(name + '==' + d.version)
+"""
+
+
+def frozen_constraints(python: str) -> Path | None:
+    """Write the interpreter's installed distributions as a pip constraints file.
+
+    Returns None when nothing is pinned (a fresh venv) or pip cannot list; the
+    file lives in the system temp directory and is left for pip to read.
+    """
+    import tempfile
+    # importlib.metadata, not `pip freeze`: pip prints a conda-built package as
+    # `name @ file:///home/conda/...` (its direct_url.json), which is no pin at
+    # all, so a frozen listing of the LISFLOOD environment carried five lines
+    # and numpy was not among them.
+    rc, out = _run([python, "-I", "-c", FROZEN_LISTING], timeout=300)
+    if rc != 0:
+        return None
+    pins = []
+    for line in out.splitlines():
+        line = line.strip()
+        if "==" not in line or line.startswith(("-e ", "#")) or " @ " in line:
+            continue
+        pins.append(line)
+    if not pins:
+        return None
+    handle = tempfile.NamedTemporaryFile("w", suffix="-constraints.txt", prefix="geoforge-",
+                                         delete=False, encoding="utf-8")
+    with handle:
+        handle.write(chr(10).join(pins) + chr(10))
+    return Path(handle.name)
+
+
 def install_ki_tools_common(cfg, repo_root: Path) -> Step:
     """Install the shared helper library the KIs import.
 
@@ -1600,9 +1716,20 @@ def install_ki_tools_common(cfg, repo_root: Path) -> Step:
         return Step("ki-tools-common", False, str(error))
     src = live
 
+    # Whatever the interpreter already holds stays as it is. A lock-built
+    # environment pins its packages (LISFLOOD: numpy 1.26 for lisflood-model
+    # 4.3.1); installing the helpers' extras without a constraint let pip pull
+    # geopandas and with it numpy 2, and the engine then failed its own
+    # preflight on `np.unicode_`. The constraints are the interpreter's frozen
+    # packages, so pip may add what is missing but never changes a version;
+    # an extra that cannot be satisfied under them falls back to the bare
+    # install below, as before.
+    constraints = frozen_constraints(cfg.python)
     cmds: list[str] = []
     for spec in (f"{src}[all]", str(src)):
         cmd = [cfg.python, "-m", "pip", "install", "--quiet", "-e", spec]
+        if constraints is not None:
+            cmd += ["-c", str(constraints)]
         cmds.append(" ".join(cmd))
         rc, out = _run(cmd, timeout=900)
         if rc == 0:

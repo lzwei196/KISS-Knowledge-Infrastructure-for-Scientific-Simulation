@@ -1,0 +1,77 @@
+{
+  "description": "Expected results for HAIL-CAESAR (serial build) on the synthetic 'plane' catchment: plane.asc is a 40-row x 30-column ASCII grid of 10 m cells, 2 percent slope towards the bottom edge with a 5 percent cross-slope V channel in the middle column (outlet at the bottom edge, as the HAIL-CAESAR README asks); rain.txt gives hourly rain in mm/h (0, 40, 40, then 0 for 9 hours); plane.params runs 11 model hours hydrology-only (hydro_model_only yes, TOPMODEL m 0.01, Manning n 0.04) with an hourly discharge time series and water-depth rasters every 180 min. All three files were generated for this case (there is no DEM in the upstream archive). Recorded from a clean run of the installed HAIL-CAESAR v1.0; deterministic.",
+  "engine_version": "HAIL-CAESAR v1.0 (dvalters/HAIL-CAESAR tag v1.0)",
+  "stdout_contains": "THE SIMULATION IS FINISHED",
+  "output_files": [
+    "plane_timeseries.dat",
+    "WaterDepths0.asc",
+    "WaterDepths180.asc",
+    "WaterDepths360.asc",
+    "WaterDepths540.asc"
+  ],
+  "numeric_checks": [
+    {
+      "name": "timeseries_rows",
+      "expected": 11,
+      "tol": 0,
+      "why": "hourly rows for the 11 model hours"
+    },
+    {
+      "name": "q_peak_hour",
+      "expected": 4,
+      "tol": 0,
+      "why": "hour of the peak outlet discharge (rain in hours 2-3)"
+    },
+    {
+      "name": "q_peak_m3s",
+      "expected": 0.193975,
+      "tol": 0.0002,
+      "why": "peak hourly outlet discharge, m3/s"
+    },
+    {
+      "name": "q_sum_m3s_h",
+      "expected": 0.7036009999999999,
+      "tol": 0.0007,
+      "why": "sum of the hourly discharges, m3/s x h"
+    },
+    {
+      "name": "q_last_m3s",
+      "expected": 0.037279,
+      "tol": 5e-05,
+      "why": "recession discharge at hour 11, m3/s"
+    },
+    {
+      "name": "sediment_total",
+      "expected": 0.0,
+      "tol": 1e-12,
+      "why": "no sediment transport in hydrology-only mode"
+    },
+    {
+      "name": "depth180_wet_cells",
+      "expected": 675,
+      "tol": 0,
+      "why": "cells deeper than 1 mm at minute 180"
+    },
+    {
+      "name": "depth180_max_m",
+      "expected": 0.0280754,
+      "tol": 5e-05,
+      "why": "maximum water depth at minute 180, m"
+    },
+    {
+      "name": "depth540_wet_cells",
+      "expected": 54,
+      "tol": 0,
+      "why": "cells deeper than 1 mm at minute 540 (recession)"
+    },
+    {
+      "name": "depth540_sum_m",
+      "expected": 0.6471680155266807,
+      "tol": 0.001,
+      "why": "total water depth over the grid at minute 540, m"
+    }
+  ],
+  "recorded_on": "2026-12-03",
+  "recorded_with": "HAIL-CAESAR v1.0, Windows x86_64 lock build (kiss/locks/CAESAR_Lisflood/windows-x86_64.yaml)",
+  "upstream": "github.com/dvalters/HAIL-CAESAR tag v1.0 (GPL-3.0); inputs are synthetic, written for this case in the formats documented by docs/README.md and test/*.params"
+}

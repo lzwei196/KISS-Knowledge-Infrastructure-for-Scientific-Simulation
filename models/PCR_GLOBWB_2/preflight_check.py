@@ -17,12 +17,16 @@ _WORK = "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/PCR_GLOBWB_2"
 # python and --model-dir set to MODEL_DIR (models/PCR_GLOBWB_2/source/repo is an empty repo).
 # Overrides: PCRGLOBWB_PYTHON, PCRGLOBWB_MODEL_DIR. An override set to "" is invalid and fails.
 _PY_OVERRIDE = os.environ.get("PCRGLOBWB_PYTHON")
+# Windows installs the PCRaster conda environment and the model source from the PCR_GLOBWB_2 lock.
 MODEL_PYTHON = Path(
     _PY_OVERRIDE if _PY_OVERRIDE is not None
-    else _WORK + "/miniconda/envs/pcrglobwb_python3/bin/python"
+    else ("KISSPATH_PYTHON_ENV/bin/python" if os.name == "nt" else _WORK + "/miniconda/envs/pcrglobwb_python3/bin/python")
 )
 _DIR_OVERRIDE = os.environ.get("PCRGLOBWB_MODEL_DIR")
-MODEL_DIR = Path(_DIR_OVERRIDE if _DIR_OVERRIDE is not None else _WORK + "/source/repo/model")
+MODEL_DIR = Path(
+    _DIR_OVERRIDE if _DIR_OVERRIDE is not None
+    else ("KISSPATH_BINARIES/PCR_GLOBWB_2/source/repo/model" if os.name == "nt" else _WORK + "/source/repo/model")
+)
 IMPORT_TIMEOUT_S = 180
 TRIPLETS = KI_DIR / "diagnostics" / "triplets.yaml"
 LOCAL_INPUT_TREE = Path("KISSPATH_OUTPUTS_ALT/pcrglobwb2_huai_bengbu/input")

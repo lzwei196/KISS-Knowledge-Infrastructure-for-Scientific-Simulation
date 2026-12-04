@@ -252,7 +252,7 @@ select option:disabled{color:var(--fg-3)}
     <div style="margin-top:14px;padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--surface)">
       <label for="s-proxy-mode" style="margin-top:0">Network &amp; proxy</label>
       <select id="s-proxy-mode">
-        <option value="auto">Use Mac system proxy (recommended)</option>
+        <option value="auto">Use system proxy (recommended)</option>
         <option value="manual">Enter proxy manually</option>
         <option value="off">Do not use a proxy</option>
       </select>
@@ -356,7 +356,10 @@ function stateLabel(n){
   return (STATUS[n]||{}).label||"Setup needed";
 }
 function setupLabel(st){
-  return st.state==="verified"?"Open setup & verification":"Set up with agent";
+  if(st.state==="verified")return "Open setup & verification";
+  // Stage 8: without a proven lock the agent only authors one; nothing is installed directly.
+  if(st.lock_coverage&&st.lock_coverage.covered===false)return "Author a lock with the agent";
+  return "Set up with agent";
 }
 function packageLabel(m){
   return m.package_status==="valid"?"Valid imported package":
@@ -367,7 +370,7 @@ function safeUrl(s){try{const u=new URL(s);return /^https?:$/.test(u.protocol)?u
 function when(ts){return ts?new Date(ts*1000).toLocaleString():"Not yet";}
 function updateZh(){return window.GeoForgeI18n&&GeoForgeI18n.language==="zh-CN"}function updateText(en,zh){return updateZh()?zh:en}
 function updateNames(title,items){return (items||[]).length?`<b>${esc(title)}</b><div class="update-list">${items.map(x=>`<span class="update-name">${esc(x)}</span>`).join("")}</div>`:""}
-let KIUPDATE_STARTING=false, KIUPDATE_SEQUENCE=0;
+let KIUPDATE_STARTING=false, KIUPDATE_SEQUENCE=0, KIUPDATE_CATALOGUE_GENERATION=0;
 let KIUPDATE_STATUS_ERROR="", KIUPDATE_ACTION_ERROR="", KIUPDATE_VIEW_ERROR="";
 function updateStage(stage){
   const labels={check_main:["Checking main revision…","正在检查主分支版本……"],
@@ -495,18 +498,22 @@ function updateActivationDetails(u){
 }
 function drawKiUpdate(){
   const u=KIUPDATE||{},checking=u.state==="checking",disabled=u.state==="disabled",inProgress=checking||KIUPDATE_STARTING;
+  const previous=!inProgress&&!disabled&&u.report_from_previous_session===true;
+  const previousLabel=u.state==="error"?updateText("Previous check failed","上次检查失败"):updateText("Previous check","上次检查");
   const currentAttempt=checking&&!!u.progress;
   const activation=updateActivationOutcome(u),restartRequired=updateRestartRequired(u);
   const issue=KIUPDATE_STATUS_ERROR||KIUPDATE_ACTION_ERROR||KIUPDATE_VIEW_ERROR;
   const route=u.network_route?` · ${updateText("route","线路")}: ${u.network_route==="direct"?updateText("direct","直连"):u.network_route}`:"";
   $("#kiupdatelabel").textContent=disabled?updateText("Updates unavailable","更新不可用"):issue?updateText("Update issue","更新问题"):
-    checking||KIUPDATE_STARTING?(checking?updateStage(u.progress?.stage):"")||updateText("Checking KIs…","正在检查 KI……"):u.state==="updated"?updateText("KIs updated","KI 已更新"):
+    checking||KIUPDATE_STARTING?(checking?updateStage(u.progress?.stage):"")||updateText("Checking KIs…","正在检查 KI……"):previous?previousLabel:u.state==="updated"?updateText("KIs updated","KI 已更新"):
     u.state==="error"?updateText("Update issue","更新问题"):u.state==="kept"?updateText("Library kept","已保留当前库"):updateText("KI updates","KI 更新");
   const notice=(title,detail)=>detail?`<div class="finding WARN"><b>${esc(title)}</b> · ${esc(detail)}</div>`:"";
+  const summary=KIUPDATE_STARTING?updateText("Starting the update check…","正在启动更新检查……"):previous?previousLabel:updateSummary(u);
+  const checked=u.checked_at?when(u.checked_at):previous?updateText("Not recorded","未记录"):"";
   $("#updatesummary").innerHTML=notice(updateText("Could not read current status; the last recorded status is shown.","无法读取当前状态；下方显示上次记录。"),KIUPDATE_STATUS_ERROR)+
     notice(updateText("Could not start the update check","无法启动更新检查"),KIUPDATE_ACTION_ERROR)+
     notice(updateText("Could not refresh the library view","无法刷新 KI 库视图"),KIUPDATE_VIEW_ERROR)+
-    `<b role="status" aria-live="polite">${esc(KIUPDATE_STARTING?updateText("Starting the update check…","正在启动更新检查……"):updateSummary(u))}</b><br><small>${esc(u.branch||"")}${currentAttempt&&u.started_at?` · ${updateText("Started: ","开始时间：")}${esc(when(u.started_at))}`:""}${u.checked_at?` · ${inProgress?updateText("Previous check: ","上次检查："):""}${esc(when(u.checked_at))}`:""}${u.source_commit?` · ${currentAttempt?updateText("Candidate commit: ","候选提交："):inProgress?updateText("Previous checked commit: ","上次检查的提交："):updateText("Checked commit: ","已检查的提交：")}${esc(String(u.source_commit).slice(0,12))}`:""}${esc(route)}</small>`;
+    `<b role="status" aria-live="polite">${esc(summary)}</b>${previous?`<br><small>${updateText("Saved report from a previous app session. No new check has run in this session.","这是上次启动时保存的报告。本次启动尚未进行新的检查。")}</small>`:""}<br><small>${esc(u.branch||"")}${currentAttempt&&u.started_at?` · ${updateText("Started: ","开始时间：")}${esc(when(u.started_at))}`:""}${checked?` · ${inProgress||previous?updateText("Previous check: ","上次检查："):""}${esc(checked)}`:""}${u.source_commit?` · ${currentAttempt?updateText("Candidate commit: ","候选提交："):inProgress||previous?updateText("Previous checked commit: ","上次检查的提交："):updateText("Checked commit: ","已检查的提交：")}${esc(String(u.source_commit).slice(0,12))}`:""}${esc(route)}</small>`;
   const changes=(u.changes||[]).map(row=>`<div class="update-detail"><b>${esc(row.name)}</b>${updateNames(updateText("Added files","新增文件"),row.added_files)}${updateNames(updateText("Changed files","更新文件"),row.updated_files)}${updateNames(updateText("Removed files","移除文件"),row.removed_files)}</div>`).join("");
   const disabledReason=u.reason||u.summary||updateText("Open GeoForge Desktop with its KI updater enabled.","请使用启用了 KI 更新功能的 GeoForge Desktop。");
   const rejectedPackages=new Set((Array.isArray(u.validation_failure?.findings)?u.validation_failure.findings:[])
@@ -514,12 +521,14 @@ function drawKiUpdate(){
   const updateError=u.error&&rejectedPackages?updateText(
     `${rejectedPackages} KI packages need corrections before activation. Open the diagnostics for details.`,
     `${rejectedPackages} 个 KI 软件包需要修正后才能启用。展开下方诊断查看详情。`):u.error;
-  const failureTitle=activation==="uncertain"?updateText("Active library not confirmed","当前启用的库尚未确认"):
+  const failureTitle=previous?previousLabel:activation==="uncertain"?updateText("Active library not confirmed","当前启用的库尚未确认"):
     activation==="committed"?updateText("New library is active; follow-up failed","新库已启用；后续步骤失败"):
     activation==="restored"?updateText("Previous library restored for this session","当前会话已恢复之前的库"):
     updateText("Current library kept safely","已安全保留当前 KI 库");
-  $("#updatedetails").innerHTML=(disabled?`<div class="finding WARN"><b>${updateText("Updater disabled","更新功能未启用")}</b> · ${esc(disabledReason)}<br>${updateText("This session cannot start an update check.","本次服务无法启动更新检查。")}</div>`:"")+
+  $("#updatedetails").innerHTML=(previous?`<div class="update-detail"><b>${updateText("Previous check report","上次检查报告")}</b><div>${esc(u.summary||updateSummary(u))}</div></div>`:"")+
+    (disabled?`<div class="finding WARN"><b>${updateText("Updater disabled","更新功能未启用")}</b> · ${esc(disabledReason)}<br>${updateText("This session cannot start an update check.","本次服务无法启动更新检查。")}</div>`:"")+
     (activation==="uncertain"?"":updateWindowsOverlay(u.windows_overlay)+updateComponents(u.components)+updateReferenceCases(u.reference_cases))+(inProgress?"":
+    (Array.isArray(u.rejected_packages)&&u.rejected_packages.length?notice(updateText(`${u.rejected_packages.length} KI package(s) rejected and left inactive`,`${u.rejected_packages.length} 个 KI 软件包被拒绝并保持停用`),u.rejected_packages.map(r=>`${r.ki}: ${r.detail}`).join(" · ").slice(0,600)):"")+
     notice(failureTitle,updateError||updateActivationSummary(u))+
     (restartRequired?notice(updateText("Restart required","需要重新启动"),updateText("Restart GeoForge before trying another KI update. This session could not establish a safe active-library state.","再次尝试更新 KI 前，请重新启动 GeoForge。当前会话无法确认可靠的启用状态。")):"")+
     updateActivationDetails(u)+
@@ -559,7 +568,7 @@ async function loadKiUpdate(open=false){
         const [models,verification]=await Promise.all([kiUpdateJSON("/api/models"),kiUpdateJSON("/api/status")]);
         if(sequence!==KIUPDATE_SEQUENCE)return;
         if(!Array.isArray(models)||Array.isArray(verification))throw new Error(updateText("Invalid library response","KI 库响应格式无效"));
-        MODELS=models;STATUS=verification;drawList();drawDetails([...SEL][0]);drawSetup();
+        MODELS=models;STATUS=verification;KIUPDATE_CATALOGUE_GENERATION++;drawList();drawDetails([...SEL][0]);drawSetup();
         KIUPDATE_REVISION=revision;KIUPDATE_VIEW_ERROR="";
       }catch(error){if(sequence!==KIUPDATE_SEQUENCE)return;KIUPDATE_VIEW_ERROR=error.message||String(error);}
     }else KIUPDATE_VIEW_ERROR="";
@@ -904,10 +913,24 @@ $("#s-obs-test").onclick=async()=>{
 };
 
 (async()=>{
-  MODELS=await (await fetch("/api/models")).json();
-  STATUS=await (await fetch("/api/status")).json();
-  drawList(); drawDetails(); drawSetup();
-  await loadProviders();
-  await loadKiUpdate(new URLSearchParams(location.search).get("updates")==="1");
+  // The requested report opens before slower catalogue or provider checks.
+  const updates=loadKiUpdate(new URLSearchParams(location.search).get("updates")==="1").catch(()=>{
+    KIUPDATE_STATUS_ERROR=updateText("Could not load update status.","无法加载更新状态。");
+    drawKiUpdate();scheduleKiUpdatePoll();
+  });
+  const revision=KIUPDATE_REVISION,generation=KIUPDATE_CATALOGUE_GENERATION;
+  const current=()=>revision===KIUPDATE_REVISION&&generation===KIUPDATE_CATALOGUE_GENERATION;
+  const catalogue=(async()=>{
+    const [models,status]=await Promise.all([kiUpdateJSON("/api/models"),kiUpdateJSON("/api/status")]);
+    if(!Array.isArray(models)||Array.isArray(status))throw new Error("Invalid library response");
+    if(!current())return;
+    MODELS=models;STATUS=status;drawList();drawDetails();drawSetup();
+  })().catch(()=>{
+    if(current())$("#count").textContent=updateText("Could not load the KI library. Reload this page to retry.","无法加载 KI 库。请重新加载此页面后重试。");
+  });
+  const providers=loadProviders().catch(()=>{
+    $("#prov").innerHTML=`<option value="">${updateText("AI connections unavailable","AI 连接暂不可用")}</option>`;
+  });
+  await Promise.all([updates,catalogue,providers]);
 })();
 </script></body></html>

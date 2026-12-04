@@ -1,0 +1,37 @@
+kiss_manifest_version: 1
+model: MODFLOW6
+binary_type: PE32
+verified: partial
+install_dir: modflow6
+
+acquire:
+  strategy: download
+  url: https://github.com/MODFLOW-ORG/modflow6/releases/download/6.6.3/mf6.6.3_win64.zip
+  sha256: 5cd334ca71b495354319f779a9a0400091e8d8926e5a59b81756b369ca946b03
+  produces: mf6.6.3_win64/bin/mf6.exe
+
+python_deps: [flopy==3.11.0, numpy, pandas, PyYAML]
+system_deps: []
+
+data:
+  - role: static
+    name: Model-specific grid and boundary inputs
+    why: MODFLOW 6 is driven entirely by its own text input files; build them with FloPy.
+    optional: true
+
+reference_case: mf6.6.3_win64/bin/mf6.exe --version
+
+notes: >-
+  Fresh Windows x86_64 acquisition tested on 2026-11-14: the official MODFLOW
+  6.6.3 archive checksum passed, the complete distribution was extracted,
+  mf6.exe --version exited zero and reported 6.6.3 09/29/2025, and FloPy 3.11.0
+  imported in the configured interpreter. Full preflight remains failed because
+  five generic GIS datasets are absent; this recipe does not claim full model
+  readiness. See docs/install.windows.md for scope and the separate calibration test.
+
+agent_hint: >-
+  Verify the pinned archive checksum and preserve the complete extracted
+  mf6.6.3_win64 distribution, including adjacent DLLs. Probe the real mf6.exe
+  with --version and record its exact version. Install the declared Python
+  packages in the configured workspace interpreter. Software installation does
+  not establish scientific validation or availability of general site datasets.

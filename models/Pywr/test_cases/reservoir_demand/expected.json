@@ -1,0 +1,75 @@
+{
+  "description": "Expected results for a synthetic Pywr network: Catchment -> Storage (max 20, initial 15) -> Output demand (max 10/day, cost -100) and Output spill (cost 5); daily, 2020-01-01 to 2020-01-31, inflow from inputs/inflow.csv (total 222). Linear programme (GLPK) with a unique optimum, so the values are exact.",
+  "engine_version": "pywr 1.30.0 (GLPK solver bundled in the wheel)",
+  "simulation": {
+    "start": "2020-01-01",
+    "end": "2020-01-31",
+    "timestep_days": 1,
+    "nodes": "catchment, reservoir (Storage), demand (Output), spill (Output)",
+    "runtime_seconds": "about 1"
+  },
+  "numeric_checks": [
+    {
+      "name": "n_timesteps",
+      "expected": 31.0,
+      "tol": 0,
+      "why": "daily rows in the storage recorder table written by pywr"
+    },
+    {
+      "name": "storage_rows",
+      "expected": 31.0,
+      "tol": 0,
+      "why": "rows of the NumpyArrayStorageRecorder"
+    },
+    {
+      "name": "total_deficit",
+      "expected": 75.0,
+      "tol": 1e-06,
+      "why": "TotalDeficitNodeRecorder at the demand node (volume units)"
+    },
+    {
+      "name": "total_supplied",
+      "expected": 235.0,
+      "tol": 1e-06,
+      "why": "TotalFlowNodeRecorder at the demand node"
+    },
+    {
+      "name": "total_spill",
+      "expected": 2.0,
+      "tol": 1e-06,
+      "why": "TotalFlowNodeRecorder at the spill node"
+    },
+    {
+      "name": "final_storage",
+      "expected": 0.0,
+      "tol": 1e-06,
+      "why": "reservoir volume on the last day"
+    },
+    {
+      "name": "max_storage",
+      "expected": 20.0,
+      "tol": 1e-06,
+      "why": "largest reservoir volume over the month (= max_volume 20, so spill occurs)"
+    },
+    {
+      "name": "min_daily_supply",
+      "expected": 2.0,
+      "tol": 1e-06,
+      "why": "smallest daily supply to the demand node"
+    },
+    {
+      "name": "water_balance_residual",
+      "expected": 0.0,
+      "tol": 1e-06,
+      "why": "inflow - supplied - spill - storage change; must close to zero"
+    }
+  ],
+  "finished_normally": "exit code 0 of run_reference.py: engine importable, output file(s) written, every anchor within tolerance",
+  "recorded_on": "2026-12-03",
+  "recorded_with": "pywr 1.30.0, Windows x86_64 lock build (kiss/locks/Pywr/windows-x86_64.yaml)",
+  "provenance": {
+    "sample": "synthetic network and inflow written for this case (inputs/model.json, inputs/inflow.csv); not an upstream sample",
+    "license": "inputs: public domain (synthetic); pywr GPL-3.0"
+  },
+  "note": "Values recorded on Windows with the lock build on 2026-12-03 (two clean runs); the Linux server has not run this case yet."
+}

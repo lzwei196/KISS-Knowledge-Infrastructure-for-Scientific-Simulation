@@ -1,0 +1,98 @@
+kiss_lock_version: 1
+model: HydroTrend
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-11-29'
+provenance:
+  method: hand-written from the csdms-contrib/hydrotrend repository at tag v3.1.4
+    (C, the CMakeLists' library sources plus hydrotrend_main.c compiled in one gcc
+    call with the pinned WinLibs toolchain; getopt.h and unistd.h are available in
+    MinGW-w64, so the CMake feature defines are set); the executable lands as bin/hydrotrend.exe
+    under the HydroTrend prefix the KI preflight resolves on Windows; product recorded
+    by lock_prove
+  upstream: https://github.com/csdms-contrib/hydrotrend
+  release: v3.1.4 (813a9f1c57085edf5270302c3ad7fbc2adefabf2)
+  proved:
+    date: '2026-11-29'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+toolchain:
+- name: 7zr
+  kind: file
+  url: https://github.com/ip7z/7zip/releases/download/26.03/7zr.exe
+  sha256: ad4c82fadcbdf93c03b4fc440f300509c7d60c5c2f4d183e35d9d70d6957037d
+  size: 602624
+  member: 7zr.exe
+- name: winlibs
+  kind: archive
+  extract: false
+  url: https://github.com/brechtsanders/winlibs_mingw/releases/download/16.2.0posix-14.0.0-ucrt-r1/winlibs-x86_64-posix-seh-gcc-16.2.0-mingw-w64ucrt-14.0.0-r1.7z
+  sha256: 9714f9e55905000ec2a066ae033abdfe8c93083a925e3fe015d3c7cc4bb1c918
+  member: winlibs.7z
+  size: 110115225
+artifacts:
+- name: source
+  kind: archive
+  url: https://github.com/csdms-contrib/hydrotrend/archive/813a9f1c57.zip
+  sha256: e7ab3c16e8772e9a639ad9a94458e1efe6f66bc0625f56b2d15b97a45fe7fc75
+  size: 214664
+  extract: true
+  strip_components: 1
+  into: source/repo
+build:
+  reason: gfortran 16.2 embeds absolute source paths in runtime location strings and
+    ignores -ffile-prefix-map for them (verified for DSSAT 2026-11-17); the executable
+    is accepted by PE header, runtime closure and its startup banner
+  reproducible: false
+  steps:
+  - command:
+    - $PREFIX/.toolchain/7zr/7zr.exe
+    - x
+    - $PREFIX/.toolchain/winlibs/winlibs.7z
+    - -o$PREFIX/.toolchain/winlibs
+    - -y
+    timeout: 900
+  - command:
+    - $PYTHON
+    - -I
+    - -c
+    - "import pathlib, subprocess, sys\ngcc = sys.argv[1]\nrepo = pathlib.Path(sys.argv[2])\n\
+      out = repo.parent.parent / 'bin'\nout.mkdir(parents=True, exist_ok=True)\n#\
+      \ the CMakeLists' hydrotrend_lib_SRCS plus the main program; hydrotrend.c (an\
+      \ older driver) is not part of the build\nnames = ['bmi_hydrotrend.c', 'hydrotrend_irf.c',\
+      \ 'hydroalloc_mem.c', 'hydrocalqsnew.c', 'hydrocheckinput.c', 'hydroclimate.c',\
+      \ 'hydrotrend_cli.c',\n         'hydroexpdist.c', 'hydrofree_mem.c', 'hydroglacial.c',\
+      \ 'hydrohypsom.c', 'hydroinputalloc.c', 'hydromaxevents.c', 'hydroopenfiles.c',\n\
+      \         'hydrooutlet.c', 'hydrooutput.c', 'hydroprintannual.c', 'hydroprintstat.c',\
+      \ 'hydrorain.c', 'hydroran2.c', 'hydroran2sediment.c',\n         'hydrorandom.c',\
+      \ 'hydrorandomsediment.c', 'hydroreadclimate.c', 'hydroreadevaporation.c', 'hydroreadearthquake.c',\
+      \ 'hydroreadhypsom.c',\n         'hydroreadinput.c', 'hydrosecurityinputcheck.c',\
+      \ 'hydrosedload.c', 'hydrosetgeoparams.c', 'hydrosetglobalpar.c', 'hydrosetparams.c',\n\
+      \         'hydroshoulder.c', 'hydroshuffle.c', 'hydrosnow.c', 'hydrosumflow.c',\
+      \ 'hydroswap.c', 'hydroweather.c', 'hydrotrend_main.c']\ncmd = [gcc, '-O2',\
+      \ '-DWITH_GETOPT', '-DWITH_UNISTD', '-DHYDROTREND_VERSION=3.1', '-I', str(repo),\
+      \ *[str(repo / n) for n in names], '-o', str(out / 'hydrotrend.exe'), '-lm']\n\
+      r = subprocess.run(cmd, capture_output=True, text=True)\nif r.returncode:\n\
+      \    print(r.stderr[-4000:])\n    raise SystemExit('gcc exited ' + str(r.returncode))\n\
+      print('hydrotrend.exe built from', len(names), 'C files')\n"
+    - $PREFIX/.toolchain/winlibs/mingw64/bin/gcc.exe
+    - $PREFIX/source/repo
+    env:
+      SOURCE_DATE_EPOCH: '1700000000'
+    timeout: 900
+product:
+  path: bin/hydrotrend.exe
+  version_probe:
+  - --version
+  expect_output: HydroTrend version 3\.0\.5
+  probe_timeout: 60
+  verify: probe
+  runtime_closure: []
+  observed_example:
+    sha256: 57e6f8617be8cba5c18332adfbd7edb8e863b65bff3f90bbdc86f38638ddf36a
+    size: 294813
+  observed_probe_output: HydroTrend version 3.0.5
+python:
+  requirements: []
+  resolved_with: to be pinned with tools/lock_pin_python.py

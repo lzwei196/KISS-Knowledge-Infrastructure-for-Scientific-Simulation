@@ -8,6 +8,7 @@
       "foamRun"
     ],
     "binary_default": "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/OpenFOAM/source/repo/platforms/linux64GccDPInt32Opt/bin/foamRun",
+    "binary_default_windows": "KISSPATH_BINARIES/OpenFOAM/blueCFD-Core-2024-1/OpenFOAM-12/platforms/mingw_w64Gcc122DPInt32Opt/bin/foamRun.exe",
     "environment": "source <OpenFOAM>/etc/bashrc",
     "source": "https://github.com/OpenFOAM/OpenFOAM-dev, tutorials/incompressibleFluid/cavity (commit d41922f7f4a1c4f1a1b6832bf7f94f2000c2df41)",
     "license": "GPL-3.0-or-later (OpenFOAM Foundation)"

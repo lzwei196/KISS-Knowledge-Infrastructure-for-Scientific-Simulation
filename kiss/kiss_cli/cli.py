@@ -184,147 +184,43 @@ def cmd_init(args) -> int:
         cfg.relocation = args.relocation
 
     man = _manifest_for(ki, repo_root)
-    strategy = "existing" if existing_mode else man.acquire.strategy if man.acquire else "none"
+    from . import installer, ki_lock
+    lock = None if existing_mode else ki_lock.find(Path(repo_root), ki.name)
     readonly_python = existing_mode and setup.python_installation(man)
     selected_python = registration.get("existing_path") if readonly_python else None
-    print(_c("b", f"\ninitialising {ki.name}") +
-          _c("dim", f"  (strategy: {strategy})\n"))
+    if readonly_python and args.python and args.python != selected_python:
+        print(_c("WARN", "  --python conflicts with the selected existing interpreter; nothing was changed."))
+        return 2
+    print(_c("b", f"\ninitialising {ki.name}") + _c("dim", "  (one installation engine: kiss_cli.installer)"))
 
-    result = install.InstallResult(model=ki.name)
+    def emit(piece: str) -> bool:
+        sys.stdout.write(piece)
+        sys.stdout.flush()
+        return True
 
-    # Finish choosing the runtime before freezing those paths into KI files.
-    live = root / "ki"
-    python_step = result.add(
-        install.Step("python-env", False, "--python conflicts with the selected existing interpreter.")
-        if readonly_python and args.python and args.python != selected_python else
-        setup.prepare_existing_python(cfg, live, selected_python) if readonly_python else
-        setup.prepare_python(cfg, live, explicit_python=args.python))
-    if python_step.ok:
-        cfg_file.write_text(cfg.dumps(), encoding="utf-8")
-    print(f"  [1/8] python env ...... {_c('ok' if python_step.ok else 'BLOCK', python_step.mark)}")
-
-    s = result.add(install.Step("ki-tools-common", False,
-                               "not run because Python preparation failed", skipped=True)
-                   if not python_step.ok else setup.prepare_readonly_helpers(cfg, repo_root)
-                   if readonly_python else install.install_ki_tools_common(cfg, repo_root)
-                   if install.needs_shared_tools(ki, man) else
-                   install.Step("ki_tools_common", True, "Not required: source-bound stdlib data reader", skipped=True))
-    print(f"  [2/8] ki_tools_common . {_c('ok' if s.ok else 'BLOCK', s.mark)}")
-    if not s.ok:
-        print(_c("dim", "        " + s.detail.strip().splitlines()[0][:100]))
-
-    if result.ok:
-        cfg_file.write_text(cfg.dumps(), encoding="utf-8")
-        mrep = setup.materialise_active(ki.root, live, cfg, manifest=man, library_root=repo_root)
-        ok = not mrep.unresolved and not mrep.corrupted
-        s = result.add(install.Step(
-            "materialise", ok,
-            f"{mrep.tokens_replaced} placeholders resolved into {live}" if ok else
-            f"unresolved: {', '.join(sorted(mrep.unresolved))}; corrupted: {'; '.join(mrep.corrupted[:3])}"))
-        if mrep.undeliverable_files:
-            print(_c("dim", f"        note: {mrep.undeliverable_files} files reference the "
-                            "author's private tooling; those instructions cannot be followed"))
-        ki = type(ki)(name=ki.name, root=live)
-    else:
-        s = result.add(install.Step("materialise", False,
-                                   "not run because runtime preparation failed", skipped=True))
-    print(f"  [3/8] materialise KI .. {_c('ok' if s.ok else 'BLOCK', s.mark)}")
-
-    s = result.add(install.check_system_deps(man.system_deps))
-    print(f"  [4/8] system deps ..... {_c('ok' if s.ok else 'BLOCK', s.mark)}")
-
-    s = result.add(setup.check_existing_python_dependencies(man, cfg)
-        if readonly_python and python_step.ok else
-        install.install_python_deps(man.python_deps, cfg.python) if python_step.ok else
-                   install.Step("python-deps", False, "not run because Python preparation failed", skipped=True))
-    print(f"  [5/8] python deps ..... {_c('ok' if s.ok else 'BLOCK', s.mark)}")
-
-    prefix = cfg.roles["binaries"] / (man.install_dir or ki.name)
-    blocker = next((step for step in result.steps if not step.ok), None)
-    if blocker:
-        s, binary = install.Step(
-            f"acquire[{strategy}]", False,
-            f"not run because {blocker.name} failed: {blocker.detail}", skipped=True,
-        ), None
-    elif readonly_python:
-        s, binary = install.Step("acquire[existing]", True,
-            "Using the selected existing Python; no installation or upgrade was run."), None
-    elif existing_mode:
-        # The GUI host owns adoption. CLI init may verify an already-placed
-        # product, but must not turn an existing-software handoff into a build.
-        from pathlib import PureWindowsPath
-        product = str(man.acquire.produces or "") if man.acquire else ""
-        relative = Path(product)
-        bounded = bool(product and not relative.is_absolute() and not relative.drive and
-                       not PureWindowsPath(product).drive and not PureWindowsPath(product).root and
-                       ".." not in relative.parts)
-        candidates = [prefix / relative] if bounded else []
-        if candidates and os.name == "nt" and relative.suffix.lower() != ".exe":
-            candidates.insert(0, candidates[0].with_name(relative.name + ".exe"))
-        binary = next((candidate for candidate in candidates if candidate.is_file()), None)
-        s = install.Step("acquire[existing]", binary is not None,
-            "Using the already-placed existing product; no download or build was run." if binary else
-            "Existing-installation mode: the declared product is not placed in this workspace. "
-            "Use GUI setup to connect the selected package, or let the agent inspect that exact path. "
-            "CLI init will not download or build replacement software.")
-    else:
-        s, binary = install.acquire(man, prefix, cfg.python, ki=ki)
-    result.add(s)
-    result.binary = binary
-    if result.ok and not existing_mode:
-        for note in install.place_where_the_ki_expects(ki, binary, cfg, prefix):
-            print(_c("dim", f"        {note}"))
-    print(f"  [6/8] acquire ......... {_c('ok' if s.ok else 'WARN' if s.skipped else 'BLOCK', s.mark)}")
-    if not s.ok:
-        print(_c("dim", "        " + s.detail.strip().splitlines()[0][:100]))
-
-    if man.depends_on:
-        print(_c("dim", f"        couples with: {', '.join(man.depends_on)}"))
-
-    if man.runtime_data is not None:
-        from . import runtime_data
-        blocker = next((step for step in result.steps if not step.ok), None)
-        data_step = (install.Step("runtime-data", False,
-                     "Not prepared because earlier setup requirements failed", skipped=True) if blocker else
-                     runtime_data.check(man, cfg) if existing_mode else
-                     runtime_data.prepare(man, cfg, allow_acquire=True))
-        result.add(data_step)
-        print(f"  required runtime data: {data_step.mark} — {data_step.detail}")
-
-    s = result.add(install.check_data(man, cfg))
-    print(f"  [7/8] data ............ {_c('ok' if s.ok else 'WARN', s.mark)}")
-
-    blocker = next((step for step in result.steps if not step.ok), None)
-    if blocker:
-        s = result.add(install.Step(
-            "preflight", False,
-            f"not run because {blocker.name} did not complete: {blocker.detail}",
-            skipped=True,
-        ))
-    else:
-        s = result.add(install.run_preflight(ki, cfg.python, cfg))
-    print(f"  [8/8] preflight ....... "
-          f"{_c('ok' if s.ok else 'WARN' if s.skipped else 'BLOCK', s.mark)}")
-
-    written = handoff.write(ki, result, man, cfg, root,
-        preflight_command=setup.runtime_command(cat.models_dir, ki.name, root, action="preflight"))
-    install_locations.record(
-        ki.name, root, cfg, ki_root=ki.root, verified=result.ok,
-        **({"installation_mode": "existing", "existing_path": selected_python,
-            "resolved_existing_path": cfg.python} if readonly_python and python_step.ok else {}))
-    print(f"    agent handoff ... {_c('ok', 'ok')} ({len(written)} files)")
-
+    # The same engine the Desktop runs: same steps, same lock runner, same host
+    # verdict, same status.json. Stage 7 removed the CLI's own copy.
+    status = installer.run(
+        ki, man, root, emit, repo_root,
+        provider_id="", installation_only=False, project=root, lock=lock,
+        installation_mode="existing" if existing_mode else "new",
+        existing_path=selected_python if readonly_python else (registration or {}).get("existing_path") if existing_mode else None,
+        explicit_python=args.python, relocation=args.relocation if not cfg_file.exists() else None,
+    )
+    ok = bool(status and status.get("ok"))
+    primary = (status or {}).get("primary_error") or {}
     print()
-    if result.ok:
+    if ok:
         print(_c("ok", f"  {ki.name} is ready.") + f"  Working directory: {root}")
+    elif primary.get("name") == "manual-file":
+        print(_c("WARN", f"  {ki.name} needs a file only you can supply; see the request above and {root / 'user-files'}."))
     else:
-        n = len(result.failures)
-        print(_c("WARN", f"  {ki.name} is not finished — {n} step(s) need attention."))
+        print(_c("WARN", f"  {ki.name} is not finished") + (f" — {primary.get('name')}: {str(primary.get('detail') or '')[:160]}" if primary else "."))
         print(f"  Open {root} in your coding agent and say:")
         print(_c("b", f'      "finish the {ki.name} setup"'))
         print(_c("dim", "  It will read CLAUDE.md, which lists exactly what failed,"))
-        print(_c("dim", f"  alongside the KI's own diagnostics for this model."))
-    return 0 if result.ok else 2
+        print(_c("dim", "  alongside the KI's own diagnostics for this model."))
+    return 0 if ok else 2
 
 
 def cmd_app(args) -> int:
@@ -336,6 +232,11 @@ def cmd_gui(args) -> int:
     return gui.serve(args.models, port=args.port, open_browser=not args.no_browser,
                      workroot=args.workroot, host=args.host,
                      auto_update=args.desktop_server)
+
+
+def cmd_desktop_server(args) -> int:
+    from . import desktop_server
+    return desktop_server.run(args.status, args.nonce, args.models, args.workroot)
 
 
 def cmd_recipe(args) -> int:
@@ -636,8 +537,10 @@ def cmd_calibration_status(args) -> int:
     """Prove that the fixed engine and required optimizers are in this runtime."""
     from . import calibration
 
-    status = calibration.framework_status()
-    print(json.dumps(status, indent=2, ensure_ascii=False))
+    status = calibration.framework_status_direct()
+    # Frozen Windows pipes may use a legacy code page. Escaped JSON preserves
+    # framework paths and import errors exactly across that transport.
+    print(json.dumps(status, indent=2, ensure_ascii=True))
     return 0 if status.get("ready") else 1
 
 
@@ -908,6 +811,11 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("request_path", type=Path)
     q.add_argument("result_path", type=Path)
     q.set_defaults(fn=cmd_setup_discovery_worker)
+    q = sub.add_parser("_desktop-server", help=argparse.SUPPRESS)
+    q.add_argument("--status", type=Path, required=True)
+    q.add_argument("--nonce", required=True)
+    q.add_argument("--workroot", type=Path)
+    q.set_defaults(fn=cmd_desktop_server)
     return p
 
 
@@ -1119,18 +1027,18 @@ def main(argv: list[str] | None = None) -> int:
         argv = _sys.argv[1:]
     from . import runtime_context
     supervised = runtime_context.identity()["kind"] == "wsl"
-    if not supervised and (not argv or argv[0] != "_setup-discovery-worker"):
+    if not supervised and (not argv or argv[0] not in {"_setup-discovery-worker", "calibration-status"}):
         from . import shellenv
         shellenv.adopt()
-    # Discovery inherits the parent's prepared PATH. Starting a login shell
-    # here could consume its entire deadline before any candidate is checked.
+    # Diagnostic children inherit the parent's prepared PATH. Starting a login
+    # shell here could consume their deadline before any capability is checked.
     # A bare launch means "open the app". The first real macOS test was someone
     # double-clicking the binary and getting `error: the following arguments
     # are required: cmd` — correct for a CLI, wrong for a desktop app.
     if not argv:
         argv = ["app"]
     args = build_parser().parse_args(argv)
-    if args.cmd != "_setup-discovery-worker":
+    if args.cmd not in {"_setup-discovery-worker", "calibration-status"}:
         from . import runtime_provenance
         runtime_provenance.capture()  # loaded service/CLI build, before any checks or edits
     if args.cmd == "run":

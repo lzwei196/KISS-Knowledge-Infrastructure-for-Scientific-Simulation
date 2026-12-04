@@ -13,7 +13,7 @@ MODEL_ID = "TOPMODEL"
 KI_DIR = Path(__file__).resolve().parent
 MODEL_ROOT = KI_DIR.parent
 SOURCE_DIR = Path("KISSPATH_BINARIES/TOPMODEL")
-BINARY = SOURCE_DIR / "run_bmi"
+BINARY = SOURCE_DIR / ("run_bmi.exe" if os.name == "nt" else "run_bmi")
 DIAGNOSTICS = KI_DIR / "diagnostics" / "triplets.yaml"
 HYDRO_PYTHON = Path("KISSPATH_PYTHON_ENV/bin/python")
 PYTHON = HYDRO_PYTHON if HYDRO_PYTHON.exists() else Path(sys.executable)
@@ -129,7 +129,10 @@ def check_binary_starts(checks):
             [str(BINARY.resolve()), "--help"], cwd=probe_dir,
             capture_output=True, text=True, timeout=10,
         )
-    ok = result.returncode == 0
+    # The patched Linux build answers --help with exit 0; the pinned upstream source the Windows lock
+    # builds starts, finds no control file in the empty directory and says so. Both prove the engine runs.
+    started_text = (result.stdout or "") + (result.stderr or "")
+    ok = result.returncode == 0 or "control file" in started_text.lower()
     add_check(
         checks,
         "run",

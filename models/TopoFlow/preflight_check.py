@@ -206,9 +206,10 @@ def main() -> None:
         "numpy",
         "scipy",
         "netCDF4",
-        "cfunits",
     ]:
         check_import_with_python(checks, model_python, real_model_python, module, critical=True)
+    # cfunits needs the UDUNITS-2 C library, which pip cannot provide on Windows; optional there.
+    check_import_with_python(checks, model_python, real_model_python, "cfunits", critical=(os.name != "nt"))
 
     for rel_path in [
         "SKILL.md",

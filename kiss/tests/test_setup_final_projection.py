@@ -66,7 +66,7 @@ def test_unchanged_final_projection_runs_real_preflight(case):
     before = ki_guard.require_intact(c.live.root)
     helpers = helper_identity.package_files(c.cfg.roles["ki_tools_common"])
     assert finish(c)
-    check = status(c)["steps"][-1]
+    check = next(step for step in status(c)["steps"] if step["name"] == "preflight")
     assert check["evidence"]["launch_attempted"]
     assert str(c.cfg.roles["binaries"] / "ready.txt") in check["detail"]
     assert ki_guard.require_intact(c.live.root) == before
@@ -123,7 +123,8 @@ def test_unused_setup_workspace_can_verify_a_new_correctly_projected_runtime(cas
     live = catalog.KI("Demo", root / "ki")
     assert c.handler._record_agent_preflight(c.ki, live, cfg, root, lambda _: None)
     checked = json.loads((root / "status.json").read_text(encoding="utf-8"))
-    assert str(cfg.roles["binaries"] / "ready.txt") in checked["steps"][-1]["detail"]
+    assert str(cfg.roles["binaries"] / "ready.txt") in next(
+        step for step in checked["steps"] if step["name"] == "preflight")["detail"]
     assert ki_guard.require_intact(c.live.root) == old
 
 
@@ -152,7 +153,7 @@ def test_helper_change_during_real_preflight_cannot_publish_readiness(case, monk
     assert not finish(c)
     result = status(c)
     assert result["primary_error"]["name"] == "runtime-projection"
-    assert result["steps"][-1]["evidence"]["launch_attempted"]
+    assert next(step for step in result["steps"] if step["name"] == "preflight")["evidence"]["launch_attempted"]
     assert result["runtime_identity"] is None
 
 

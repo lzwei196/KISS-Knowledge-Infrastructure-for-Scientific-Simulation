@@ -1,0 +1,43 @@
+# Desktop failure fixes — November 16, 2026
+
+Three confirmed Desktop failures are repaired in local source. A delivered raster with the wrong coordinate system is rejected before receipt signing or input publication; a chat whose final bookkeeping fails no longer stays falsely active; local download preparation failures now save an actionable failure status. The user requested sequential tracer fixes and authorized continuation until input was needed.
+
+Worktree: `D:/GFRelease0659/source`, branch `codex/windows-setup-update-20261017`, HEAD `ec2d0d42bbcea0ef8d6ad32c023d1fd5ee6acb95`. These changes and earlier path/retrieval/packaging work are uncommitted; HEAD alone does not contain the fixes. Server/main KI sources and existing project bindings were not changed. The preceding [raster packaging repair](D:/GFRelease0659/source/docs/DESKTOP-RASTER-PACKAGING-2026-11-16.md) remains in place.
+
+## Behavior changes
+
+| Failure | Repair and acceptance |
+| --- | --- |
+| File CRS differs from manifest CRS despite identical numeric bounds | `data_contract.py` compares the actual raster CRS with the declared definition before accepting the file. Mismatches and invalid definitions reject; equivalent EPSG/URN, CRS84, supported inline WKT and PROJ forms work. Missing CRS remains unknown/pending where appropriate. A real acquisition-path test proves rejection before signing/publication, then successful corrected-file retry under the same approved job. |
+| Error after the provider reply leaves chat activity running | `gui.py` gives each request an explicit lifecycle owner. Cleanup terminalizes that request's event object before releasing its operation claim. Successfully opened streams close once; partial-header failures close the connection without emitting a malformed terminal chunk. Redacted errors are reported in the stream, history and log where writable. Stop, read-only inspection and provider execution semantics are preserved. |
+| Low disk space, blocked parent folder or occupied destination leaves subset status `ready` | `obs_subset.py` saves `download_failed` and safe retry guidance around local destination/storage/recovery preparation. Existing inputs, authorization and signed recovery evidence remain intact. Direct and aggregate routes agree; explicit repair allows retry without a new job. Recovery verifies existing signed files without transferring them again. |
+
+CRS parsing deliberately accepts a bounded set of inline definitions. It does not send arbitrary metadata to GDAL's general URL/file resolver. Resource-bearing PROJ initialization, grids, pipelines and WKT extensions/operators reject before native parsing; the standard Web Mercator `@null` definition remains supported. The parser boundary follows the upstream [Rasterio 1.4.3 implementation](https://github.com/rasterio/rasterio/blob/1.4.3/rasterio/crs.pyx#L763) and [GDAL 3.9.3 input resolver](https://github.com/OSGeo/gdal/blob/v3.9.3/ogr/ogrspatialreference.cpp#L3787). The tests intercept resource-bearing inputs before any native parser call.
+
+The download failure writer is best effort when storage itself is unwritable: it cannot truthfully claim a durable status update if the ledger write also fails. In that case the original local error is preserved and a fixed warning is logged. Likewise a broken chat history store may prevent persistence of a diagnostic, but cannot keep the completed request active. These limits have explicit regression cases.
+
+## Verification
+
+All evidence lives outside the source tree in [desktop-three-fixes-20261116](D:/GFRelease0659/validation/desktop-three-fixes-20261116). Tests use synthetic providers/transports and isolated projects/signing authority, with no live GeoForge key or provider. The existing Stop suite includes a local loopback fixture and local child processes.
+
+| Stage | Final stage result | Evidence |
+| --- | --- | --- |
+| Raster CRS | 174 passed, including 43 focused CRS cases | [Summary](D:/GFRelease0659/validation/desktop-three-fixes-20261116/crs/green-03/summary.json) |
+| Chat finalization | 218 passed, 1 POSIX-only skip, 2 subtests passed; 14 focused new cases | [Summary and exact selections](D:/GFRelease0659/validation/desktop-three-fixes-20261116/finalization/finalization-summary.json) |
+| Local download failure status | 252 passed, including 8 focused new cases | [Summary](D:/GFRelease0659/validation/desktop-three-fixes-20261116/local-download/green-01/summary.json) |
+
+These stage suites overlap; do not add their counts. The final deduplicated run of 25 suites passed **523 tests and 2 subtests, with 1 POSIX-only skip, 0 failures and 0 errors** in 110.40 seconds. This includes the shared runtime service consumers as well as all stage selections. [Exact command, interpreter, environment, hashes and counts](D:/GFRelease0659/validation/desktop-three-fixes-20261116/combined/final-01/summary-corrected.json); [test output and skip reason](D:/GFRelease0659/validation/desktop-three-fixes-20261116/combined/final-01/stdout.log). Parent/worker guards recorded only the expected loopback activity, with zero unexpected network or credential-store attempts. Source/test/build hashes remained unchanged during the run, and the temporary guard was removed from the test venv. The summary corrects the reporting script's subtest-class spelling from the original recorded events; tests were not rerun or changed.
+
+A fresh separate Windows build succeeded in 90.12 seconds. Actual frozen bootloader probes sharing the production Desktop PYZ, runtime hooks and DLL/data payload passed with both raster-first and NetCDF-first imports. They read real raster values, accept equivalent CRS encodings, reject wrong CRS/bounds and malformed/truncated files, retain missing-CRS uncertainty, exercise native PROJ conversion, and read NetCDF. The actual Desktop executable also passed its `--help` entry smoke. [Build and source-hash record](D:/GFRelease0659/validation/desktop-three-fixes-20261116/freeze-result.json), [raster-first result](D:/GFRelease0659/validation/desktop-three-fixes-20261116/frozen/frozen-raster-first.json), [NetCDF-first result](D:/GFRelease0659/validation/desktop-three-fixes-20261116/frozen/frozen-netcdf-first.json), [entry smoke](D:/GFRelease0659/validation/desktop-three-fixes-20261116/frozen/desktop-entry-smoke.json). Production hashes were unchanged during the build. This verifies the packaged reader and new CRS boundary; chat/download behavior is covered by the source/component suites, not a full installed GUI run.
+
+The first chat-adjacent attempt had four child-import failures because private-worker fixtures replace `PYTHONPATH` and the base interpreter did not have the shared helper installed. A separate no-download test venv with system packages and a local helper `.pth` corrected the environment. The original red tests, this failed attempt, and subsequent green results remain preserved. No production behavior or assertions were weakened to accommodate it.
+
+The production changes are limited to `kiss_cli/data_contract.py`, `kiss_cli/gui.py` and the local-preparation block/import in `kiss_cli/obs_subset.py`. Tests added: `test_raster_crs_contract.py`, `test_chat_finalization_cleanup.py`, `test_subset_local_failure_status.py`. One private-method test double in `test_artifact_archive_readonly.py` accepts the explicit lifecycle argument. The earlier T0 manifest-error handling remains intact.
+
+## Delivery limits and next work
+
+This is local source and test-build work, not an installed or published release. Clean-install/full GUI acceptance, live acquisition-to-model input acceptance, and non-Windows packaging remain separate checks. The parser supports the tested inline CRS forms; additional encodings require an explicit safe implementation and fixtures rather than an unrestricted parser fallback. No scientific readiness claim follows from a valid download or these tests.
+
+The [preservation check](D:/GFRelease0659/validation/desktop-three-fixes-20261116/preservation.json) records hashes of the final touched files and compares the earlier dirty-worktree inventory. The existing 0.6.59 Desktop executable is unchanged; the new diagnostic build is confined to the evidence directory. No commit, push, installation or publication was performed.
+
+The separate plugin work should continue from the Codex-first read-only service/MCP checkpoint in the [development handoff](D:/GFRelease0659/source/docs/GEOFORGE-PLUGIN-DEVELOPMENT-HANDOFF-2026-11-15.md), reusing these shared Desktop/runtime fixes. Do not reopen these three reproduced bugs or the earlier packaging finding as unfinished source work.

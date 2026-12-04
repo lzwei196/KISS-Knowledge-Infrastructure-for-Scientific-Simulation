@@ -14,6 +14,8 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
+from urllib.parse import urlparse
+import re
 
 try:
     import yaml
@@ -24,6 +26,43 @@ MANIFEST_VERSION = 1
 
 #: Acquisition strategies, in rough order of how automatable they are.
 STRATEGIES = ("pip", "download", "build", "wine", "bundled", "manual")
+
+#: Hosts whose ``https://host/owner/name`` URLs are repositories ``git clone`` fetches.
+GIT_HOSTS = ("github.com", "gitlab.com", "bitbucket.org", "codeberg.org", "gitee.com", "git.sr.ht")
+_GIT_REF = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/+-]{0,99}")
+
+
+def git_repository(url) -> bool:
+    """True when ``url`` names a repository ``git clone`` can fetch, not a web page.
+
+    ``dag.yaml`` carries ``repo_url`` for every model, but for registration-gated
+    software it is the vendor's download page (RZWQM2: a USDA-ARS page with a
+    query string). Reading such a page as a Git remote produces an acquisition
+    contract that can only fail, so the inference below refuses to.
+    """
+    text = str(url or "").strip()
+    if not text:
+        return False
+    parsed = urlparse(text)
+    if parsed.scheme not in {"https", "http", "git", "ssh"} or parsed.query or parsed.fragment:
+        return False
+    path = parsed.path.strip("/")
+    if path.endswith(".git"):
+        return True
+    host = parsed.netloc.lower().rsplit("@", 1)[-1]
+    return (host in GIT_HOSTS or host.startswith("git.")) and len(path.split("/")) == 2
+
+
+def git_ref(version) -> str | None:
+    """``version`` when it could name a Git tag, branch or commit; None for prose.
+
+    A descriptive version such as "RZWQM2 (USDA-ARS release 4.2 lineage; Linux
+    x86-64 binary main_ryzen)" is documentation, not a ref, and is never pinned.
+    """
+    text = str(version or "").strip()
+    if not text or ".." in text or text.endswith(".lock") or not _GIT_REF.fullmatch(text):
+        return None
+    return text
 
 
 @dataclass
@@ -188,16 +227,28 @@ class Manifest:
         """
         meta = ki.meta
         lang = (meta.get("language") or "").lower()
-        strategy = "pip" if lang == "python" else "build" if meta.get("repo_url") else "manual"
+        repo_url = meta.get("repo_url") or None
+        ref = git_ref(meta.get("version"))
+        if lang == "python":
+            acquire = Acquire(strategy="pip", repo=repo_url, ref=ref)
+            reason = "no verified build recipe exists for this model yet."
+        elif repo_url and git_repository(repo_url):
+            acquire = Acquire(strategy="build", repo=repo_url, ref=ref)
+            reason = "no verified build recipe exists for this model yet" + (
+                "." if ref else "; its version is descriptive, not a Git ref, so none is pinned.")
+        else:
+            # A download page, a registration form or no source at all is not a
+            # Git remote: no build/ref contract is invented for it. The model is
+            # obtained by hand from that page, and the recipe says so.
+            acquire = Acquire(strategy="manual", url=repo_url)
+            reason = (f"{repo_url} is a web page, not a Git repository, so no build recipe can be "
+                      "inferred; the model is obtained by hand from that page." if repo_url
+                      else "dag.yaml names no source repository, so the model is obtained by hand.")
         return cls(
             model=ki.name,
             verified="unverified",
-            acquire=Acquire(
-                strategy=strategy,
-                repo=meta.get("repo_url"),
-                ref=meta.get("version"),
-            ),
-            notes="Inferred from dag.yaml — no verified build recipe exists for this model yet.",
+            acquire=acquire,
+            notes=f"Inferred from dag.yaml — {reason}",
             agent_hint=(
                 f"No hand-verified kiss.yaml exists for {ki.name}. Read SKILL.md and "
                 f"dag.yaml in this KI, obtain the model from {meta.get('repo_url') or 'its home page'}, "

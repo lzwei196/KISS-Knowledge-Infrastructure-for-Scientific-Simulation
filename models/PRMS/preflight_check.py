@@ -20,7 +20,12 @@ KI_DIR = Path(__file__).resolve().parent
 MODEL_ROOT = KI_DIR.parent
 TRIPLETS = KI_DIR / "diagnostics" / "triplets.yaml"
 PYTHON_ENV = Path("KISSPATH_PYTHON_ENV/bin/python")
-PRMS_BINARY = (MODEL_ROOT / "source" / "repo" / "prms" / "prms_hpc").resolve()
+# Windows installs the official USGS prms.exe from the PRMS lock; Linux keeps the source-built prms_hpc.
+PRMS_BINARY = (
+    Path("KISSPATH_BINARIES/PRMS/bin/prms.exe")
+    if os.name == "nt"
+    else (MODEL_ROOT / "source" / "repo" / "prms" / "prms_hpc").resolve()
+)
 
 
 def fix_hint(text: str) -> str:
@@ -137,10 +142,17 @@ def check_binary_starts(checks: list[dict]) -> None:
     # it reaches its control-file reader and reports the missing control.
     ok = proc is not None and proc.returncode in (0, 1) and "Couldn't open control" in combined
     detail = combined.splitlines()[0] if combined else f"returncode={proc.returncode if proc else 'none'}"
-    record(checks, "run", subject, True, ok, fix_hint(f"rebuild PRMS from {MODEL_ROOT / 'source' / 'repo'} and inspect dynamic libraries"), detail)
+    rebuild = ("reinstall PRMS from its Windows lock" if os.name == "nt"
+               else f"rebuild PRMS from {MODEL_ROOT / 'source' / 'repo'} and inspect dynamic libraries")
+    record(checks, "run", subject, True, ok, fix_hint(rebuild), detail)
 
 
 def check_shared_libraries(checks: list[dict]) -> None:
+    if os.name == "nt":
+        # A Windows PE declares its imports in its header; the loader resolves them at start.
+        record(checks, "binary", f"pe {PRMS_BINARY}", True, True, "",
+               "Windows PE binary; imports are resolved by the Windows loader")
+        return
     subject = f"ldd {PRMS_BINARY}"
     proc = run_checked(["ldd", str(PRMS_BINARY)], timeout=10)
     if proc is None:

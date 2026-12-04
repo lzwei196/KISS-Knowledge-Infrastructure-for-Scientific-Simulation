@@ -14,9 +14,19 @@ Preflight checks:
   4. File paths < 72 chars (dt_008)
 
 Post-run checks:
-  1. Exit code = 0
+  1. Exit code = 0 (Linux) / "Normal termination" written to snp.opt (Windows, see below)
   2. w2l.opt exists and has no STOP errors
   3. Output files (snp, tsr, spr) exist and are non-empty (dt_025)
+
+Windows: the official w2_v5.exe is a GUI-subsystem (QuickWin) build. It prints
+nothing, keeps its status window open after "Normal termination" and shows
+run-time errors in a dialog instead of exiting, so a plain subprocess.run() only
+ends by timeout. The run is therefore watched through the files it writes
+(snp.opt termination line, w2.err stop reason) and its dialogs, and ended by the
+runner (ki_tools_common.windowed_engine). The output folders its configuration
+names ('.\DeGrayFish_habitat\habitat.csv' and the like, shipped empty with the
+official examples) are created before the run: the Intel runtime stops with
+"file not found" when it cannot create the file.
 
 Usage:
     python run_w2.py --run_dir /path/to/run \
@@ -31,6 +41,15 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+
+try:
+    from ki_tools_common.windowed_engine import ensure_output_dirs, run_windowed_engine
+except ImportError:  # the helpers are a declared dependency; without them the Linux path still works
+    ensure_output_dirs = run_windowed_engine = None
+
+WINDOWS = os.name == "nt"
+TERMINATION_FILE = "snp.opt"          # v5 ends its snapshot output with "Normal termination at ..."
+TERMINATION_TEXT = "Normal termination"
 
 
 W2_BINARY_DEFAULT = "KISSPATH_BINARIES/ce_qual_w2/bin/w2_v5"
@@ -159,36 +178,53 @@ def process(args):
     # Run CE-QUAL-W2
     print(f"Running CE-QUAL-W2 in {run_dir}...", file=sys.stderr)
 
-    try:
-        proc = subprocess.run(
-            [binary],
-            cwd=run_dir,
-            capture_output=True,
-            text=True,
-            timeout=args.timeout
-        )
-        exit_code = proc.returncode
-        stdout = proc.stdout
-        stderr = proc.stderr
-    except subprocess.TimeoutExpired:
-        result = {"status": "error", "phase": "execution",
-                  "errors": [f"Timeout after {args.timeout} seconds"]}
-        print(json.dumps(result, indent=2))
-        return 2
-    except Exception as e:
-        result = {"status": "error", "phase": "execution",
-                  "errors": [f"Execution failed: {str(e)}"]}
-        print(json.dumps(result, indent=2))
-        return 2
+    run_errors = []
+    if WINDOWS and run_windowed_engine is not None:
+        configs = sorted(Path(run_dir).glob("w2_*.npt")) + sorted(Path(run_dir).glob("w2_*.csv"))
+        created = ensure_output_dirs(run_dir, configs)
+        if created:
+            print(f"  Created output folders named in the configuration: {', '.join(created)}", file=sys.stderr)
+        watched = run_windowed_engine([binary], run_dir, done_markers=[(TERMINATION_FILE, TERMINATION_TEXT)],
+                                      error_files=["w2.err"], timeout=args.timeout)
+        exit_code = 0 if watched["status"] == "completed" else (watched["returncode"] or 1)
+        stdout, stderr = watched["stdout"], watched["stderr"]
+        if watched["status"] == "timeout":
+            result = {"status": "error", "phase": "execution",
+                      "errors": [f"Timeout after {args.timeout} seconds: {watched['detail']}"]}
+            print(json.dumps(result, indent=2))
+            return 2
+        if watched["status"] != "completed":
+            run_errors.append(f"CE-QUAL-W2 did not reach '{TERMINATION_TEXT}' ({watched['status']}): {watched['detail']}")
+    else:
+        try:
+            proc = subprocess.run(
+                [binary],
+                cwd=run_dir,
+                capture_output=True,
+                text=True,
+                timeout=args.timeout
+            )
+            exit_code = proc.returncode
+            stdout = proc.stdout
+            stderr = proc.stderr
+        except subprocess.TimeoutExpired:
+            result = {"status": "error", "phase": "execution",
+                      "errors": [f"Timeout after {args.timeout} seconds"]}
+            print(json.dumps(result, indent=2))
+            return 2
+        except Exception as e:
+            result = {"status": "error", "phase": "execution",
+                      "errors": [f"Execution failed: {str(e)}"]}
+            print(json.dumps(result, indent=2))
+            return 2
+        if exit_code != 0:
+            run_errors.append(f"CE-QUAL-W2 exited with code {exit_code}")
 
     # Post-run checks
     post_errors, post_warnings = postrun_checks(run_dir)
 
     all_warnings = pre_warnings + post_warnings
-    all_errors = post_errors
-
-    if exit_code != 0:
-        all_errors.insert(0, f"CE-QUAL-W2 exited with code {exit_code}")
+    all_errors = run_errors + post_errors
 
     # Collect output files
     output_files = []

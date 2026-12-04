@@ -76,7 +76,10 @@ def main():
               "--lisflood-bin to <official env>/bin/lisflood). NOT run.", file=sys.stderr)
         return 3
     bindir = str(Path(lbin).parent)
-    envpy = Path(bindir) / "python"
+    # Linux conda env: bin/python beside bin/lisflood. Windows conda env: python.exe one level
+    # above Scripts/lisflood.exe.
+    envpy = next((c for c in (Path(bindir) / "python", Path(bindir) / "python.exe", Path(bindir).parent / "python.exe")
+                  if c.is_file()), Path(bindir) / "python")
     chk = subprocess.run([str(envpy), "-c", "import lisflood, lisfloodutilities.compare.pcr"],
                          capture_output=True, text=True) if envpy.is_file() else None
     if chk is None or chk.returncode != 0:

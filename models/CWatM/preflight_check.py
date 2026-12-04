@@ -12,7 +12,8 @@ from pathlib import Path
 
 MODEL_ID = "CWatM"
 KI_DIR = Path(__file__).resolve().parent
-MODEL_REPO = Path("KISSPATH_KI_ROOT/CWatM/source/repo")
+# Windows installs the CWatM source and its conda environment from the CWatM lock; the routing library ships as t5.dll.
+MODEL_REPO = Path("KISSPATH_BINARIES/CWatM/source/repo" if os.name == "nt" else "KISSPATH_KI_ROOT/CWatM/source/repo")
 ENTRYPOINT = MODEL_REPO / "run_cwatm.py"
 PYTHON = Path("KISSPATH_PYTHON_ENV/bin/python")
 LD_PRELOAD = "/lib/x86_64-linux-gnu/libstdc++.so.6"
@@ -21,7 +22,7 @@ ROUTING_SO = (
     / "cwatm"
     / "hydrological_modules"
     / "routing_reservoirs"
-    / "t5_linux.so"
+    / ("t5.dll" if os.name == "nt" else "t5_linux.so")
 )
 
 CHECKS: list[dict[str, object]] = []

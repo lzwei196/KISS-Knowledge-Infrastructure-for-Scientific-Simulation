@@ -64,7 +64,14 @@ def add_check(
     return ok
 
 
+WINDOWS_BINARY = "KISSPATH_BINARIES/PHREEQC/phreeqc/phreeqc.exe"
+
+
 def manifest_binary_path() -> str:
+    if os.name == "nt":
+        # The manifest path is the Linux source build; Windows installs the official
+        # release (phreeqc.exe beside its thermodynamic databases).
+        return WINDOWS_BINARY
     if not MANIFEST.is_file():
         return DEFAULT_BINARY
     text = MANIFEST.read_text(encoding="utf-8", errors="replace")
@@ -76,6 +83,7 @@ def database_path(binary_path: Path) -> Path:
     candidates = [
         binary_path.parent / "database" / "phreeqc.dat",
         binary_path.parent.parent / "database" / "phreeqc.dat",
+        binary_path.parent / "phreeqc.dat",   # the official Windows release keeps them beside the exe
     ]
     for candidate in candidates:
         if candidate.is_file():

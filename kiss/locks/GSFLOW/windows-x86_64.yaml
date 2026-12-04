@@ -1,0 +1,60 @@
+kiss_lock_version: 1
+model: GSFLOW
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-11-21'
+provenance:
+  method: hand-written from the USGS GSFLOW 2.3.0 Windows distribution (bin/gsflow.exe
+    with the MODSIM coupling DLLs, documentation, sample data and source shipped in
+    the same archive; the executable reports the missing control file when started
+    without one, which is the start-up probe the KI preflight also uses); product
+    recorded by lock_prove
+  upstream: https://water.usgs.gov/water-resources/software/gsflow/
+  release: 2.3.0
+  proved:
+    date: '2026-11-21'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+toolchain: []
+artifacts:
+- name: gsflow-2.3.0-windows
+  kind: archive
+  url: https://water.usgs.gov/water-resources/software/gsflow/gsflow_2.3.0.zip
+  sha256: c993a0c7215edbb4e987f24d0cc18672137cfbde26b18c2a93d1f1eca9549658
+  size: 159742671
+  extract: true
+  strip_components: 1
+product:
+  path: bin/gsflow.exe
+  version_probe: []
+  expect_output: PRMS Control File must be specified on the command line
+  probe_timeout: 60
+  sha256: 4ac1fb396126efea42614da4496a395da1403978c27d92cb04b18f49fdb02ac9
+  size: 10209792
+  observed_probe_output: "==========================================================================\n\
+    Command line: \n$PREFIX\\bin\\gsflow.exe\n\nnumber of command line words: 1\n\n\
+    Executable: $PREFIX\\bin\\gsflow.exe\n\nERROR 1, PRMS Control File must be specified\
+    \ on the command line\n\n-1"
+python:
+  requirements:
+  - affine==3.0.1
+  - attrs==26.1.0
+  - certifi==2026.11.20
+  - cftime==1.6.6.1
+  - click-plugins==1.1.1.2
+  - click==8.5.1
+  - cligj==0.7.2
+  - geopandas==1.2.0
+  - netCDF4==1.7.5.1.post1
+  - numpy==2.4.6
+  - packaging==26.4
+  - pandas==3.1.1
+  - pyogrio==0.13.0
+  - pyparsing==3.3.3
+  - pyproj==3.7.2
+  - python-dateutil==4.0.0
+  - rasterio==1.4.4
+  - shapely==2.2.0
+  - tzdata==2026.6
+  resolved_with: "pip dry-run report on CPython 3.11.0 win-amd64, 2026-11-28; closure of the KI preflight's imports (geopandas, netCDF4, numpy, pandas, rasterio, shapely) and the manifest's python_deps, versions shared with the other locks; proved 2026-11-28 on Windows 10 AMD64: the pins installed into a fresh venv (pip check ok) and the imports succeeded"

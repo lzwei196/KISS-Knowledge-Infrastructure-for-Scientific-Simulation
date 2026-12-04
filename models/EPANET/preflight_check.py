@@ -17,15 +17,22 @@ MODEL_DIR = KI_DIR.parent
 PYTHON_ENV = Path("KISSPATH_PYTHON_ENV/bin/python")
 SITE_PACKAGES = Path("KISSPATH_PYTHON_ENV/lib/python3.12/site-packages")
 
+# The Windows lock extracts the official release: EPANET/64bit/runepanet.exe beside epanet2.dll.
 BINARY_CANDIDATES = [
     MODEL_DIR / "source/repo/SRC_engines/build/src/run/runepanet",
     MODEL_DIR / "source/repo/SRC_engines/build_fresh/src/run/runepanet",
+    Path("KISSPATH_BINARIES/EPANET/64bit/runepanet.exe"),
+    Path("KISSPATH_BINARIES/runepanet.exe"),
 ]
 LIBEPANET_CANDIDATES = [
     MODEL_DIR / "source/repo/SRC_engines/build/src/solver/libepanet2.so",
     MODEL_DIR / "source/repo/SRC_engines/build_fresh/src/solver/libepanet2.so",
+    Path("KISSPATH_BINARIES/EPANET/64bit/epanet2.dll"),
+    Path("KISSPATH_BINARIES/libepanet2.dll"),
 ]
-TUTORIAL_INP = MODEL_DIR / "source/repo/User_Manual/docs/tutorial.inp"
+# The KI ships the official tutorial as its test case; the author's source checkout is the first choice.
+TUTORIAL_INP = next((p for p in (MODEL_DIR / "source/repo/User_Manual/docs/tutorial.inp", KI_DIR / "test_cases/tutorial/inputs/tutorial.inp") if p.is_file()),
+                    MODEL_DIR / "source/repo/User_Manual/docs/tutorial.inp")
 TRIPLETS = KI_DIR / "diagnostics/triplets.yaml"
 
 

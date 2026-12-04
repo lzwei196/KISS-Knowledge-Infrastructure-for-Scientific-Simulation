@@ -15,8 +15,9 @@ MODELS_DIR = Path("KISSPATH_KI_ROOT")
 PY_ENV = Path("KISSPATH_PYTHON_ENV/bin/python")
 PYTHON = str(PY_ENV if PY_ENV.exists() else Path(sys.executable))
 
-SOURCE_DIR = Path("KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/CLASSIC/source/repo")
-BINARY = SOURCE_DIR / "bin" / "CLASSIC_serial"
+SOURCE_DIR = (Path("KISSPATH_BINARIES/CLASSIC/source/repo") if os.name == "nt"  # the Windows lock's checkout
+              else Path("KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/CLASSIC/source/repo"))
+BINARY = SOURCE_DIR / "bin" / ("CLASSIC_serial.exe" if os.name == "nt" else "CLASSIC_serial")
 TRIPLETS = KI_DIR / "diagnostics" / "triplets.yaml"
 
 checks = []
@@ -178,7 +179,9 @@ def main():
         SOURCE_DIR / "test_met" / "co2.nc",
         SOURCE_DIR / "test_met" / "ch4.nc",
     ]:
-        check_file(required, "CLASSIC support/test data", critical=True)
+        # test_met is the server's forcing sample, not part of upstream: scientific input on Windows
+        check_file(required, "CLASSIC support/test data",
+                   critical=os.name != "nt" or "test_met" not in required.parts)
 
     for tool in [
         "convert_forcing_to_classic.py",

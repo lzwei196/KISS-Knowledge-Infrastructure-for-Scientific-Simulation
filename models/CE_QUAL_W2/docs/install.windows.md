@@ -13,15 +13,23 @@ Reported executable: `<workspace>\binaries\ce_qual_w2\bin\w2_v5.exe`.
 
 Read [`../kiss.windows.yaml`](../kiss.windows.yaml) for the executable contract, pinned sources and dependencies. The same recipe is retained in the legacy shared manifest for older GeoForge versions.
 
-OBSERVED on Windows on 2026-09-06: the official ERDC v4.5 Windows executable
-loaded successfully and wrote W2CodeCompilerVersion.opt identifying
-CE-QUAL-W2 Version 4.50, Intel compiler 2021, build date 2022-04-26. The
-executable has no terminating help/version flag, so a bounded startup probe
-is expected to time out after proving that it loaded.
+OBSERVED on Windows on 2026-11-29: the lock now installs the official PSU
+CE-QUAL-W2 Version 5.0 (Beta, archive dated 2025-09-22) executable as
+`bin/w2_v5.exe`; it ran the KI's DeGray reference case to "Normal termination"
+at JDAY 358 in about 100 s. It is a GUI-subsystem (QuickWin) build: it writes
+nothing to stdout, keeps its Run Status window open after termination and shows
+run-time errors in a dialog, so `run_w2.py` and the reference script watch
+`snp.opt` (termination line) and `w2.err` (stop reason) and end the process
+through `ki_tools_common.windowed_engine`. The output folders a case's
+configuration names (`DeGrayFish_habitat`, `DeGraydiag`) are created before the
+run; the official example ships them empty.
 
-Use the official precompiled Windows model executable shipped in the pinned
-ERDC repository. Preserve the full checkout for documentation and support
-files, but do not copy it into a second nested source tree.
+Until 2026-11-29 the recipe deployed ERDC's 4.5 build (w2_v45_64.exe, Intel
+compiler 2021, build date 2022-04-26) under the v5 name. It loads and writes
+W2CodeCompilerVersion.opt, but it cannot read the v5 control file of the DeGray
+case (forrtl severe 59 at input.F90:975 from AERATE, shown in a dialog), so the
+reference run only ended by timeout. The 2026-09-06 observation above was of
+that build.
 
 ## Verification scope
 

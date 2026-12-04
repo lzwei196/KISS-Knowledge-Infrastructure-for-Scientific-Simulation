@@ -58,6 +58,38 @@ def test_checked_copy_preserves_alias_identity_and_tool_count(linked, monkeypatc
     assert len(module.tool_files(target)) == 1
 
 
+@pytest.mark.skipif(os.name != "nt", reason="Windows extended-path copy regression")
+@pytest.mark.parametrize("with_alias", [False, True])
+def test_copy_long_source_and_destination_keeps_logical_paths(tmp_path, with_alias):
+    # Model projects may be short, while generated calibration runtime paths
+    # become long. Also cover an already-long source without changing native argv.
+    deep = tmp_path / "KI copy 升级"
+    while len(str(deep)) < 280:
+        deep /= "nested project directory " * 2
+    source, target = deep / "source", deep / "calibration/runtime/candidate"
+    physical_source, physical_target = ki_guard._io(source), ki_guard._io(target)
+    (physical_source / "tools").mkdir(parents=True)
+    (physical_source / "tools/probe.py").write_bytes(b"VALUE = 42\n")
+    (physical_source / "inputs.bin").write_bytes(b"\x00\xffimmutable input")
+    if with_alias:
+        (physical_source / "probe_alias.py").symlink_to(Path("tools/probe.py"))
+    before = ki_tree.digest(source)
+    assert before is not None
+    assert ki_tree.scan(source).root == source.absolute()
+    assert ki_tree.signature(source) is not None
+
+    returned = ki_copy.copytree(source, target)
+
+    assert returned == target and not str(returned).startswith("\\\\?\\")
+    assert ki_tree.digest(source) == before == ki_tree.digest(target)
+    assert ki_tree.scan(target).root == target.absolute()
+    assert (physical_target / "tools/probe.py").read_bytes() == b"VALUE = 42\n"
+    assert (physical_target / "inputs.bin").read_bytes() == b"\x00\xffimmutable input"
+    if with_alias:
+        assert (physical_target / "probe_alias.py").is_symlink()
+        assert os.readlink(physical_target / "probe_alias.py") == str(Path("tools/probe.py"))
+
+
 @pytest.mark.parametrize("bad", ["outside", "dangling", "self"])
 def test_copy_rejects_unsafe_alias_before_creating_destination(linked, bad):
     alias = linked.root / "tools/s1_grid"

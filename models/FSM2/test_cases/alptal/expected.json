@@ -1,0 +1,94 @@
+{
+  "description": "Expected results for the FSM2 Alptal example shipped with the engine source (nlst_Alptal.txt + met_Alptal_0405.txt): winter 2004-10-01 .. 2005-05-31, hourly, two points at Alptal, Switzerland (point 1 open, point 2 under a 25 m spruce canopy, VAI 3.96). Outputs Alptal_stat.txt (year month day hour, snd[2], snw[2], svg[2], Tsoil[4x2], Tsrf[2], Tveg[2]) and Alptal_flux.txt. inputs/ are the unmodified upstream files.",
+  "engine_version": "FSM2 (RichardEssery/FSM2 f0c86be12274354c958c2b71661cefefd6ae79f3)",
+  "namelist": "nlst_Alptal.txt",
+  "result_files": [
+    "Alptal_stat.txt",
+    "Alptal_flux.txt",
+    "Alptal_subc.txt",
+    "Alptal_dump"
+  ],
+  "numeric_checks": [
+    {
+      "name": "stat_rows",
+      "file": "Alptal_stat.txt",
+      "reduce": "n_rows",
+      "expected": 5832,
+      "tol": 0,
+      "why": "hourly rows 2004-10-01 01:00 .. 2005-05-31 24:00"
+    },
+    {
+      "name": "stat_cols",
+      "file": "Alptal_stat.txt",
+      "reduce": "n_cols",
+      "expected": 22,
+      "tol": 0,
+      "why": "4 time columns + 18 state columns for 2 points"
+    },
+    {
+      "name": "flux_rows",
+      "file": "Alptal_flux.txt",
+      "reduce": "n_rows",
+      "expected": 5832,
+      "tol": 0,
+      "why": "same hourly rows in the flux file"
+    },
+    {
+      "name": "max_snow_depth_open_m",
+      "file": "Alptal_stat.txt",
+      "reduce": "col_max",
+      "expected": 1.13777,
+      "tol": 0.002,
+      "why": "peak snow depth at the open point, m",
+      "col": 4
+    },
+    {
+      "name": "max_snow_depth_forest_m",
+      "file": "Alptal_stat.txt",
+      "reduce": "col_max",
+      "expected": 0.579203,
+      "tol": 0.001,
+      "why": "peak snow depth under the canopy, m",
+      "col": 5
+    },
+    {
+      "name": "max_swe_open_kgm2",
+      "file": "Alptal_stat.txt",
+      "reduce": "col_max",
+      "expected": 348.226,
+      "tol": 0.4,
+      "why": "peak snow mass at the open point, kg/m2",
+      "col": 6
+    },
+    {
+      "name": "max_swe_forest_kgm2",
+      "file": "Alptal_stat.txt",
+      "reduce": "col_max",
+      "expected": 155.682,
+      "tol": 0.2,
+      "why": "peak snow mass under the canopy, kg/m2",
+      "col": 7
+    },
+    {
+      "name": "max_canopy_snow_kgm2",
+      "file": "Alptal_stat.txt",
+      "reduce": "col_max",
+      "expected": 17.349,
+      "tol": 0.02,
+      "why": "peak intercepted canopy snow at the forest point, kg/m2",
+      "col": 9
+    },
+    {
+      "name": "max_surface_temp_open_K",
+      "file": "Alptal_stat.txt",
+      "reduce": "col_max",
+      "expected": 306.456,
+      "tol": 0.05,
+      "why": "peak surface temperature at the open point, K",
+      "col": 18
+    }
+  ],
+  "recorded_on": "2026-12-03",
+  "recorded_with": "FSM2 (RichardEssery/FSM2 f0c86be), Windows x86_64 lock build (kiss/locks/FSM2/windows-x86_64.yaml)",
+  "provenance": "Upstream repository https://github.com/RichardEssery/FSM2 at the lock's pinned commit, files nlst_Alptal.txt and met_Alptal_0405.txt (MIT licence; Alptal data of Staehli and Gustafsson 2006). The Linux server has not run this case yet."
+}

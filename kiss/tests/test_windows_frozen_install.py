@@ -89,6 +89,29 @@ def test_junction_fallback_links_install_tree_through_spaces(tmp_path, monkeypat
 
 
 @windows_only
+def test_linux_named_engine_gets_an_exe_twin_and_its_tree(tmp_path):
+    # DSSAT declares KISSPATH_HOME/DSSAT/build/bin/dscsm048 while the Windows lock builds
+    # dscsm048.exe: the host links the tree AND gives the suffix-less name the same bytes.
+    root = tmp_path / "workroot"
+    prefix = root / "binaries" / "DSSAT"
+    binary = prefix / "build" / "bin" / "dscsm048.exe"
+    binary.parent.mkdir(parents=True)
+    binary.write_bytes(b"MZ")
+    (root / "ki").mkdir()
+    preflight = root / "ki" / "preflight_check.py"
+    preflight.write_text(
+        "def check_file(path, label, executable=False): pass" + chr(10)
+        + f'check_file("{root.as_posix()}/DSSAT/build/bin/dscsm048", "DSSAT", executable=True)' + chr(10),
+        encoding="utf-8")
+    ki = SimpleNamespace(preflight=preflight, root=root / "ki")
+    notes = install.place_where_the_ki_expects(ki, binary, SimpleNamespace(root=root), prefix)
+    assert any("aliased dscsm048 -> dscsm048.exe" in n for n in notes), notes
+    assert any("linked install tree" in n for n in notes), notes
+    assert (root / "DSSAT" / "build" / "bin" / "dscsm048").read_bytes() == b"MZ"
+    assert (root / "DSSAT" / "build" / "bin" / "dscsm048.exe").read_bytes() == b"MZ"
+
+
+@windows_only
 def test_failed_junction_leaves_no_plain_directory_behind(tmp_path, monkeypatch):
     import _winapi
 

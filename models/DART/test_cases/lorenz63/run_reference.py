@@ -16,8 +16,10 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 EXP = json.loads((HERE / "expected.json").read_text())
 RUN_TOOL = HERE.parents[1] / "tools" / "run_dart.py"
-_DEF = "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/DART/source/repo/models/lorenz_63/work"
+_DEF = ("KISSPATH_BINARIES/DART/source/repo/models/lorenz_63/work" if os.name == "nt"  # the Windows lock's build
+        else "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/DART/source/repo/models/lorenz_63/work")
 PROGS = ("perfect_model_obs", "filter")
+EXE = ".exe" if os.name == "nt" else ""
 INPUTS = ("input.nml", "obs_seq.in", "filter_input.cdl", "perfect_input.cdl",
           "filter_input_list.txt", "filter_output_list.txt")
 
@@ -40,11 +42,17 @@ def main():
     fb = os.environ.get("DART_FILTER_BINARY")
     cands = (a.dart_work_dir, os.environ.get("DART_WORK_DIR"),
              str(Path(fb).parent) if fb else None, _DEF)
-    wd = next((c for c in cands if c and all((Path(c) / p).is_file() for p in PROGS)), None)
+    wd = next((c for c in cands if c and all((Path(c) / (p + EXE)).is_file() for p in PROGS)), None)
     if not wd:
         print("MISSING DEPENDENCY: built DART lorenz_63 perfect_model_obs + filter not found "
               "(set DART_WORK_DIR or --dart-work-dir). NOT run.", file=sys.stderr)
         return 3
+    if os.name == "nt":  # the Windows lock's toolchain (ncgen, netCDF DLLs) sits under the install prefix
+        for ancestor in Path(wd).resolve().parents:
+            tc = ancestor / ".toolchain" / "msys2" / "root" / "ucrt64" / "bin"
+            if tc.is_dir():
+                os.environ["PATH"] = str(tc) + os.pathsep + os.environ.get("PATH", "")
+                break
     if not shutil.which("ncgen"):
         print("MISSING DEPENDENCY: ncgen (netCDF tools) not on PATH. NOT run.", file=sys.stderr)
         return 3
@@ -53,7 +61,9 @@ def main():
     for f in INPUTS:
         shutil.copy(HERE / "inputs" / f, run / f)
     for p in PROGS:
-        shutil.copy(Path(wd) / p, run / p)
+        shutil.copy(Path(wd) / (p + EXE), run / (p + EXE))
+    for dll in Path(wd).glob("*.dll"):  # Windows: the programs' runtime DLLs sit beside them
+        shutil.copy(dll, run / dll.name)
     for stem in ("perfect_input", "filter_input"):
         subprocess.run(["ncgen", "-o", f"{stem}.nc", f"{stem}.cdl"], cwd=run, check=True)
 

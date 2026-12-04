@@ -17,10 +17,13 @@ HYDROCRAFT_PYTHON = Path("KISSPATH_PYTHON_ENV/bin/python")
 # So there is no single "ROMS engine": the preflight lists every known build, names the
 # application each was compiled for, and needs at least one serial build that starts.
 # $ROMS_BIN (same name as the official test cases) pins one binary; then only it is checked.
-ROMS_REPO = Path("KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/ROMS/source/repo")
+# Windows: the ROMS lock builds the UPWELLING serial romsS under binaries/ROMS (source/repo/build/romsS.exe)
+ROMS_REPO = (Path("KISSPATH_BINARIES/ROMS/source/repo") if os.name == "nt"
+             else Path("KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/ROMS/source/repo"))
+EXE = ".exe" if os.name == "nt" else ""
 ROMS_BIN_ENV = os.environ.get("ROMS_BIN", "").strip()
-SERIAL_BUILDS = [ROMS_REPO / "build" / "romsS", ROMS_REPO / "build_upwelling" / "romsS"]
-MPI_BUILDS = [ROMS_REPO / "build_mpi" / "romsM"]
+SERIAL_BUILDS = [ROMS_REPO / "build" / f"romsS{EXE}", ROMS_REPO / "build_upwelling" / f"romsS{EXE}"]
+MPI_BUILDS = [ROMS_REPO / "build_mpi" / f"romsM{EXE}"]
 APP_NOTE = (
     "A ROMS binary runs only the application compiled into it; this check proves startup, "
     "not case compatibility. Pass the build whose app matches the case to tools/run_roms.py "

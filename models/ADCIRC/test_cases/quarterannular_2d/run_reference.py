@@ -17,7 +17,8 @@ from adcirc_ascii import read_ts  # noqa: E402
 
 EXP = json.loads((HERE / "expected.json").read_text())
 RUN_TOOL = HERE.parents[1] / "tools" / "run_adcirc.py"
-_DEF = "KISSPATH_KI_ROOT/ADCIRC/bin/adcirc"
+_DEF = ("KISSPATH_BINARIES/ADCIRC/source/repo/build/adcirc.exe" if os.name == "nt"   # the Windows lock product
+        else "KISSPATH_KI_ROOT/ADCIRC/bin/adcirc")
 
 
 def summarise(d):

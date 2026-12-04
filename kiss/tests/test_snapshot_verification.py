@@ -9,7 +9,7 @@ import sys
 import pytest
 import yaml
 
-from kiss_cli import (catalog, gui, install, ki_guard, ki_updates, ki_verification,
+from kiss_cli import (catalog, gui, install, ki_guard, ki_lock, ki_updates, ki_verification,
                       paths, setup, software_verification)
 from kiss_cli.manifest import Manifest
 
@@ -218,7 +218,7 @@ def test_successful_agent_preflight_records_identity_and_requirements(example, m
         check=install.Step("preflight", True, "fresh model check"))
     saved = json.loads((cfg.root / "status.json").read_text())
     assert saved["verification_identity"] == expected(handler, ki)
-    assert saved["steps"][-2]["name"] == "manifest-requirements"
+    assert [step["name"] for step in saved["steps"]] == ["manifest-requirements", "preflight", "host-verdict"]
     assert handler._status_for(ki)["can_run"]
     assert binary.read_bytes() == b"existing native bytes"
 
@@ -326,7 +326,10 @@ def test_library_card_separates_trust_install_route_and_installation(example, tm
     monkeypatch.setattr(catalog, "installation_platform", lambda: "windows")
     current_status(handler, ki, cfg)
     handler.catalogue_integrity_errors = {}
-    assert handler._status_for(ki)["label"] == "Installed"
+    # Stage 3: a passed preflight without a lock is runnable but never "Installed".
+    status = handler._status_for(ki)
+    assert status["label"] == "Preflight passed · software unverified" and status["can_run"]
+    assert status["verdict"]["software"] == "probe-only" and status["verdict"]["contract"] == "passed"
     handler.catalogue_integrity_errors = {ki.name: (
         "New catalogue KI has no current KDT acceptance or exact recorded legacy provenance; "
         "a new --models directory cannot restart migration")}
@@ -338,9 +341,12 @@ def test_library_card_separates_trust_install_route_and_installation(example, tm
     handler._default_status_files = {}
     handler._manifest_setup_kind = lambda _ki: "manual"
     # No recipe, source repository or package: the platform note decides.
-    assert handler._status_for(ki)["label"] == "No install route"
+    # Stage 8: a KI without a proven lock reads as unsupported here whatever its route note says.
+    assert handler._status_for(ki)["label"] == ki_lock.no_lock_label()
     from kiss_cli import gui
     monkeypatch.setattr(gui, "_recorded_platform_install", lambda _root: True)
+    assert handler._status_for(ki)["label"] == ki_lock.no_lock_label()
+    handler._lock_coverage = lambda _ki: {"covered": True}
     assert handler._status_for(ki)["label"] == "Setup needed"
 
 

@@ -103,6 +103,12 @@ def _copy_selection(source: Path, target: Path, names: list[str]) -> dict:
     # platform composition. Nonselected KI directories never enter this view.
     for relative in ("ki_tools_common", "kiss/manifests"):
         ki_copy.copytree(source / relative, target / relative)
+    # Installation locks and the platform declaration travel with the library:
+    # without them the Desktop has nothing to install the selected KIs from.
+    if (source / "kiss" / "locks").is_dir():
+        ki_copy.copytree(source / "kiss" / "locks", target / "kiss" / "locks")
+    if (source / "kiss" / "platform_support.yaml").is_file():
+        shutil.copyfile(source / "kiss" / "platform_support.yaml", target / "kiss" / "platform_support.yaml")
     return source_packages
 
 
@@ -243,6 +249,14 @@ class _Builder(ki_updates.UpdateManager):
                 if source_packages != self._published_origin["packages"]:
                     raise ValueError("Selected package bytes differ from the official composed source")
                 self._validate(target)
+                # A scoped selection is exactly the packages the user asked for and
+                # what they require: a rejection among them is a refusal, not a
+                # package to leave inactive (stage 7 per-package acceptance applies
+                # to whole-library updates).
+                rejected = getattr(self, "_rejected_packages", None) or []
+                if rejected:
+                    raise ValueError("Selected or required KI package rejected: " + "; ".join(
+                        f"{item['ki']}: {item['detail']}" for item in rejected[:3]))
                 if ki_updates._snapshot_content_hash(target) != self._published_origin["candidate_content_sha256"]:
                     raise ValueError("Selected KI files changed after package verification")
                 selection = {"requested": self.requested, "selected": selected,

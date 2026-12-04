@@ -1,0 +1,266 @@
+{
+  "test_case": "CREST minibasin (synthetic EF5 mini-basin, CREST + kinematic wave)",
+  "engine": {
+    "name": "EF5 (Ensemble Framework For Flash Flood Forecasting)",
+    "version": "1.2.3",
+    "binary": "bin/ef5.exe",
+    "source": "official HyDROSLab win64 release https://github.com/HyDROSLab/EF5/releases/download/v1.2.3-win32/ef5_win64.zip",
+    "license": "Unlicense (public domain) for EF5; the synthetic inputs in this folder carry no third-party rights"
+  },
+  "ki": {
+    "model": "CREST"
+  },
+  "simulation": {
+    "start": "2015-06-01 00:00",
+    "end": "2015-06-02 23:00",
+    "timestep": "1h",
+    "steps": 47,
+    "grid": "12 cols x 10 rows, 0.01 deg cells, lower-left 100.0E 30.0N (PROJ=geographic)",
+    "water_balance": "CREST (WM=120 mm, B=0.6, IM=2 %, KE=1.0, FC=8 mm/h, IWU=40 %)",
+    "routing": "KW (UNDER=1.0, LEAKI=0.05, TH=8 cells, ISU=0, ALPHA=3.0, BETA=0.6, ALPHA0=1.5)",
+    "storm": "12 mm/h for 6 h (06:00-12:00 on 2015-06-01) on the western, upstream half of the basin only, then 20 mm/h for 3 h (06:00-09:00 on 2015-06-02) over the whole basin (96 mm basin-average)"
+  },
+  "files": {
+    "inputs/basic/ddm.asc": {
+      "bytes": 372,
+      "sha256": "676d2420a903951918c49f22743eefc2422f2fc303d9c983fb12c902a5c8962c"
+    },
+    "inputs/basic/dem.asc": {
+      "bytes": 684,
+      "sha256": "e6d3933ba640439d60509e106d0effbd397f45b9b5255c0809f6f1dd1d893946"
+    },
+    "inputs/basic/fam.asc": {
+      "bytes": 339,
+      "sha256": "541a78aa35aeaa15012bb117a7814f593cc290d21615a9f82a95b30d175bd352"
+    },
+    "inputs/control.txt": {
+      "bytes": 934,
+      "sha256": "6b45b9c28b19bbf6fc8a8b6aae2958d0e6723646f8fc35466a57ec9d6eeca6c1"
+    },
+    "inputs/pet/pet_20150531.asc": {
+      "bytes": 564,
+      "sha256": "66280dc1eaaba1508c5d83bf83bab81ee224c29910e18c4a30aadbcbc3a84828"
+    },
+    "inputs/pet/pet_20150601.asc": {
+      "bytes": 564,
+      "sha256": "66280dc1eaaba1508c5d83bf83bab81ee224c29910e18c4a30aadbcbc3a84828"
+    },
+    "inputs/pet/pet_20150602.asc": {
+      "bytes": 564,
+      "sha256": "66280dc1eaaba1508c5d83bf83bab81ee224c29910e18c4a30aadbcbc3a84828"
+    },
+    "inputs/pet/pet_20150603.asc": {
+      "bytes": 564,
+      "sha256": "66280dc1eaaba1508c5d83bf83bab81ee224c29910e18c4a30aadbcbc3a84828"
+    },
+    "inputs/pet/pet_20150604.asc": {
+      "bytes": 564,
+      "sha256": "66280dc1eaaba1508c5d83bf83bab81ee224c29910e18c4a30aadbcbc3a84828"
+    },
+    "inputs/precip/precip_2015060100.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060101.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060102.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060103.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060104.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060105.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060106.asc": {
+      "bytes": 624,
+      "sha256": "4d93696e79d0dee388c736746ec0286aa8092789a80df0022d6553543df0edcd"
+    },
+    "inputs/precip/precip_2015060107.asc": {
+      "bytes": 624,
+      "sha256": "4d93696e79d0dee388c736746ec0286aa8092789a80df0022d6553543df0edcd"
+    },
+    "inputs/precip/precip_2015060108.asc": {
+      "bytes": 624,
+      "sha256": "4d93696e79d0dee388c736746ec0286aa8092789a80df0022d6553543df0edcd"
+    },
+    "inputs/precip/precip_2015060109.asc": {
+      "bytes": 624,
+      "sha256": "4d93696e79d0dee388c736746ec0286aa8092789a80df0022d6553543df0edcd"
+    },
+    "inputs/precip/precip_2015060110.asc": {
+      "bytes": 624,
+      "sha256": "4d93696e79d0dee388c736746ec0286aa8092789a80df0022d6553543df0edcd"
+    },
+    "inputs/precip/precip_2015060111.asc": {
+      "bytes": 624,
+      "sha256": "4d93696e79d0dee388c736746ec0286aa8092789a80df0022d6553543df0edcd"
+    },
+    "inputs/precip/precip_2015060112.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060113.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060114.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060115.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060116.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060117.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060118.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060119.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060120.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060121.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060122.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060123.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060200.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060201.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060202.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060203.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060204.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060205.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060206.asc": {
+      "bytes": 684,
+      "sha256": "65a8414f15861fca23a4c7a468baa4dbdad98441116a49b632b5215388887022"
+    },
+    "inputs/precip/precip_2015060207.asc": {
+      "bytes": 684,
+      "sha256": "65a8414f15861fca23a4c7a468baa4dbdad98441116a49b632b5215388887022"
+    },
+    "inputs/precip/precip_2015060208.asc": {
+      "bytes": 684,
+      "sha256": "65a8414f15861fca23a4c7a468baa4dbdad98441116a49b632b5215388887022"
+    },
+    "inputs/precip/precip_2015060209.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060210.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060211.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060212.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060213.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060214.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060215.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060216.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060217.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060218.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060219.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060220.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060221.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060222.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "inputs/precip/precip_2015060223.asc": {
+      "bytes": 564,
+      "sha256": "49baeebc89c65d5e10f36611e0b0e0a789aeaeee770bf50fba9181e035bafaa0"
+    },
+    "expected.json": {
+      "bytes": 2394,
+      "sha256": "ff32ac4935fdc242022d827d8da5fa756026d47c4537c11f072f36835e6c2f3e"
+    }
+  },
+  "run": {
+    "cwd": "clean dir with control.txt, basic/, precip/, pet/ and an empty output/",
+    "command": "ef5 control.txt",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "url": null,
+    "note": "no upstream archive: the inputs are synthetic, generated for this case (construction documented in README.md). The engine archive pinned by the lock is https://github.com/HyDROSLab/EF5/releases/download/v1.2.3-win32/ef5_win64.zip (sha256 a74c3de5b9d45b45a0594a1352167017daebb7321cc4d0800f7155fc65ec93eb)."
+  }
+}

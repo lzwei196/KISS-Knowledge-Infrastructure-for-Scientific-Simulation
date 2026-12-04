@@ -1,0 +1,137 @@
+kiss_lock_version: 1
+model: DSSAT
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-11-17'
+provenance:
+  method: hand-written from the observed Windows manifest; archive and wheel hashes from verified downloads and
+    PyPI; product recorded by lock_prove
+  note: Four build pairs (run-03/04, run-05/06, run-07/08) produced identical sizes but different bytes. A direct
+    test showed gfortran 16.2 embeds the absolute source path in its runtime location strings and does not apply
+    -ffile-prefix-map to them, while CMake always passes absolute paths. The lock therefore declares the build not
+    byte-reproducible and verifies the product by PE header, closure and probe; a byte-pinned DSSAT needs a prebuilt
+    artifact from the forge stage.
+  proved:
+    date: '2026-11-17'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+  layout: '2026-11-28: the checkout''s Data directory is copied to $PREFIX/Data after the build because the KI (preflight,
+    dssat_workdir_setup, setup_rice_experiment) addresses it as KISSPATH_HOME/DSSAT/Data'
+toolchain:
+- name: 7zr
+  kind: file
+  url: https://github.com/ip7z/7zip/releases/download/26.03/7zr.exe
+  sha256: ad4c82fadcbdf93c03b4fc440f300509c7d60c5c2f4d183e35d9d70d6957037d
+  size: 602624
+  member: 7zr.exe
+- name: winlibs
+  kind: archive
+  extract: false
+  url: https://github.com/brechtsanders/winlibs_mingw/releases/download/16.2.0posix-14.0.0-ucrt-r1/winlibs-x86_64-posix-seh-gcc-16.2.0-mingw-w64ucrt-14.0.0-r1.7z
+  sha256: 9714f9e55905000ec2a066ae033abdfe8c93083a925e3fe015d3c7cc4bb1c918
+  member: winlibs.7z
+  size: 110115225
+- name: cmake
+  kind: wheel
+  url: https://files.pythonhosted.org/packages/bc/75/6f8c13be92f0d2a272d800114227c7584f2a39171292eabc9073841a40a9/cmake-4.4.5-py3-none-win_amd64.whl
+  sha256: d5521b4a9e864505c550abae99ff593d501bd08225583e69b3a9a4ca7f36a03f
+  size: 42321091
+- name: ninja
+  kind: wheel
+  url: https://files.pythonhosted.org/packages/3f/dd/3766b5f4d32e8a9b97d195496b0b01fbbe2e1a41669dab0cd6492a6ce199/ninja-1.13.2-py3-none-win_amd64.whl
+  sha256: 1293f4078278b70d0ee4b6cc8f3a9e030656c9b2f59909970343c4fe76070118
+  size: 311798
+artifacts:
+- name: source
+  kind: archive
+  url: https://github.com/DSSAT/dssat-csm-os/archive/40793f8d654ca033d027ec3a6cea53cf2f546602.zip
+  sha256: 3b030a0e9e8bd1166f74981ba669306bc779d8c35110b00eb352b6969b2a2854
+  size: 12209108
+  strip_components: 1
+  into: source/repo
+build:
+  steps:
+  - command:
+    - $PREFIX/.toolchain/7zr/7zr.exe
+    - x
+    - $PREFIX/.toolchain/winlibs/winlibs.7z
+    - -o$PREFIX/.toolchain/winlibs
+    - -y
+    timeout: 900
+  - command:
+    - $PYTHON
+    - -m
+    - cmake
+    - -S
+    - $PREFIX/source/repo
+    - -B
+    - $PREFIX/build
+    - -G
+    - Ninja
+    - -DCMAKE_BUILD_TYPE=RELEASE
+    - -DCMAKE_Fortran_COMPILER=$PREFIX/.toolchain/winlibs/mingw64/bin/gfortran.exe
+    - -DCMAKE_C_COMPILER=$PREFIX/.toolchain/winlibs/mingw64/bin/gcc.exe
+    - -DCMAKE_CXX_COMPILER=$PREFIX/.toolchain/winlibs/mingw64/bin/g++.exe
+    - -DCMAKE_EXE_LINKER_FLAGS=-Wl,--no-insert-timestamp
+    - -DCMAKE_SHARED_LINKER_FLAGS=-Wl,--no-insert-timestamp
+    - -DCMAKE_Fortran_FLAGS=-ffile-prefix-map=$PREFIX_POSIX=. -ffile-prefix-map=$PREFIX=. -fno-record-gcc-switches
+    - -DCMAKE_C_FLAGS=-ffile-prefix-map=$PREFIX_POSIX=. -ffile-prefix-map=$PREFIX=. -fno-record-gcc-switches
+    - -DCMAKE_CXX_FLAGS=-ffile-prefix-map=$PREFIX_POSIX=. -ffile-prefix-map=$PREFIX=. -fno-record-gcc-switches
+    timeout: 900
+    env:
+      SOURCE_DATE_EPOCH: '1700000000'
+  - command:
+    - $PYTHON
+    - -m
+    - cmake
+    - --build
+    - $PREFIX/build
+    - --parallel
+    timeout: 3600
+    env:
+      SOURCE_DATE_EPOCH: '1700000000'
+  - command:
+    - $PYTHON
+    - -I
+    - -c
+    - import shutil, sys; shutil.copytree(sys.argv[1], sys.argv[2], dirs_exist_ok=True); print('Data copied beside
+      build/')
+    - $PREFIX/source/repo/Data
+    - $PREFIX/Data
+    timeout: 300
+  reproducible: false
+  reason: gfortran 16.2 embeds absolute source paths in runtime location strings and ignores -ffile-prefix-map for
+    them; cmake passes absolute paths (verified 2026-11-17)
+product:
+  path: build/bin/dscsm048.exe
+  version_probe: []
+  expect_output: Run sequence simulation listed in DSSBATCH
+  probe_timeout: 60
+  verify: probe
+  observed_example:
+    sha256: f41c6ece7d766bdf6a8abd1c07af807c8c9cf4d677cc4784331e146a7932e009
+    size: 15195780
+  observed_probe_output: "                                                                           \n Effect:\
+    \ Run sequence simulation listed in DSSBATCH.V47 using the                                                 \
+    \      \n           simulation control options specified by DSCSM048.CTR                                   \
+    \                      \n-----------------------------------------------------------------------------     "
+  runtime_closure:
+  - Data/MODEL.ERR
+forge:
+  include:
+  - source/repo/Data
+python:
+  requirements:
+  - certifi==2026.10.23
+  - cftime==1.6.6.1
+  - netCDF4==1.7.5.1.post1
+  - numpy==2.4.6
+  - packaging==26.3
+  - pandas==3.1.1
+  - python-dateutil==4.0.0
+  - scipy==1.17.1
+  - tzdata==2026.6
+  - xarray==2026.9.0
+  resolved_with: pip 22.3 dry-run report on CPython 3.11.0 win-amd64, 2026-11-17; full closure of the manifest's
+    python_deps

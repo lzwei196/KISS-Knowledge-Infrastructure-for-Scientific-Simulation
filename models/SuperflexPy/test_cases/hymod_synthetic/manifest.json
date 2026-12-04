@@ -1,0 +1,34 @@
+{
+  "test_case": "SuperflexPy hymod_synthetic (package Hymod unit on synthetic forcing)",
+  "engine": {
+    "name": "SuperflexPy",
+    "version": "1.3.2",
+    "binary": "the workspace Python interpreter of the SuperflexPy lock (kiss/locks/SuperflexPy/windows-x86_64.yaml, product kind package, module superflexpy)",
+    "source": "model from superflexpy.implementation.models.hymod; synthetic forcing written for this case",
+    "license": "inputs public domain; SuperflexPy LGPL-3.0"
+  },
+  "ki": {
+    "model": "SuperflexPy"
+  },
+  "simulation": {
+    "days": 365,
+    "timestep_days": 1,
+    "model": "hymod unit",
+    "runtime_seconds": "about 1"
+  },
+  "files": {
+    "inputs/forcing.csv": {
+      "bytes": 6132,
+      "sha256": "b5aee4150d91cf8324d1c96efbe52884360d64cae09d9008136b1a4d4c4fe60c"
+    },
+    "expected.json": {
+      "bytes": 2661,
+      "sha256": "9fdc14e23c2855ebb19cd9bb92507f89c3303fa5cfa2a8e1333507020264db26"
+    }
+  },
+  "run": {
+    "cwd": "clean dir with forcing.csv",
+    "command": "python -c \"from superflexpy.implementation.models.hymod import model; model.set_input([P, PET]); model.get_output()\"",
+    "reference": "python run_reference.py"
+  }
+}

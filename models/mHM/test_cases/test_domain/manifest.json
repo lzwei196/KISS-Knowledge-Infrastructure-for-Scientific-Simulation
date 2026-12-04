@@ -1,0 +1,170 @@
+{
+  "test_case": "mHM test_domain (official repository test domain, Mosel basin)",
+  "engine": {
+    "name": "mHM (mesoscale Hydrologic Model)",
+    "version": "5.13.1 (commit 2aa1adc676593c84e1c59d0bd6d100def2081bee)",
+    "binary": "mhm",
+    "source": "mHM repository test_domain/",
+    "license": "LGPL-3.0"
+  },
+  "ki": {
+    "model": "mHM"
+  },
+  "simulation": {
+    "start": "1990-01-01",
+    "end": "1993-12-31",
+    "timestep_h": 1,
+    "resolution_hydrology_m": 24000,
+    "resolution_routing_m": 24000,
+    "gauge": 398,
+    "note": "default period and processes of test_domain/mhm.nml; no files edited"
+  },
+  "files": {
+    "inputs/input/gauge/00398.txt": {
+      "bytes": 46945,
+      "sha256": "6c5d36bf003cadd27a41cab6ce1cabf893d5dbb7cddb8fd97f776969d3426b95"
+    },
+    "inputs/input/latlon/latlon_1.nc": {
+      "bytes": 1159425,
+      "sha256": "a058e202106b3c10572261bd849be490d9fe6111d098b04c3e8086332115ea28"
+    },
+    "inputs/input/luse/lc_1981.asc": {
+      "bytes": 560404,
+      "sha256": "fd1dc97dc8bf3771b297a09472321012b40fc6ce24b57b9cde2cf8257ddf1dc6"
+    },
+    "inputs/input/luse/lc_1991.asc": {
+      "bytes": 560404,
+      "sha256": "19db88be6a12b30b44ca8c8c56e098eeedc0a8366fd6e9847c100b210a8b0c99"
+    },
+    "inputs/input/meteo/pet/header.txt": {
+      "bytes": 93,
+      "sha256": "a1c982c07d6648ee30f484eaefa0cddd2fc6d75392e68c6ae112f487660f51e6"
+    },
+    "inputs/input/meteo/pet/pet.nc": {
+      "bytes": 604641,
+      "sha256": "3183664b1e6ae0e3687b70f2db352c4f52b6d5f9f66eaedbb6fb5eb5dfe21fb9"
+    },
+    "inputs/input/meteo/pre/header.txt": {
+      "bytes": 123,
+      "sha256": "9f29f1ad407016458cf20947191163faece33af30880fe13bfeafd1528ca12f4"
+    },
+    "inputs/input/meteo/pre/pre.nc": {
+      "bytes": 336005,
+      "sha256": "ce6190d0d10356bb2aa2870494fca075aa9587226aa9139fad50a2077ff7e9c4"
+    },
+    "inputs/input/meteo/tavg/header.txt": {
+      "bytes": 93,
+      "sha256": "a1c982c07d6648ee30f484eaefa0cddd2fc6d75392e68c6ae112f487660f51e6"
+    },
+    "inputs/input/meteo/tavg/tavg.nc": {
+      "bytes": 561083,
+      "sha256": "c0e405b53feb322636f112651a44927c3394a4618f8ca7658ed0f69924f5bbc7"
+    },
+    "inputs/input/morph/aspect.asc": {
+      "bytes": 637259,
+      "sha256": "16853c39f8f674419561c645ea63c057c469783586721efaa2e22991da95187b"
+    },
+    "inputs/input/morph/dem.asc": {
+      "bytes": 653882,
+      "sha256": "99b6172d445329e6b06f85cb0cca777fcf3c68ff1fda675a8df9f9c7ffe2e2a8"
+    },
+    "inputs/input/morph/facc.asc": {
+      "bytes": 571772,
+      "sha256": "b00d10ce3a2a8dcdc318b642ec07f547f12916987fa50ea0c718bd0a10dfb3a3"
+    },
+    "inputs/input/morph/fdir.asc": {
+      "bytes": 591715,
+      "sha256": "657c766ace0febeaef485bb9e194e2edc22dedc1619a4b05aa32bde7678ecce2"
+    },
+    "inputs/input/morph/geology_class.asc": {
+      "bytes": 560412,
+      "sha256": "2f846a7d8ef11e5733670dcb33a305778dd694c65e2f5823a76ec39a5da5e7c7"
+    },
+    "inputs/input/morph/geology_classdefinition.txt": {
+      "bytes": 843,
+      "sha256": "e58e2afb33f518e709aa1441da594f672b005094c6e320cf78ece1ceb96e4eeb"
+    },
+    "inputs/input/morph/idgauges.asc": {
+      "bytes": 746580,
+      "sha256": "22ad5ac1e12474f8b1b0fd25e69fb49da795495d8ea89e66a137b673f2ee1c77"
+    },
+    "inputs/input/morph/LAI_class.asc": {
+      "bytes": 560892,
+      "sha256": "59d663d331cae474b29d95ebeeca5ba7f9e50a9f34cb33044cb70eb978d23442"
+    },
+    "inputs/input/morph/LAI_classdefinition.txt": {
+      "bytes": 1369,
+      "sha256": "5029703d3384bc134677294ce1c2f9effe89ae4e8bdfaf5f4590746724d7c882"
+    },
+    "inputs/input/morph/slope.asc": {
+      "bytes": 564949,
+      "sha256": "4e91a812f3e978fea773f95f3e5e02c2cab3568e7a3cdda68a83ea29405f5e50"
+    },
+    "inputs/input/morph/soil_class.asc": {
+      "bytes": 654803,
+      "sha256": "d4c2d9a9ded0d627f4e43137724a0c266bb8bc54c99e5565030dd3bbb4c7fc48"
+    },
+    "inputs/input/morph/soil_class_horizon_01.asc": {
+      "bytes": 561304,
+      "sha256": "f64ca4d80e7dc941b3b8fce7a80a1a1cb6400759e9df0372e83803cd72008573"
+    },
+    "inputs/input/morph/soil_class_horizon_02.asc": {
+      "bytes": 561304,
+      "sha256": "1075fc384ee23c7ffc0994a549a11fa0cc9f9f94f95de678b7fce8f85d1bebff"
+    },
+    "inputs/input/morph/soil_classdefinition.txt": {
+      "bytes": 85838,
+      "sha256": "cd6ae7b858f1bf3d88d06e60ea002ddf2bbcbefb06f5b54615f56c3dc8056bdf"
+    },
+    "inputs/input/morph/soil_classdefinition_iFlag_soilDB_1.txt": {
+      "bytes": 197,
+      "sha256": "91c96a4d89d177838a3b3576fd0985047106b8d78eb27cd7e99776dbbe751e3a"
+    },
+    "inputs/mhm.nml": {
+      "bytes": 12117,
+      "sha256": "35877a1243e0a05fd4969410fa7189ad169c897091221b16065bd3241368ee8f"
+    },
+    "inputs/mhm_outputs.nml": {
+      "bytes": 3842,
+      "sha256": "4c75a7a325a41297bc98dac5988852c4e8cd9826998e94fcaa8aa99acd1e9391"
+    },
+    "inputs/mhm_parameter.nml": {
+      "bytes": 15488,
+      "sha256": "fb3dfa6c21a15b5f0be40bcc7ee4a7a0bc751ec2576608c86f6e741bf002dff5"
+    },
+    "inputs/mrm_outputs.nml": {
+      "bytes": 1445,
+      "sha256": "6dc893f3cd11c97f584f51ecc006057adfe714a9515f9a12737f4b92bdca7426"
+    },
+    "expected.json": {
+      "bytes": 2388,
+      "sha256": "2938cf488c0cc1f5a9823c419b43703900c1d6b8f52347cc2f5deb98a86fd547"
+    }
+  },
+  "run": {
+    "cwd": "clean dir with mhm.nml, mhm_parameter.nml, mhm_outputs.nml, mrm_outputs.nml, input/, empty output_b1/ and restart/",
+    "command": "mhm",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "url": "https://github.com/mhm-ufz/mHM/archive/2aa1adc676593c84e1c59d0bd6d100def2081bee.zip",
+    "sha256": "0a646860478efeb3729c5eb0b8d6d77f19d524288f24d2e6a42f7e0d61a66b1a",
+    "members": [
+      "mHM-2aa1adc676593c84e1c59d0bd6d100def2081bee/test_domain/mhm.nml",
+      "mHM-2aa1adc676593c84e1c59d0bd6d100def2081bee/test_domain/mhm_parameter.nml",
+      "mHM-2aa1adc676593c84e1c59d0bd6d100def2081bee/test_domain/mhm_outputs.nml",
+      "mHM-2aa1adc676593c84e1c59d0bd6d100def2081bee/test_domain/mrm_outputs.nml",
+      "mHM-2aa1adc676593c84e1c59d0bd6d100def2081bee/test_domain/input/gauge/00398.txt",
+      "mHM-2aa1adc676593c84e1c59d0bd6d100def2081bee/test_domain/input/latlon/latlon_1.nc",
+      "mHM-2aa1adc676593c84e1c59d0bd6d100def2081bee/test_domain/input/luse/lc_1981.asc",
+      "mHM-2aa1adc676593c84e1c59d0bd6d100def2081bee/test_domain/input/luse/lc_1991.asc",
+      "mHM-2aa1adc676593c84e1c59d0bd6d100def2081bee/test_domain/input/meteo/pre/header.txt",
+      "mHM-2aa1adc676593c84e1c59d0bd6d100def2081bee/test_domain/input/meteo/pre/pre.nc",
+      "mHM-2aa1adc676593c84e1c59d0bd6d100def2081bee/test_domain/input/meteo/pet/header.txt",
+      "mHM-2aa1adc676593c84e1c59d0bd6d100def2081bee/test_domain/input/meteo/pet/pet.nc",
+      "mHM-2aa1adc676593c84e1c59d0bd6d100def2081bee/test_domain/input/meteo/tavg/header.txt",
+      "mHM-2aa1adc676593c84e1c59d0bd6d100def2081bee/test_domain/input/meteo/tavg/tavg.nc",
+      "mHM-2aa1adc676593c84e1c59d0bd6d100def2081bee/test_domain/input/morph/* (15 files)"
+    ]
+  }
+}

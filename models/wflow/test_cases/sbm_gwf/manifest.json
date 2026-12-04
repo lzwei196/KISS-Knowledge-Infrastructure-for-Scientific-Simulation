@@ -1,0 +1,82 @@
+{
+  "test_case": "wflow sbm_gwf (Wflow.jl official sbm + groundwater-flow test model)",
+  "engine": {
+    "name": "Wflow.jl on Julia",
+    "version": "Wflow.jl 1.1.0-dev, Julia 1.10.7",
+    "binary": "julia-1.10.7/bin/julia.exe (runs `using Wflow; Wflow.run(toml)`)",
+    "source": "Julia 1.10.7 official binary + Wflow.jl from the General registry (KI julia/Manifest.toml)",
+    "license": "MIT (Wflow.jl, Deltares); test data from the Wflow.jl test suite (github.com/visr/wflow-artifacts, MIT)"
+  },
+  "ki": {
+    "model": "wflow"
+  },
+  "simulation": {
+    "start": "2000-05-31T00:00:00",
+    "end": "2000-06-30T00:00:00",
+    "timestep_s": 86400,
+    "steps": 30,
+    "model_type": "sbm_gwf",
+    "cold_start": true
+  },
+  "files": {
+    "inputs/data/input/forcing-sbm-groundwater-part1.nc": {
+      "bytes": 10467,
+      "sha256": "f57fade129d41085ef333d32ea86707043e991688c9b4a280172d14a95c5157b"
+    },
+    "inputs/data/input/forcing-sbm-groundwater-part2.nc": {
+      "bytes": 26707,
+      "sha256": "b272598c1dcafed25347c67d823334d2ecbd45e99770fa9350e934edba962d70"
+    },
+    "inputs/data/input/instates-example-sbm-gwf.nc": {
+      "bytes": 61410,
+      "sha256": "bcb9f04955a0617f22924a71f16494d3f0944b87f39d17c5ed956133ac857bd1"
+    },
+    "inputs/data/input/staticmaps-sbm-groundwater.nc": {
+      "bytes": 36344,
+      "sha256": "81858bf4965f07454a8aaaf331e643c2a86366432105f9eeddf278d855eeb6cb"
+    },
+    "inputs/sbm_gwf_config.toml": {
+      "bytes": 4018,
+      "sha256": "b6068c8cf80af6840470b27be7afa4d60b1f30bc78a127b1845eea160c63e12b"
+    },
+    "expected.json": {
+      "bytes": 2298,
+      "sha256": "6ff9a11dcfe7fc1b27e5e7c2d71ca513732f6a8cbe6c90de17d04fc3e888f07d"
+    }
+  },
+  "run": {
+    "cwd": "clean dir with sbm_gwf_config.toml, data/input/ (4 NetCDF files) and an empty data/output/",
+    "command": "julia --project=<env with Wflow> -e 'using Wflow; Wflow.run(\"sbm_gwf_config.toml\")'   (JULIA_DEPOT_PATH=<lock depot> on Windows)",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "url": "https://github.com/visr/wflow-artifacts/releases/tag/v1.0.0",
+    "downloaded": "2026-12-03",
+    "members": [
+      {
+        "as": "inputs/data/input/staticmaps-sbm-groundwater.nc",
+        "url": "https://github.com/visr/wflow-artifacts/releases/download/v1.0.0/staticmaps-sbm-groundwater.nc",
+        "sha256": "81858bf4965f07454a8aaaf331e643c2a86366432105f9eeddf278d855eeb6cb"
+      },
+      {
+        "as": "inputs/data/input/forcing-sbm-groundwater-part1.nc",
+        "url": "https://github.com/visr/wflow-artifacts/releases/download/v1.0.0/forcing-sbm-groundwater-part1.nc",
+        "sha256": "f57fade129d41085ef333d32ea86707043e991688c9b4a280172d14a95c5157b"
+      },
+      {
+        "as": "inputs/data/input/forcing-sbm-groundwater-part2.nc",
+        "url": "https://github.com/visr/wflow-artifacts/releases/download/v1.0.0/forcing-sbm-groundwater-part2.nc",
+        "sha256": "b272598c1dcafed25347c67d823334d2ecbd45e99770fa9350e934edba962d70"
+      },
+      {
+        "as": "inputs/data/input/instates-example-sbm-gwf.nc",
+        "url": "https://github.com/visr/wflow-artifacts/releases/download/v1.0.0/instates-example-sbm-gwf.nc",
+        "sha256": "bcb9f04955a0617f22924a71f16494d3f0944b87f39d17c5ed956133ac857bd1"
+      },
+      {
+        "as": "inputs/sbm_gwf_config.toml",
+        "url": "https://github.com/Deltares/Wflow.jl (Wflow/test/sbm_gwf_config.toml; the copy shipped inside the installed Wflow package, depot/packages/Wflow/*/test/sbm_gwf_config.toml)"
+      }
+    ]
+  }
+}

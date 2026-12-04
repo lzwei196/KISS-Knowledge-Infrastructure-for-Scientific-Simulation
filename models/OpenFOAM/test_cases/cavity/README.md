@@ -19,8 +19,12 @@ the k-epsilon turbulence model (nu = 1e-5 m2/s, so Re = 10 000) and runs 10 s of
 python run_reference.py    # 0=PASS 2=FAIL 3=OpenFOAM missing
 python run_reference.py --foam-bashrc /path/to/OpenFOAM/etc/bashrc
 ```
-OpenFOAM is found from `--foam-bashrc`, then `$OPENFOAM_BASHRC`, then an already-sourced
-`$WM_PROJECT_DIR`, then `which foamRun`, then the server default build.
+OpenFOAM is found from `--foam-bashrc`, then `$OPENFOAM_BASHRC`, then `--openfoam-bin` /
+`$OPENFOAM_BIN` (foamRun; `etc/bashrc` three levels up), then an already-sourced
+`$WM_PROJECT_DIR`, then `which foamRun`, then the default engine: the server build on Linux, on
+Windows the OpenFOAM lock's blueCFD-Core 2024-1 tree (OpenFOAM 12, `foamRun.exe`). On Windows
+the KI `tools/run_openfoam.py` sets the environment blueCFD's `setvars_OF12.bat` gives Windows
+programs (derived from the tree beside `etc/bashrc`); no bash is needed.
 The script copies `inputs/` to a fresh temp dir and does what OpenFOAM's own
 `bin/foamRunTutorials` does for a tutorial with no `Allrun`: `blockMesh`, then `foamRun`.
 `foamRun` is run through the KI's own `tools/run_openfoam.py`; the result fields are
@@ -39,6 +43,11 @@ of OpenFOAM, so it is not used.)
 
 Tolerances in `expected.json` are wider than the exact repeat so that another build of
 OpenFOAM still passes, but much smaller than any real change in the flow.
+
+OpenFOAM 12 (the Windows lock's blueCFD-Core 2024-1) gives slightly different numbers for the
+same files (largest difference 0.64%, k_max); `expected.json` `engine_variants` holds
+its values (recorded 2026-12-04, identical in three clean runs), selected by `WM_PROJECT_VERSION`,
+and such a run must also stay within 1 % of the main values above.
 
 ## KI gaps (status 2026-10-06)
 

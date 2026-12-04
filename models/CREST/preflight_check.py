@@ -145,6 +145,8 @@ def binary_candidates():
     env_value = os.environ.get("CREST_EF5_BINARY") or os.environ.get("EF5_BINARY")
     if env_value:
         yield Path(env_value)
+    # Windows: the CREST lock places the official EF5 win64 release under the CREST prefix.
+    yield Path("KISSPATH_BINARIES/CREST/bin/ef5.exe")
     yield KI_ROOT / "bin" / "ef5"
     yield KI_ROOT / "source" / "repo" / "bin" / "ef5"
     yield KI_ROOT / "source" / "repo" / "build" / "ef5"
@@ -178,6 +180,10 @@ def check_binary_start(checks, binary):
                 timeout=5,
             )
     except subprocess.TimeoutExpired:
+        if os.name == "nt":
+            # The official EF5 Windows build waits for input when no control file is present instead of
+            # exiting (the EF5 KI preflight accepts the same wait): reaching the wait is the engine starting.
+            return add_check(checks, "run", real_binary, True, "pass", "")
         return add_check(
             checks,
             "run",

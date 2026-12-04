@@ -34,7 +34,9 @@ OBS_DIR = KI_DIR / "examples" / "wg11_observed"
 DB_PATH = "KISSPATH_ROOT/hydrocraft.db"
 # Builder result (auto_dissect_multi_agent/_build_results/KINEROS2.json); used only when
 # neither KINEROS2_BIN nor the models DB names a binary.
-DEFAULT_BINARY = "KISSPATH_HOME/engine_builds_20261006/KINEROS2/build_github/k2"
+# Windows installs the official ARS x64/k2_x64.exe from the pinned repository (KINEROS2 lock); Linux keeps the gfortran build.
+DEFAULT_BINARY = ("KISSPATH_BINARIES/KINEROS2/x64/k2_x64.exe" if os.name == "nt"
+                  else "KISSPATH_HOME/engine_builds_20261006/KINEROS2/build_github/k2")
 ENGINE_VERSION = "KINEROS2 25-Oct-2019"
 
 # English -> SI factors for the quantities the engine prints

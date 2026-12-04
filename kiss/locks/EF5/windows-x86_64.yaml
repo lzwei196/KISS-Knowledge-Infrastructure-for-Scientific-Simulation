@@ -1,0 +1,50 @@
+kiss_lock_version: 1
+model: EF5
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-11-21'
+provenance:
+  method: hand-written from the HyDROS Lab EF5 v1.2.3 official win64 release archive
+    (a single static executable; it prints nothing without a control file, so the
+    product is byte-pinned and not probed); product recorded by lock_prove
+  upstream: https://github.com/HyDROSLab/EF5
+  release: v1.2.3-win32 (win64 asset)
+  proved:
+    date: '2026-11-21'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+toolchain: []
+artifacts:
+- name: ef5-win64
+  kind: archive
+  url: https://github.com/HyDROSLab/EF5/releases/download/v1.2.3-win32/ef5_win64.zip
+  sha256: a74c3de5b9d45b45a0594a1352167017daebb7321cc4d0800f7155fc65ec93eb
+  size: 904348
+  extract: true
+  strip_components: 0
+  place:
+  - from: ef5_64.exe
+    to: bin/ef5.exe
+product:
+  path: bin/ef5.exe
+  probe_timeout: 60
+  sha256: 16f1977271fc98bfaef26671dd76fa854ce1ed1a70b8e87867d8f78ec05aecba
+  size: 4320449
+python:
+  requirements:
+  - affine==3.0.1
+  - attrs==26.1.0
+  - certifi==2026.11.20
+  - click-plugins==1.1.1.2
+  - click==8.5.1
+  - cligj==0.7.2
+  - numpy==2.4.6
+  - pandas==3.1.1
+  - pyparsing==3.3.3
+  - python-dateutil==4.0.0
+  - PyYAML==6.0.4
+  - rasterio==1.4.4
+  - tzdata==2026.6
+  - whitebox==2.3.6
+  resolved_with: "pip dry-run report on CPython 3.11.0 win-amd64, 2026-11-28; closure of the KI preflight's imports (numpy, pandas, rasterio, whitebox, yaml) and the manifest's python_deps, versions shared with the other locks; proved 2026-11-28 on Windows 10 AMD64: the pins installed into a fresh venv (pip check ok) and the imports succeeded"

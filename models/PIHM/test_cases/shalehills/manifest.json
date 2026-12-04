@@ -1,0 +1,105 @@
+{
+  "test_case": "PIHM shalehills (MM-PIHM official Flux-PIHM example, 7-day run)",
+  "engine": {
+    "name": "MM-PIHM Flux-PIHM",
+    "version": "1.0.0",
+    "binary": "flux-pihm",
+    "source": "MM-PIHM v1.0.0 repository input/ShaleHills",
+    "license": "MIT"
+  },
+  "ki": {
+    "model": "PIHM"
+  },
+  "simulation": {
+    "start": "2008-10-20 00:00",
+    "end": "2008-10-27 00:00",
+    "end_in_shipped_para_file": "2010-01-01 00:00",
+    "edited_input": "inputs/ShaleHills/ShaleHills.para: END line only (upstream file sha256 adb3731a27565d6617a41d708367d41d881f6e82e580a552e7d4ec9871840df4)",
+    "model_step_s": 60,
+    "lsm_step_s": 900,
+    "elements": 535,
+    "river_segments": 20
+  },
+  "files": {
+    "inputs/ShaleHills/ShaleHills.att": {
+      "bytes": 35378,
+      "sha256": "5f1f572f82d55302bde22441280864a810379b8771ff560b3950f76bb38d3f42"
+    },
+    "inputs/ShaleHills/ShaleHills.bc": {
+      "bytes": 170,
+      "sha256": "b228bda107007f6ea13701f99aafba4258e032f7de9289261301d3fccbc91f87"
+    },
+    "inputs/ShaleHills/ShaleHills.calib": {
+      "bytes": 2828,
+      "sha256": "5cc17ebacec7d697e5b6d4899f868d02e9bda815765a5d42a650623a46791f45"
+    },
+    "inputs/ShaleHills/ShaleHills.geol": {
+      "bytes": 303,
+      "sha256": "ce1a46c7cbd36e9c82b82de41be33a35e883c48af122f18b8409ea628b286147"
+    },
+    "inputs/ShaleHills/ShaleHills.lai": {
+      "bytes": 6679,
+      "sha256": "1abc1a09b5277e5d7d2eb629851c1d3d9517b076c9345c040a042f02089530c1"
+    },
+    "inputs/ShaleHills/ShaleHills.lsm": {
+      "bytes": 795,
+      "sha256": "f2776945d9c8738750698c725b156a0d814f22974ba0b934014b104c91a97f4b"
+    },
+    "inputs/ShaleHills/ShaleHills.mesh": {
+      "bytes": 46991,
+      "sha256": "8eeb97da40b1a2a64de40a8f870cf1084da6163d52fb45201aa02ba01fe2a5c6"
+    },
+    "inputs/ShaleHills/ShaleHills.meteo": {
+      "bytes": 3573826,
+      "sha256": "5645bfaa2961497e2dc94a9516ffe2b73d3e7aad617de820b71688a48e0f192e"
+    },
+    "inputs/ShaleHills/ShaleHills.para": {
+      "bytes": 2761,
+      "sha256": "b4fa2def58e17b3bd04b285dc9abf65017bd7177bbf37e15b83cf8e445e1679e"
+    },
+    "inputs/ShaleHills/ShaleHills.rad": {
+      "bytes": 1517088,
+      "sha256": "7570365ef407a9c8850713e08c5240b4efc3ac780190530b19944585b9832253"
+    },
+    "inputs/ShaleHills/ShaleHills.riv": {
+      "bytes": 1899,
+      "sha256": "220069b990b63baefdceb2ee28b7159e3a8ce4af23d5452a53b8381ad868c6fe"
+    },
+    "inputs/ShaleHills/ShaleHills.soil": {
+      "bytes": 1248,
+      "sha256": "250e5eb987767013393b757bae1a1719051e781e6da4be9fe7435960f3deb575"
+    },
+    "inputs/vegprmt.tbl": {
+      "bytes": 6984,
+      "sha256": "e13505483593359d1404ccc23c7cda597c2cf068c72f06536bac5e6af8d2329e"
+    },
+    "expected.json": {
+      "bytes": 3034,
+      "sha256": "6a641f81788f3390f9101ccdfe00901fc7841393ced16b4201f84b93b6668ddb"
+    }
+  },
+  "run": {
+    "cwd": "clean dir with input/ShaleHills/, input/vegprmt.tbl and an empty output/",
+    "command": "flux-pihm -o run ShaleHills",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "url": "https://github.com/PSUmodeling/MM-PIHM/archive/refs/tags/v1.0.0.zip",
+    "sha256": "b8c1e7df034806a0174720a3e5694bc03b4544d0b4073c3ee38b4ec39b68642f",
+    "members": [
+      "MM-PIHM-1.0.0/input/ShaleHills/ShaleHills.att",
+      "MM-PIHM-1.0.0/input/ShaleHills/ShaleHills.bc",
+      "MM-PIHM-1.0.0/input/ShaleHills/ShaleHills.calib",
+      "MM-PIHM-1.0.0/input/ShaleHills/ShaleHills.geol",
+      "MM-PIHM-1.0.0/input/ShaleHills/ShaleHills.lai",
+      "MM-PIHM-1.0.0/input/ShaleHills/ShaleHills.lsm",
+      "MM-PIHM-1.0.0/input/ShaleHills/ShaleHills.mesh",
+      "MM-PIHM-1.0.0/input/ShaleHills/ShaleHills.meteo",
+      "MM-PIHM-1.0.0/input/ShaleHills/ShaleHills.para (END line edited)",
+      "MM-PIHM-1.0.0/input/ShaleHills/ShaleHills.rad",
+      "MM-PIHM-1.0.0/input/ShaleHills/ShaleHills.riv",
+      "MM-PIHM-1.0.0/input/ShaleHills/ShaleHills.soil",
+      "MM-PIHM-1.0.0/input/vegprmt.tbl"
+    ]
+  }
+}

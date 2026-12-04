@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from kiss_cli import kdtstudio, ki_tree
+from kiss_cli import kdtstudio, ki_guard, ki_tree
 
 
 def link(path, target, *, directory=False):
@@ -115,7 +115,7 @@ def test_absolute_drive_unc_and_escape_targets_fail_closed(tree, monkeypatch, ra
     link(alias, str(Path("../canonical")), directory=True)
     real = os.readlink
     monkeypatch.setattr(os, "readlink", lambda path, *a, **kw:
-                        raw if Path(path) == alias else real(path, *a, **kw))
+                        raw if ki_guard._io(path) == ki_guard._io(alias) else real(path, *a, **kw))
     with pytest.raises(ki_tree.TreeError):
         ki_tree.scan(tree)
     assert ki_tree.digest(tree) is None
@@ -189,7 +189,8 @@ def test_non_symlink_reparse_point_is_rejected(tree, monkeypatch):
         def __exit__(self, *args):
             return False
 
-    monkeypatch.setattr(os, "scandir", lambda path: Children() if Path(path) == tree else real(path))
+    monkeypatch.setattr(os, "scandir", lambda path: Children()
+                        if ki_guard._io(path) == ki_guard._io(tree) else real(path))
     with pytest.raises(ki_tree.TreeError, match="reparse"):
         ki_tree.scan(tree)
 
@@ -259,7 +260,7 @@ def test_physically_different_target_cannot_share_logical_alias_identity(tree, m
     other.write_bytes((tree / "SKILL.md").read_bytes())
     real_stat = Path.stat
     def different_target(path, *args, **kwargs):
-        if path == alias and kwargs.get("follow_symlinks", True):
+        if ki_guard._io(path) == ki_guard._io(alias) and kwargs.get("follow_symlinks", True):
             return real_stat(other, *args, **kwargs)
         return real_stat(path, *args, **kwargs)
     monkeypatch.setattr(Path, "stat", different_target)
@@ -272,7 +273,7 @@ def test_growing_file_cannot_read_beyond_byte_budget(tree, monkeypatch):
     limit = sum(row.size for row in ki_tree.scan(tree).entries)
     real_open = Path.open
     def grow_before_open(path, *args, **kwargs):
-        if path == tree / "SKILL.md" and args == ("rb",):
+        if ki_guard._io(path) == ki_guard._io(tree / "SKILL.md") and args == ("rb",):
             with real_open(path, "ab") as handle:
                 handle.write(b"more than the limit")
         return real_open(path, *args, **kwargs)

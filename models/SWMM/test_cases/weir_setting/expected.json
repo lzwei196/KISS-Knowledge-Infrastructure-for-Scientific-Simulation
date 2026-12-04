@@ -1,0 +1,76 @@
+{
+  "description": "Expected results for pyswmm's bundled test model model_weir_setting.inp (pyswmm 2.2.0, pyswmm/tests/data/). 3 subcatchments, junctions J1 J2 J3 J5, conduits C1 C1:C2 C2, transverse weir C3, outfall J4, rain gage with a 1 in SCS 24 h Type I storm, DYNWAVE routing at 1 s, 2015-11-01 14:00 to 2015-11-04 00:00. inputs/ is the unmodified file from the installed wheel.",
+  "engine_version": "pyswmm 2.2.0 + swmm-toolkit 0.17.0 (EPA SWMM 5.2.4)",
+  "simulation": {
+    "start": "2015-11-01 14:00",
+    "end": "2015-11-04 00:00",
+    "flow_units": "CFS",
+    "routing": "DYNWAVE, 1 s step, 1 min report step",
+    "runtime_seconds": "about 1"
+  },
+  "numeric_checks": [
+    {
+      "name": "n_routing_steps",
+      "expected": 208800.0,
+      "tol": 0,
+      "why": "routing steps the simulation iterated (1 s steps over 58 h)"
+    },
+    {
+      "name": "J4_peak_flow_cfs",
+      "expected": 14.4991121,
+      "tol": 0.015,
+      "why": "peak flow at outfall J4 (cfs)"
+    },
+    {
+      "name": "J4_total_inflow_cf",
+      "expected": 2317131.09,
+      "tol": 2500,
+      "why": "total volume reaching outfall J4 (ft3)"
+    },
+    {
+      "name": "J4_mean_flow_cfs",
+      "expected": 11.0973707,
+      "tol": 0.012,
+      "why": "mean outfall flow (cfs)"
+    },
+    {
+      "name": "routing_continuity_error_pct",
+      "expected": 0.00423271435,
+      "tol": 0.5,
+      "why": "flow routing continuity error (%); must stay well below 0.5 %"
+    },
+    {
+      "name": "runoff_continuity_error_pct",
+      "expected": -0.116422941,
+      "tol": 0.5,
+      "why": "runoff continuity error (%); must stay well below 0.5 %"
+    },
+    {
+      "name": "total_rainfall_in",
+      "expected": 1.0,
+      "tol": 0.001,
+      "why": "total rainfall depth over the subcatchments (in); the 1 in design storm"
+    },
+    {
+      "name": "rpt_flow_routing_continuity_error_pct",
+      "expected": 0.004,
+      "tol": 0.5,
+      "why": "flow routing continuity error as printed in the .rpt file (%)"
+    },
+    {
+      "name": "rpt_J4_total_volume_Mgal",
+      "expected": 17.332,
+      "tol": 0.02,
+      "why": "Outfall Loading Summary total volume at J4 in the .rpt file (10^6 gal)"
+    }
+  ],
+  "finished_normally": "exit code 0 of run_reference.py: engine importable, output file(s) written, every anchor within tolerance",
+  "recorded_on": "2026-12-03",
+  "recorded_with": "pyswmm 2.2.0 / swmm-toolkit 0.17.0 (SWMM 5.2.4), Windows x86_64 lock build (kiss/locks/SWMM/windows-x86_64.yaml)",
+  "provenance": {
+    "sample": "pyswmm/tests/data/model_weir_setting.inp inside the pyswmm 2.2.0 wheel (pyswmm-2.2.0-py3-none-any.whl, the file the lock installs)",
+    "upstream": "https://github.com/pyswmm/pyswmm/blob/v2.2.0/pyswmm/tests/data/model_weir_setting.inp",
+    "license": "BSD-2-Clause (pyswmm); SWMM engine public domain (US EPA)"
+  },
+  "note": "Values recorded on Windows with the lock build on 2026-12-03 (two clean runs); the Linux server has not run this case yet."
+}

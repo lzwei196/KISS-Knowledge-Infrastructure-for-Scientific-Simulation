@@ -1,0 +1,118 @@
+{
+  "description": "Expected results for the QUINCY built-in canopy self-test (quincy_model_name = 'test_canopy'): the standalone qs.bin runs its canopy photosynthesis / stomatal conductance test and writes response tables of assimilation A, canopy conductance GC and ci/ca CI against PAR (fort.10), VPD and potential soil water (fort.13) and per plant functional type (fort.17). inputs/ are the 3-line qs.namelist and the unmodified lctlib_quincy_nlct14.def of the pinned qs-open-access commit 2851ba3120a268fbdf7947537c12c071493b1735. Deterministic (no forcing, no random numbers).",
+  "engine_version": "QUINCY qs-open-access 2851ba3120a268fbdf7947537c12c071493b1735",
+  "stdout_contains": "End QUINCY model",
+  "result_files": [
+    "fort.10",
+    "fort.11",
+    "fort.12",
+    "fort.13",
+    "fort.14",
+    "fort.15",
+    "fort.16",
+    "fort.17"
+  ],
+  "numeric_checks": [
+    {
+      "name": "par_rows",
+      "file": "fort.10",
+      "table": "PAR A GC CI",
+      "reduce": "n_rows",
+      "expected": 16,
+      "tol": 0,
+      "why": "PAR = 100 .. 1600 umol/m2/s in steps of 100"
+    },
+    {
+      "name": "A_at_PAR1600",
+      "file": "fort.10",
+      "table": "PAR A GC CI",
+      "key": 1600.0,
+      "col": 1,
+      "expected": 15.4970214,
+      "tol": 0.02,
+      "why": "canopy assimilation A at PAR 1600 umol/m2/s (umol CO2/m2/s)"
+    },
+    {
+      "name": "GC_at_PAR1600",
+      "file": "fort.10",
+      "table": "PAR A GC CI",
+      "key": 1600.0,
+      "col": 2,
+      "expected": 7.6166332,
+      "tol": 0.01,
+      "why": "canopy conductance GC at PAR 1600"
+    },
+    {
+      "name": "CI_at_PAR1600",
+      "file": "fort.10",
+      "table": "PAR A GC CI",
+      "key": 1600.0,
+      "col": 3,
+      "expected": 0.7888704,
+      "tol": 0.001,
+      "why": "ci/ca ratio at PAR 1600"
+    },
+    {
+      "name": "A_at_PAR100",
+      "file": "fort.10",
+      "table": "PAR A GC CI",
+      "key": 100.0,
+      "col": 1,
+      "expected": 1.5741163,
+      "tol": 0.002,
+      "why": "light-limited A at PAR 100"
+    },
+    {
+      "name": "A_at_VPD1",
+      "file": "fort.13",
+      "table": "VPD A GC CI",
+      "key": 1.0,
+      "col": 1,
+      "expected": 17.6506163,
+      "tol": 0.02,
+      "why": "A at VPD 1 kPa"
+    },
+    {
+      "name": "pft_rows",
+      "file": "fort.17",
+      "table": "PFT A GC CI",
+      "reduce": "n_rows",
+      "expected": 8,
+      "tol": 0,
+      "why": "8 plant functional types in the test"
+    },
+    {
+      "name": "A_PFT1",
+      "file": "fort.17",
+      "table": "PFT A GC CI",
+      "key": 1.0,
+      "col": 1,
+      "expected": 17.6506163,
+      "tol": 0.02,
+      "why": "A of PFT 1"
+    },
+    {
+      "name": "A_PFT8",
+      "file": "fort.17",
+      "table": "PFT A GC CI",
+      "key": 8.0,
+      "col": 1,
+      "expected": 27.532564,
+      "tol": 0.03,
+      "why": "A of PFT 8 (C4 grass)"
+    },
+    {
+      "name": "CI_PFT8",
+      "file": "fort.17",
+      "table": "PFT A GC CI",
+      "key": 8.0,
+      "col": 3,
+      "expected": 0.6156652,
+      "tol": 0.001,
+      "why": "ci/ca of PFT 8"
+    }
+  ],
+  "recorded_on": "2026-12-03",
+  "recorded_with": "QUINCY qs.bin (qs-open-access 2851ba31), Windows x86_64 lock build (kiss/locks/QUINCY/windows-x86_64.yaml)",
+  "provenance": "Self-test shipped with the engine source (engine/run_builtin_test_canopy); lctlib from engine/src/data/lctlib_quincy_nlct14.def of the pinned commit; BSD-3-Clause (ICON-Land licence, MPI-BGC). The Linux server has not run this case yet."
+}

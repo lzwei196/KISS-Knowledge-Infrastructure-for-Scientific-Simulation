@@ -1,0 +1,51 @@
+{
+  "test_case": "SNOWPACK res1exp (upstream research-mode example, Weissfluhjoch MST96, 45 days)",
+  "engine": {
+    "name": "SNOWPACK",
+    "version": "3.7.0",
+    "binary": "snowpack",
+    "source": "https://gitlabext.wsl.ch/snow-models/snowpack (Snowpack-3.7.0-x86_64.exe)",
+    "license": "LGPL-3"
+  },
+  "ki": {
+    "model": "SNOWPACK"
+  },
+  "simulation": {
+    "station": "MST96 Weissfluhjoch study plot, 2540 m",
+    "start": "1995-10-30T00:30 (meteo start)",
+    "end": "1995-12-15T00:00",
+    "mode": "research, flat field, no soil"
+  },
+  "files": {
+    "inputs/cfgfiles/io_res1exp.ini": {
+      "bytes": 2758,
+      "sha256": "5da4037b630bafd9a2f7740553cf9b2bd42549dd6eda9d49a10669d2bc9b5ad6"
+    },
+    "inputs/input/MST96.smet": {
+      "bytes": 1442113,
+      "sha256": "3a722e22e26e3ed2f7c323008e672e3c50eb5007563b18e6e569384e0dbd425b"
+    },
+    "inputs/input/MST96.sno": {
+      "bytes": 855,
+      "sha256": "59d7d5ed96d3e38e2f5efd1d80525fc31b711a65ec940adcfbc2d6debb2f3b37"
+    },
+    "expected.json": {
+      "bytes": 2950,
+      "sha256": "9289228d2673dcc1501043b115b0640c04ba479f5b7ed831517e233eb59e771d"
+    }
+  },
+  "run": {
+    "cwd": "clean dir with cfgfiles/, input/ and an empty output/",
+    "command": "snowpack -c cfgfiles/io_res1exp.ini -e 1995-12-15T00:00",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "url": "https://gitlabext.wsl.ch/api/v4/projects/32/packages/generic/snowpack/3.7.0/Snowpack-3.7.0-x86_64.exe",
+    "sha256": "e9eca6822ec9c33cf02f2cf401f997841e1dddc35f9cb79eafc1a3901b2b1c13",
+    "members": [
+      "doc/examples/cfgfiles/io_res1exp.ini",
+      "doc/examples/input/MST96.smet",
+      "doc/examples/input/MST96.sno"
+    ]
+  }
+}

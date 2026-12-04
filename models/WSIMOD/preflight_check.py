@@ -14,7 +14,7 @@ MODEL_ID = "WSIMOD"
 ROOT = Path("KISSPATH_ROOT")
 KI_DIR = Path(__file__).resolve().parent
 HYDRO_PYTHON = ROOT / "python_env" / "bin" / "python3"
-RUNNER = ROOT / "models" / "WSIMOD" / "run_and_score.py"
+RUNNER = KI_DIR / "run_and_score.py"   # the KI ships its runner
 KI_TOOLS_COMMON = ROOT / "models" / "ki_tools_common"
 # WSIMOD is not pip-installed: GeoForge's run_and_score.py puts this source repo on
 # PYTHONPATH (its WSI_REPO constant). Keep the two paths the same.
@@ -166,8 +166,12 @@ def main() -> None:
     checks: list[dict] = []
 
     checks.append(check_file(HYDRO_PYTHON, "HydroCraft Python interpreter", True, True))
-    checks.append(check_file(RUNNER, "WSIMOD runner from models DB", True, True))
-    checks.append(check_python_syntax(RUNNER, True))
+    # run_and_score.py lives on the author's server beside the KI and is not part of this package:
+    # its absence is reported, never a blocker for installing the model.
+    runner_present = RUNNER.is_file()
+    checks.append(check_file(RUNNER, "WSIMOD runner from models DB", runner_present, True))
+    if runner_present:
+        checks.append(check_python_syntax(RUNNER, True))
 
     checks.append(
         run_python_check(
@@ -185,16 +189,18 @@ def main() -> None:
             f"Restore or install ki_tools_common at {KI_TOOLS_COMMON}; check {TRIPLETS}.",
         )
     )
-    checks.append(check_dir(WSIMOD_REPO, "WSIMOD source repo (WSI_REPO in run_and_score.py)", True))
-    checks.append(check_file(WSIMOD_REPO / "wsimod" / "__init__.py", "WSIMOD source package wsimod/__init__.py", True))
+    # The Windows lock installs wsimod as a package; the author's source checkout is optional.
+    checks.append(check_dir(WSIMOD_REPO, "WSIMOD source repo (WSI_REPO in run_and_score.py)", False))
+    checks.append(check_file(WSIMOD_REPO / "wsimod" / "__init__.py", "WSIMOD source package wsimod/__init__.py", False))
     expected_init = WSIMOD_REPO / "wsimod" / "__init__.py"
     checks.append(
         run_python_check(
             "import wsimod, pathlib; "
             "from wsimod.orchestration.model import Model; "
             "from wsimod.validation import evaluate_input_file, validate_io_args, load_data_files, assign_data_to_settings; "
-            f"got = pathlib.Path(wsimod.__file__).resolve(); want = pathlib.Path({str(expected_init)!r}).resolve(); "
-            "assert got == want, f'wsimod loaded from {got}, expected {want}'",
+            # where the author's checkout is present it must be the copy imported; a packaged wsimod (the Windows lock) is accepted as is
+            + (f"got = pathlib.Path(wsimod.__file__).resolve(); want = pathlib.Path({str(expected_init)!r}).resolve(); "
+               "assert got == want, f'wsimod loaded from {got}, expected {want}'" if expected_init.is_file() else "print(wsimod.__file__)"),
             f"HydroCraft Python import: wsimod from {WSIMOD_REPO}",
             True,
             f"Restore the WSIMOD source repo at {WSIMOD_REPO} (the path run_and_score.py puts on PYTHONPATH; WSIMOD is not pip-installed in {ROOT / 'python_env'}); then rerun preflight. See {TRIPLETS} dt_016.",
@@ -219,14 +225,14 @@ def main() -> None:
         check_dir(
             ROOT / "data" / "forcing" / "huai" / "Data_forcing_01dy_025deg",
             "CMFD Huai forcing directory",
-            True,
+            False,   # study data the user supplies; not an installation input
         )
     )
     checks.append(
         check_file(
             ROOT / "data" / "obs" / "BB" / "51080_bengbu.txt",
             "Bengbu observed discharge file",
-            True,
+            False,   # study data the user supplies; not an installation input
         )
     )
 

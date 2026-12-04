@@ -1,0 +1,52 @@
+# --Class Definition -----------------------------------------
+#-------------------------------------------------------------
+:SoilClasses
+  :Attributes 
+  :Units      
+   SOIL_PROD     
+   SOIL_ROUT
+   SOIL_TEMP
+   SOIL_GW  
+:EndSoilClasses
+
+:VegetationClasses
+  :Attributes,   MAX_HT,  MAX_LAI, MAX_LEAF_COND
+  :Units     ,        m,     none,      mm_per_s
+      VEG_ALL,      0.0,      0.0,           0.0
+:EndVegetationClasses
+
+:LandUseClasses
+  :Attributes, IMPERM, FOREST_COV
+  :Units     ,   frac,       frac
+       LU_ALL,    0.0,        0.0
+:EndLandUseClasses
+
+# --Soil Profile Definition ----------------------------------
+#-------------------------------------------------------------
+# name,#horizons,{soiltype,thickness}x{#horizons}
+# these are conceptual stores, rather than an actual soil horizon
+:SoilProfiles
+  DEFAULT_P,      4, SOIL_PROD   ,   0.696, SOIL_ROUT  ,   0.300, SOIL_TEMP  ,   1.000, SOIL_GW  ,   1.000, 
+:EndSoilProfiles
+
+
+# --Parameter Specification-----------------------------------
+#-------------------------------------------------------------
+:GlobalParameter RAINSNOW_TEMP   0.0
+:GlobalParameter RAINSNOW_DELTA  1.0
+:GlobalParameter AIRSNOW_COEFF   0.75 #(1-x6)
+:GlobalParameter AVG_ANNUAL_SNOW 123.3 #x5 mm
+:GlobalParameter PRECIP_LAPSE    0.4
+:GlobalParameter ADIABATIC_LAPSE 6.5
+
+:SoilParameterList
+ :Parameters, POROSITY ,  GR4J_X3, GR4J_X2 
+ :Units     ,     none ,       mm,    mm/d     
+   [DEFAULT],      1.0 ,     19.7,     0.7
+:EndSoilParameterList
+
+:LandUseParameterList 
+ :Parameters, GR4J_X4, MELT_FACTOR 
+ :Units     ,       d,      mm/d/C     
+   [DEFAULT],     0.5,        7.73
+:EndLandUseParameterList

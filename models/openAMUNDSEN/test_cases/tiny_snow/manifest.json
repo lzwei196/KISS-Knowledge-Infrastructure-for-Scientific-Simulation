@@ -1,0 +1,49 @@
+{
+  "test_case": "openAMUNDSEN tiny_snow (synthetic 5x5 grid, one station, 10 days)",
+  "engine": {
+    "name": "openAMUNDSEN",
+    "version": "1.2.1",
+    "binary": "the workspace Python interpreter of the openAMUNDSEN lock (kiss/locks/openAMUNDSEN/windows-x86_64.yaml, product kind package, module openamundsen)",
+    "source": "synthetic DEM, station data and config written for this case",
+    "license": "inputs public domain; openAMUNDSEN MIT"
+  },
+  "ki": {
+    "model": "openAMUNDSEN"
+  },
+  "simulation": {
+    "start": "2020-01-01",
+    "end": "2020-01-10",
+    "timestep": "h",
+    "steps": 240,
+    "grid": "5x5 cells, 100 m",
+    "stations": 1,
+    "runtime_seconds": "about 3"
+  },
+  "files": {
+    "inputs/config.yml": {
+      "bytes": 654,
+      "sha256": "f8a2790ac6f58264081ebfb5be6ab4c4e44339971bbe088c354336ce06bfa60e"
+    },
+    "inputs/grids/dem_tiny_100.asc": {
+      "bytes": 273,
+      "sha256": "40eec0e232af7f61c31a0204ef1e110973ec134e3796fafa6f616b6e61af797e"
+    },
+    "inputs/meteo/st1.csv": {
+      "bytes": 11761,
+      "sha256": "0e4cc3439945530621a200aca5738fbecadedd278ebf2a589a048c52f7f14d1f"
+    },
+    "inputs/meteo/stations.csv": {
+      "bytes": 61,
+      "sha256": "0f2120d2f81d345a77208b92b9c06b63bc946e498cb2db64a9211148afa3876d"
+    },
+    "expected.json": {
+      "bytes": 3383,
+      "sha256": "2493c8efb2b0a2b509d035e53d17498c255221c845b614b62d0d519dcd0318c3"
+    }
+  },
+  "run": {
+    "cwd": "clean dir with config.yml, grids/, meteo/",
+    "command": "python -c \"import openamundsen as oa; m=oa.OpenAmundsen(oa.read_config('config.yml')); m.initialize(); m.run()\"",
+    "reference": "python run_reference.py"
+  }
+}

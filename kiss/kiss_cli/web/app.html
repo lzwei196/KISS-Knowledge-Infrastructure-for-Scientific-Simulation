@@ -316,6 +316,10 @@ textarea:focus{outline:none;border-color:var(--brand)}
   <div class="brand"><img class="brandlogo" src="/logo.svg" alt="GeoForge"><b>GeoForge</b><span id="nprov" style="color:var(--fg-3);font-weight:400;font-size:11.5px">Checking AI connections…</span></div>
   <button class="newbtn" id="newsess" disabled>＋ New chat</button>
   <div class="slist" id="slist"></div>
+  <div class="hint" id="session-notice" hidden style="padding:0 10px 8px">
+    <span id="session-notice-text" role="status" aria-live="polite"></span>
+    <button id="session-retry" hidden type="button">Retry</button>
+  </div>
   <div class="sidefoot">
     <a href="/observatory">KI Observatory</a>
     <a href="/library">KI Library</a>
@@ -414,7 +418,7 @@ textarea:focus{outline:none;border-color:var(--brand)}
         <div class="datacard" style="padding:12px 14px">
           <label for="s-proxy-mode" style="margin-top:0">Proxy</label>
           <select id="s-proxy-mode">
-            <option value="auto">Use Mac system proxy (recommended)</option>
+            <option value="auto">Use system proxy (recommended)</option>
             <option value="manual">Enter proxy manually</option>
             <option value="off">Do not use a proxy</option>
           </select>
@@ -662,6 +666,9 @@ async function watchKiUpdates(){
         LAST_STATUS_CHECK=Date.now();drawCatalogStatus();
       }
       if(!["updated","up_to_date","error","kept"].includes(u.state))return;
+      // A saved report is history, not an update attempt in this app session.
+      // Its active revision still refreshes the catalogue above.
+      if(u.report_from_previous_session===true){$("#ki-update-toast").classList.remove("open");return;}
       const selectedScope=GeoForgeKIScope.get();
       const notice=JSON.stringify([selectedScope,u.state,revision,u.checked_at,u.source_commit,u.error,u.summary]);
       if(notice===KI_UPDATE_NOTICE)return;
@@ -750,6 +757,8 @@ const VIEW_FRESH_REQUESTS=new Map();
 const INFLIGHT=new Map(), PENDING_ATTACHMENTS=new Map(), UPLOADING=new Map(), DRAFTS=new Map();
 const SEEN_ACTIONS=new Set();
 let OPEN_SEQ=0,ACTION_REQUEST=null,ACTION_SESSION=null,ACTION_INDEX=-1;
+const SESSION_CATALOGUE_READS=new Map();
+let SESSION_CATALOGUE_NOTICE=0;
 const sessionBusy=(id=CUR&&CUR.id)=>!!id&&INFLIGHT.has(id);
 const sessionUploading=(id=CUR&&CUR.id)=>(UPLOADING.get(id)||0)>0;
 // CLI or API. Remembered, because it is a fact about this machine's setup
@@ -1209,22 +1218,69 @@ function drawEmpty(){
   document.querySelector('[data-action="observatory"]').onclick=()=>location.href="/observatory";
   document.querySelector('[data-action="studio"]').onclick=()=>location.href="/studio";
 }
+function showSessionNotice(message="",retry=null){
+  $("#session-notice").hidden=!message;
+  $("#session-notice-text").textContent=message;
+  const button=$("#session-retry");button.hidden=!retry;
+  button.textContent=chineseUI()?"重试":"Retry";button.onclick=retry;
+}
+async function refreshSessionCatalogue(id,seq,scope){
+  const revision=KI_UPDATE_REVISION,key=JSON.stringify([scope,revision]);
+  const selected=()=>seq===OPEN_SEQ&&CUR?.id===id&&GeoForgeKIScope.get()===scope;
+  const current=()=>selected()&&KI_UPDATE_REVISION===revision;
+  if(!current())return false;
+  const notice=++SESSION_CATALOGUE_NOTICE,ownsNotice=()=>selected()&&notice===SESSION_CATALOGUE_NOTICE;
+  showSessionNotice(chineseUI()?"正在检查 KI 库和安装状态…":"Checking KI library and setup status…");
+  let request=SESSION_CATALOGUE_READS.get(key);
+  if(!request){
+    request=(async()=>{
+      const [catalogue,verification]=await Promise.all([fetch("/api/models"),fetch("/api/status")]);
+      if(!catalogue.ok||!verification.ok)throw new Error("Library metadata unavailable");
+      const [models,status]=await Promise.all([catalogue.json(),verification.json()]);
+      if(!Array.isArray(models)||!status||typeof status!=="object"||Array.isArray(status))
+        throw new Error("Invalid library metadata");
+      return {models,status};
+    })();
+    SESSION_CATALOGUE_READS.set(key,request);
+    const clear=()=>{if(SESSION_CATALOGUE_READS.get(key)===request)SESSION_CATALOGUE_READS.delete(key);};
+    request.then(clear,clear);
+  }
+  try{
+    const {models,status}=await request;
+    if(!current()){if(ownsNotice())showSessionNotice();return false;}
+    MODELS=models;STATUS=status;LAST_STATUS_CHECK=Date.now();
+    drawCatalogStatus();if(ownsNotice())showSessionNotice();return true;
+  }catch(_error){
+    if(current()&&ownsNotice())showSessionNotice(chineseUI()?"对话已打开，但暂时无法读取 KI 库或安装状态。":"Chat opened, but KI library or setup status is unavailable.",
+      ()=>refreshSessionCatalogue(id,seq,scope));
+    else if(ownsNotice())showSessionNotice();
+    return false;
+  }
+}
 async function openSession(id){
   const seq=++OPEN_SEQ, leaving=CUR&&CUR.id;
+  showSessionNotice(chineseUI()?"正在打开对话…":"Loading chat…");
   if(ACTION_SESSION&&ACTION_SESSION!==id)closeActionPicker();
   if(leaving&&leaving!==id)DRAFTS.set(leaving,$("#msg").value);
-  const response=await fetch("/api/session/"+id),next=await response.json();
-  if(!response.ok)throw new Error(next.error||"Could not open project");
-  if(seq!==OPEN_SEQ)return;
+  let next;
+  try{
+    const response=await fetch("/api/session/"+id);next=await response.json();
+    if(!response.ok||next?.id!==id||!Array.isArray(next.messages))throw new Error("Session unavailable");
+  }catch(_error){
+    if(seq===OPEN_SEQ)showSessionNotice(chineseUI()?"无法打开此对话，当前对话和草稿已保留。":"Could not open this chat. Your current chat and draft are kept.",()=>openSession(id));
+    return false;
+  }
+  if(seq!==OPEN_SEQ)return false;
+  // Saved history is independent of a machine-wide KI integrity scan. Commit
+  // the project and its scope together; refresh metadata after painting it.
+  if(CUR&&CUR.id!==id)DRAFTS.set(CUR.id,$("#msg").value);
   const expectedScope=next.library_scope||"";GeoForgeKIScope.set(expectedScope);
-  // Opening another project can overlap a pending scope change. Fetch both
-  // views for this request; the selected scope alone does not mean its
-  // catalogue or installation status has finished loading.
-  const [catalogue,verification]=await Promise.all([fetch("/api/models"),fetch("/api/status")]);
-  if(!catalogue.ok||!verification.ok)throw new Error("Could not load the project's KI library and setup status");
-  const [models,status]=await Promise.all([catalogue.json(),verification.json()]);
-  if(seq!==OPEN_SEQ||GeoForgeKIScope.get()!==expectedScope)return;
-  MODELS=models;STATUS=status;LAST_STATUS_CHECK=Date.now();
+  MODELS=[];STATUS={};LAST_STATUS_CHECK=0;RUN=null;VIEW=null;
+  drawViewStatus(null);
+  if(leaving!==id){
+    pauseProjectMedia();VIEW_RENDERED_KEY="";
+    $("#viewbody").innerHTML=`<span class="spin"></span>${chineseUI()?"正在加载项目视图…":"Loading Project View…"}`;
+  }
   CUR=next;
   history.replaceState({},"",GeoForgeKIScope.url("/?session="+encodeURIComponent(CUR.id)));
   rememberSessionSummary(CUR);SESSIONS=mergeSessionSummaries(SESSIONS);
@@ -1243,11 +1299,17 @@ async function openSession(id){
   renderAttachments();
   drawProviders();
   drawRunStatus(null);                 // never show the previous chat's status or banner
-  await refreshRun(id);
-  if(CUR?.id===id&&$("#viewpanel").classList.contains("open"))await refreshProjectView(false);
-  else await refreshViewStatus(id);
   setControls(true);
-  await maybeShowAction(id);
+  void refreshSessionCatalogue(id,seq,expectedScope);
+  try{
+    await refreshRun(id);
+    if(CUR?.id===id&&$("#viewpanel").classList.contains("open"))await refreshProjectView(false);
+    else await refreshViewStatus(id);
+    if(seq!==OPEN_SEQ||CUR?.id!==id)return false;
+    await maybeShowAction(id);
+  }catch(_error){
+    if(seq===OPEN_SEQ&&CUR?.id===id)$("#hint").textContent=chineseUI()?"对话已打开，但项目详情暂时无法刷新。请再次选择此对话重试。":"Chat opened, but project details could not be refreshed. Select this chat again to retry.";
+  }
   return seq===OPEN_SEQ&&CUR?.id===id&&GeoForgeKIScope.get()===expectedScope;
 }
 function drawModelLabel(){
@@ -2157,7 +2219,8 @@ function renderData(data){
   const readyCalibration=calibrationAdapters.filter(item=>item.status==="ready");
   const latestCalibration=calibration.latest_run||null;
   let calibrationLabel="Choose a KI first",calibrationClass="",calibrationHint="Choose a model in chat. GeoForge will then connect its calibration adapter when one is available.";
-  if(!calibration.ready){calibrationLabel="Engine unavailable";calibrationClass="block";calibrationHint="This build cannot load the shared calibration engine. The agent can inspect the problem, but must not claim that optimization ran.";}
+  if(calibration.probe_error){calibrationLabel=chineseUI()?"校准检查暂不可用":"Calibration check unavailable";calibrationClass="warn";calibrationHint=chineseUI()?"暂时无法确认校准引擎是否可用。请重试检查，再开始校准。":"Unable to verify the calibration engine. Retry the check before starting calibration.";}
+  else if(!calibration.ready){calibrationLabel="Engine unavailable";calibrationClass="block";calibrationHint="This build cannot load the shared calibration engine. The agent can inspect the problem, but must not claim that optimization ran.";}
   else if(calibrationAdapters.length){
     if(!readyCalibration.length){calibrationLabel="Adapter needed";calibrationClass="warn";calibrationHint="The model is selected, but its project calibration adapter still needs to be prepared.";}
     else if(latestCalibration&&latestCalibration.promotable){calibrationLabel=chineseUI()?"配置检查已通过":"Configured checks passed";calibrationClass="ok";calibrationHint=chineseUI()?"配置检查已通过；这并不代表独立的科学验证已通过。":"The configured checks passed; this does not establish independent scientific validation.";}

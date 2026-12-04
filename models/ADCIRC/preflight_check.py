@@ -3,13 +3,18 @@
 
 import json
 import os
+import re
 import subprocess
 import sys
 
 MODEL_ID = "ADCIRC"
 KI_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_DIR = os.path.realpath(os.path.join(KI_DIR, ".."))
-ADCIRC_BINARY = os.path.realpath(os.path.join(MODEL_DIR, "bin", "adcirc"))
+# Windows: the ADCIRC lock builds the serial v56.2.1 target under binaries/ADCIRC (source/repo/build/adcirc.exe)
+ADCIRC_BINARY = (
+    os.path.realpath("KISSPATH_BINARIES/ADCIRC/source/repo/build/adcirc.exe") if os.name == "nt"
+    else os.path.realpath(os.path.join(MODEL_DIR, "bin", "adcirc"))
+)
 PYTHON_ENV = "KISSPATH_PYTHON_ENV/bin/python"
 TRIPLETS = os.path.join(KI_DIR, "diagnostics", "triplets.yaml")
 
@@ -145,10 +150,14 @@ def check_python_syntax(checks, path, *, critical=True):
 
 def check_binary_starts(checks, binary, *, critical=True):
     binary = os.path.realpath(binary)
-    subject = f"{binary} --help"
+    # Windows (lock-built v56.2.1): upstream knows no --help; an unknown option starts the model, which then
+    # fails on the missing fort.14 and writes files into the current folder. --version is the documented
+    # start-up query (prints the version string and exits 0).
+    option = "--version" if os.name == "nt" else "--help"
+    subject = f"{binary} {option}"
     try:
         proc = subprocess.run(
-            [binary, "--help"],
+            [binary, option],
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
@@ -165,7 +174,10 @@ def check_binary_starts(checks, binary, *, critical=True):
         )
 
     output = f"{proc.stdout}\n{proc.stderr}"
-    passed = proc.returncode == 0 and "ADvanced CIRCulation" in output
+    if os.name == "nt":
+        passed = proc.returncode == 0 and re.search(r"^v?\d+\.\d+", output.strip(), re.M) is not None
+    else:
+        passed = proc.returncode == 0 and "ADvanced CIRCulation" in output
     if not passed:
         detail = output.strip().splitlines()
         suffix = f" Last output: {detail[-1]}" if detail else ""
@@ -175,7 +187,7 @@ def check_binary_starts(checks, binary, *, critical=True):
             subject,
             critical,
             False,
-            recovery_fix(f"Rebuild or replace ADCIRC binary; --help did not start cleanly.{suffix}"),
+            recovery_fix(f"Rebuild or replace ADCIRC binary; {option} did not start cleanly.{suffix}"),
         )
     return add_check(checks, "run", subject, critical, True)
 

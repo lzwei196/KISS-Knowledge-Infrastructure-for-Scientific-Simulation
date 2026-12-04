@@ -92,6 +92,8 @@ def validate_inputs(args):
         sys.exit(1)
 
     exe_path = os.path.join(args.work_dir, args.program)
+    if os.name == "nt" and not os.path.isfile(exe_path) and os.path.isfile(exe_path + ".exe"):
+        exe_path += ".exe"  # the Windows build names the programs filter.exe / perfect_model_obs.exe
     if not os.path.isfile(exe_path):
         errors.append(
             f"Executable not found: {exe_path}. "
@@ -130,6 +132,8 @@ def validate_inputs(args):
 def run_program(args):
     """Execute the DART program and capture output."""
     exe_path = os.path.join(args.work_dir, args.program)
+    if os.name == "nt" and not os.path.isfile(exe_path) and os.path.isfile(exe_path + ".exe"):
+        exe_path += ".exe"  # the Windows build names the programs filter.exe / perfect_model_obs.exe
 
     if args.mpi:
         cmd = ["mpirun", "-np", str(args.np), exe_path]

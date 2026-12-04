@@ -187,17 +187,30 @@ def check_binary_starts(binary: Path) -> bool:
         )
 
     output = proc.stdout or ""
-    if "SWAT+" in output and "Revision 59.3" in output:
-        return add_check("run", subject, True, "pass")
-
     excerpt = " ".join(output.split()[:25]) or f"exit code {proc.returncode}"
-    return add_check(
-        "run",
-        subject,
-        True,
-        "fail",
-        f"expected SWAT+ Revision 59.3 startup banner, got: {excerpt}; see {TRIPLETS}",
-    )
+    if "SWAT+" not in output or "Revision" not in output:
+        return add_check(
+            "run",
+            subject,
+            True,
+            "fail",
+            f"expected the SWAT+ startup banner, got: {excerpt}; see {TRIPLETS}",
+        )
+    # The engine started (installation). The revision is a separate, non-critical contract check: the
+    # KI's cases were recorded with the server's revision 59.3 build; the Windows lock installs the
+    # official swat-model release (62.0.1), whose results against those cases are not established.
+    started = add_check("run", subject, True, "pass")
+    if "Revision 59.3" in output:
+        add_check("run", f"{subject}: revision 59.3", False, "pass")
+    else:
+        add_check(
+            "run",
+            f"{subject}: revision 59.3",
+            False,
+            "fail",
+            f"the installed engine reports another revision ({excerpt}); compare its outputs with test_cases/xixian/expected before trusting the rev59 cases",
+        )
+    return started
 
 
 def check_python_environment() -> None:

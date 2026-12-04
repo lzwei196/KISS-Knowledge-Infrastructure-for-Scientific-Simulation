@@ -1,0 +1,82 @@
+kiss_lock_version: 1
+model: CE_QUAL_W2
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-11-17'
+provenance:
+  method: hand-written; the KI reference case is the PSU CE-QUAL-W2 v5 DeGray example,
+    so the product is the official v5 Windows executable from PSU's version 5 archive
+    (direct file URL under the download tree); product recorded by lock_prove
+  note: 'until 2026-11-29 the lock shipped ERDC''s 4.5 build (w2_v45_64.exe, Intel
+    2021) under the name w2_v5: it cannot read the v5 control file (forrtl severe
+    59 at input.F90:975 from AERATE on the DeGray w2_con.csv) and showed the error
+    in a GUI dialog, so the reference run only ended by timeout. first proof on 2026-11-17
+    recorded a 132-byte Git LFS pointer as the product; reverted to draft, the runner
+    now refuses pointers, and the executables are pinned as LFS media files'
+  proved:
+    date: '2026-11-29'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+artifacts:
+- name: release
+  kind: archive
+  url: https://www.cee.pdx.edu/w2/download/download/v5/v5.zip
+  sha256: 65baf939b63d0b426ccab5683f102df85caa267bf3c31c416655e686af75bf14
+  size: 55595498
+  into: dist
+  only:
+  - Executable
+  - Examples
+  - Source code
+  place:
+  - from: dist/Executable/w2_v5.exe
+    to: bin/w2_v5.exe
+  - from: dist/Executable/w2_v5.exe
+    to: bin/w2_v5
+toolchain: []
+build:
+  steps: []
+product:
+  path: bin/w2_v5.exe
+  version_probe: null
+  runtime_closure:
+  - bin/w2_v5
+  sha256: 0f5e4e62eacb92d402d398b53be418c919dadebb5b4a692d846b67d03f10b8ac
+  size: 6841344
+python:
+  requirements:
+  - affine==3.0.1
+  - attrs==26.1.0
+  - certifi==2026.10.23
+  - cftime==1.6.6.1
+  - click-plugins==1.1.1.2
+  - click==8.5.1
+  - cligj==0.7.2
+  - contourpy==1.3.3
+  - cycler==0.12.1
+  - fonttools==4.68.0
+  - geopandas==1.2.0
+  - kiwisolver==1.5.1
+  - matplotlib==3.11.2
+  - netCDF4==1.7.5.1.post1
+  - numpy==2.4.6
+  - packaging==26.3
+  - pandas==3.1.1
+  - pillow==13.0.0
+  - pyogrio==0.13.0
+  - pyparsing==3.3.3
+  - pyproj==3.7.2
+  - python-dateutil==4.0.0
+  - rasterio==1.4.4
+  - scipy==1.17.1
+  - shapely==2.2.0
+  - tzdata==2026.6
+  - xarray==2026.9.0
+  resolved_with: pip 22.3 dry-run report on CPython 3.11.0 win-amd64, 2026-11-17;
+    full closure of the manifest's python_deps
+version_note: 'PSU CE-QUAL-W2 Version 5.0 Beta archive dated 2025-09-22 (Executable/w2_v5.exe,
+  Source code/W2_v5_source.zip, Examples incl. DeGray). The executable is a Windows
+  GUI-subsystem (QuickWin) build: it opens the Run Status window, writes nothing to
+  stdout and reports run-time errors in a dialog, so scripted runs judge completion
+  from the output files. The v4.5 preprocessor is not shipped.'

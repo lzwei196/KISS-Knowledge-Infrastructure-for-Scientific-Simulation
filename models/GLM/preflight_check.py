@@ -17,7 +17,8 @@ from pathlib import Path
 
 MODEL_ID = "GLM"
 KI_DIR = Path(__file__).resolve().parent
-GLM_BINARY = Path("KISSPATH_BINARIES/glm/bin/glm")
+# Windows installs the official glm.exe (and its DLLs) under the same bin directory.
+GLM_BINARY = Path("KISSPATH_BINARIES/glm/bin/glm.exe" if os.name == "nt" else "KISSPATH_BINARIES/glm/bin/glm")
 PYTHON_ENV = Path("KISSPATH_PYTHON_ENV/bin/python")
 TRIPLETS = KI_DIR / "diagnostics" / "triplets.yaml"
 
@@ -152,11 +153,12 @@ def main():
 
     check_file(checks, GLM_BINARY, "GLM executable", critical=True, executable=True)
     check_glm_starts(checks)
+    # The official Windows binary archive has no VERSION file; `--version` above answers for it.
     check_file(
         checks,
         "KISSPATH_BINARIES/glm/bin/VERSION",
         "GLM version file",
-        critical=True,
+        critical=os.name != "nt",
     )
 
     check_file(checks, KI_DIR / "SKILL.md", "KI skill document", critical=True)

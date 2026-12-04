@@ -23,5 +23,30 @@
   "recorded_on": "2026-10-05",
   "recorded_with": "blockMesh + foamRun from KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/OpenFOAM/source/repo/platforms/linux64GccDPInt32Opt/bin (env from its etc/bashrc); foamRun run through the KI tools/run_openfoam.py, fields read through the KI tools/parse_openfoam_output.py",
   "reference": "None ships with the tutorial. The well-known Ghia et al. (1982) centreline data is for laminar Re=100 on fine grids and is not part of OpenFOAM, so it is not used.",
-  "notes": "Tolerances are loose against the exact repeat (identical bytes) so that a rebuild with another compiler still passes; a change in the physics would move these numbers by far more."
+  "notes": "Tolerances are loose against the exact repeat (identical bytes) so that a rebuild with another compiler still passes; a change in the physics would move these numbers by far more.",
+  "engine_variants": [
+    {
+      "engine": "OpenFOAM 12 (blueCFD-Core 2024-1, MinGW-w64 build mingw_w64Gcc122DPInt32Opt; the Windows lock)",
+      "when": {
+        "WM_PROJECT_VERSION": "12"
+      },
+      "expected": {
+        "U_mag_max": 0.251454,
+        "U_mag_mean": 0.10519,
+        "courant_max": 0.251908,
+        "epsilon_mean": 0.0011169,
+        "k_max": 0.00197178,
+        "k_mean": 0.000674598,
+        "nut_mean": 4.90319e-05,
+        "p_max": 0.0356966,
+        "p_mean": -0.00882722,
+        "p_min": -0.0169048
+      },
+      "recorded_on": "2026-12-04",
+      "recorded_with": "blockMesh.exe + foamRun.exe of the proven Windows lock kiss/locks/OpenFOAM/windows-x86_64.yaml (environment from tools/run_openfoam.py bluecfd_environment), foamRun through the KI tools/run_openfoam.py, fields through tools/parse_openfoam_output.py; three clean runs gave identical values",
+      "why": "OpenFOAM 12 (the release blueCFD-Core 2024-1 builds) solves the same unmodified tutorial slightly differently from the OpenFOAM-dev build the main values come from; the tutorial files of OpenFOAM 12 differ from inputs/ only in header lines, 'application foamRun;' and 'printCoeffs on;'. Largest difference from the main values: k_max 0.64%. Whether part of it is the MinGW build rather than the release was not separated: no Linux OpenFOAM 12 build was available.",
+      "tolerances": "the main numeric_checks tolerances; each value must also stay within engine_variant_max_rel_deviation of the main value"
+    }
+  ],
+  "engine_variant_max_rel_deviation": 0.01
 }

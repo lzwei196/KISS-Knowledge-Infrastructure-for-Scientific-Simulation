@@ -95,7 +95,23 @@ def compare_with_official(out, tmp):
     ref = ref / REF_PREFIX
     a = {p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()}
     b = {p.relative_to(ref).as_posix() for p in ref.rglob("*") if p.is_file()}
-    diff = len(a ^ b) + sum(1 for r in a & b if (out / r).read_bytes() != (ref / r).read_bytes())
+    def same(r):
+        # The official target was written on Linux. Windows writes the same text with CRLF line
+        # ends, echoes the input file names with the OS path separator (log.txt and the ignition
+        # log name model/sb-asc/Weather.csv with a backslash), and its Messages/*.csv hold the
+        # same (from, to, period, ROS) rows in a different order: the engine writes them in the
+        # iteration order of its hash containers, which differs between standard libraries. The
+        # rows are compared as a multiset; everything else must match byte for byte.
+        x, y = (out / r).read_bytes(), (ref / r).read_bytes()
+        if x == y:
+            return True
+        crlf, lf = bytes([13, 10]), bytes([10])
+        x, y = x.replace(crlf, lf), y.replace(crlf, lf)
+        x = x.replace(b"model/sb-asc" + bytes([92]), b"model/sb-asc/")
+        if x == y:
+            return True
+        return r.startswith("Messages/") and sorted(x.split(lf)) == sorted(y.split(lf))
+    diff = len(a ^ b) + sum(1 for r in a & b if not same(r))
     return diff, len(b)
 
 

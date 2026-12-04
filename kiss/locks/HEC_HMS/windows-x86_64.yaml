@@ -1,0 +1,122 @@
+kiss_lock_version: 1
+model: HEC_HMS
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-11-23'
+provenance:
+  method: 'hand-written from the official USACE HEC-HMS 4.14 portable Windows package (hec-downloads GitHub release
+    1.0.47; no installer, no registration), extracted as HEC-HMS-4.14/ under the prefix with its bundled JRE, hms.jar,
+    native libraries and HEC-HMS.cmd. The package''s HEC-HMS.cmd calls its JRE by a relative path and so only runs
+    from its own folder; a step writes run_hms_headless.cmd beside it, the Windows twin of the Linux launcher the
+    KI''s preflight and tools/run_hms_engine.py call: the same JVM arguments, class path and native paths, with
+    the JRE by absolute path and java.awt.headless, so a Jython script runs from any working directory (`run_hms_headless.cmd
+    -script file.py`). The product is the package''s own java.exe (byte-pinned); the probe runs the KI''s smoke
+    script and expects HMS_JYTHON_OK'
+  upstream: https://www.hec.usace.army.mil/software/hec-hms/
+  release: '4.14'
+  asset: https://github.com/HydrologicEngineeringCenter/hec-downloads/releases/tag/1.0.47
+  proved:
+    date: '2026-11-23'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+  probe: '2026-11-28: the Jython smoke also prints java.library.path, PATH and the result of loading gdalalljni
+    explicitly, so a failed probe names the native library that did not load (the engine swallows that error)'
+toolchain: []
+artifacts:
+- name: hec-hms-portable
+  kind: archive
+  url: https://github.com/HydrologicEngineeringCenter/hec-downloads/releases/download/1.0.47/HEC-HMS_414_Portable.zip
+  sha256: b22cc931e08cad9cab1a248a2f7ef95881e95f3d4e476cb8a750d01ca5c847ea
+  size: 253833479
+  extract: true
+  strip_components: 0
+build:
+  steps:
+  - command:
+    - $PYTHON
+    - -I
+    - -c
+    - import pathlib; lines = ['@echo off', 'rem HEC-HMS 4.14 headless launcher (Windows twin of run_hms_headless.sh).
+      Same JVM arguments, class path and', "rem native paths as the package's HEC-HMS.cmd, but with the bundled
+      JRE called by absolute path so the", "rem caller's working directory is kept (scripts and projects may use
+      relative paths); arguments pass through.", 'setlocal', 'set "HMS_ROOT=%~dp0HEC-HMS-4.14' + chr(92) + '"',
+      'set "JARS=%HMS_ROOT%hms.jar;%HMS_ROOT%lib' + chr(92) + '*"', 'set "JAVA_LIB_PATH=%HMS_ROOT%bin;%HMS_ROOT%bin'
+      + chr(92) + 'gdal;%HMS_ROOT%bin' + chr(92) + 'hdf"', 'set "PATH=%HMS_ROOT%bin;%HMS_ROOT%bin' + chr(92) + 'gdal;%HMS_ROOT%bin'
+      + chr(92) + 'taudem;%HMS_ROOT%bin' + chr(92) + 'netcdf;%PATH%"', 'set "PROJ_LIB=%HMS_ROOT%bin' + chr(92) +
+      'gdal' + chr(92) + 'projlib"', 'set "GDAL_DATA=%HMS_ROOT%bin' + chr(92) + 'gdal' + chr(92) + 'gdal-data"',
+      '"%HMS_ROOT%jre' + chr(92) + 'bin' + chr(92) + 'java.exe" -Djava.awt.headless=true -Dsun.java2d.d3d=false
+      -DMapPanel.NoVolatileImage=true -Dpython.import.site=false -Xms32M -Djavax.net.ssl.trustStoreType=Windows-ROOT
+      -Djavax.net.ssl.trustStore=NONE -Dpython.path="%JARS%" -Djava.library.path="%JAVA_LIB_PATH%" -classpath "%JARS%"
+      hms.Hms %*', 'endlocal & exit /b %ERRORLEVEL%']; p = pathlib.Path('$PREFIX_POSIX/run_hms_headless.cmd'); p.write_bytes(((chr(13)
+      + chr(10)).join(lines) + chr(13) + chr(10)).encode('ascii')); print('launcher written:', p.name)
+    timeout: 60
+product:
+  path: HEC-HMS-4.14/jre/bin/java.exe
+  version_probe:
+  - -version
+  expect_output: version
+  runtime_closure:
+  - HEC-HMS-4.14/hms.jar
+  - HEC-HMS-4.14/bin/javaHeclib.dll
+  - HEC-HMS-4.14/HEC-HMS.cmd
+  - run_hms_headless.cmd
+  python_probe:
+  - -c
+  - 'import os, pathlib, subprocess, tempfile; d = tempfile.mkdtemp(prefix=''hms-probe-''); s = pathlib.Path(d)
+    / ''smoke.py''; s.write_text("from java.lang import System\nimport os\nprint(''HMS_JAVA_LIBRARY_PATH='' + str(System.getProperty(''java.library.path'')))\nprint(''HMS_PATH=''
+    + str(System.getenv(''PATH'')))\ngdal_dir = [d for d in str(System.getProperty(''java.library.path'')).split('';'')
+    if d.lower().endswith(''gdal'')][0]\norder = [''sqlite3'', ''iconv-2'', ''libexpat'', ''libxml2'', ''libcrypto-1_1-x64'',
+    ''libssl-1_1-x64'', ''libcurl'', ''proj_7_2'', ''geos'', ''geos_c'', ''openjp2'', ''freexl'', ''spatialite'',
+    ''libpq'', ''libmysql'', ''gdal302'', ''gdalalljni'']\nfor name in order:\n    path = os.path.join(gdal_dir,
+    name + ''.dll'')\n    if not os.path.isfile(path): continue\n    try:\n        System.load(path); print(''HMS_DLL_OK
+    '' + name)\n    except Exception as e:\n        print(''HMS_DLL_FAILED '' + name + '': '' + str(e)[:300])\ntry:\n    System.loadLibrary(''gdalalljni'');
+    print(''HMS_GDALJNI_LOADED'')\nexcept Exception as e:\n    print(''HMS_GDALJNI_LOAD_FAILED: '' + str(e)[:300])\nfrom
+    hms.model import Project\nfrom hms import Hms\nprint(''HMS_JYTHON_OK'')\nHms.shutdownEngine()\n"); r = subprocess.run([os.environ[''HMS_LAUNCHER''],
+    ''-script'', str(s)], cwd=d, capture_output=True, text=True, timeout=240); print(''exit'', r.returncode); out
+    = (r.stdout + r.stderr); print(out[-6000:])'
+  expect_python_output: HMS_JYTHON_OK
+  probe_env:
+    HMS_LAUNCHER: $PREFIX/run_hms_headless.cmd
+  probe_timeout: 300
+  sha256: 5f6248f9c0f32b38ffaba813819bf3331536a48c7ddc45b18e73acd15a6cf7ef
+  size: 50344
+  observed_probe_output: 'openjdk version "21.0.9" 2025-10-21 LTS
+
+    OpenJDK Runtime Environment Temurin-21.0.9+10 (build 21.0.9+10-LTS)
+
+    OpenJDK 64-Bit Server VM Temurin-21.0.9+10 (build 21.0.9+10-LTS, mixed mode, sharing)'
+  observed_python_probe_output: 'exit 0
+
+    HMS_JYTHON_OK'
+python:
+  requirements:
+  - affine==3.0.1
+  - attrs==26.1.0
+  - certifi==2026.11.20
+  - click-plugins==1.1.1.2
+  - click==8.5.1
+  - cligj==0.7.2
+  - contourpy==1.3.3
+  - cycler==0.12.1
+  - fonttools==4.69.1
+  - geopandas==1.2.0
+  - kiwisolver==1.5.1
+  - matplotlib==3.11.2
+  - numpy==2.4.6
+  - packaging==26.4
+  - pandas==3.1.1
+  - pillow==13.0.0
+  - pyogrio==0.13.0
+  - pyparsing==3.3.3
+  - pyproj==3.7.2
+  - python-dateutil==4.0.0
+  - rasterio==1.4.4
+  - scipy==1.17.1
+  - shapely==2.2.0
+  - tzdata==2026.6
+  - xarray==2026.9.0
+  resolved_with: 'pip dry-run report on CPython 3.11.0 win-amd64, 2026-11-28; closure of the KI preflight''s imports
+    (geopandas, matplotlib, numpy, pandas, rasterio, scipy, shapely, xarray) and the manifest''s python_deps, versions
+    shared with the other locks; proved 2026-11-28 on Windows 10 AMD64: the pins installed into a fresh venv (pip
+    check ok) and the imports succeeded'

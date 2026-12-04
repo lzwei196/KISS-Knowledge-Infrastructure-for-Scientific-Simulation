@@ -238,7 +238,7 @@ def test_missing_ram_discovery_marks_backend_unavailable(monkeypatch):
     status = calibration.backend_module_status()
     assert status["spotpy.database.ram"]["available"] is False
     assert "RAM result writer" in status["spotpy.database.ram"]["error"]
-    assert calibration.framework_status()["ready"] is False
+    assert calibration.framework_status_direct()["ready"] is False
 
 
 def test_missing_backend_message_names_ram_not_empty_dependency_list(tmp_path, monkeypatch):

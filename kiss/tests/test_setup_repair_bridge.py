@@ -176,7 +176,7 @@ def test_every_provider_queues_then_host_repairs_and_rechecks(ready, monkeypatch
     monkeypatch.setattr(setup_ki_repair, "run", repair)
     monkeypatch.setattr(setup_ki_repair, "finish_preflight", lambda *a, **kw: None)
     c.handler._record_agent_preflight = final
-    c.handler._stream_agent_setup({"model": "Demo", "provider": provider_name})
+    c.handler._stream_agent_setup({"model": "Demo", "provider": provider_name, "agent_mode": "direct"})
     assert events == ["provider", "provider_drained", "repair", "fresh_preflight"], c.output
     assert setup_jobs.status(c.workroot, "Demo")["state"] == "completed", c.output
 
@@ -190,6 +190,6 @@ def test_failed_kdt_handoff_cannot_reach_success_preflight(ready, monkeypatch):
         yield "handoff queued"
     monkeypatch.setattr(api, "run", provider)
     monkeypatch.setattr(setup_ki_repair, "run", lambda *args, **kwargs: {"status": "verification_failed"})
-    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek"})
+    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek", "agent_mode": "direct"})
     assert setup_jobs.status(c.workroot, "Demo")["state"] == "failed"
     assert len(c.seen.preflight) == 1

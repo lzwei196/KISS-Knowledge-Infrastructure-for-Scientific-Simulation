@@ -1,0 +1,81 @@
+{
+  "description": "Expected results for pyDeltaRCM on a tiny domain (inputs/tiny.yaml: Length 600 m, Width 1200 m, dx 50 m -> 12x24 cells, L0 100 m, N0 150 m, Np_water 500, Np_sed 500, itermax 1, seed 42, eta grids saved every 25000 s) after three update() steps of 15000 s. Deterministic for the fixed seed on one platform; the random-walk parcels may give slightly different beds on another platform, hence the tolerances.",
+  "engine_version": "pyDeltaRCM 2.2.0",
+  "simulation": {
+    "n_update_steps": 3,
+    "dt_s": 15000,
+    "grid": "12x24 cells, dx 50 m",
+    "seed": 42,
+    "runtime_seconds": "about 20"
+  },
+  "numeric_checks": [
+    {
+      "name": "model_time_s",
+      "expected": 45000.0,
+      "tol": 0,
+      "why": "model time after three steps (s)"
+    },
+    {
+      "name": "grid_rows",
+      "expected": 12.0,
+      "tol": 0,
+      "why": "rows of the eta grid"
+    },
+    {
+      "name": "grid_cols",
+      "expected": 24.0,
+      "tol": 0,
+      "why": "columns of the eta grid"
+    },
+    {
+      "name": "eta_mean_m",
+      "expected": -4.23224214,
+      "tol": 0.005,
+      "why": "mean bed elevation after three steps (m)"
+    },
+    {
+      "name": "eta_min_m",
+      "expected": -5.45026827,
+      "tol": 0.006,
+      "why": "deepest bed elevation (m)"
+    },
+    {
+      "name": "eta_max_m",
+      "expected": 0.00749999983,
+      "tol": 0.001,
+      "why": "highest bed elevation (m)"
+    },
+    {
+      "name": "eta_sum_m",
+      "expected": -1218.88574,
+      "tol": 1.3,
+      "why": "sum of bed elevations over the grid (m)"
+    },
+    {
+      "name": "netcdf_bytes_nonzero",
+      "expected": 1.0,
+      "tol": 0,
+      "why": "out/pyDeltaRCM_output.nc exists and is not empty"
+    },
+    {
+      "name": "netcdf_eta_frames",
+      "expected": 2.0,
+      "tol": 0,
+      "why": "eta frames saved in the netCDF (t = 0 and 30000 s)"
+    },
+    {
+      "name": "netcdf_last_eta_mean_m",
+      "expected": -4.24684945,
+      "tol": 0.005,
+      "why": "mean of the last saved eta frame in the netCDF (m)"
+    }
+  ],
+  "finished_normally": "exit code 0 of run_reference.py: engine importable, output file(s) written, every anchor within tolerance",
+  "recorded_on": "2026-12-03",
+  "recorded_with": "pyDeltaRCM 2.2.0, Windows x86_64 lock build (kiss/locks/PyDeltaRCM/windows-x86_64.yaml)",
+  "provenance": {
+    "sample": "synthetic configuration written for this case (inputs/tiny.yaml, keys from the package's default.yml); not an upstream sample",
+    "license": "inputs: public domain (synthetic); pyDeltaRCM MIT"
+  },
+  "note": "Values recorded on Windows with the lock build on 2026-12-03 (two clean runs); the Linux server has not run this case yet."
+}

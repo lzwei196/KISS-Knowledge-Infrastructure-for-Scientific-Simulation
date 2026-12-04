@@ -1,0 +1,800 @@
+kiss_lock_version: 1
+model: RAPID
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-12-04'
+provenance:
+  method: 'hand-written build lock for RAPID at commit 83145101 (c-h-david/rapid main,
+    the KI''s pinned engine) against PETSc 3.13.6, the version RAPID''s rapid_install_prereqs.sh
+    pins (MSYS2''s PETSc 3.26 rejects RAPID''s Fortran calls). PETSc is built from
+    the official release tarball in the lock''s own MSYS2 shell: bash, make and Python
+    3.14 (+ setuptools for distutils) from pinned msys packages, gcc/gfortran 16.2,
+    OpenBLAS and netCDF from the shared pinned UCRT64 set; serial (MPIUNI), static,
+    no C++. Build-only PETSc fixes: compilers.py skips the ''://'' bug-URL token gcc
+    -v prints (else -L//github.com, a UNC wait), RDict.py/script.py lose xdrlib/imp
+    (gone from Python 3.13/3.12), the static archive is written through a response
+    file, OMAKE_PRINTDIR uses --no-print-directory, CFLAGS -std=gnu17 and FFLAGS -fallow-argument-mismatch.
+    RAPID is then built with its own makefile (make -j1 rapid; the tst/ symlink line
+    dropped, RAPID_VERSION set to the pinned commit since the archive has no .git)
+    and the netCDF/OpenBLAS/gfortran DLL closure is copied beside src/rapid.exe. product
+    recorded by lock_prove'
+  upstream: https://github.com/c-h-david/rapid
+  release: main@83145101
+  commit: 83145101ac8b49b8269e330cfc1372876fce8d7d
+  petsc: petsc-3.13.6.tar.gz (release snapshot, sha256 02ca534a...)
+  msys2_packages: 85
+  msys2_resolution: 'the ADCIRC lock''s pinned MSYS2 UCRT64 set (gcc/gcc-fortran 16.2.0-7,
+    netcdf-fortran 4.6.4-1, openblas 0.3.34-1, make 4.4.1-7, ucrt64.db of 2026-11-22/12-01)
+    plus 33 msys packages from msys.db of 2026-12-04: msys2-runtime 3.6.12, bash 5.3,
+    make 4.4.1, python 3.14.10, python-setuptools 84.2.1, coreutils, sed, grep, gawk,
+    diffutils, findutils, which'
+  windows_scope: serial rapid.exe (MPIUNI, one process; run_rapid.py --np 1); no MPI,
+    no PETSc tests
+  proved:
+    date: '2026-12-04'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+toolchain:
+- name: 7zr
+  kind: file
+  url: https://github.com/ip7z/7zip/releases/download/26.03/7zr.exe
+  sha256: ad4c82fadcbdf93c03b4fc440f300509c7d60c5c2f4d183e35d9d70d6957037d
+  size: 602624
+  member: 7zr.exe
+- name: sevenzip
+  kind: archive
+  extract: false
+  url: https://github.com/ip7z/7zip/releases/download/26.03/7z2603-x64.exe
+  sha256: 0859c524b8a63551848f0c246abddcb1d0b7b656b0fbfe879f8d85e61a9e6edd
+  size: 1661239
+  member: 7z2603-x64.exe
+artifacts:
+- name: source
+  kind: archive
+  url: https://codeload.github.com/c-h-david/rapid/tar.gz/83145101ac8b49b8269e330cfc1372876fce8d7d
+  sha256: f5c90f309384a8b00d51125239e9e046015a37d65bb5f86b7b53c5d8baf0e9c0
+  size: 96850
+  extract: true
+  strip_components: 1
+- name: petsc
+  kind: archive
+  url: https://web.cels.anl.gov/projects/petsc/download/release-snapshots/petsc-3.13.6.tar.gz
+  sha256: 02ca534a14c800a96f139f54530ac048b1727eb6703975920953bcb502771b1c
+  size: 35172916
+  extract: true
+  strip_components: 1
+  into: p/petsc-3.13.6
+- name: msys2:libwinpthread
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libwinpthread-14.0.0.r598.ge3d18511f-1-any.pkg.tar.zst
+  sha256: c35d6be83d141c8cfbb61f1637dd4b53aac8f5562d766aa26d0741c40bad4e4d
+  size: 34470
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libwinpthread-14.0.0.r598.ge3d18511f-1-any.pkg.tar.zst
+- name: msys2:libgcc
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libgcc-16.2.0-7-any.pkg.tar.zst
+  sha256: bc0ae31c582e0847964b4c8c4b55bb2404a9b7ddce7ebf0b176b6693b76e0c62
+  size: 77135
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libgcc-16.2.0-7-any.pkg.tar.zst
+- name: msys2:tzdata
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-tzdata-2026f-1-any.pkg.tar.zst
+  sha256: dd8af2f770b3241d8c299343c12cd4d7e3b94c47195608158d28788a01575323
+  size: 225917
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-tzdata-2026f-1-any.pkg.tar.zst
+- name: msys2:libstdc++
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libstdc++-16.2.0-7-any.pkg.tar.zst
+  sha256: 4dd4b216b0e92ffa160127dd50620372609e98cb219ff1c5dcb9b3fbfe153253
+  size: 795665
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libstdc++-16.2.0-7-any.pkg.tar.zst
+- name: msys2:cc-libs
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-cc-libs-16.2.0-7-any.pkg.tar.zst
+  sha256: bf7dea230d49527d4634cb959a9e500b0f15f44e8ccfc690b99cba2299f17797
+  size: 2359
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-cc-libs-16.2.0-7-any.pkg.tar.zst
+- name: msys2:libiconv
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libiconv-1.19.1-1-any.pkg.tar.zst
+  sha256: 8a45dc317a285a036bddd79e01505d67b79e44ff49fc3f6e7177a5ea98d098cf
+  size: 742799
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libiconv-1.19.1-1-any.pkg.tar.zst
+- name: msys2:gettext-runtime
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-gettext-runtime-1.0-1-any.pkg.tar.zst
+  sha256: ba693dda4ac375af76ce481ff3a6e7481286546cc7dc6d56c7021dae34084157
+  size: 417977
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-gettext-runtime-1.0-1-any.pkg.tar.zst
+- name: msys2:zlib
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-zlib-1.4-2-any.pkg.tar.zst
+  sha256: 172541cf5e2391a402f092104988699b0163129d22be1d6b4b201bfb84af6fcf
+  size: 889083
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-zlib-1.4-2-any.pkg.tar.zst
+- name: msys2:zstd
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-zstd-1.5.7-2-any.pkg.tar.zst
+  sha256: dbdb8427280046a2b41697780aa4c52983b708082b0da4755951dc3bea96ca89
+  size: 668277
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-zstd-1.5.7-2-any.pkg.tar.zst
+- name: msys2:binutils
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-binutils-2.47-5-any.pkg.tar.zst
+  sha256: 5a7d1127df76c2a06e37659cee57b18a3e4a59b2714e71469aa90049831a667d
+  size: 6625711
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-binutils-2.47-5-any.pkg.tar.zst
+- name: msys2:headers
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-headers-14.0.0.r598.ge3d18511f-1-any.pkg.tar.zst
+  sha256: b3cec87298555a7c6694bd4d421d586d08a1cb47bc5bc76e79602cbf4421d3c9
+  size: 6896905
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-headers-14.0.0.r598.ge3d18511f-1-any.pkg.tar.zst
+- name: msys2:crt
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-crt-14.0.0.r598.ge3d18511f-1-any.pkg.tar.zst
+  sha256: e863d0d1c5cef1269738f23dcc155b9b0d161d198b93d9d5aa481cb3a2f2cf53
+  size: 4097457
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-crt-14.0.0.r598.ge3d18511f-1-any.pkg.tar.zst
+- name: msys2:gmp
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-gmp-6.3.0-2-any.pkg.tar.zst
+  sha256: e82a75968a556484a50084578238a84eb60fb93e34986fd6695c537975bd39ea
+  size: 592359
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-gmp-6.3.0-2-any.pkg.tar.zst
+- name: msys2:isl
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-isl-0.28-1-any.pkg.tar.zst
+  sha256: 8594e01a253d5a72646c586cf5a1626c1b1c2be7c30060fe67abd9bebe3fe223
+  size: 1540719
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-isl-0.28-1-any.pkg.tar.zst
+- name: msys2:mpfr
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-mpfr-4.2.2-3-any.pkg.tar.zst
+  sha256: 6b70a275d2ec75c70aa50a236c218e6b7ee9a5ab4c6d52cb0b580267b7d200fe
+  size: 553765
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-mpfr-4.2.2-3-any.pkg.tar.zst
+- name: msys2:mpc
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-mpc-1.4.1-1-any.pkg.tar.zst
+  sha256: f06556e811c711ce91609484e31d358e4f495811ba29813bf2284a3b236d82ce
+  size: 139585
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-mpc-1.4.1-1-any.pkg.tar.zst
+- name: msys2:windows-default-manifest
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-windows-default-manifest-20260815-1-any.pkg.tar.zst
+  sha256: b39039f754a600cc0dec49df7d675a59a3cb2b63691d91b4ae60735ee7075eca
+  size: 2652
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-windows-default-manifest-20260815-1-any.pkg.tar.zst
+- name: msys2:winpthreads
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-winpthreads-14.0.0.r598.ge3d18511f-1-any.pkg.tar.zst
+  sha256: 282485a1e453e972b86639cedcf43686e0000dfe5eff0421e47a4405ecdd85ce
+  size: 46453
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-winpthreads-14.0.0.r598.ge3d18511f-1-any.pkg.tar.zst
+- name: msys2:gcc
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-gcc-16.2.0-7-any.pkg.tar.zst
+  sha256: c7c5ac5a7413e9a3b5afa367288568058dcecce8fdd690059c5bbfa07def01b9
+  size: 48090750
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-gcc-16.2.0-7-any.pkg.tar.zst
+- name: msys2:libquadmath
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libquadmath-16.2.0-7-any.pkg.tar.zst
+  sha256: 3ad7b841a0579da5462a6f82c773a2fe9ef4b7cfb5ba98474ad9a32365b5a508
+  size: 179299
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libquadmath-16.2.0-7-any.pkg.tar.zst
+- name: msys2:libgfortran
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libgfortran-16.2.0-7-any.pkg.tar.zst
+  sha256: 0546991e54fbcb42e2da8183d2929517f4b24f6e2f8c8f29dba4bc38bc91fbac
+  size: 1223276
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libgfortran-16.2.0-7-any.pkg.tar.zst
+- name: msys2:gcc-fortran
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-gcc-fortran-16.2.0-7-any.pkg.tar.zst
+  sha256: ca24c782b5c8243aeb81c6bb4baf5e296bc05cc3e0dee9583d1109e2f4a0f65f
+  size: 14514521
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-gcc-fortran-16.2.0-7-any.pkg.tar.zst
+- name: msys2:brotli
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-brotli-1.2.1-1-any.pkg.tar.zst
+  sha256: e3257d4303fc0aca4c64f702d4c8cd766a321351c5e61927631c30bfdf2e7536
+  size: 448753
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-brotli-1.2.1-1-any.pkg.tar.zst
+- name: msys2:libunistring
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libunistring-1.5-1-any.pkg.tar.zst
+  sha256: 4e95c884bba699a77973645ea39a106708c68011e40d793088a72e58ebbc25f5
+  size: 876487
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libunistring-1.5-1-any.pkg.tar.zst
+- name: msys2:libidn2
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libidn2-2.3.8-5-any.pkg.tar.zst
+  sha256: 64d0be239a20c841919f5f3d085c77cb9c631e4ecbfcfb14ba7ca668b5026ebc
+  size: 173272
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libidn2-2.3.8-5-any.pkg.tar.zst
+- name: msys2:libpsl
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libpsl-0.21.5-3-any.pkg.tar.zst
+  sha256: d96e0bb50ac3f8b6e44a39ea8de8d186f7b08f6938b0676eb69a7ba1f127bcf4
+  size: 95717
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libpsl-0.21.5-3-any.pkg.tar.zst
+- name: msys2:libffi
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libffi-3.8.1-1-any.pkg.tar.zst
+  sha256: 8eeb770c91b7e51ddbcb34a9a991e5b417066270363c3026882149638a70d03d
+  size: 47816
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libffi-3.8.1-1-any.pkg.tar.zst
+- name: msys2:libtasn1
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libtasn1-4.21.0-2-any.pkg.tar.zst
+  sha256: 3aebc3458de49f6c8bc22aabcc9f8eddec643d8d01bd56f683aa1074b0998f6f
+  size: 200559
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libtasn1-4.21.0-2-any.pkg.tar.zst
+- name: msys2:p11-kit
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-p11-kit-0.26.6-1-any.pkg.tar.zst
+  sha256: 837ec9421987bc663bcac1bdc6bb4d3250e1449bc5cc406cdb769d2a89d6df6f
+  size: 668098
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-p11-kit-0.26.6-1-any.pkg.tar.zst
+- name: msys2:ca-certificates
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-ca-certificates-20260816-6-any.pkg.tar.zst
+  sha256: c017f0dcbe02c5607a3eca84b3ec4b55317b7eb5ac925f81aa37351b3f18922c
+  size: 396264
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-ca-certificates-20260816-6-any.pkg.tar.zst
+- name: msys2:openssl
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-openssl-4.1.0-1-any.pkg.tar.zst
+  sha256: e4b35719e68c9d27ec0c36b6f38a16970dd875554401ef35e14c6d35ad2a9429
+  size: 8481931
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-openssl-4.1.0-1-any.pkg.tar.zst
+- name: msys2:libssh2
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libssh2-1.11.1-4-any.pkg.tar.zst
+  sha256: ee2cff90a12579e42cc3fd1362097f46b32b1f61b19a9137c70d4afe0251f3a9
+  size: 439146
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libssh2-1.11.1-4-any.pkg.tar.zst
+- name: msys2:nghttp2
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-nghttp2-1.71.0-1-any.pkg.tar.zst
+  sha256: ce394855ca96785b75ec9b8bf03de29cded23770228131c1dc459f96a2ff087e
+  size: 204020
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-nghttp2-1.71.0-1-any.pkg.tar.zst
+- name: msys2:nettle
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-nettle-4.0-1-any.pkg.tar.zst
+  sha256: 47b49f1723ef2c75ff3042b6e463910c47cdffa3342e175b6409fb9d630e64ed
+  size: 576939
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-nettle-4.0-1-any.pkg.tar.zst
+- name: msys2:gnutls
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-gnutls-3.8.14-1-any.pkg.tar.zst
+  sha256: 830c3dad6434b2a68a13178474761df8e417f53c43e0101fe110057246240460
+  size: 2414981
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-gnutls-3.8.14-1-any.pkg.tar.zst
+- name: msys2:ngtcp2
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-ngtcp2-1.26.0-3-any.pkg.tar.zst
+  sha256: 76e9803547b986f386d61b4dd2d6efd25ab51801a23e159b1f80d41f4157f9fc
+  size: 315683
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-ngtcp2-1.26.0-3-any.pkg.tar.zst
+- name: msys2:nghttp3
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-nghttp3-1.19.0-1-any.pkg.tar.zst
+  sha256: d2917a08bea179c0de58023d57fe8572f905b90f5d2f8d8798789bedfbbe5634
+  size: 139567
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-nghttp3-1.19.0-1-any.pkg.tar.zst
+- name: msys2:curl
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-curl-8.23.0-3-any.pkg.tar.zst
+  sha256: b7fbd278e496ee6e796c632d7a1b895b2bdbbd212970f58a6d3f8bc00d76f29c
+  size: 1784091
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-curl-8.23.0-3-any.pkg.tar.zst
+- name: msys2:libaec
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libaec-1.1.7-2-any.pkg.tar.zst
+  sha256: b30e0fce8bff0f782e18e216298bf8f27d9dc3f5cf49b7f319b4e8a359658572
+  size: 53115
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libaec-1.1.7-2-any.pkg.tar.zst
+- name: msys2:zlib-ng
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-zlib-ng-2.3.3-4-any.pkg.tar.zst
+  sha256: 6ebfea86ad5812767b95e60787a15969455f41239335afe2642a096fe5340798
+  size: 152898
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-zlib-ng-2.3.3-4-any.pkg.tar.zst
+- name: msys2:hdf5
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-hdf5-2.2.0-4-any.pkg.tar.zst
+  sha256: 5bed0c434a276cacd8d0d295a24f706c150f4b9042d58f69fbd0da03dc5202bf
+  size: 5540808
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-hdf5-2.2.0-4-any.pkg.tar.zst
+- name: msys2:libxml2
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libxml2-2.15.4-3-any.pkg.tar.zst
+  sha256: e774c85139c004ce9b4085474d6b3450526c718d2e8c555a87e47adc11f376b1
+  size: 1003188
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libxml2-2.15.4-3-any.pkg.tar.zst
+- name: msys2:bzip2
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-bzip2-1.0.8-4-any.pkg.tar.zst
+  sha256: f03a2174034ddd2d96cecd34f617c5f8e2ef86c812b8d2bb3b8875257f2c8bfa
+  size: 94396
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-bzip2-1.0.8-4-any.pkg.tar.zst
+- name: msys2:xz
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-xz-5.8.4-1-any.pkg.tar.zst
+  sha256: a9d771f816d8c0c5bde152ffb27a687ede91079b8e77e5b8297efa3b5a835934
+  size: 905211
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-xz-5.8.4-1-any.pkg.tar.zst
+- name: msys2:libzip
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libzip-1.12.1-1-any.pkg.tar.zst
+  sha256: 77fd59f31beb00bd7871a387bd0610c863d3c6cf9505344b4a6cd90e7521063e
+  size: 334152
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libzip-1.12.1-1-any.pkg.tar.zst
+- name: msys2:netcdf
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-netcdf-4.10.1-4-any.pkg.tar.zst
+  sha256: 72eba5de32ca8eb2d7310b0ec3935e64865e81bb8ddb0d048e0649b2d2632637
+  size: 1173736
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-netcdf-4.10.1-4-any.pkg.tar.zst
+- name: msys2:netcdf-fortran
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-netcdf-fortran-4.6.4-1-any.pkg.tar.zst
+  sha256: 7d8c43925c90ed95f70502a713da56292e3fa0d0ab043b9d3f37a3b6360b428c
+  size: 385760
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-netcdf-fortran-4.6.4-1-any.pkg.tar.zst
+- name: msys2:blas
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-blas-3.12.1-2-any.pkg.tar.zst
+  sha256: 927b7455d404e4820e4cb1bec6f3f7459c8872563f10294dc3b883db495f1174
+  size: 389801
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-blas-3.12.1-2-any.pkg.tar.zst
+- name: msys2:lapack
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-lapack-3.12.1-2-any.pkg.tar.zst
+  sha256: bca8b281ca69101f8718ff4b87f9fc93e9913ac2e804e1a5289fccdaf4aae025
+  size: 6088840
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-lapack-3.12.1-2-any.pkg.tar.zst
+- name: msys2:libgomp
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libgomp-16.2.0-7-any.pkg.tar.zst
+  sha256: ca3c10421830f19247c701bec9a2ac8f3d6514685c8c9d1733fd5c89fa2da3ef
+  size: 311448
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-libgomp-16.2.0-7-any.pkg.tar.zst
+- name: msys2:openblas
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-openblas-0.3.34-1-any.pkg.tar.zst
+  sha256: d9e14c9440d9aa70b6d09cdf0b8117995d181ced9c3d233ad7b62a907982add5
+  size: 12269481
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-openblas-0.3.34-1-any.pkg.tar.zst
+- name: msys2:make
+  kind: file
+  url: https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-make-4.4.1-7-any.pkg.tar.zst
+  sha256: a8ffdb9a26f00276c809bf3e987068e3eb9fba588548e41fd9113b97ca6748a0
+  size: 127743
+  member: .toolchain/msys2/pkgs/mingw-w64-ucrt-x86_64-make-4.4.1-7-any.pkg.tar.zst
+- name: msys2:msys:msys2-runtime
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/msys2-runtime-3.6.12-1-x86_64.pkg.tar.zst
+  sha256: c0dbaa624e29be6d08cf5c65609dca6c749431109e4572bf446a3ca9b4c4fd7c
+  size: 2066848
+  member: .toolchain/msys2/pkgs/msys2-runtime-3.6.12-1-x86_64.pkg.tar.zst
+- name: msys2:msys:filesystem
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/filesystem-2026.10.18-3-x86_64.pkg.tar.zst
+  sha256: 27da790f9be3ccbbdb7695f3322bb332ab1041b549aad5161e58e41276295ef4
+  size: 94740
+  member: .toolchain/msys2/pkgs/filesystem-2026.10.18-3-x86_64.pkg.tar.zst
+- name: msys2:msys:bash
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/bash-5.3.20-3-x86_64.pkg.tar.zst
+  sha256: e7045fbbf82deb2551acd8386e1163236107c35952f0659bdbe4f5222269cd83
+  size: 2580791
+  member: .toolchain/msys2/pkgs/bash-5.3.20-3-x86_64.pkg.tar.zst
+- name: msys2:msys:gmp
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/gmp-6.3.0-2-x86_64.pkg.tar.zst
+  sha256: f84536138e618d47a1df2da83916cfebbd449f159ffad52f994a71060a41cf34
+  size: 396914
+  member: .toolchain/msys2/pkgs/gmp-6.3.0-2-x86_64.pkg.tar.zst
+- name: msys2:msys:gcc-libs
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/gcc-libs-16.2.0-1-x86_64.pkg.tar.zst
+  sha256: 50e1bbbb1b4186ba1ed8c08cdbb5c0a8c2343e4b5747bace24273e26fb148471
+  size: 1080310
+  member: .toolchain/msys2/pkgs/gcc-libs-16.2.0-1-x86_64.pkg.tar.zst
+- name: msys2:msys:libiconv
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/libiconv-1.19.1-1-x86_64.pkg.tar.zst
+  sha256: 74efd2897aab2c68e465c6554e615d40c3c83d2e0a51a87309851030ca794cb9
+  size: 718984
+  member: .toolchain/msys2/pkgs/libiconv-1.19.1-1-x86_64.pkg.tar.zst
+- name: msys2:msys:libintl
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/libintl-0.22.5-1-x86_64.pkg.tar.zst
+  sha256: 336d66b9d95cf9c1804958f8e260762a3e83bf158ed5981f783bc772a31073cf
+  size: 50537
+  member: .toolchain/msys2/pkgs/libintl-0.22.5-1-x86_64.pkg.tar.zst
+- name: msys2:msys:coreutils
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/coreutils-9.0-1-x86_64.pkg.tar.zst
+  sha256: 5f7a90dcd42b9c01f254c87312e731344d84c46be495ac0432d674dab3ba2442
+  size: 2795737
+  member: .toolchain/msys2/pkgs/coreutils-9.0-1-x86_64.pkg.tar.zst
+- name: msys2:msys:make
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/make-4.4.1-3-x86_64.pkg.tar.zst
+  sha256: af0bdba17f06fe037f0194069adaa31a8fe45f1a11381501896aea1fae37bd5d
+  size: 514683
+  member: .toolchain/msys2/pkgs/make-4.4.1-3-x86_64.pkg.tar.zst
+- name: msys2:msys:libbz2
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/libbz2-1.0.8-4-x86_64.pkg.tar.zst
+  sha256: 89fb0e1478b22b80effda55ab4ae7549388d01245d3841a096d8a2d63236c2a1
+  size: 30786
+  member: .toolchain/msys2/pkgs/libbz2-1.0.8-4-x86_64.pkg.tar.zst
+- name: msys2:msys:libexpat
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/libexpat-2.11.0-1-x86_64.pkg.tar.zst
+  sha256: 99005c2dab9868a9731a1186bace84e5c137cdc8f12f4ce80fcf2afeedc8c564
+  size: 72999
+  member: .toolchain/msys2/pkgs/libexpat-2.11.0-1-x86_64.pkg.tar.zst
+- name: msys2:msys:libffi
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/libffi-3.8.2-1-x86_64.pkg.tar.zst
+  sha256: c6a5380a8694aa11cc2d0c95bf45b14b79002ca55b22ee0b46b684e4e0d0c68f
+  size: 35571
+  member: .toolchain/msys2/pkgs/libffi-3.8.2-1-x86_64.pkg.tar.zst
+- name: msys2:msys:liblzma
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/liblzma-5.8.4-1-x86_64.pkg.tar.zst
+  sha256: 4b7d61656e72a5651a797680b66186338dce4f8fbc62a637ab3b59922dd01074
+  size: 90529
+  member: .toolchain/msys2/pkgs/liblzma-5.8.4-1-x86_64.pkg.tar.zst
+- name: msys2:msys:ncurses
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/ncurses-6.6-2-x86_64.pkg.tar.zst
+  sha256: 828c92f09b17f00d3b49362fcfa4affa58e5e50e238f290ea36eb7a690da3acb
+  size: 1286284
+  member: .toolchain/msys2/pkgs/ncurses-6.6-2-x86_64.pkg.tar.zst
+- name: msys2:msys:libopenssl
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/libopenssl-4.1.0-1-x86_64.pkg.tar.zst
+  sha256: 71f093de4a002913f39783b79d18da33b63ce8baf825434218cc1d8bd40304fb
+  size: 2162496
+  member: .toolchain/msys2/pkgs/libopenssl-4.1.0-1-x86_64.pkg.tar.zst
+- name: msys2:msys:libreadline
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/libreadline-8.3.006-2-x86_64.pkg.tar.zst
+  sha256: e6c44cca4dcfd3821a4bcfca36bfef244af184e6963076bfcb15727001bfe8d2
+  size: 387951
+  member: .toolchain/msys2/pkgs/libreadline-8.3.006-2-x86_64.pkg.tar.zst
+- name: msys2:msys:mpdecimal
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/mpdecimal-4.0.1-1-x86_64.pkg.tar.zst
+  sha256: 01ae3016641af4d499329c68e00a34664b7c7d9095dc6a859317441507132d41
+  size: 75334
+  member: .toolchain/msys2/pkgs/mpdecimal-4.0.1-1-x86_64.pkg.tar.zst
+- name: msys2:msys:libsqlite
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/libsqlite-3.54.1-1-x86_64.pkg.tar.zst
+  sha256: 745dc29666363a9e8b888531418ef0687c6572808ff10d860750121d4a5257c6
+  size: 765544
+  member: .toolchain/msys2/pkgs/libsqlite-3.54.1-1-x86_64.pkg.tar.zst
+- name: msys2:msys:zlib
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/zlib-1.4-1-x86_64.pkg.tar.zst
+  sha256: bafd3abf8b773ec28b6571d465a53a4e7afed4824cc1eec52f3bfbd6fa556ab9
+  size: 51558
+  member: .toolchain/msys2/pkgs/zlib-1.4-1-x86_64.pkg.tar.zst
+- name: msys2:msys:libzstd
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/libzstd-1.6.0-1-x86_64.pkg.tar.zst
+  sha256: a07c65034dccb9a3d6ce86910b540ce90e68c1f4d66a07258ea72b9409b520c6
+  size: 313443
+  member: .toolchain/msys2/pkgs/libzstd-1.6.0-1-x86_64.pkg.tar.zst
+- name: msys2:msys:libxcrypt
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/libxcrypt-4.5.2-1-x86_64.pkg.tar.zst
+  sha256: e63db0aa2b708359e25f61f506e2d2c92c315febf5f88cc9f386e4ec0bdf4fa5
+  size: 87371
+  member: .toolchain/msys2/pkgs/libxcrypt-4.5.2-1-x86_64.pkg.tar.zst
+- name: msys2:msys:zstd
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/zstd-1.6.0-1-x86_64.pkg.tar.zst
+  sha256: 4e968f732072277bb7503388f8cfb8c4eb0bfa047aaf451bc64e45eccdba887b
+  size: 95857
+  member: .toolchain/msys2/pkgs/zstd-1.6.0-1-x86_64.pkg.tar.zst
+- name: msys2:msys:binutils
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/binutils-2.47-1-x86_64.pkg.tar.zst
+  sha256: b7ddaca6e8b63774cdb1f5ac2720963cd76f8f62ca7e2667b1b0f008ed7ecba2
+  size: 6241011
+  member: .toolchain/msys2/pkgs/binutils-2.47-1-x86_64.pkg.tar.zst
+- name: msys2:msys:python
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/python-3.14.10-3-x86_64.pkg.tar.zst
+  sha256: f4dca146a4468869ba65c24c78832481749db3236928a920dc22ce2ad261e6d6
+  size: 27243945
+  member: .toolchain/msys2/pkgs/python-3.14.10-3-x86_64.pkg.tar.zst
+- name: msys2:msys:python-setuptools
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/python-setuptools-84.2.1-2-any.pkg.tar.zst
+  sha256: fdeeae8dac21bfc512757d08a4441eccd5a39897a06e5cc0fbf348356344a92f
+  size: 1412371
+  member: .toolchain/msys2/pkgs/python-setuptools-84.2.1-2-any.pkg.tar.zst
+- name: msys2:msys:sed
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/sed-4.10-1-x86_64.pkg.tar.zst
+  sha256: 8f3403c0e52dd8deb91ef0700075e190cfcd020d25913f7bffc36b61ad53da33
+  size: 257252
+  member: .toolchain/msys2/pkgs/sed-4.10-1-x86_64.pkg.tar.zst
+- name: msys2:msys:libpcre2_8
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/libpcre2_8-10.49-1-x86_64.pkg.tar.zst
+  sha256: 2de42bf4656e3952a72809663e85899be76c7020e016687055ac0acd05145a3b
+  size: 151223
+  member: .toolchain/msys2/pkgs/libpcre2_8-10.49-1-x86_64.pkg.tar.zst
+- name: msys2:msys:grep
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/grep-1~3.12-1-x86_64.pkg.tar.zst
+  sha256: f7e7967b01b283a394834b10e8bb52b04b0839bc38ae7b4e908a1617cbe25bc7
+  size: 278554
+  member: .toolchain/msys2/pkgs/grep-1~3.12-1-x86_64.pkg.tar.zst
+- name: msys2:msys:mpfr
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/mpfr-4.2.2-1-x86_64.pkg.tar.zst
+  sha256: 8f1b6c17c53e00494a488e03dfdf8fc742027ed03a5bd7b1b3a6a33f595a7498
+  size: 395839
+  member: .toolchain/msys2/pkgs/mpfr-4.2.2-1-x86_64.pkg.tar.zst
+- name: msys2:msys:gawk
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/gawk-5.4.2-1-x86_64.pkg.tar.zst
+  sha256: 50d9bac1ff74bdbe2449006f38b6e06a211007287104cf18133394510b0341ee
+  size: 1541349
+  member: .toolchain/msys2/pkgs/gawk-5.4.2-1-x86_64.pkg.tar.zst
+- name: msys2:msys:diffutils
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/diffutils-3.12-1-x86_64.pkg.tar.zst
+  sha256: 7902c8ce3d4dd69a0f5e98dc9d5c83c17b23314ba486169db57ef6e2835ce3b6
+  size: 394515
+  member: .toolchain/msys2/pkgs/diffutils-3.12-1-x86_64.pkg.tar.zst
+- name: msys2:msys:findutils
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/findutils-4.11.0-2-x86_64.pkg.tar.zst
+  sha256: f19d3c6b1b073d4c5759ae83f5639d11a5f0227b772f7d86d600db573d9d5d32
+  size: 582781
+  member: .toolchain/msys2/pkgs/findutils-4.11.0-2-x86_64.pkg.tar.zst
+- name: msys2:msys:which
+  kind: file
+  url: https://repo.msys2.org/msys/x86_64/which-2.25-1-x86_64.pkg.tar.zst
+  sha256: a299e7b9076e5d9381e59fd67538aa39346eb36bb16a93834fb99cccc3f2055b
+  size: 19913
+  member: .toolchain/msys2/pkgs/which-2.25-1-x86_64.pkg.tar.zst
+build:
+  reason: gcc/gfortran 16.2 embed absolute build paths; the executable is accepted
+    by PE header, runtime closure and its version probe
+  reproducible: false
+  steps:
+  - command:
+    - $PREFIX/.toolchain/7zr/7zr.exe
+    - x
+    - $PREFIX/.toolchain/sevenzip/7z2603-x64.exe
+    - -o$PREFIX/.toolchain/sevenzip/full
+    - -y
+    timeout: 300
+  - command:
+    - $PYTHON
+    - -I
+    - -c
+    - "import pathlib, subprocess, sys, tempfile\nsevenz, pkgs, root = sys.argv[1],\
+      \ pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3])\nroot.mkdir(parents=True,\
+      \ exist_ok=True)\ncount = 0\nfor package in sorted(pkgs.glob('*.pkg.tar.zst')):\n\
+      \    with tempfile.TemporaryDirectory(dir=str(pkgs)) as tmp:\n        subprocess.run([sevenz,\
+      \ 'e', str(package), '-o' + tmp, '-y', '-bso0', '-bsp0'], check=True)\n    \
+      \    tar = next(pathlib.Path(tmp).glob('*.tar'))\n        subprocess.run([sevenz,\
+      \ 'x', str(tar), '-o' + str(root), '-y', '-bso0', '-bsp0',\n               \
+      \         '-xr!.BUILDINFO', '-xr!.MTREE', '-xr!.PKGINFO', '-xr!.INSTALL'], check=True)\n\
+      \    count += 1\nprint(count, 'MSYS2 UCRT64 packages unpacked into', root)\n"
+    - $PREFIX/.toolchain/sevenzip/full/7z.exe
+    - $PREFIX/.toolchain/msys2/pkgs
+    - $PREFIX/.toolchain/msys2/root
+    timeout: 1800
+  - command:
+    - $PYTHON
+    - -I
+    - -c
+    - "\"\"\"Build-only patches for a PETSc 3.13.6 tree built with MSYS2 UCRT64 gcc/gfortran\
+      \ and MSYS Python 3.14.\"\"\"\nimport pathlib, sys\npetsc = pathlib.Path(sys.argv[1])\
+      \ / 'p' / 'petsc-3.13.6'\nNL = chr(10)\n\ndef edit(rel, old, new, count=1):\n\
+      \    p = petsc / rel\n    t = p.read_text(encoding='utf-8')\n    if t.count(old)\
+      \ != count:\n        raise SystemExit(rel + ': expected ' + str(count) + ' match(es)\
+      \ of ' + repr(old[:60]) + ', found ' + str(t.count(old)))\n    p.write_text(t.replace(old,\
+      \ new), encoding='utf-8', newline=NL)\n    print('patched', rel)\n\n# 1. compilers.py:\
+      \ gcc -v prints --with-bugurl=https://github.com/...; the HPUX ':'-list branch\
+      \ turns\n#    '//github.com/...' into -L//github.com/... (a UNC lookup the linker\
+      \ waits on). Skip URL tokens.\nedit('config/BuildSystem/config/compilers.py',\n\
+      \     \"        # HPUX lists a bunch of library directories separated by :\"\
+      \ + NL + \"        if arg.find(':') >=0:\",\n     \"        if arg.find('://')\
+      \ >= 0:\" + NL + \"          self.logPrint('Skipping URL token '+arg, 4, 'compilers')\"\
+      \ + NL + \"          continue\" + NL\n     + \"        # HPUX lists a bunch\
+      \ of library directories separated by :\" + NL + \"        if arg.find(':')\
+      \ >=0:\")\n# 2. RDict.py: xdrlib left the stdlib in Python 3.13; the packers\
+      \ only serve the (unused) RDict server socket.\nedit('config/BuildSystem/RDict.py',\
+      \ \"    import xdrlib\" + NL, \"    try:\" + NL + \"      import xdrlib\" +\
+      \ NL + \"    except ImportError:\" + NL + \"      xdrlib = None\" + NL, count=2)\n\
+      edit('config/BuildSystem/RDict.py', \"    self.packer          = xdrlib.Packer()\"\
+      \ + NL + \"    self.unpacker        = xdrlib.Unpacker('')\",\n     \"    self.packer\
+      \          = xdrlib.Packer() if xdrlib else None\" + NL + \"    self.unpacker\
+      \        = xdrlib.Unpacker('') if xdrlib else None\")\nedit('config/BuildSystem/RDict.py',\
+      \ \"    self.packer   = xdrlib.Packer()\" + NL + \"    self.unpacker = xdrlib.Unpacker('')\"\
+      ,\n     \"    self.packer   = xdrlib.Packer() if xdrlib else None\" + NL + \"\
+      \    self.unpacker = xdrlib.Unpacker('') if xdrlib else None\")\n# 3. script.py:\
+      \ imp left the stdlib in Python 3.12.\nedit('config/BuildSystem/script.py',\n\
+      \     \"    import imp\" + NL + NL + \"    (fp, pathname, description) = imp.find_module(name,\
+      \ [root])\" + NL + \"    try:\" + NL\n     + \"      return imp.load_module(name,\
+      \ fp, pathname, description)\" + NL + \"    finally:\" + NL + \"      if fp:\
+      \ fp.close()\" + NL + \"    return\",\n     \"    import importlib.util\" +\
+      \ NL + \"    spec = importlib.util.spec_from_file_location(name, os.path.join(root,\
+      \ name + '.py'))\" + NL\n     + \"    module = importlib.util.module_from_spec(spec)\"\
+      \ + NL + \"    spec.loader.exec_module(module)\" + NL + \"    return module\"\
+      )\n# 4. gmakefile: archive ~1400 objects through a response file (Windows argv\
+      \ limit); forward-slash names.\nedit('gmakefile',\n     \"define ARCHIVE_RECIPE_DEFAULT\"\
+      \ + NL + \"  @$(RM) $@\" + NL + \"  $(call quiet,AR) $(AR_FLAGS) $@ $^\" + NL\
+      \ + \"  $(call quiet,RANLIB) $@\" + NL + \"endef\",\n     \"define ARCHIVE_RECIPE_DEFAULT\"\
+      \ + NL + \"  @$(RM) $@ $@.args\" + NL + \"  @printf '%s\\\\n' $^ > $@.args\"\
+      \ + NL\n     + \"  $(call quiet,AR) $(AR_FLAGS) $@ @$@.args\" + NL + \"  $(call\
+      \ quiet,RANLIB) $@\" + NL + \"  @$(RM) $@.args\" + NL + \"endef\")\n# 5. pinit.c\
+      \ / zstart.c: configure finds _set_output_format, but UCRT headers define _TWO_DIGIT_EXPONENT\
+      \ only for msvcrt\n#    (UCRT already prints two-digit exponents); guard both\
+      \ calls on the macro.\nfor rel in ('src/sys/objects/pinit.c', 'src/sys/objects/ftn-custom/zstart.c'):\n\
+      \  edit(rel, \"#if defined(PETSC_HAVE__SET_OUTPUT_FORMAT)\" + NL + \"  _set_output_format(_TWO_DIGIT_EXPONENT);\"\
+      ,\n       \"#if defined(PETSC_HAVE__SET_OUTPUT_FORMAT) && defined(_TWO_DIGIT_EXPONENT)\"\
+      \ + NL + \"  _set_output_format(_TWO_DIGIT_EXPONENT);\")\nprint('PETSc tree\
+      \ patched for the MSYS2 build:', petsc)\n\nprefix = pathlib.Path(sys.argv[1])\n\
+      mk = prefix / 'src' / 'makefile'\nt = mk.read_text(encoding='utf-8')\nlink =\
+      \ chr(9) + 'ln -sf ../src/rapid ../tst/rapid' + NL\nif t.count(link) != 1:\n\
+      \    raise SystemExit('src/makefile: expected one ln -sf line')\nmk.write_text(t.replace(link,\
+      \ ''), encoding='utf-8', newline=NL)\nprint('patched src/makefile (no tst symlink)')\n\
+      (prefix / '.build').mkdir(exist_ok=True)\n(prefix / '.build' / 'msys_run.py').write_text(sys.argv[2],\
+      \ encoding='utf-8', newline=NL)\nprint('wrote .build/msys_run.py')\n"
+    - $PREFIX
+    - "import os, pathlib, subprocess, sys\n# RAPID lock build driver: runs one phase\
+      \ in the lock's own MSYS2 shell (bash, make and Python from the\n# pinned msys\
+      \ packages, gcc/gfortran/netCDF/OpenBLAS from the pinned UCRT64 packages). No\
+      \ login profile.\nprefix, phase = pathlib.Path(sys.argv[1]).resolve(), sys.argv[2]\n\
+      root = prefix / '.toolchain' / 'msys2' / 'root'\nNL = chr(10)\ndef msys(p):\n\
+      \    s = pathlib.Path(p).resolve().as_posix()\n    return '/' + s[0].lower()\
+      \ + s[2:]\nP, ARCH = msys(prefix), 'arch-mswin-c-opt'\nPETSC = P + '/p/petsc-3.13.6'\n\
+      build = prefix / '.build'\ntmp = build / 'tmp'\nhome = build / 'home'\nfor d\
+      \ in (tmp, home):\n    d.mkdir(parents=True, exist_ok=True)\nlines = ['set -e',\
+      \ 'export PATH=/ucrt64/bin:/usr/bin', 'export MSYSTEM=UCRT64',\n         'export\
+      \ TMP=' + msys(tmp) + ' TEMP=' + msys(tmp) + ' TMPDIR=' + msys(tmp),\n     \
+      \    'unset MAKEFLAGS MFLAGS MAKELEVEL']\nif phase == 'petsc-configure':\n \
+      \   # serial MPIUNI build, static, the UCRT64 OpenBLAS; C11-era gcc defaults\
+      \ (gnu23) and gfortran's\n    # argument-mismatch errors are relaxed to what\
+      \ PETSc 3.13 was written against\n    lines += ['cd ' + PETSC,\n           \
+      \   'python3 ./configure PETSC_ARCH=' + ARCH + ' --with-cc=gcc --with-cxx=0\
+      \ --with-fc=gfortran'\n              ' --with-mpi=0 --with-x=0 --with-shared-libraries=0\
+      \ --with-debugging=0'\n              ' --with-fortranlib-autodetect=0 --with-proc-filesystem=0\
+      \ --with-blaslapack-dir=/ucrt64'\n              ' --with-make-np=4 CFLAGS=-std=gnu17\
+      \ FFLAGS=-fallow-argument-mismatch',\n              'if grep -q -- \"-L//\"\
+      \ ' + ARCH + '/lib/petsc/conf/petscvariables; then echo \"UNC -L// in petscvariables\"\
+      ; exit 3; fi']\nelif phase == 'petsc-build':\n    # PETSc 3.13.6 prepends its\
+      \ -j flags to GNU make's bare 'w' (--print-directory) and recursion\n    # then\
+      \ treats 'w' as a target; the generated variables file is switched to --no-print-directory\n\
+      \    pv = prefix / 'p' / 'petsc-3.13.6' / ARCH / 'lib' / 'petsc' / 'conf' /\
+      \ 'petscvariables'\n    text = pv.read_text(encoding='utf-8')\n    if '--print-directory'\
+      \ in text and 'OMAKE_PRINTDIR' in text:\n        text = NL.join(l.replace('--print-directory',\
+      \ '--no-print-directory') if l.startswith('OMAKE_PRINTDIR') else l\n       \
+      \                for l in text.split(NL))\n        pv.write_text(text, encoding='utf-8',\
+      \ newline=NL)\n    lines += ['cd ' + PETSC, 'make --no-print-directory PETSC_DIR='\
+      \ + PETSC + ' PETSC_ARCH=' + ARCH + ' all',\n              'test -f ' + ARCH\
+      \ + '/lib/libpetsc.a']\nelif phase == 'rapid-build':\n    # RAPID's own makefile,\
+      \ serial (upstream races .mod files under -j); the archive has no .git, so\n\
+      \    # RAPID_VERSION names the pinned commit as rapid_version.sh would have\
+      \ via git describe\n    q = chr(92)\n    lines += ['cd ' + P + '/src',\n   \
+      \           'make -j1 rapid PETSC_DIR=' + PETSC + ' PETSC_ARCH=' + ARCH +\n\
+      \              ' NETCDF_INCLUDE=-I/ucrt64/include NETCDF_LIB=\"-L/ucrt64/lib\
+      \ -lnetcdff -lnetcdf\"'\n              ' RAPID_VERSION=' + q + '\"' + q + \"\
+      '\" + '83145101' + q + \"'\" + q + '\"',\n              'test -f rapid.exe']\n\
+      else:\n    raise SystemExit('unknown phase ' + phase)\nscript = build / (phase\
+      \ + '.sh')\nscript.write_text(NL.join(lines) + NL, encoding='utf-8', newline=NL)\n\
+      env = {k: v for k, v in os.environ.items() if k.upper() not in ('PATH', 'MAKEFLAGS',\
+      \ 'MFLAGS', 'MAKELEVEL', 'PYTHONPATH', 'PYTHONHOME')}\nenv.update(PATH=os.pathsep.join([str(root\
+      \ / 'usr' / 'bin'), str(root / 'ucrt64' / 'bin'),\n                        \
+      \         os.path.join(os.environ.get('SystemRoot', r'C:\\Windows'), 'System32')]),\n\
+      \           HOME=msys(home), MSYSTEM='UCRT64', CHERE_INVOKING='1', MSYS='winsymlinks:lnk')\n\
+      log = build / (phase + '.log')\nwith log.open('w', encoding='utf-8', errors='replace')\
+      \ as stream:\n    rc = subprocess.run([str(root / 'usr' / 'bin' / 'bash.exe'),\
+      \ '--norc', '--noprofile', msys(script)],\n                        cwd=str(build),\
+      \ env=env, stdin=subprocess.DEVNULL, stdout=stream, stderr=subprocess.STDOUT).returncode\n\
+      tail = log.read_text(encoding='utf-8', errors='replace')[-3000:]\nprint(tail)\n\
+      print(phase, 'exit', rc, '(full log', log.name + ')')\nsys.exit(rc)\n"
+    timeout: 300
+  - command:
+    - $PYTHON
+    - -I
+    - $PREFIX/.build/msys_run.py
+    - $PREFIX
+    - petsc-configure
+    timeout: 3600
+  - command:
+    - $PYTHON
+    - -I
+    - $PREFIX/.build/msys_run.py
+    - $PREFIX
+    - petsc-build
+    timeout: 14400
+  - command:
+    - $PYTHON
+    - -I
+    - $PREFIX/.build/msys_run.py
+    - $PREFIX
+    - rapid-build
+    timeout: 3600
+  - command:
+    - $PYTHON
+    - -I
+    - -c
+    - "import pathlib, shutil, struct, sys\nexe = pathlib.Path(sys.argv[1])\nsearch\
+      \ = [pathlib.Path(p) for p in sys.argv[2:]]\ndef imports(path):\n    data =\
+      \ path.read_bytes()\n    pe = struct.unpack_from('<I', data, 60)[0]\n    sections\
+      \ = struct.unpack_from('<H', data, pe + 6)[0]\n    opt_size = struct.unpack_from('<H',\
+      \ data, pe + 20)[0]\n    opt = pe + 24\n    magic = struct.unpack_from('<H',\
+      \ data, opt)[0]\n    dd = opt + (112 if magic == 0x20B else 96)\n    import_rva\
+      \ = struct.unpack_from('<I', data, dd + 8)[0]\n    if not import_rva:\n    \
+      \    return []\n    sec = opt + opt_size\n    table = []\n    for i in range(sections):\n\
+      \        vsize, vaddr, rsize, raddr = struct.unpack_from('<IIII', data, sec\
+      \ + 40 * i + 8)\n        table.append((vaddr, max(vsize, rsize), raddr))\n \
+      \   def off(rva):\n        for vaddr, size, raddr in table:\n            if\
+      \ vaddr <= rva < vaddr + size:\n                return raddr + rva - vaddr\n\
+      \        raise ValueError(rva)\n    names = []\n    desc = off(import_rva)\n\
+      \    while True:\n        name_rva = struct.unpack_from('<I', data, desc + 12)[0]\n\
+      \        if not name_rva:\n            break\n        at = off(name_rva)\n \
+      \       names.append(data[at:data.index(b'\\x00', at)].decode('ascii', 'replace'))\n\
+      \        desc += 20\n    return names\nindex = {}\nfor folder in search:\n \
+      \   for dll in folder.glob('*.dll'):\n        index.setdefault(dll.name.lower(),\
+      \ dll)\nseen, queue, copied = set(), [exe], []\nwhile queue:\n    current =\
+      \ queue.pop()\n    for name in imports(current):\n        key = name.lower()\n\
+      \        if key in seen:\n            continue\n        seen.add(key)\n    \
+      \    source = index.get(key)\n        if source is None:\n            continue\n\
+      \        dest = exe.parent / source.name\n        if not dest.exists():\n  \
+      \          shutil.copy2(source, dest)\n            copied.append(source.name)\n\
+      \        queue.append(dest)\nprint(exe.name + ':', len(copied), 'toolchain DLLs\
+      \ copied beside it:', sorted(copied))\n"
+    - $PREFIX/src/rapid.exe
+    - $PREFIX/.toolchain/msys2/root/ucrt64/bin
+    timeout: 300
+product:
+  path: src/rapid.exe
+  version_probe:
+  - --version
+  expect_output: 'RAPID: 83145101'
+  probe_timeout: 60
+  verify: probe
+  runtime_closure: []
+  observed_example:
+    sha256: 77bbbb044302d4f11f69cd6d6a965521b58720d8bcd83d530af4e7cf0d9edbe3
+    size: 61078012
+  observed_probe_output: 'RAPID: 83145101'
+python:
+  requirements:
+  - certifi==2026.11.20
+  - cftime==1.6.6.1
+  - netCDF4==1.7.5.1.post1
+  - networkx==3.6.1
+  - numpy==2.4.6
+  - packaging==26.4
+  - pandas==3.1.2
+  - python-dateutil==4.0.0
+  - tzdata==2026.6
+  - xarray==2026.9.0
+  resolved_with: 'pip dry-run report on CPython 3.11.0 win-amd64, 2026-12-04; closure
+    of the KI preflight''s imports (netCDF4, numpy) and the manifest''s python_deps,
+    versions shared with the other locks; proved 2026-12-04 on Windows 10 AMD64: the
+    pins installed into a fresh venv (pip check ok) and the imports succeeded'

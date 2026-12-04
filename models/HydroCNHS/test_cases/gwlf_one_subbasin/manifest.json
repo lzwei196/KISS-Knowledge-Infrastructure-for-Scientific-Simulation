@@ -1,0 +1,41 @@
+{
+  "test_case": "HydroCNHS gwlf_one_subbasin (synthetic one-subbasin GWLF + Lohmann model)",
+  "engine": {
+    "name": "HydroCNHS",
+    "version": "1.2.0",
+    "binary": "the workspace Python interpreter of the HydroCNHS lock (kiss/locks/HydroCNHS/windows-x86_64.yaml, product kind package, module hydrocnhs)",
+    "source": "synthetic model.yaml (hydrocnhs.ModelBuilder) and forcing written for this case",
+    "license": "inputs public domain; HydroCNHS BSD-3-Clause"
+  },
+  "ki": {
+    "model": "HydroCNHS"
+  },
+  "simulation": {
+    "start": "2001/01/01",
+    "end": "2002/12/31",
+    "days": 730,
+    "subbasins": 1,
+    "rainfall_runoff": "GWLF",
+    "routing": "Lohmann",
+    "runtime_seconds": "about 2"
+  },
+  "files": {
+    "inputs/forcing.csv": {
+      "bytes": 17237,
+      "sha256": "ef868b2a7da3c288ff6d8b18fdacc883d2a33c1b05a064fbd72182a5a53df9ec"
+    },
+    "inputs/model.yaml": {
+      "bytes": 556,
+      "sha256": "7c20cc9a861a04dfb6cb8a10a99065dd2507e48051d8bd42705ee7e66ce27995"
+    },
+    "expected.json": {
+      "bytes": 2581,
+      "sha256": "3fca2ffbd3a5b3ff092540991a581b40c85074b200b5d1629cbfa71f73e537c9"
+    }
+  },
+  "run": {
+    "cwd": "clean dir with model.yaml and forcing.csv",
+    "command": "python -c \"import hydrocnhs; hydrocnhs.Model('model.yaml').run(temp, prec)\"",
+    "reference": "python run_reference.py"
+  }
+}

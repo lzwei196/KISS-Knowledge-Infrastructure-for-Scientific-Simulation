@@ -14,6 +14,8 @@ MODEL_DIR = os.path.abspath(os.path.join(KI_DIR, ".."))
 # <MODEL_DIR>/bin/). Resolve against the durable install first and keep the
 # legacy scratch path only as a last-resort fallback.
 BINARY_CANDIDATES = [
+    # Windows: the EPIC lock places the user-supplied executable under the workspace prefix.
+    "KISSPATH_BINARIES/EPIC/epic1102-official_release.exe",
     os.path.join(MODEL_DIR, "bin", "epic1102-official_release.exe"),
     os.path.join(MODEL_DIR, "source", "repo", "epic1102-official_release.exe"),
     os.path.join(KI_DIR, "bin", "epic1102-official_release.exe"),

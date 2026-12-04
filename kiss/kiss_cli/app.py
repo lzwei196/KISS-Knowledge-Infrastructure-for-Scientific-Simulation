@@ -31,12 +31,12 @@ class _DesktopApi:
     """Small native-only helpers exposed to the local GeoForge page."""
 
     def __init__(self, webview_module):
-        self.webview = webview_module
-        self.window = None
+        self._webview = webview_module
+        self._window = None
 
     def choose_project_parent(self, initial: str = "") -> str | None:
         """Show the operating system's folder picker and return one folder."""
-        if self.window is None:
+        if self._window is None:
             return None
         start = Path(initial).expanduser() if initial else Path.home()
         # Native folder pickers need an existing directory to start in.  If
@@ -48,8 +48,8 @@ class _DesktopApi:
                 candidate = candidate.parent
             start = candidate if candidate.is_dir() else Path.home()
         try:
-            picked = self.window.create_file_dialog(
-                self.webview.FOLDER_DIALOG,
+            picked = self._window.create_file_dialog(
+                self._webview.FOLDER_DIALOG,
                 directory=str(start),
                 allow_multiple=False,
             )
@@ -63,7 +63,7 @@ class _DesktopApi:
 
     def choose_file(self, initial: str = "") -> str | None:
         """Show the operating system's file picker and return one file."""
-        if self.window is None:
+        if self._window is None:
             return None
         start = Path(initial).expanduser() if initial else Path.home()
         if start.is_file():
@@ -74,8 +74,8 @@ class _DesktopApi:
                 candidate = candidate.parent
             start = candidate if candidate.is_dir() else Path.home()
         try:
-            picked = self.window.create_file_dialog(
-                self.webview.OPEN_DIALOG,
+            picked = self._window.create_file_dialog(
+                self._webview.OPEN_DIALOG,
                 directory=str(start),
                 allow_multiple=False,
             )
@@ -131,9 +131,86 @@ def _ensure_models(models_dir: Path | None):
                       f"GitHub release and extract it into {firstrun.data_dir()}")
 
 
+def _write_windows_startup_report(text: str) -> Path:
+    from datetime import datetime
+    import os
+    import uuid
+    from . import firstrun
+
+    folder = firstrun.data_dir() / "logs"
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / (f"startup-{datetime.now():%Y%m%d-%H%M%S}-{os.getpid()}-"
+                     f"{uuid.uuid4().hex[:8]}.log")
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def _show_windows_startup_error(message: str) -> None:
+    import ctypes
+    from ctypes import wintypes
+
+    show = ctypes.windll.user32.MessageBoxW
+    show.argtypes = [wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.UINT]
+    show.restype = ctypes.c_int
+    # Explicit foreground error, after the tray/backend have been cleaned up.
+    # Dismissing it returns to the entry point with a nonzero exit status.
+    show(None, message, "GeoForge Desktop — could not start", 0x10 | 0x10000 | 0x40000)
+
+
+def _report_windows_startup_error(error: Exception, secondary: list[Exception]) -> None:
+    import traceback
+    from .ki_investigation import redact
+
+    def safe(text: str) -> str:
+        try:
+            return redact(text)
+        except Exception:
+            return "Error details could not be safely displayed."
+
+    diagnostic = safe("".join(traceback.format_exception(error)))
+    for extra in secondary:
+        diagnostic += "\nCleanup error: " + safe(f"{type(extra).__name__}: {extra}")
+    message = ("GeoForge Desktop could not start.\n\n"
+               + safe(f"{type(error).__name__}: {error}")[:800])
+    try:
+        path = _write_windows_startup_report(diagnostic)
+    except Exception as report_error:
+        diagnostic += "\nReport error: " + safe(f"{type(report_error).__name__}: {report_error}")
+        message += "\n\nThe error report could not be saved."
+    else:
+        message += "\n\nError report: " + safe(str(path))
+    message += "\n\nClose this message and try again. If it repeats, share the error details."
+    try:
+        _show_windows_startup_error(message)
+    except Exception:
+        # Reporting must not turn the original error into another unhandled
+        # PyInstaller dialog. Console launches can still retain the diagnosis.
+        pass
+    if sys.stderr is not None:
+        try:
+            print(diagnostic, file=sys.stderr)
+        except Exception:
+            pass
+
+
+def _run_windows_app(models_dir: Path | None, workroot: Path | None) -> int:
+    from . import windows_desktop
+    try:
+        return windows_desktop.run(models_dir, workroot)
+    except Exception as error:
+        # The host has already reaped its owned backend in its finally block.
+        # A missing/broken WebView2 runtime must be visible, never open Chrome.
+        _report_windows_startup_error(error, [])
+        return 1
+
+
 def run_app(models_dir: Path | None, workroot: Path | None = None) -> int:
     """Serve on an ephemeral loopback port and open a native window on it."""
     from . import firstrun, gui
+
+    if sys.platform == "win32" and getattr(sys, "frozen", False):
+        # Windows owns its embedded view and a separate supervised backend.
+        return _run_windows_app(models_dir, workroot)
 
     try:
         import webview
@@ -192,50 +269,17 @@ def run_app(models_dir: Path | None, workroot: Path | None = None) -> int:
     if resolved is not None:
         models_dir = resolved
 
-    if sys.platform == "win32" and getattr(sys, "frozen", False):
-        # The WinForms/WebView2 host has proved unstable across current
-        # pythonnet and WebView2 runtime combinations.  Keep the Windows EXE
-        # self-contained as the local backend, but render its identical web UI
-        # in the user's default browser, as the Linux launcher already does.
-        port = _free_port()
-        from . import windows_tray
-        # Tray Exit leaves through os._exit, which skips serve()'s cleanup:
-        # hand it the same stop that ends live turns and launched workers.
-        windows_tray.start(f"http://127.0.0.1:{port}/", on_exit=gui._stop_everything)
-        return gui.serve(
-            models_dir=models_dir, port=port, open_browser=True,
-            workroot=workroot, auto_update=True,
-        )
-
     port = _free_port()
     url = f"http://127.0.0.1:{port}/"
 
     server_process = None
-    if sys.platform == "win32" and getattr(sys, "frozen", False):
-        # pythonnet's WinForms message loop can hold the frozen interpreter's
-        # GIL, leaving an in-process HTTP thread able to accept sockets but
-        # unable to run a handler.  Re-enter this same self-contained EXE as a
-        # hidden server process so WebView2 and the backend cannot deadlock.
-        argv = [sys.executable]
-        if models_dir is not None:
-            argv.extend(["--models", str(models_dir)])
-        argv.extend(["gui", "--no-browser", "--desktop-server", "--port", str(port)])
-        if workroot is not None:
-            argv.extend(["--workroot", str(workroot)])
-        server_process = subprocess.Popen(
-            argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000),
-        )
-        server = server_process
-    else:
-        server = threading.Thread(
-            target=gui.serve,
-            kwargs=dict(models_dir=models_dir, port=port, open_browser=False,
-                        workroot=workroot, auto_update=True),
-            daemon=True,       # window closing ends the process, server included
-        )
-        server.start()
+    server = threading.Thread(
+        target=gui.serve,
+        kwargs=dict(models_dir=models_dir, port=port, open_browser=False,
+                    workroot=workroot, auto_update=True),
+        daemon=True,
+    )
+    server.start()
     if not _wait_up(url):
         if server_process is not None:
             server_process.terminate()
@@ -265,7 +309,7 @@ def run_app(models_dir: Path | None, workroot: Path | None = None) -> int:
         "GeoForge Desktop", url, width=1200, height=800, min_size=(800, 560),
         js_api=desktop_api,
     )
-    desktop_api.window = window
+    desktop_api._window = window
     try:
         webview.start()
         # blocks until the window is closed

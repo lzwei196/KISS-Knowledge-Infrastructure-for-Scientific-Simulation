@@ -1,0 +1,14 @@
+out_dir: 'out'
+seed: 42
+Length: 600.
+Width: 1200.
+dx: 50.
+L0_meters: 100.
+N0_meters: 150.
+Np_water: 500
+Np_sed: 500
+itermax: 1
+save_eta_grids: True
+save_metadata: True
+save_dt: 25000
+verbose: 0

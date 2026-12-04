@@ -21,8 +21,14 @@ from pathlib import Path
 MODEL_ID = "SWMM"
 KI_DIR = Path(__file__).resolve().parent
 MODEL_DIR = KI_DIR.parent
-SWMM_PYTHON = MODEL_DIR / "venv" / "bin" / "python"
+# Windows venv layout: Scripts/python.exe and Lib/site-packages; the swmm-toolkit wheel ships the
+# solver as an extension module (_solver.pyd), not libswmm5.so.
+# The host materialises KISSPATH_PYTHON_ENV to the workspace interpreter wherever this file runs
+# (the preflight executes from a working copy, so a path relative to this file would miss the venv).
+SWMM_PYTHON = Path("KISSPATH_PYTHON_ENV/bin/python")
+SWMM_ENV = SWMM_PYTHON.parent.parent if os.name == "nt" else Path("KISSPATH_PYTHON_ENV")
 SWMM_ENGINE = (
+    SWMM_ENV / "Lib" / "site-packages" / "swmm" / "toolkit" / "_solver.pyd" if os.name == "nt" else
     MODEL_DIR
     / "venv"
     / "lib"

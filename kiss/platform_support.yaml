@@ -1,0 +1,54 @@
+# Library-level platform declarations (stage 8, batch 4).
+#
+# A KI listed here is unsupported on that platform by declaration: the Desktop
+# shows "Not available on <platform>", Setup never starts an agent for it there,
+# and the acceptance matrix counts it as unsupported (contract) with the code
+# `declared-unsupported`. This is for models whose upstream has no build for
+# the platform at all (HPC Fortran/C trees with MPI, PETSc, ESMF or NetCDF-only
+# Linux toolchains), where repairing the KI's preflight would only pretend.
+#
+# Removing an entry re-enables the ordinary contract reading; a KI with a proven
+# lock for the platform must not be listed here.
+version: 1
+unsupported:
+  windows:
+    CLM5___CTSM:
+      reason: CTSM/CLM5 builds only through CIME on Linux clusters (MPI, NetCDF-Fortran, ESMF); no Windows toolchain exists upstream
+    COAWST:
+      reason: coupled ROMS/SWAN/WRF system built with MPI Fortran on Linux; no Windows build upstream
+    Elmer_Ice:
+      reason: Elmer/Ice requires the Elmer FEM stack with MPI and MUMPS built on Linux; upstream ships no Windows Elmer/Ice
+    ISSM:
+      reason: ISSM depends on PETSc, MPI and a MATLAB/Python bridge built on Linux or macOS only
+    MOM6:
+      reason: MOM6 is an MPI ocean model built with FMS on Linux clusters; no Windows build upstream
+    Noah_MP:
+      reason: Noah-MP's HRLDAS driver builds with MPI/NetCDF-Fortran on Linux; no Windows build upstream
+    PFLOTRAN:
+      reason: PFLOTRAN requires PETSc with MPI and HDF5 built on Linux or macOS; upstream documents no Windows route
+    WRF_Hydro:
+      reason: WRF-Hydro builds with MPI/NetCDF-Fortran on Linux; its manifest declares an ELF product
+    icepack:
+      reason: Icepack's CICE build system targets Linux/macOS Fortran compilers with a POSIX interpreter path; no Windows build upstream
+    mizuRoute:
+      reason: mizuRoute builds with gfortran/NetCDF-Fortran on Linux clusters; upstream documents no Windows route
+    WRF:
+      reason: WRF builds through its configure/compile scripts for Linux/macOS compilers (gfortran/ifort with NetCDF and optional MPI); upstream documents no native Windows build (Cygwin ports are third-party and unmaintained)
+    ParFlow:
+      reason: ParFlow builds with CMake on Linux/macOS (Hypre, SILO/HDF5, optional MPI/CUDA); upstream documents no Windows route and the KI expects a Linux install tree (parflow/install/bin/parflow)
+    PISM:
+      reason: PISM requires PETSc with MPI, FFTW, GSL and NetCDF built on Linux/macOS (upstream installs through Spack or system packages); no Windows build upstream
+    CISM:
+      reason: CISM builds with CMake on Linux clusters (MPI, NetCDF-Fortran, optional Trilinos); upstream documents no Windows route
+    ELM:
+      reason: ELM is E3SM's land model and builds only through E3SM's CIME case system on Linux clusters (MPI, NetCDF, PIO); no Windows toolchain exists upstream
+    FATES:
+      reason: FATES runs only inside a CIME host model (ELM or CTSM) built on Linux clusters (MPI, NetCDF, PIO); no Windows toolchain exists upstream
+    Amanzi_ATS:
+      reason: Amanzi/ATS build with the Amanzi TPL stack (MPI, Trilinos, PETSc, HDF5, NetCDF) through bootstrap.sh on Linux/macOS; no Windows build upstream
+    DuMux:
+      reason: DuMux is a DUNE module; DUNE's build system (dunecontrol, CMake, MPI, UG/ALUGrid) supports Linux and macOS only; upstream documents no Windows route
+    ELMFIRE:
+      reason: ELMFIRE uses the Fortran 2008 MPI bindings (USE MPI_F08, MPI shared-memory windows) unconditionally; on Windows those exist only in Intel MPI (installer), not for MinGW gfortran with MS-MPI, and the KI's preflight and reference case also need mpirun, the GDAL command-line tools, bash and bc
+    dfnWorks:
+      reason: dfnWorks orchestrates PFLOTRAN, LaGriT and FEHM through Python on Linux (upstream distributes a Docker image); PFLOTRAN itself is unsupported here and no Windows route exists upstream

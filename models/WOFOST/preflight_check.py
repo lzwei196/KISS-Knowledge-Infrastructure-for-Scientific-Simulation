@@ -137,7 +137,8 @@ def check_python(checks):
             [PYTHON, "-c", "import sys; print(sys.executable); print(sys.version_info[:2])"],
             timeout=10,
         )
-        ok = proc.returncode == 0 and "(3, 12)" in proc.stdout
+        # the library resolves its Windows pins on CPython 3.11; 3.11 to 3.13 all run WOFOST
+        ok = proc.returncode == 0 and any(v in proc.stdout for v in ("(3, 11)", "(3, 12)", "(3, 13)"))
         detail = proc.stdout.strip().replace("\n", " ")
         return add_check(
             checks,
@@ -145,9 +146,9 @@ def check_python(checks):
             subject,
             True,
             ok,
-            diag_fix(f"Use the Python 3.12 HydroCraft environment at {PYTHON}"),
+            diag_fix(f"Use the Python 3.11+ HydroCraft environment at {PYTHON}"),
             ok_message=f"HydroCraft Python starts: {detail}",
-            fail_message=f"HydroCraft Python did not start as Python 3.12: {proc.stderr.strip()}",
+            fail_message=f"HydroCraft Python did not start as Python 3.11+: {proc.stderr.strip()}",
         )
     except Exception as exc:
         return add_check(

@@ -45,6 +45,7 @@ ERROR_CATEGORIES = {
 SERVER_DEFAULT_BINARIES = [
     "KISSPATH_KI_ROOT/EPANET/source/repo/SRC_engines/build/src/run/runepanet",
     "KISSPATH_KI_ROOT/EPANET/source/repo/SRC_engines/build_fresh/src/run/runepanet",
+    "KISSPATH_BINARIES/EPANET/64bit/runepanet.exe",
 ]
 
 

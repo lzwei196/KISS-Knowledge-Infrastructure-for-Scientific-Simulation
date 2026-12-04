@@ -56,6 +56,20 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Select Node for setup handoff checks
+        if: ${{ !inputs.reuse_0658_source_validation }}
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          package-manager-cache: false
+
+      - name: Setup handoff UI regressions
+        if: ${{ !inputs.reuse_0658_source_validation }}
+        shell: pwsh
+        run: |
+          node --test kiss/tests/ui/setup_download_handoff.test.cjs kiss/tests/ui/setup_connections.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'setup handoff UI regression tests failed' }
+
       - name: Record the tested application revision
         id: source
         shell: pwsh

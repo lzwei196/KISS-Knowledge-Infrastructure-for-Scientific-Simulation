@@ -14,6 +14,41 @@ from . import firstrun, ki_guard, ki_investigation, ki_tree, ki_verification
 
 RESERVE_BYTES = 64 * 1024 * 1024
 _BLOCK = 4096
+MIB = 1024 * 1024
+GIB = 1024 * MIB
+#: How much an extracted archive or supplied installer tends to occupy relative to its download.
+UNPACK_FACTOR = 4
+#: Scratch a build lock needs beyond its unpacked sources and toolchain.
+BUILD_SCRATCH_BYTES = 512 * MIB
+#: A pinned Python requirement installed into the workspace environment.
+PIN_BYTES = 48 * MIB
+
+
+def human(size: int) -> str:
+    """Round up, never down: a user who frees exactly the printed amount must succeed."""
+    if size >= GIB:
+        return f"{-(-size * 10 // GIB) / 10:.1f} GiB"
+    return f"{-(-size // MIB)} MiB"
+
+
+def lock_estimate(lock) -> tuple[int, str]:
+    """Bytes a lock will occupy (download cache, unpacked tree, build scratch, pins), in words too.
+
+    Stage 7: a lock knows its inputs, so the headroom check asks for gigabytes
+    before anything is downloaded instead of a 64 MiB reserve after.
+    """
+    downloads = unpacked = 0
+    for artifact in [*lock.toolchain, *lock.artifacts]:
+        size = artifact.size or 0
+        downloads += size
+        unpacked += size * UNPACK_FACTOR if artifact.extract or artifact.kind == "wheel" else size
+    build = BUILD_SCRATCH_BYTES if lock.build else 0
+    pins = PIN_BYTES * len(lock.python_requirements or [])
+    total = downloads + unpacked + build + pins
+    words = (f"lock {lock.identity}: {human(downloads)} download cache + {human(unpacked)} unpacked"
+             + (f" + {human(build)} build scratch" if build else "")
+             + (f" + {human(pins)} for {len(lock.python_requirements)} Python pin(s)" if pins else ""))
+    return total, words
 
 
 class CapacityError(RuntimeError):
@@ -24,11 +59,11 @@ class CapacityError(RuntimeError):
             if item.get("error"):
                 parts.append(f"Cannot check free space at {item['path']}: {item['error']}")
             else:
-                mib = 1024 * 1024
                 extra = max(0, item["required_bytes"] - item["free_bytes"])
-                parts.append(f"{item['path']}: {item['free_bytes'] / mib:.1f} MiB available; "
-                    f"at least {item['required_bytes'] / mib:.1f} MiB needed "
-                    f"(free another {(extra + mib - 1) // mib} MiB)")
+                parts.append(f"{item['path']}: {human(item['free_bytes'])} available; "
+                    f"at least {human(item['required_bytes'])} needed "
+                    f"(free another {human(extra)})"
+                    + (f"; for: {'; '.join(item['purposes'][:3])}" if item.get("purposes") else ""))
         super().__init__("Setup paused for disk space. " + "; ".join(parts) +
             ". Free space on the listed volume(s), then retry setup. "
             "This check does not reserve space.")
@@ -100,10 +135,15 @@ def _require(copies):
     return list(volumes.values())
 
 
-def require_setup(root, *, workroot, source_root=None):
-    """Reject known low space before a setup lease, log or provider is started."""
+def require_setup(root, *, workroot, source_root=None, lock=None):
+    """Reject known low space before a setup lease, log or provider is started.
+
+    With a lock the estimate is the lock's own footprint in the workspace's
+    binaries directory, not a flat reserve.
+    """
     size = _allocation(source_root)
-    return _require([(root, size, "setup KI copy"), (workroot, 0, "setup job records"),
+    locked = [(Path(root) / "binaries", *lock_estimate(lock))] if lock is not None else []
+    return _require([(root, size, "setup KI copy"), (workroot, 0, "setup job records"), *locked,
         (ki_guard._home(), size, "KI baseline backup"),
         (ki_verification._store(), 0, "verification records"),
         (firstrun.data_dir(), 0, "profile records"),

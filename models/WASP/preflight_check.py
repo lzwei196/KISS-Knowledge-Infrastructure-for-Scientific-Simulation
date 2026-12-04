@@ -29,11 +29,16 @@ PYTHON = PYTHON_ENV
 RUN_WASP = TOOLS_DIR / "run_wasp.py"  # analytic SURROGATE (not EPA WASP)
 RUN_WASP_ENGINE = TOOLS_DIR / "run_wasp_engine.py"  # REAL EPA WASP 8.5 engine under WINE
 # Real-engine discovery -- same order as tools/run_wasp_engine.py (env var -> server default).
-ENGINE_ROOT = Path(os.environ.get("WASP_ENGINE_ROOT") or "KISSPATH_HOME/engine_builds_20261006/wasp").expanduser().absolute()
-DEFAULT_WINEPREFIX = str(ENGINE_ROOT / "wineprefix")
-WASP_ENGINE_REL = Path("drive_c/WASP8/wasp/bin/waspccli.exe")
-WASP_EXTRACT_REL = Path("drive_c/WASP8/wasp/bin/BMD2_Extract.exe")
-WASP_TOOL_REL = Path("drive_c/WASP8/wasp/bin/wasptool.exe")
+# Windows: the WASP lock installs EPA's WASP8 tree under the WASP prefix and the programs run natively, so the
+# "prefix" is that tree itself (what drive_c/WASP8 is inside the Linux Wine prefix) and no wine is involved.
+NATIVE_WINDOWS = os.name == "nt"
+ENGINE_ROOT = Path(os.environ.get("WASP_ENGINE_ROOT")
+                   or ("KISSPATH_BINARIES/WASP/WASP8" if NATIVE_WINDOWS else "KISSPATH_HOME/engine_builds_20261006/wasp")).expanduser().absolute()
+DEFAULT_WINEPREFIX = str(ENGINE_ROOT if NATIVE_WINDOWS else ENGINE_ROOT / "wineprefix")
+_WASP8 = Path("") if NATIVE_WINDOWS else Path("drive_c/WASP8")
+WASP_ENGINE_REL = _WASP8 / "wasp/bin/waspccli.exe"
+WASP_EXTRACT_REL = _WASP8 / "wasp/bin/BMD2_Extract.exe"
+WASP_TOOL_REL = _WASP8 / "wasp/bin/wasptool.exe"
 # models.binary_path in hydrocraft.db (the builder's launcher). The KI tools never call it, so its
 # check is a warning only (a copy of the KI on another machine needs just the WINE prefix).
 DB_LAUNCHER = Path(os.environ.get("WASP_LAUNCHER") or ENGINE_ROOT / "run_wasp.sh").expanduser().absolute()
@@ -246,6 +251,8 @@ def check_smoke_run():
 
 def _kill_session(sid):
     """Kill the processes of our own probe's session by explicit PID (wine may leave helpers)."""
+    if NATIVE_WINDOWS:
+        return  # no Wine helpers; the probe process itself is killed by its handle
     for sig in (signal.SIGTERM, signal.SIGKILL):
         pids = []
         for d in os.listdir("/proc"):
@@ -287,7 +294,7 @@ def check_engine_extras(prefix, wine):
     checks.append(make_check("data", TEMPLATE, True, "pass" if good else "fail",
                              "" if good else "restore EPA SteadyState.wif (steady-state-example.zip, sha256 "
                              f"{TEMPLATE_SHA}) into test_cases/steady_state/inputs/"))
-    if ok and good and wine:
+    if ok and good and (wine or NATIVE_WINDOWS):
         checks.append(run_command("run", "wasptool API probe (PLOADWIF template + GNUMSEG)",
                                   [PYTHON, TOOLS_DIR / "wasp_wif_api.py", "--wif", TEMPLATE, "--get", "GNUMSEG"],
                                   critical=True, timeout=180,
@@ -299,6 +306,36 @@ def check_real_engine():
     """REAL EPA WASP engine (WINE) = the KI's default route. Critical."""
     checks = []
     prefix = Path(os.environ.get("WASP_WINEPREFIX") or DEFAULT_WINEPREFIX).expanduser().absolute()
+    if NATIVE_WINDOWS:
+        checks.append(make_check("binary", "native Windows runtime (waspccli.exe runs directly)", True, "pass"))
+        wine = None
+        engine = prefix / WASP_ENGINE_REL
+        fix_e = f"Install EPA WASP 8.5 from its lock (or set WASP_ENGINE_ROOT to the WASP8 directory); expected {engine}."
+        checks.append(make_check("binary", f"REAL EPA WASP engine {engine}", True, "pass" if engine.is_file() else "fail", "" if engine.is_file() else fix_e))
+        extractor = prefix / WASP_EXTRACT_REL
+        checks.append(make_check("binary", f"EPA BMD2_Extract {extractor}", True, "pass" if extractor.is_file() else "fail",
+                                 "" if extractor.is_file() else "BMD2_Extract.exe ships with the WASP 8.5 install; without it runs work but --extract fails."))
+        checks.extend(check_engine_extras(prefix, wine))
+        if not engine.is_file():
+            return checks
+        subject = "REAL engine start probe (waspccli.exe, no arguments)"
+        with tempfile.TemporaryDirectory(prefix="wasp_preflight_engine_") as tmp:
+            try:
+                p = subprocess.run([str(engine)], cwd=tmp, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                   stdin=subprocess.DEVNULL, timeout=120)
+                out = p.stdout
+            except subprocess.TimeoutExpired:
+                checks.append(make_check("run", subject, True, "fail", "waspccli did not answer within 120 s."))
+                return checks
+            except OSError as exc:
+                checks.append(make_check("run", subject, True, "fail", f"cannot start waspccli.exe: {exc}"))
+                return checks
+        if "Usage: waspccli" in (out or ""):
+            checks.append(make_check("run", subject, True, "pass"))
+        else:
+            last = (out or "").strip().splitlines()[-1:] or ["no output"]
+            checks.append(make_check("run", subject, True, "fail", f"unexpected output ({last[0][:160]}); check the WASP install."))
+        return checks
     wine = os.environ.get("WASP_WINE") or shutil.which("wine")
     if wine:
         wine = str(Path(wine).expanduser().absolute())  # same normalisation as the run tool

@@ -11,3 +11,8 @@ kiss/tests/fixtures/stable_windows_guidance/** -text
 # The EPANET maintenance recipe pins the tutorial case's SHA-256; its tests
 # write the published fixtures in both newline forms themselves.
 kiss/tests/fixtures/epanet_* -text
+# The MODFLOW6 shipped case authenticates this driver's exact source bytes.
+models/MODFLOW6/test_cases/GWSTN_360681210141/inputs/run_and_score.py text eol=lf
+# Untouched server specimens authenticate their original mixed LF/CRLF bytes.
+kiss/tests/fixtures/modflow_server_c/*.py -text
+kiss/tests/fixtures/modflow_server_a/*.py -text

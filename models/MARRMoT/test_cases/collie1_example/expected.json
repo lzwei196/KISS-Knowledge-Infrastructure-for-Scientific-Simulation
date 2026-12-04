@@ -1,0 +1,51 @@
+{
+  "description": "Expected results for MARRMoT model m_01_collie1_1p_1s (Collie River 1: one store, one parameter Smax = 1000 mm, S0 = 500 mm) driven by the toolbox's own example catchment data MARRMoT_example_data.mat (4 years of daily precipitation, temperature, potential ET and observed streamflow, 1461 days), solved with the default solver (resnorm_tolerance 0.1, resnorm_maxiter 6) under GNU Octave, as in User manual/Examples/workflow_example_1.m. inputs/ are the unmodified .mat file and driver.m written for this case.",
+  "engine_version": "GNU Octave 11.3.0 (octave-cli) + MARRMoT wknoben/MARRMoT a95b925669385e6c747637dec45c848601177ea4",
+  "numeric_checks": [
+    {
+      "name": "n_steps",
+      "key": "N_STEPS",
+      "expected": 1461,
+      "tol": 0,
+      "why": "daily time steps in the example data (4 years)"
+    },
+    {
+      "name": "sum_q_mm",
+      "key": "SUM_Q",
+      "expected": 3152.984282,
+      "tol": 0.5,
+      "why": "total simulated streamflow, mm"
+    },
+    {
+      "name": "max_q_mm_d",
+      "key": "MAX_Q",
+      "expected": 87.674039,
+      "tol": 0.02,
+      "why": "peak simulated daily streamflow, mm/d"
+    },
+    {
+      "name": "sum_ea_mm",
+      "key": "SUM_EA",
+      "expected": 3551.655048,
+      "tol": 0.5,
+      "why": "total simulated actual evaporation, mm"
+    },
+    {
+      "name": "kge",
+      "key": "KGE",
+      "expected": 0.528685,
+      "tol": 0.001,
+      "why": "Kling-Gupta efficiency of simulated vs observed streamflow"
+    },
+    {
+      "name": "water_balance_mm",
+      "key": "WB",
+      "expected": 0.0,
+      "tol": 1e-06,
+      "why": "water balance error reported by the model, mm (must be ~0)"
+    }
+  ],
+  "recorded_on": "2026-12-03",
+  "recorded_with": "GNU Octave 11.3.0 + MARRMoT a95b9256, Windows x86_64 lock build (kiss/locks/MARRMoT/windows-x86_64.yaml)",
+  "provenance": "MARRMoT_example_data.mat from User manual/Examples/ of https://github.com/wknoben/MARRMoT at the lock's pinned commit (GPL-3). The Linux server has not run this case yet."
+}

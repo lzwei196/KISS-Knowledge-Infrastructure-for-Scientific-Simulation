@@ -1,0 +1,60 @@
+# Hand-maintained native acceptance evidence for the acceptance matrix.
+#
+# Only independently checked results belong here. A passed preflight, a
+# `--version` answer or an agent's own claim is never evidence of software,
+# contract or science status; those are classified automatically from the
+# stress snapshots by tools/acceptance_matrix.py and labelled probe-only.
+#
+# software: verified-native | not-installed
+# contract: passed | passed-after-repair | failed
+# science:  reproduced | not-reproduced | untested
+# Every entry names its source document and date.
+entries:
+  - ki: EPANET
+    platform: windows
+    software: verified-native
+    contract: passed-after-repair
+    science: untested
+    source: docs/MULTIMODEL_WINDOWS_GUI_TEST_2026-10-17.md
+    date: "2026-10-17"
+    note: 13/13 preflight checks only after a KDT repair replaced the libepanet2.so and extensionless-executable expectations; no scientific reference run was accepted.
+  - ki: SHAW
+    platform: windows
+    software: verified-native
+    contract: passed-after-repair
+    science: not-reproduced
+    source: docs/MULTIMODEL_WINDOWS_GUI_TEST_2026-10-17.md
+    date: "2026-10-18"
+    note: 36/0 after a KDT repair; the reference out.out has 601 lines versus the required 599 (compiler difference), so the scientific reference is not reproduced.
+  - ki: MODFLOW6
+    platform: windows
+    software: verified-native
+    contract: failed
+    science: untested
+    source: models/MODFLOW6/kiss.windows.x86_64.yaml
+    date: "2026-11-14"
+    note: mf6.exe --version succeeded; the manifest notes say the full preflight remains failed because GIS datasets are missing.
+  - ki: WRF_Hydro
+    platform: windows
+    software: not-installed
+    contract: failed
+    science: untested
+    source: docs/MULTIMODEL_WINDOWS_GUI_TEST_2026-10-17.md
+    date: "2026-10-17"
+    note: build never completed (missing toolchain, NetCDF without NC4, disk full); the agent's MPI shim returned success without implementing operations.
+  - ki: DSSAT
+    platform: windows
+    software: not-installed
+    contract: failed
+    science: untested
+    source: docs/MULTIMODEL_WINDOWS_GUI_TEST_2026-10-17.md
+    date: "2026-10-17"
+    note: WinLibs extraction failed on a full disk; help was routed to a planning context without installer tools.
+  - ki: VIC
+    platform: windows
+    software: verified-native
+    contract: passed
+    science: untested
+    source: models/VIC/docs/install.windows.md
+    date: "2026-10-01"
+    note: Hand-written note records an official 5.1.0 build and a native Stehekin run on Windows; no tolerance comparison against a reference output is recorded, and the legacy shared manifest still declares binary_type ELF.

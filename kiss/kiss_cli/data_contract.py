@@ -141,6 +141,149 @@ def check_manifest_scope(request, estimate, parts):
             'note': 'Manifest scope checks only; actual file and KI input validation remain required.'}
 
 
+def _inline_proj_definition(value):
+    """Validate self-contained CRS parameters before calling PROJ.
+
+    PROJ accepts file-backed init/grid/operator definitions as well as CRS
+    parameters. The manifest contract supports only the latter, including the
+    @null grid used by the standard Web Mercator WKT representation.
+    """
+    projections = {'longlat', 'latlong', 'lonlat', 'latlon', 'merc', 'tmerc', 'utm',
+                   'lcc', 'aea', 'stere', 'sterea', 'laea', 'aeqd', 'eqc', 'cea',
+                   'cass', 'poly', 'sinu', 'moll', 'robin', 'eqdc', 'gnom', 'ortho',
+                   'nsper', 'omerc', 'somerc', 'geocent'}
+    numeric = {'a', 'b', 'R', 'rf', 'f', 'k', 'k_0', 'lat_0', 'lon_0', 'lat_1',
+               'lat_2', 'lat_ts', 'lon_wrap', 'x_0', 'y_0', 'alpha', 'gamma',
+               'lonc', 'h', 'to_meter', 'vto_meter', 'pm'}
+    flags = {'no_defs', 'wktext', 'south', 'over', 'geoc'}
+    number = r'[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?'
+    seen = set()
+    if len(value) > 10000:
+        raise ValueError('Unsupported manifest raster CRS')
+    for token in value.split():
+        match = re.fullmatch(r'\+([A-Za-z][A-Za-z0-9_]*)(?:=([^\s]+))?', token)
+        if not match:
+            raise ValueError('Unsupported manifest raster CRS')
+        key, item = match.groups()
+        if key in seen:
+            raise ValueError('Unsupported manifest raster CRS')
+        seen.add(key)
+        valid = False
+        if key in flags:
+            valid = item is None
+        elif key in numeric:
+            valid = bool(item and re.fullmatch(number, item) and math.isfinite(float(item)))
+        elif key == 'proj':
+            valid = item in projections
+        elif key == 'zone':
+            valid = bool(item and re.fullmatch(r'[0-9]{1,2}', item) and 1 <= int(item) <= 60)
+        elif key in {'ellps', 'units', 'vunits'}:
+            valid = bool(item and re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]*', item))
+        elif key == 'datum':
+            # NAD27's legacy shorthand introduces a grid resource implicitly.
+            valid = item in {'WGS84', 'NAD83', 'GGRS87', 'potsdam', 'carthage',
+                             'hermannskogel', 'ire65', 'nzgd49', 'OSGB36'}
+        elif key == 'axis':
+            valid = bool(item and re.fullmatch(r'[ewnsud]{3}', item))
+        elif key == 'type':
+            valid = item == 'crs'
+        elif key == 'nadgrids':
+            valid = item == '@null'
+        elif key == 'towgs84' and item:
+            values = item.split(',')
+            valid = len(values) in {3, 7} and all(
+                re.fullmatch(number, part) and math.isfinite(float(part)) for part in values)
+        if not valid:
+            raise ValueError('Unsupported manifest raster CRS')
+    if 'proj' not in seen:
+        raise ValueError('Unsupported manifest raster CRS')
+    return value
+
+
+def _inline_wkt_definition(value):
+    """Check resource-bearing WKT nodes without interpreting quoted names."""
+    token_pattern = (r'"(?:[^"]|"")*"|[A-Za-z_][A-Za-z_0-9]*|'
+                     r'[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?|[][(),]')
+    tokens, cursor = [], 0
+    for match in re.finditer(token_pattern, value):
+        if value[cursor:match.start()].strip():
+            raise ValueError('Unsupported manifest raster CRS')
+        tokens.append(match.group())
+        cursor = match.end()
+    if value[cursor:].strip():
+        raise ValueError('Unsupported manifest raster CRS')
+    brackets = []
+    for index, token in enumerate(tokens):
+        if token in {'[', '('}:
+            brackets.append(token)
+        elif token in {']', ')'}:
+            if not brackets or brackets.pop() != {']': '[', ')': '('}[token]:
+                raise ValueError('Unsupported manifest raster CRS')
+            if not brackets and index != len(tokens) - 1:
+                raise ValueError('Unsupported manifest raster CRS')
+        elif token.upper() == 'PARAMETERFILE':
+            raise ValueError('Unsupported manifest raster CRS')
+        elif (token.upper() in {'METHOD', 'PROJECTION'} and index + 2 < len(tokens)
+              and tokens[index + 2].upper().startswith('"PROJ-BASED OPERATION METHOD')):
+            raise ValueError('Unsupported manifest raster CRS')
+        elif token.upper() == 'EXTENSION':
+            extension = tokens[index + 1:index + 6]
+            if (len(extension) != 5 or extension[0] not in {'[', '('}
+                    or extension[1].upper() != '"PROJ4"' or extension[2] != ','
+                    or not extension[3].startswith('"')
+                    or extension[4] != {'[': ']', '(': ')'}[extension[0]]):
+                raise ValueError('Unsupported manifest raster CRS')
+            _inline_proj_definition(extension[3][1:-1].replace('""', '"'))
+    if brackets:
+        raise ValueError('Unsupported manifest raster CRS')
+    return value
+
+
+def _manifest_raster_crs(CRS, declared):
+    """Parse inline definitions only; never invoke GDAL's URL/file fallback."""
+    if not isinstance(declared, str) or len(declared) > 100000:
+        raise ValueError('Unsupported manifest raster CRS')
+    value = declared.strip()
+    if any(ord(char) < 32 and char not in '\r\n\t' for char in value):
+        raise ValueError('Unsupported manifest raster CRS')
+    epsg = (re.fullmatch(r'EPSG:([0-9]+)', value, re.IGNORECASE)
+            or re.fullmatch(r'urn:ogc:def:crs:EPSG:(?:[0-9]+(?:\.[0-9]+)*)?:([0-9]+)',
+                            value, re.IGNORECASE))
+    if epsg:
+        return CRS.from_epsg(int(epsg.group(1)))
+    if value.upper() in {'CRS84', 'OGC:CRS84'}:
+        return CRS.from_string('OGC:CRS84')  # Trusted literal, never the supplied string.
+    if value.startswith('+'):
+        return CRS.from_proj4(_inline_proj_definition(value))
+    if re.match(r'(?i)^(?:GEOGCS|GEOCCS|PROJCS|VERT_CS|COMPD_CS|LOCAL_CS|GEODCRS|'
+                r'GEOGCRS|GEODETICCRS|GEOGRAPHICCRS|PROJCRS|PROJECTEDCRS|VERTCRS|'
+                r'VERTICALCRS|COMPOUNDCRS|ENGCRS|ENGINEERINGCRS|BOUNDCRS|'
+                r'DERIVEDPROJCRS|COORDINATEMETADATA)\s*[\[(]', value):
+        return CRS.from_wkt(_inline_wkt_definition(value))
+    raise ValueError('Unsupported manifest raster CRS')
+
+
+def _check_raster_crs(actual, declared):
+    """Compare CRS definitions, retaining the existing longitude/latitude aliases."""
+    if declared is None or declared == '':
+        return  # The manifest scope check reports an absent declaration as unknown.
+    from rasterio.crs import CRS
+    try:
+        expected = _manifest_raster_crs(CRS, declared)
+        if not expected:
+            raise ValueError('Empty CRS')
+    except (TypeError, ValueError) as error:
+        raise ValueError('Invalid manifest raster CRS') from error
+    if actual is None or actual == expected:
+        return  # Missing file CRS remains pending in the caller.
+    # Raster bounds are x/y (longitude/latitude). These two WGS84 definitions
+    # differ only in authority axis order; do not reject an established alias.
+    geographic_aliases = (CRS.from_epsg(4326), CRS.from_string('OGC:CRS84'))
+    if actual in geographic_aliases and expected in geographic_aliases:
+        return
+    raise ValueError('Actual raster CRS contradicts the manifest')
+
+
 def inspect_native_files(directory, request, parts):
     """Read actual native files, catching wrong-format/time/variable deliveries.
 
@@ -203,6 +346,7 @@ def inspect_native_files(directory, request, parts):
                                 crs=str(ds.crs) if ds.crs else None)
                     if ds.crs is None:
                         pending.append('file_crs_unknown')
+                    _check_raster_crs(ds.crs, part.get('crs'))
                     if part.get('bounds') and any(abs(a-b) > 1e-5 for a, b in zip(part['bounds'], ds.bounds)):
                         raise ValueError('Actual raster bounds contradict the manifest')
             except rasterio.errors.RasterioError as error:

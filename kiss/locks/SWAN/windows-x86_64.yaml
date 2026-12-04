@@ -1,0 +1,148 @@
+kiss_lock_version: 1
+model: SWAN
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-11-22'
+provenance:
+  method: 'hand-written build lock from the official SWAN 41.51 source tarball (swanmodel.sourceforge.io). Upstream
+    builds with Perl: platform.pl writes macros.inc and switch.pl strips per-platform comment prefixes from the
+    .ftn/.ftn90 sources. Both are plain text transforms, so the lock ports them to $PYTHON steps instead of pinning
+    a Perl: the preprocessor applies the serial -unix switch set, the build driver compiles the Makefile''s SWAN_OBJS
+    in order with the pinned WinLibs gfortran (platform.pl''s gfortran flags: -O -w -fno-second-underscore -fallow-argument-mismatch,
+    -ffree-line-length-none for free-form sources) and links bin/swan.exe statically. SWAN prints nothing to the
+    console: started in an empty directory it writes swaninit and PRINT (''Execution started'') and stops with ''Input
+    file missing'' in Errfile, which is exactly the start-up probe the KI preflight uses, so the Python probe runs
+    it in a temporary directory and prints those files; product recorded by lock_prove'
+  upstream: https://swanmodel.sourceforge.io/
+  release: '41.51'
+  proved:
+    date: '2026-11-22'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+  pyswan: '2026-11-28: the KI''s Python side is the PySWaN toolbox (github.com/openearth/pyswan, pinned commit);
+    installed into the workspace interpreter without dependencies (numpy and scipy are pinned); its Python 2 implicit
+    relative imports are rewritten to explicit ones so pyswan.swan and pyswan.oceanwaves import'
+toolchain:
+- name: 7zr
+  kind: file
+  url: https://github.com/ip7z/7zip/releases/download/26.03/7zr.exe
+  sha256: ad4c82fadcbdf93c03b4fc440f300509c7d60c5c2f4d183e35d9d70d6957037d
+  size: 602624
+  member: 7zr.exe
+- name: winlibs
+  kind: archive
+  extract: false
+  url: https://github.com/brechtsanders/winlibs_mingw/releases/download/16.2.0posix-14.0.0-ucrt-r1/winlibs-x86_64-posix-seh-gcc-16.2.0-mingw-w64ucrt-14.0.0-r1.7z
+  sha256: 9714f9e55905000ec2a066ae033abdfe8c93083a925e3fe015d3c7cc4bb1c918
+  member: winlibs.7z
+  size: 110115225
+artifacts:
+- name: swan-source
+  kind: archive
+  url: https://swanmodel.sourceforge.io/download/zip/swan4151.tar.gz
+  sha256: 325c229f3dde0b812db4ec9ae6fa1cd4086d2109562c389576590ce8f94b26bb
+  size: 945645
+  extract: true
+  strip_components: 1
+  into: source/swan
+- name: pyswan-source
+  kind: archive
+  url: https://github.com/openearth/pyswan/archive/c74c6cc0cd01307551106ee7bbe7d83e33f37c5d.zip
+  sha256: 245fdc3c067f78c18ec16cd7f6bbe6ffb676b9e244b8462cadf89c2bee37c954
+  size: 268909
+  extract: true
+  strip_components: 1
+  into: source/pyswan
+build:
+  steps:
+  - command:
+    - $PREFIX/.toolchain/7zr/7zr.exe
+    - x
+    - $PREFIX/.toolchain/winlibs/winlibs.7z
+    - -o$PREFIX/.toolchain/winlibs
+    - -y
+    timeout: 900
+  - command:
+    - $PYTHON
+    - -I
+    - -c
+    - "import pathlib\nsrc = pathlib.Path('$PREFIX_POSIX/source/swan')\nout = src / 'gen'\nout.mkdir(exist_ok=True)\n\
+      active = ['!!ESMF', '!WFR', '!GRAPH', '!UNIX', '!NADC', '!NCOH', '!NNCF', '!MatL5']\ncount = 0\nfor f in sorted(list(src.glob('*.ftn'))\
+      \ + list(src.glob('*.ftn90'))):\n    ext = '.f90' if f.suffix == '.ftn90' else '.f'\n    lines = []\n    for\
+      \ line in f.read_text(encoding='latin-1').splitlines(keepends=True):\n        for prefix in active:\n    \
+      \        if line.startswith(prefix):\n                line = line[len(prefix):]\n                break\n \
+      \       lines.append(line)\n    (out / (f.stem + ext)).write_text(''.join(lines), encoding='latin-1')\n  \
+      \  count += 1\nprint(count, 'sources preprocessed (switch.pl -unix, serial)')\n"
+    timeout: 300
+  - command:
+    - $PYTHON
+    - -I
+    - -c
+    - "import pathlib, re, subprocess\nroot = pathlib.Path('$PREFIX_POSIX/source/swan')\ngen = root / 'gen'\nobj\
+      \ = root / 'obj'\nobj.mkdir(exist_ok=True)\n(pathlib.Path('$PREFIX_POSIX') / 'bin').mkdir(exist_ok=True)\n\
+      gfortran = '$PREFIX_POSIX/.toolchain/winlibs/mingw64/bin/gfortran.exe'\nmk = (root / 'Makefile').read_text(encoding='latin-1')\n\
+      block = mk[mk.index('SWAN_OBJS ='):]\nblock = block[:block.index(chr(10) + chr(10))]\norder = re.findall(r'(\\\
+      w+)\\.\\$\\(EXTO\\)', block)\ncommon = ['-O', '-w', '-fno-second-underscore', '-fallow-argument-mismatch',\
+      \ '-J', str(obj), '-I', str(obj)]\nfor name in order:\n    f90 = gen / (name + '.f90')\n    if f90.is_file():\n\
+      \        args = [gfortran, '-c', *common, '-ffree-line-length-none', str(f90), '-o', str(obj / (name + '.o'))]\n\
+      \    else:\n        args = [gfortran, '-c', *common, str(gen / (name + '.f')), '-o', str(obj / (name + '.o'))]\n\
+      \    subprocess.run(args, check=True, cwd=gen)\nresponse = root / 'objects.rsp'\nresponse.write_text(chr(10).join(str(obj\
+      \ / (name + '.o')).replace(chr(92), '/') for name in order) + chr(10))\nsubprocess.run([gfortran, '-O', '-static',\
+      \ '@' + str(response), '-o', '$PREFIX_POSIX/bin/swan.exe'], check=True, cwd=root)\nprint(len(order), 'objects\
+      \ compiled and linked into bin/swan.exe')\n"
+    timeout: 3600
+    env:
+      SOURCE_DATE_EPOCH: '1700000000'
+  - command:
+    - $PYTHON
+    - -I
+    - -c
+    - "import pathlib\npkg = pathlib.Path('$PREFIX_POSIX/source/pyswan/pyswan')\nedits = {'__init__.py': {'import\
+      \ swan': 'from . import swan', 'import oceanwaves': 'from . import oceanwaves'},\n         'swan.py': {'import\
+      \ oceanwaves as ow': 'from . import oceanwaves as ow'}}\nfor name, pairs in edits.items():\n    f = pkg /\
+      \ name\n    lines = f.read_text(encoding='utf-8').splitlines(keepends=True)\n    out = [pairs.get(line.strip(),\
+      \ None) or line for line in lines]\n    out = [l if l.endswith(chr(10)) else l + chr(10) for l in out]\n \
+      \   f.write_text(''.join(out), encoding='utf-8')\n    print(name, 'relative imports:', sum(1 for l in out\
+      \ if l.startswith('from . import')))\n"
+    timeout: 60
+  - command:
+    - $PYTHON
+    - -m
+    - pip
+    - install
+    - --quiet
+    - --no-deps
+    - --no-build-isolation
+    - --no-index
+    - $PREFIX/source/pyswan
+    env:
+      PYTHONUTF8: '1'
+    timeout: 600
+  reproducible: false
+  reason: gfortran embeds absolute source paths and timestamps; the product is verified by its start-up probe
+product:
+  path: bin/swan.exe
+  verify: probe
+  version_probe: []
+  expect_output: \A\s*\Z
+  python_probe:
+  - -c
+  - import pyswan, pyswan.swan, pyswan.oceanwaves, numpy, scipy; print('PySWaN importable')
+  expect_python_output: PySWaN importable
+  probe_env:
+    SWAN_EXE: $PREFIX/bin/swan.exe
+  probe_timeout: 120
+  observed_example:
+    sha256: 38fd611c38c28c0d9ff19e6b578ac75611554964c6e2cbae0167bf61901025bb
+    size: 2977283
+  observed_probe_output: ''
+  observed_python_probe_output: "exit 0\n1\n\n                    Execution started at 20261122.093142         \n\
+    \n\n ** Terminating error: Input file missing\n\nTerminating error: Input file missing"
+python:
+  requirements:
+  - numpy==2.4.6
+  - scipy==1.17.1
+  resolved_with: 'pip dry-run report on CPython 3.11.0 win-amd64, 2026-11-28; closure of the KI preflight''s imports
+    (numpy, scipy) and the manifest''s python_deps, versions shared with the other locks; proved 2026-11-28 on Windows
+    10 AMD64: the pins installed into a fresh venv (pip check ok) and the imports succeeded'

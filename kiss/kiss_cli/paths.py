@@ -380,6 +380,10 @@ def with_python_runtime(python: str | Path,
     esmf_mk = prefix / "Library" / "lib" / "esmf.mk"
     if esmf_mk.is_file():
         out["ESMFMKFILE"] = str(esmf_mk)
+    # UTF-8 mode for the environment's interpreter: conda-forge packages read their own text files
+    # without naming an encoding (pymt_permamodel's model_metadata YAML), which fails under a
+    # non-UTF-8 console code page such as GBK (2026-11-29). A caller's explicit setting wins.
+    out.setdefault("PYTHONUTF8", "1")
     return out
 
 

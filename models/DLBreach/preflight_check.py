@@ -18,7 +18,8 @@ from pathlib import Path
 MODEL_ID = "DLBreach"
 KI_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = Path("KISSPATH_ROOT")
-MODEL_DIR = PROJECT_ROOT / "model" / "dlbreach"
+# Windows: the DLBreach lock places the user-supplied DLBreach_Barrier.exe under the workspace prefix.
+MODEL_DIR = Path("KISSPATH_BINARIES/DLBreach") if os.name == "nt" else PROJECT_ROOT / "model" / "dlbreach"
 BINARY_PATH = MODEL_DIR / "bin" / "DLBreach_Barrier.exe"
 PYTHON_ENV = PROJECT_ROOT / "python_env" / "bin" / "python"
 TRIPLETS = KI_DIR / "diagnostics" / "triplets.yaml"
@@ -157,6 +158,11 @@ def check_import_with_python(module, critical=True):
 
 
 def check_wine():
+    if os.name == "nt":
+        # DLBreach_Barrier.exe is a Windows program; no Wine on Windows.
+        print_result(True, "Windows runtime", "native")
+        add_check("binary", "native Windows runtime", True, True, "")
+        return "native"
     wine = shutil.which("wine")
     if not wine:
         fix = "install Wine or provide a native DLBreach binary"
@@ -180,7 +186,7 @@ def check_binary_starts(wine_path):
 
     try:
         proc = subprocess.run(
-            [wine_path, str(BINARY_PATH)],
+            [str(BINARY_PATH)] if os.name == "nt" else [wine_path, str(BINARY_PATH)],
             input="\n",
             cwd=str(BINARY_PATH.parent),
             capture_output=True,

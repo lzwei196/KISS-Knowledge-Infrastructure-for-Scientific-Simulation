@@ -1,0 +1,55 @@
+kiss_lock_version: 1
+model: SHAW
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-11-21'
+provenance:
+  method: hand-written from the USDA-ARS official SHAW 3.0.3 Windows distribution
+    (`Shaw303.zip`, the release the KI's documented Windows attempt used); product
+    recorded by lock_prove
+  upstream: https://www.ars.usda.gov/pacific-west-area/boise-id/northwest-watershed-research-center/docs/shaw-model/
+  release: 3.0.3
+  proved:
+    date: '2026-11-21'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+toolchain: []
+artifacts:
+- name: shaw303
+  kind: archive
+  url: https://www.ars.usda.gov/ARSUserFiles/20520500/SHAW/303/Shaw303.zip
+  sha256: 851091ce4051284945fd203aff91ed7261eef94399481307297070ccf1a3bcc7
+  size: 14071821
+  extract: true
+  strip_components: 0
+  place:
+  - from: Shaw303/Shaw303.exe
+    to: shaw303.exe
+product:
+  path: shaw303.exe
+  version_probe: []
+  expect_output: Simultaneous Heat And Water \(SHAW\) Model[\s\S]*Version 3\.0\.3
+  probe_timeout: 60
+  sha256: 7e75e72cbd71765fe3e9f22dab545533fa578e01c6913afb3cfa87b4921f0753
+  size: 1207808
+  observed_probe_output: "containing the list of input/output files: forrtl: severe\
+    \ (24): end-of-file during read, unit 5, file CONIN$\nImage              PC  \
+    \      Routine            Line        Source             \nshaw303.exe       \
+    \ 001E2000  Unknown               Unknown  Unknown\nshaw303.exe        001D225D\
+    \  Unknown               Unknown  Unknown\nshaw303.exe        001A894A  Unknown\
+    \               Unknown  Unknown\nshaw303"
+python:
+  requirements:
+  - contourpy==1.3.3
+  - cycler==0.12.1
+  - fonttools==4.69.1
+  - kiwisolver==1.5.1
+  - matplotlib==3.11.2
+  - numpy==2.4.6
+  - packaging==26.4
+  - pillow==13.0.0
+  - pyparsing==3.3.3
+  - python-dateutil==4.0.0
+  - tzdata==2026.6
+  resolved_with: "pip dry-run report on CPython 3.11.0 win-amd64, 2026-11-28; closure of the KI preflight's imports (matplotlib, numpy) and the manifest's python_deps, versions shared with the other locks; proved 2026-11-28 on Windows 10 AMD64: the pins installed into a fresh venv (pip check ok) and the imports succeeded"

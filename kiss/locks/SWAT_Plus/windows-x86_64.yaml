@@ -1,0 +1,58 @@
+kiss_lock_version: 1
+model: SWAT_Plus
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-11-29'
+provenance:
+  method: hand-written from the official swat-model/swatplus GitHub release 62.0.1
+    (gnu win_amd64 asset, the gfortran lineage of the server's Linux build); the single
+    executable is placed as swatplus.exe where the KI's swatplus_runtime looks; product
+    recorded by lock_prove
+  upstream: https://github.com/swat-model/swatplus
+  release: 62.0.1 (2026-10-19)
+  note: the KI's Xixian case was recorded with a revision 59.3 Linux build and ships
+    no run_reference.py; swatplus_runtime documents that revision 62 is not established
+    as compatible with the rev59 case
+  proved:
+    date: '2026-11-29'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+toolchain: []
+artifacts:
+- name: release
+  kind: archive
+  url: https://github.com/swat-model/swatplus/releases/download/62.0.1/swatplus-62.0.1-gnu-win_amd64-Rel.zip
+  sha256: 78998c2f9beb70a1dea56654fc55b9a3ccc1b26d50c220384ea1ea1d413de9cc
+  size: 3616118
+  place:
+  - from: swatplus-62.0.1-gnu-win_amd64-Rel.exe
+    to: swatplus.exe
+product:
+  path: swatplus.exe
+  probe_timeout: 60
+  sha256: b3d72d8d06051bc30fac6e6c7775b2bbc4f7b8f703a7dd516a859140ef70b165
+  size: 12757056
+python:
+  requirements:
+  - affine==3.0.1
+  - attrs==26.1.0
+  - certifi==2026.11.20
+  - cftime==1.6.6.1
+  - click-plugins==1.1.1.2
+  - click==8.5.1
+  - cligj==0.7.2
+  - geopandas==1.2.0
+  - netCDF4==1.7.5.1.post1
+  - numpy==2.4.6
+  - packaging==26.4
+  - pandas==3.1.1
+  - pyogrio==0.13.0
+  - pyparsing==3.3.3
+  - pyproj==3.7.2
+  - python-dateutil==4.0.0
+  - PyYAML==6.0.4
+  - rasterio==1.4.4
+  - shapely==2.2.0
+  - tzdata==2026.6
+  resolved_with: "pip dry-run report on CPython 3.11.0 win-amd64, 2026-11-29; closure of the KI preflight's imports (geopandas, netCDF4, numpy, pandas, rasterio, yaml) and the manifest's python_deps, versions shared with the other locks; proved 2026-11-29 on Windows 10 AMD64: the pins installed into a fresh venv (pip check ok) and the imports succeeded"

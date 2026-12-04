@@ -1,6 +1,6 @@
 {
   "description": "Expected results for PorePy's official Mandel problem (src/porepy/examples/mandel_biot.py, Biot poromechanics on a 2D Cartesian grid) as run by PorePy's own functional test tests/functional/test_mandel.py. Values are the relative/absolute errors against the exact analytical Mandel solution.",
-  "engine_version": "porepy 1.12.0 (git e4a9a212f3d231aee37c7bc469b78e418f87015f)",
+  "engine_version": "porepy 1.12.0 as released on PyPI (git tag v1.12, commit 33e8b3f2); desired errors are those of tests/functional/test_mandel.py at that tag. The values first recorded here (2026-10-05) came from a development checkout labelled 1.12.0 (git e4a9a212, 2026-03-23) whose test file carried different desired errors; a release install cannot reproduce those, and the released test values are reproduced exactly on Windows (2026-11-28).",
   "numeric_checks": [
     {
       "name": "n_results",
@@ -16,35 +16,35 @@
     },
     {
       "name": "error_pressure_t25",
-      "expected": 0.024921804453552153,
+      "expected": 0.02468899282842615,
       "atol": 1e-05,
       "rtol": 0.001,
       "why": "relative L2 error of pressure vs the exact Mandel solution at t=25 s; official desired value and tolerance from tests/functional/test_mandel.py"
     },
     {
       "name": "error_flux_t25",
-      "expected": 0.3589228363108329,
+      "expected": 0.362852,
       "atol": 1e-05,
       "rtol": 0.001,
       "why": "relative L2 error of Darcy flux vs exact solution at t=25 s; official desired value and tolerance from tests/functional/test_mandel.py"
     },
     {
       "name": "error_displacement_t25",
-      "expected": 0.0007428565885956782,
+      "expected": 0.0007426275934204356,
       "atol": 1e-05,
       "rtol": 0.001,
       "why": "relative L2 error of displacement vs exact solution at t=25 s; official desired value and tolerance from tests/functional/test_mandel.py"
     },
     {
       "name": "error_force_t25",
-      "expected": 0.0077403423843181735,
+      "expected": 0.006999,
       "atol": 1e-05,
       "rtol": 0.001,
       "why": "relative L2 error of poroelastic force vs exact solution at t=25 s; official desired value and tolerance from tests/functional/test_mandel.py"
     },
     {
       "name": "error_consolidation_degree_x_t25",
-      "expected": 0.005949597128370475,
+      "expected": 0.005794353839056594,
       "atol": 1e-05,
       "rtol": 0.001,
       "why": "absolute error of horizontal degree of consolidation at t=25 s; official desired value and tolerance from tests/functional/test_mandel.py"
@@ -58,35 +58,35 @@
     },
     {
       "name": "error_pressure_t50",
-      "expected": 0.016162549749926567,
+      "expected": 0.01604388082216944,
       "atol": 1e-05,
       "rtol": 0.001,
       "why": "relative L2 error of pressure vs the exact Mandel solution at t=50 s; official desired value and tolerance from tests/functional/test_mandel.py"
     },
     {
       "name": "error_flux_t50",
-      "expected": 0.16633135580309805,
+      "expected": 0.163626,
       "atol": 1e-05,
       "rtol": 0.001,
       "why": "relative L2 error of Darcy flux vs exact solution at t=50 s; official desired value and tolerance from tests/functional/test_mandel.py"
     },
     {
       "name": "error_displacement_t50",
-      "expected": 0.0007082894988831649,
+      "expected": 0.000710048736369786,
       "atol": 1e-05,
       "rtol": 0.001,
       "why": "relative L2 error of displacement vs exact solution at t=50 s; official desired value and tolerance from tests/functional/test_mandel.py"
     },
     {
       "name": "error_force_t50",
-      "expected": 0.004907534757124174,
+      "expected": 0.004621,
       "atol": 1e-05,
       "rtol": 0.001,
       "why": "relative L2 error of poroelastic force vs exact solution at t=50 s; official desired value and tolerance from tests/functional/test_mandel.py"
     },
     {
       "name": "error_consolidation_degree_x_t50",
-      "expected": 0.0043008910464760325,
+      "expected": 0.004196023265526011,
       "atol": 1e-05,
       "rtol": 0.001,
       "why": "absolute error of horizontal degree of consolidation at t=50 s; official desired value and tolerance from tests/functional/test_mandel.py"
@@ -101,19 +101,19 @@
     {
       "name": "scaled_minus_unscaled_error_pressure",
       "expected": 0.0,
-      "atol": 0.00015,
-      "why": "pressure error must be the same for scaled (mm, g) and unscaled runs; official check assert_almost_equal(decimal=4) in test_scaled_vs_unscaled_systems"
+      "atol": 1.5e-05,
+      "why": "pressure error must be the same for scaled (mm, g) and unscaled runs; official check assert_almost_equal(decimal=5) in test_scaled_vs_unscaled_systems"
     },
     {
       "name": "scaled_minus_unscaled_error_displacement",
       "expected": 0.0,
-      "atol": 0.00015,
-      "why": "displacement error must be the same for scaled (mm, g) and unscaled runs; official check assert_almost_equal(decimal=4) in test_scaled_vs_unscaled_systems"
+      "atol": 1.5e-05,
+      "why": "displacement error must be the same for scaled (mm, g) and unscaled runs; official check assert_almost_equal(decimal=5) in test_scaled_vs_unscaled_systems"
     }
   ],
   "tolerance_rule": "pass if |got - expected| <= atol + rtol*|expected| (same as numpy.testing.assert_allclose used by the official test)",
   "recorded_on": "2026-10-05",
   "recorded_with": "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/PorePy/venv/bin/python (porepy 1.12.0 editable install of the repo), OMP_NUM_THREADS=4",
-  "reference": "OFFICIAL: the expected error values and tolerances (atol 1e-5, rtol 1e-3; decimal=4 for scaled vs unscaled) are copied from tests/functional/test_mandel.py of pmgbergen/porepy at the commit above. run_reference.py also re-reads them from inputs/test_mandel.py and fails if they differ.",
+  "reference": "OFFICIAL: the expected error values and tolerances (atol 1e-5, rtol 1e-3; decimal=5 for scaled vs unscaled) are copied from tests/functional/test_mandel.py of pmgbergen/porepy at tag v1.12 (the 1.12.0 release); inputs/test_mandel.py is that file. run_reference.py also re-reads them from inputs/test_mandel.py and fails if they differ.",
   "notes": "pytest is not installed in the engine venv, so run_reference.py drives the same model setup as the test fixture with a small script. No input file is changed."
 }

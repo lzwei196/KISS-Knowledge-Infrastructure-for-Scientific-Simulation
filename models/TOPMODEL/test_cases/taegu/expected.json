@@ -1,0 +1,55 @@
+{
+  "description": "Expected results for the NOAA-OWP TOPMODEL BMI sample data set (data/: Taegu Pyungkwang River catchment calibration data, 950 hourly steps, 30 topographic-index classes, stand-alone mode with yes_print_output). inputs/data are the unmodified repository files topmod.run, inputs.dat, params.dat, subcat.dat. Recorded from a clean run of the installed run_bmi; deterministic.",
+  "engine_version": "NOAA-OWP topmodel commit 7e193d3fb3d94ffec448b04bcbe0b5d01c53bb36",
+  "output_files": [
+    "topmod.out",
+    "hyd.out"
+  ],
+  "numeric_checks": [
+    {
+      "name": "hyd_rows",
+      "expected": 950,
+      "tol": 0,
+      "why": "one hyd.out row per hourly step (nstep in inputs.dat)"
+    },
+    {
+      "name": "nse",
+      "expected": 0.81572,
+      "tol": 0.001,
+      "why": "Nash-Sutcliffe efficiency printed in topmod.out"
+    },
+    {
+      "name": "sum_precip",
+      "expected": 0.189,
+      "tol": 0.001,
+      "why": "water balance SUMP, m"
+    },
+    {
+      "name": "sum_q",
+      "expected": 0.1292,
+      "tol": 0.0005,
+      "why": "water balance SUMQ, m"
+    },
+    {
+      "name": "q_sim_peak",
+      "expected": 0.0003,
+      "tol": 1e-05,
+      "why": "peak simulated discharge in hyd.out, m/h"
+    },
+    {
+      "name": "q_sim_mean",
+      "expected": 0.00013602421052631575,
+      "tol": 1e-06,
+      "why": "mean simulated discharge, m/h"
+    },
+    {
+      "name": "q_sim_last",
+      "expected": 8.7e-05,
+      "tol": 1e-06,
+      "why": "simulated discharge at step 950, m/h"
+    }
+  ],
+  "recorded_on": "2026-12-03",
+  "recorded_with": "run_bmi (topmodel 7e193d3f), Windows x86_64 lock build (kiss/locks/TOPMODEL/windows-x86_64.yaml)",
+  "upstream": "github.com/NOAA-OWP/topmodel commit 7e193d3fb3d94ffec448b04bcbe0b5d01c53bb36, data/ (US Government work, public domain in the US per LICENSE)"
+}

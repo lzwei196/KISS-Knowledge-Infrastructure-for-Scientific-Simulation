@@ -197,7 +197,9 @@ def main():
         checks,
         DEM_DIR,
         "DEM 90m",
-        critical=True,
+        # the author's per-simulation China DEM (KISSPATH_STATIC) is not part of the routing program:
+        # on Windows its absence is reported, not an installation failure
+        critical=(os.name != "nt"),
         required_files=["china_dem_90m.tif"],
     )
     check_import_with_interpreter(checks, PYTHON_ENV, "pandas", critical=False)

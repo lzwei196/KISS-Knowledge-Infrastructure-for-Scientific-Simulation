@@ -12,8 +12,11 @@ MODEL_ID = "LPJmL"
 KI_DIR = Path(__file__).resolve().parent
 DIAGNOSTICS = KI_DIR / "diagnostics" / "triplets.yaml"
 HYDROCRAFT_PYTHON = Path("KISSPATH_PYTHON_ENV/bin/python")
-LPJML_BINARY = Path(
-    "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/LPJmL/source/repo/bin/lpjml"
+# Windows: the LPJmL lock builds v6.1.9 under binaries/LPJmL (source/repo/bin/lpjml.exe, par/ and the
+# example configurations beside it in source/repo).
+LPJML_BINARY = (
+    Path("KISSPATH_BINARIES/LPJmL/source/repo/bin/lpjml.exe") if os.name == "nt"
+    else Path("KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/LPJmL/source/repo/bin/lpjml")
 )
 LPJROOT = LPJML_BINARY.parent.parent
 

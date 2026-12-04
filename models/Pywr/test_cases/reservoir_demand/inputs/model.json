@@ -1,0 +1,21 @@
+{
+  "metadata": {"title": "Pywr catchment-reservoir-demand mini network", "minimum_version": "1.0"},
+  "timestepper": {"start": "2020-01-01", "end": "2020-01-31", "timestep": 1},
+  "nodes": [
+    {"name": "catchment", "type": "Catchment", "flow": "inflow"},
+    {"name": "reservoir", "type": "Storage", "max_volume": 20.0, "initial_volume": 15.0, "cost": -10.0},
+    {"name": "demand", "type": "Output", "max_flow": 10.0, "cost": -100.0},
+    {"name": "spill", "type": "Output", "cost": 5.0}
+  ],
+  "edges": [["catchment", "reservoir"], ["reservoir", "demand"], ["reservoir", "spill"]],
+  "parameters": {
+    "inflow": {"type": "DataFrameParameter", "url": "inflow.csv", "index_col": "date", "parse_dates": true, "column": "flow"}
+  },
+  "recorders": {
+    "demand_deficit": {"type": "TotalDeficitNodeRecorder", "node": "demand"},
+    "demand_supplied": {"type": "TotalFlowNodeRecorder", "node": "demand"},
+    "spill_total": {"type": "TotalFlowNodeRecorder", "node": "spill"},
+    "storage": {"type": "NumpyArrayStorageRecorder", "node": "reservoir"},
+    "demand_flow": {"type": "NumpyArrayNodeRecorder", "node": "demand"}
+  }
+}

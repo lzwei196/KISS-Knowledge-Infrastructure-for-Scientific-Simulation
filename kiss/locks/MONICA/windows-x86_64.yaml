@@ -1,0 +1,47 @@
+kiss_lock_version: 1
+model: MONICA
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-11-21'
+provenance:
+  method: hand-written from the ZALF MONICA 3.6.54 official win64 release archive;
+    product recorded by lock_prove
+  upstream: https://github.com/zalf-rpm/monica
+  release: 3.6.54.fixed_rounding_bug
+  version_note: '2026-11-28: re-pinned from 3.7.4.updated_soil_organic_params to 3.6.54.fixed_rounding_bug,
+    the closest win64 release to monica-run 3.6.53 that the KI''s Hohenfinow2 reference
+    values were recorded with (3.7.4 ships changed soil-organic and crop parameters
+    and gives different yields), and the monica-parameters tree is pinned to commit
+    fb0f478, the one those values were recorded with, laid over the parameters shipped
+    in the release archive.'
+  proved:
+    date: '2026-11-28'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+toolchain: []
+artifacts:
+- name: monica-win64
+  kind: archive
+  url: https://github.com/zalf-rpm/monica/releases/download/3.6.54.fixed_rounding_bug/monica_win64_3.6.54.fixed_rounding_bug.zip
+  sha256: b762059264e82b3cc37e3797c9ac12b7298473c44ed5f902859085af77502c6d
+  size: 10803465
+  extract: true
+  strip_components: 0
+- name: monica-parameters
+  kind: archive
+  url: https://github.com/zalf-rpm/monica-parameters/archive/fb0f4785b1107c2d6d21762afabd7508ffe18edf.zip
+  sha256: fcd9c1b91e8b0cc95f74a1770fe4fe4ca8d5fde56d7a13e1d2201b0ba090651d
+  size: 469268
+  extract: true
+  strip_components: 1
+  into: monica-parameters
+product:
+  path: bin/monica-run.exe
+  version_probe:
+  - --version
+  expect_output: monica-run version 3\.6\.54
+  probe_timeout: 60
+  observed_probe_output: monica-run version 3.6.54.0
+  sha256: 7f0e3eccf45607a735c252bbebbbd70c2d80a6b01526044a85f2d614c42dd599
+  size: 3710464

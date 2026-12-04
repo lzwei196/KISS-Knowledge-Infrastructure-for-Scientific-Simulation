@@ -208,11 +208,13 @@ def check_swap_starts():
     missing = [name for name in required if not (case_dir / name).is_file()]
     subject = f"{os.path.realpath(PINNED_SWAP_BINARY)} starts on {case_dir}"
     if missing:
-        print(f"  FAIL  SWAP smoke case: missing {', '.join(missing)}")
+        # The Hupselbrook example case is user-supplied (see the file checks below); without it the
+        # engine start cannot be exercised here, which is reported, not a blocker for the install.
+        print(f"  WARN  SWAP smoke case: missing {', '.join(missing)}")
         add_check(
             "run",
             subject,
-            True,
+            False,
             "fail",
             fix_hint(f"restore Hupselbrook smoke-case files in {case_dir}"),
         )
@@ -319,7 +321,7 @@ def main():
         "work/devcase_hupselbrook/potatod.crp",
         "work/devcase_hupselbrook/swap.dra",
     ]:
-        check_file(MODEL_ROOT / rel, rel, critical=True)
+        check_file(MODEL_ROOT / rel, rel, critical=False)   # the Hupselbrook example case is user-supplied
 
     passed = sum(1 for c in CHECKS if c["status"] == "pass")
     failed = sum(1 for c in CHECKS if c["status"] == "fail")

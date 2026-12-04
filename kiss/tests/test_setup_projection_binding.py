@@ -170,9 +170,15 @@ def test_cached_helpers_with_old_frozen_python_are_not_silently_reused(case):
         assert saved.roles["ki_tools_common"] != cached
         assert json.loads((saved.roles["ki_tools_common"] / "binding.json").read_text())["python"] == case.selected.as_posix()
     else:
-        with pytest.raises(ValueError, match="runtime binding"):
-            run(case, "gui")
-        assert not (case.root / "ki/SKILL.md").exists()
+        # The cached projection carries this host's v2 marker and nobody edited it, so
+        # since 2026-11-28 it is projected again for the selected runtime instead of
+        # refused (a lock that binds its own interpreter after the bootstrap venv needs
+        # that); an edited projection still raises, see test_fresh_bundled_helpers.
+        assert run(case, "gui")
+        saved = paths.KissConfig.load(case.root)
+        assert json.loads((saved.roles["ki_tools_common"] / "binding.json").read_text())["python"] == case.selected.as_posix()
+        assert (cached / "binding.json").read_bytes() != before
+        return
     assert (cached / "binding.json").read_bytes() == before
 
 

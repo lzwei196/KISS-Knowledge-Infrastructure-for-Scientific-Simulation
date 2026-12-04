@@ -1,0 +1,45 @@
+{
+  "test_case": "ESMF scrip_bilinear_4x8_to_3x6 (ESMF_RegridWeightGen bilinear weights between two synthetic SCRIP grids)",
+  "engine": {
+    "name": "ESMF (ESMF_RegridWeightGen)",
+    "version": "8.4.0",
+    "binary": "ESMF_RegridWeightGen",
+    "source": "synthetic SCRIP grids written for this case; ESMF 8.4.0 conda-forge nompi build (https://github.com/esmf-org/esmf)",
+    "license": "Apache-2.0 (ESMF)"
+  },
+  "ki": {
+    "model": "ESMF"
+  },
+  "simulation": {
+    "source_grid": "4 x 8 global lat-lon, SCRIP",
+    "destination_grid": "3 x 6 global lat-lon, SCRIP",
+    "method": "bilinear",
+    "runtime_seconds": "under 1"
+  },
+  "files": {
+    "inputs/dst_grid_3x6.nc": {
+      "bytes": 2124,
+      "sha256": "a6432b739ee021763e861d115e0b51ad691e3495e146f834d460573c9fc4f9af"
+    },
+    "inputs/src_grid_4x8.nc": {
+      "bytes": 3300,
+      "sha256": "78bfa8c0e9d8d6c483b69bca64448ddd04fa02899cef0fa505dbdcfc2c7785a2"
+    },
+    "expected.json": {
+      "bytes": 2149,
+      "sha256": "b644bce73ee3bd4258b626f393b88cf222032f20b9c76b2a27c15c74472b5325"
+    }
+  },
+  "run": {
+    "cwd": "fresh temp dir holding the two grid files",
+    "command": "ESMF_RegridWeightGen -s src_grid_4x8.nc -d dst_grid_3x6.nc -m bilinear -w weights.nc",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "url": "https://conda.anaconda.org/conda-forge/win-64/esmf-8.4.0-nompi_h693c31f_5.conda",
+    "sha256": "252b42dcee6a41bdd89ef5e40565f69e1de907108096bc06a3fcf5b0791b5de8",
+    "members": [
+      "Library/bin/ESMF_RegridWeightGen.exe (the engine; the inputs are synthetic)"
+    ]
+  }
+}

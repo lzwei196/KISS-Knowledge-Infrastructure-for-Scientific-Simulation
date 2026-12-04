@@ -1,0 +1,160 @@
+kiss_lock_version: 1
+model: PIHM
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-11-29'
+provenance:
+  method: 'hand-written from the PSUmodeling/MM-PIHM repository tag v1.0.0 (the KI''s
+    version): the bundled SUNDIALS CVODE is configured and built as static libraries
+    with the pinned portable CMake (MinGW Makefiles) and the pinned WinLibs gcc/mingw32-make,
+    then the Makefile''s Flux-PIHM source list (SRCS_ plus the Noah LSM and SPA modules,
+    -D_PIHM_ -D_NOAH_, OpenMP) is compiled in one gcc call against it; the executable
+    lands as flux-pihm.exe at the repository root, where the KI preflight expects
+    flux-pihm; product recorded by lock_prove'
+  upstream: https://github.com/PSUmodeling/MM-PIHM
+  release: v1.0.0 (498d1d0bd1)
+  cmake: https://github.com/Kitware/CMake/releases/tag/v4.5.1 (windows-x86_64 portable
+    zip, hash from the release's SHA-256 file)
+  cmake_note: the bundled CVODE's CMakeLists asks for CMake 3.1.3; CMake 4.x needs
+    -DCMAKE_POLICY_VERSION_MINIMUM=3.5 to configure it
+  proved:
+    date: '2026-11-29'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+  probe_note: flux-pihm prints its usage only when started without arguments and reads
+    nothing else; the probe passes an unknown option and pins the optparse rejection
+    line
+toolchain:
+- name: 7zr
+  kind: file
+  url: https://github.com/ip7z/7zip/releases/download/26.03/7zr.exe
+  sha256: ad4c82fadcbdf93c03b4fc440f300509c7d60c5c2f4d183e35d9d70d6957037d
+  size: 602624
+  member: 7zr.exe
+- name: winlibs
+  kind: archive
+  extract: false
+  url: https://github.com/brechtsanders/winlibs_mingw/releases/download/16.2.0posix-14.0.0-ucrt-r1/winlibs-x86_64-posix-seh-gcc-16.2.0-mingw-w64ucrt-14.0.0-r1.7z
+  sha256: 9714f9e55905000ec2a066ae033abdfe8c93083a925e3fe015d3c7cc4bb1c918
+  member: winlibs.7z
+  size: 110115225
+- name: cmake
+  kind: archive
+  url: https://github.com/Kitware/CMake/releases/download/v4.5.1/cmake-4.5.1-windows-x86_64.zip
+  sha256: bfe6eadb245dc8213e0d3feea316b520cb2aae92f5667ffd76059ba6b05c430c
+  size: 56581138
+  extract: true
+  strip_components: 1
+artifacts:
+- name: source
+  kind: archive
+  url: https://github.com/PSUmodeling/MM-PIHM/archive/refs/tags/v1.0.0.zip
+  sha256: b8c1e7df034806a0174720a3e5694bc03b4544d0b4073c3ee38b4ec39b68642f
+  size: 6872796
+  extract: true
+  strip_components: 1
+  into: source/repo
+build:
+  reason: gfortran 16.2 embeds absolute source paths in runtime location strings and
+    ignores -ffile-prefix-map for them (verified for DSSAT 2026-11-17); the executable
+    is accepted by PE header, runtime closure and its startup banner
+  reproducible: false
+  steps:
+  - command:
+    - $PREFIX/.toolchain/7zr/7zr.exe
+    - x
+    - $PREFIX/.toolchain/winlibs/winlibs.7z
+    - -o$PREFIX/.toolchain/winlibs
+    - -y
+    timeout: 900
+  - command:
+    - $PREFIX/.toolchain/cmake/bin/cmake.exe
+    - -S
+    - $PREFIX/source/repo/cvode
+    - -B
+    - $PREFIX/source/repo/cvode/build
+    - -G
+    - MinGW Makefiles
+    - -DCMAKE_MAKE_PROGRAM=$PREFIX/.toolchain/winlibs/mingw64/bin/mingw32-make.exe
+    - -DCMAKE_C_COMPILER=$PREFIX/.toolchain/winlibs/mingw64/bin/gcc.exe
+    - -DCMAKE_BUILD_TYPE=Release
+    - -DCMAKE_INSTALL_PREFIX=$PREFIX/source/repo/cvode/instdir
+    - -DBUILD_SHARED_LIBS=OFF
+    - -DBUILD_STATIC_LIBS=ON
+    - -DEXAMPLES_ENABLE_C=OFF
+    - -DEXAMPLES_INSTALL=OFF
+    - -DCMAKE_INSTALL_LIBDIR=lib
+    - -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+    env: &id001
+      PATH: $PREFIX/.toolchain/winlibs/mingw64/bin;C:\Windows\System32;C:\Windows
+      SOURCE_DATE_EPOCH: '1700000000'
+    timeout: 900
+  - command:
+    - $PREFIX/.toolchain/cmake/bin/cmake.exe
+    - --build
+    - $PREFIX/source/repo/cvode/build
+    - --parallel
+    - '4'
+    env: *id001
+    timeout: 1800
+  - command:
+    - $PREFIX/.toolchain/cmake/bin/cmake.exe
+    - --install
+    - $PREFIX/source/repo/cvode/build
+    env: *id001
+    timeout: 600
+  - command:
+    - $PYTHON
+    - -I
+    - -c
+    - "import pathlib, subprocess, sys\ngcc, repo = sys.argv[1], pathlib.Path(sys.argv[2])\n\
+      lines = (repo / 'Makefile').read_text(encoding='utf-8', errors='replace').splitlines()\n\
+      srcs, grab = [], False\nfor line in lines:\n    if line.startswith('SRCS_ ='):\n\
+      \        grab = True\n    if grab:\n        srcs += [t for t in line.replace('SRCS_\
+      \ =', '').replace(chr(92), ' ').split() if t.endswith('.c')]\n        if not\
+      \ line.rstrip().endswith(chr(92)):\n            break\nnoah = ['noah/lsm_init.c',\
+      \ 'noah/lsm_func.c', 'noah/lsm_read.c', 'noah/noah.c', 'noah/noah_glacial_only.c',\
+      \ 'noah/topo_radn.c', 'spa/spa.c']\ninst = repo / 'cvode' / 'instdir'\n# MinGW\
+      \ has no timegm(); the UCRT's _mkgmtime has the same contract\ncmd = [gcc, '-O2',\
+      \ '-fopenmp', '-w', '-fpermissive', '-Dtimegm=_mkgmtime', '-D_PIHM_', '-D_NOAH_',\
+      \ '-I', str(repo / 'src' / 'include'), '-I', str(inst / 'include'),\n      \
+      \ *[str(repo / 'src' / f) for f in srcs + noah], '-L', str(inst / 'lib'), '-lsundials_cvode',\
+      \ '-lsundials_nvecserial', '-lm', '-static',  # static: no libgomp/libgcc DLLs\
+      \ to ship\n       '-o', str(repo / 'flux-pihm.exe')]\nr = subprocess.run(cmd,\
+      \ capture_output=True, text=True)\nif r.returncode:\n    print(r.stderr[-4000:]);\
+      \ raise SystemExit('gcc exited ' + str(r.returncode))\nprint('flux-pihm.exe\
+      \ built from', len(srcs) + len(noah), 'C files against the bundled CVODE')\n"
+    - $PREFIX/.toolchain/winlibs/mingw64/bin/gcc.exe
+    - $PREFIX/source/repo
+    env:
+      SOURCE_DATE_EPOCH: '1700000000'
+    timeout: 1800
+product:
+  path: source/repo/flux-pihm.exe
+  version_probe:
+  - -h
+  expect_output: Option not recognizable
+  probe_timeout: 60
+  verify: probe
+  runtime_closure: []
+  observed_example:
+    sha256: 77e993c5077713910403279ea297080e9548c93610507ebc767307831ec04c33
+    size: 787970
+  observed_probe_output: 'Option not recognizable invalid option -- ''h''
+
+
+    Exiting from ParseCmdLineParam...'
+python:
+  requirements:
+  - affine==3.0.1
+  - attrs==26.1.0
+  - certifi==2026.11.20
+  - click-plugins==1.1.1.2
+  - click==8.5.1
+  - cligj==0.7.2
+  - numpy==2.4.6
+  - pyparsing==3.3.3
+  - rasterio==1.4.4
+  - shapely==2.2.0
+  resolved_with: "pip dry-run report on CPython 3.11.0 win-amd64, 2026-11-29; closure of the KI preflight's imports (numpy, rasterio, shapely) and the manifest's python_deps, versions shared with the other locks; proved 2026-11-29 on Windows 10 AMD64: the pins installed into a fresh venv (pip check ok) and the imports succeeded"

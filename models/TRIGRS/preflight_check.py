@@ -13,7 +13,9 @@ MODEL_ID = "TRIGRS"
 KI_DIR = Path(__file__).resolve().parent
 MODEL_DIR = KI_DIR.parent
 PYTHON_ENV = Path("KISSPATH_PYTHON_ENV/bin/python")
-TRIGRS_BINARY = MODEL_DIR / "bin" / "trg"
+# Windows: the lock builds the serial target in place, at binaries/TRIGRS/src/TRIGRS/trg.exe.
+TRIGRS_BINARY = (Path("KISSPATH_BINARIES/TRIGRS/src/TRIGRS/trg.exe") if os.name == "nt"
+                 else MODEL_DIR / "bin" / "trg")
 TRIGRS_SOURCE_DIR = MODEL_DIR / "source" / "repo" / "source" / "trigrs_full" / "src" / "TRIGRS"
 TOPOINDEX_BINARY = MODEL_DIR / "source" / "repo" / "source" / "trigrs_full" / "src" / "TopoIndex" / "tpx"
 TRIPLETS = KI_DIR / "diagnostics" / "triplets.yaml"
@@ -206,8 +208,9 @@ def main():
     check_import_with_env(checks, "numpy")
     check_py_compile(checks)
 
-    check_file(checks, TRIGRS_SOURCE_DIR / "Makefile", "TRIGRS source Makefile")
-    check_dir(checks, TRIGRS_SOURCE_DIR, "TRIGRS source")
+    # The source checkout is only needed where the engine is built in place (Linux); the Windows lock installs it built.
+    check_file(checks, TRIGRS_SOURCE_DIR / "Makefile", "TRIGRS source Makefile", critical=os.name != "nt")
+    check_dir(checks, TRIGRS_SOURCE_DIR, "TRIGRS source", critical=os.name != "nt")
     check_file(checks, TRIGRS_BINARY, "TRIGRS serial binary", executable=True)
     check_binary_starts(checks, TRIGRS_BINARY)
     check_file(checks, TOPOINDEX_BINARY, "TopoIndex companion binary", critical=False, executable=True)

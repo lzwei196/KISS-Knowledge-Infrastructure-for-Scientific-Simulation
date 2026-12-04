@@ -13,11 +13,14 @@ from pathlib import Path
 MODEL_ID = "ForeFire"
 KI_DIR = Path(__file__).resolve().parent
 PYTHON_ENV = Path("KISSPATH_PYTHON_ENV/bin/python")
-FOREFIRE_BINARY = Path(
-    "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/ForeFire/source/repo/bin/forefire"
-)
+# Windows: the ForeFire lock builds the pinned source under binaries/ForeFire/source/repo and copies the
+# MSYS2 netCDF C++4 DLL (libnetcdf_c++4-1.dll) and its closure beside bin/forefire.exe.
+FOREFIRE_BINARY = (Path("KISSPATH_BINARIES/ForeFire/source/repo/bin/forefire.exe") if os.name == "nt"
+                   else Path("KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/ForeFire/source/repo/bin/forefire"))
 TRIPLETS = KI_DIR / "diagnostics" / "triplets.yaml"
-NETCDF_CXX_SONAME = "libnetcdf-cxx4.so.1"
+NETCDF_CXX_SONAME = "libnetcdf_c++4-1.dll" if os.name == "nt" else "libnetcdf-cxx4.so.1"
+# The MERIT DEM and GLC_FCS30 rasters are user-supplied landscape data, not part of the installation.
+DATA_CRITICAL = os.name != "nt"
 
 CHECKS = []
 
@@ -92,7 +95,7 @@ def check_dir(path, label, critical=True, non_empty=True):
 def netcdf_library_dir(binary):
     env = os.environ
     bin_dir = Path(binary).resolve().parent
-    candidates = []
+    candidates = [bin_dir]  # Windows: the lock stages the DLL closure beside the executable
     if env.get("NETCDF_HOME"):
         candidates.append(Path(env["NETCDF_HOME"]) / "lib")
     candidates.append(bin_dir.parent / "lib")
@@ -288,8 +291,8 @@ def main():
         check_import(module, critical=True)
     check_import_any(["rasterio", "osgeo.gdal"], "raster reader (rasterio or GDAL)", critical=True)
 
-    check_dir("KISSPATH_DATA/MERIT_DEM", "MERIT DEM data directory", critical=True)
-    check_dir("KISSPATH_DATA/vegetation/GLCFCS30", "GLC_FCS30 vegetation data directory", critical=True)
+    check_dir("KISSPATH_DATA/MERIT_DEM", "MERIT DEM data directory", critical=DATA_CRITICAL)
+    check_dir("KISSPATH_DATA/vegetation/GLCFCS30", "GLC_FCS30 vegetation data directory", critical=DATA_CRITICAL)
 
     failed = [c for c in CHECKS if c["status"] == "fail"]
     print()

@@ -1,0 +1,90 @@
+kiss_lock_version: 1
+model: MARRMoT
+platform: windows
+architecture: x86_64
+status: proven
+generated: '2026-11-17'
+provenance:
+  method: hand-written from the observed Windows manifest (GNU Octave portable archive
+    and the v2.1.2 source commit); archive hashes from the recipe and a verified download;
+    product recorded by lock_prove
+  proved:
+    date: '2026-11-17'
+    machine: Windows 10 AMD64
+    method: tools/lock_prove.py clean prefix run
+toolchain:
+- name: 7zr
+  kind: file
+  url: https://github.com/ip7z/7zip/releases/download/26.03/7zr.exe
+  sha256: ad4c82fadcbdf93c03b4fc440f300509c7d60c5c2f4d183e35d9d70d6957037d
+  size: 602624
+  member: 7zr.exe
+artifacts:
+- name: octave
+  kind: archive
+  extract: false
+  url: https://ftp.gnu.org/gnu/octave/windows/octave-11.3.0-w64.7z
+  sha256: fd3cf0e885467a15211b8ceded42800432a5462481324d49a896ef257e05d1a0
+  size: 481127074
+  member: octave-11.3.0-w64.7z
+- name: source
+  kind: archive
+  url: https://github.com/wknoben/MARRMoT/archive/a95b925669385e6c747637dec45c848601177ea4.zip
+  sha256: 51a0f0130aa72c7cbc9c07872acc5a354aa16e9452cf2959780d34124dc71410
+  size: 6617328
+  strip_components: 1
+  into: source/repo
+build:
+  steps:
+  - command:
+    - $PREFIX/.toolchain/7zr/7zr.exe
+    - x
+    - $PREFIX/octave-11.3.0-w64.7z
+    - -o$PREFIX/octave
+    - -y
+    timeout: 1800
+product:
+  path: octave/octave-11.3.0-w64/mingw64/bin/octave-cli.exe
+  version_probe:
+  - --no-gui
+  - --no-window-system
+  - --version
+  expect_output: GNU Octave .*version 11\.3\.0
+  runtime_closure:
+  - source/repo/MARRMoT/Models/Model files/m_01_collie1_1p_1s.m
+  sha256: 387ac823fb5b01b3407fb34edda6ab1cdba0c9619841a0f6dee323d05a850f2d
+  size: 26112
+  observed_probe_output: 'GNU Octave (x86_64-w64-mingw32) version 11.3.0
+
+    Copyright (C) 1993-2026 The Octave Project Developers.
+
+    License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>
+
+
+    This is free software; see the source code for copying conditions.
+
+    There is NO WARRANTY, to the extent permitted by law.
+
+
+    Home page:            <https://octave.org>
+
+    Support resources:    <https://octave.org/support>
+
+    Im'
+python:
+  requirements:
+  - contourpy==1.3.3
+  - cycler==0.12.1
+  - fonttools==4.68.0
+  - kiwisolver==1.5.1
+  - matplotlib==3.11.2
+  - numpy==2.4.6
+  - packaging==26.3
+  - pandas==3.1.1
+  - pillow==13.0.0
+  - pyparsing==3.3.3
+  - python-dateutil==4.0.0
+  - tzdata==2026.6
+  - xarray==2026.9.0
+  resolved_with: pip 22.3 dry-run report on CPython 3.11.0 win-amd64, 2026-11-17;
+    full closure of the manifest's python_deps

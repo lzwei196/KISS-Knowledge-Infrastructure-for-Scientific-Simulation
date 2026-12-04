@@ -14,3 +14,18 @@ Read this KI's SKILL.md, diagnostics and upstream installation documentation. No
 ## Verification scope
 
 The recorded classification covers software installation and its startup/import probe. It does not establish successful basin/site simulation, scientific validity, available forcing/observations, or calibration readiness. Installation files can be cleaned after testing; retain this record and the test logs.
+
+## Windows (2026-12-02): declared unsupported
+
+ELMFIRE is listed in `kiss/platform_support.yaml` as unsupported on Windows, so the
+Desktop says "not available on Windows" instead of starting an agent. The reasons,
+checked against upstream tag 2025.0717 (commit `168c8d41`): every source file uses the
+Fortran 2008 MPI bindings unconditionally (`USE MPI_F08`, typed communicators,
+`MPI_WIN_ALLOCATE_SHARED` shared-memory windows), and on Windows those bindings exist only
+in Intel MPI with the Intel compilers (an installer, not a pinnable archive); MS-MPI with
+MinGW gfortran offers the classic `mpi` module only. The upstream `build/visual_studio`
+solution targets that Intel stack. Beyond the engine, this KI's preflight requires
+`mpirun` and the GDAL command-line tools (`gdalinfo`, `gdalwarp`, `gdal_translate`,
+`gdal_calc.py`) plus the `osgeo.gdal` binding, and its reference case
+(`tutorial01_constant_wind`) is upstream's bash pipeline needing `bash` and `bc`. The
+recorded attempt above is the Linux server's.

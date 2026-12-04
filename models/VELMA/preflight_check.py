@@ -15,8 +15,12 @@ TOOLS_DIR = os.path.join(KI_DIR, "tools")
 RUN_VELMA = os.path.join(TOOLS_DIR, "run_velma.py")
 # REAL engine: EPA VELMA 2.1 JVelma.jar, driven headless by tools/run_velma_engine.py.
 RUN_ENGINE = os.path.join(TOOLS_DIR, "run_velma_engine.py")
-ENGINE_LAUNCHER = "KISSPATH_HOME/engine_builds_20261006/VELMA/run_velma_headless.sh"
-ENGINE_JAR = "KISSPATH_HOME/engine_builds_20261006/VELMA/jars/JVelma.jar"
+# Windows installs the user-supplied JVelma.jar, a pinned Temurin JRE and a .cmd launcher from the VELMA lock.
+ENGINE_LAUNCHER = ("KISSPATH_BINARIES/VELMA/run_velma_headless.cmd" if os.name == "nt"
+                   else "KISSPATH_HOME/engine_builds_20261006/VELMA/run_velma_headless.sh")
+ENGINE_JAR = ("KISSPATH_BINARIES/VELMA/jars/JVelma.jar" if os.name == "nt"
+              else "KISSPATH_HOME/engine_builds_20261006/VELMA/jars/JVelma.jar")
+LOCK_JAVA = "KISSPATH_BINARIES/VELMA/jre/bin/java.exe"
 TRIPLETS = os.path.join(KI_DIR, "diagnostics", "triplets.yaml")
 # interpreter for the import checks: $KI_PYTHON, else the HydroCraft python_env, else this python
 _ENV_PY = os.environ.get("KI_PYTHON", "")
@@ -139,7 +143,7 @@ def check_help_start(path, label, critical=True, marker="Run VELMA"):
 def check_engine_starts(critical=True):
     """java + JVelma.jar: the command-line class must print its version banner."""
     subject = f"{ENGINE_JAR}:gov.epa.velmasimulator.VelmaSimulatorCmdLine"
-    java = shutil.which("java")
+    java = LOCK_JAVA if os.name == "nt" and os.path.isfile(LOCK_JAVA) else shutil.which("java")
     if not java:
         line("FAIL", "java", "java not on PATH (VELMA 2.1 needs Java 7+)")
         add_check("binary", "java", critical, "fail", recovery_hint("Install a JDK/JRE (OpenJDK 21 works)"))

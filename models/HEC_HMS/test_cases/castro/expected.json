@@ -1,0 +1,56 @@
+{
+  "description": "Expected results for the official HEC-HMS 4.14 sample project castro (Castro Valley urban study; basin 'Castro 1' with 4 subbasins, 2 reaches and junction Outlet; precipitation GageWts from castro.dss; control Jan73 = 16 January 1973 03:00..12:55 at 5 min), run 'Current' computed headlessly by the real engine through its Jython API. inputs/castro are the unmodified project files of HEC-HMS-4.14/samples.zip (the previously computed Current.*/Future.* outputs, results/ and maps/ of the sample are left out so every output is written by this run). Recorded from a clean compute with the installed HEC-HMS 4.14; deterministic.",
+  "engine_version": "HEC-HMS 4.14 (portable package, bundled JRE)",
+  "output_files": [
+    "castro/Current.log",
+    "castro/Current.dss",
+    "castro/results/RUN_Current.results"
+  ],
+  "numeric_checks": [
+    {
+      "name": "outlet_values",
+      "expected": 120,
+      "tol": 0,
+      "why": "5-minute values 16Jan1973 03:00..12:55 in //Outlet/FLOW//5Minute/RUN:Current/"
+    },
+    {
+      "name": "outlet_peak_cfs",
+      "expected": 540.2749049621924,
+      "tol": 0.5,
+      "why": "peak outflow at junction Outlet, cfs"
+    },
+    {
+      "name": "outlet_peak_m3s",
+      "expected": 15.298881601321783,
+      "tol": 0.02,
+      "why": "the same peak in m3/s"
+    },
+    {
+      "name": "outlet_peak_index",
+      "expected": 47,
+      "tol": 0,
+      "why": "index of the peak (16Jan1973 06:55)"
+    },
+    {
+      "name": "outlet_sum_cfs",
+      "expected": 35284.94126182897,
+      "tol": 20.0,
+      "why": "sum of the 120 ordinates, cfs (volume proxy)"
+    },
+    {
+      "name": "outlet_last_cfs",
+      "expected": 100.6737772099861,
+      "tol": 0.1,
+      "why": "outflow at 12:55, cfs"
+    },
+    {
+      "name": "log_errors",
+      "expected": 0,
+      "tol": 0,
+      "why": "no 'ERROR n:' lines in Current.log"
+    }
+  ],
+  "recorded_on": "2026-12-03",
+  "recorded_with": "HEC-HMS 4.14 portable package, Windows x86_64 lock (kiss/locks/HEC_HMS/windows-x86_64.yaml)",
+  "upstream": "HEC-HMS_414_Portable.zip (USACE Hydrologic Engineering Center, hec-downloads release 1.0.47), member HEC-HMS-4.14/samples.zip -> samples/castro (US Government work, public domain)"
+}

@@ -1,0 +1,13 @@
+{
+  "nx": 20,
+  "ny": 10,
+  "len1_m": 20.0,
+  "len2_m": 10.0,
+  "elevation_m": 0.0,
+  "manning_n": 0.01,
+  "dam_x_m": 5.0,
+  "stage_left_m": 2.0,
+  "stage_right_m": 0.5,
+  "yieldstep_s": 0.5,
+  "finaltime_s": 5.0
+}

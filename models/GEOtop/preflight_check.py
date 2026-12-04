@@ -12,7 +12,12 @@ from pathlib import Path
 MODEL_ID = "GEOtop"
 KI_DIR = Path(__file__).resolve().parent
 MODEL_ROOT = KI_DIR.parent
-GEOTOP_BINARY = MODEL_ROOT / "geotop"
+# Windows: the GEOtop lock builds the v3.0 tree under binaries/GEOtop (source/repo/build/geotop.exe)
+GEOTOP_BINARY = (
+    Path("KISSPATH_BINARIES/GEOtop/source/repo/build/geotop.exe") if os.name == "nt" else MODEL_ROOT / "geotop"
+)
+# The server datasets (CMFD forcing, HWSD) are project inputs on Windows, not part of the installation.
+DATA_CRITICAL = os.name != "nt"
 HYDRO_PYTHON = Path("KISSPATH_PYTHON_ENV/bin/python_with_gdal")
 FALLBACK_HYDRO_PYTHON = Path("KISSPATH_PYTHON_ENV/bin/python")
 DIAGNOSTIC_TRIPLETS = KI_DIR / "diagnostics" / "triplets.yaml"
@@ -85,11 +90,12 @@ def check_import(module, critical=True, python_exe=None):
     return ok
 
 
-def check_python_tool_syntax(tool_paths, critical=True):
-    subject = f"{HYDRO_PYTHON}: py_compile KI tools"
+def check_python_tool_syntax(tool_paths, critical=True, python_exe=None):
+    python_exe = Path(python_exe or HYDRO_PYTHON)   # the interpreter main() selected (the plain one when python_with_gdal is absent)
+    subject = f"{python_exe}: py_compile KI tools"
     try:
         with tempfile.TemporaryDirectory() as pyc_tmp:  # keep __pycache__ out of the KI
-            cmd = [str(HYDRO_PYTHON), "-X", f"pycache_prefix={pyc_tmp}", "-m", "py_compile"] + [str(p) for p in tool_paths]
+            cmd = [str(python_exe), "-X", f"pycache_prefix={pyc_tmp}", "-m", "py_compile"] + [str(p) for p in tool_paths]
             proc = subprocess.run(cmd, text=True, capture_output=True, timeout=30)
         ok = proc.returncode == 0
         err = (proc.stderr or proc.stdout).strip().splitlines()
@@ -172,14 +178,13 @@ def main():
     check_dir(KI_DIR / "tools", "KI tools directory", critical=True)
     for tool in tool_files:
         check_file(tool, tool.relative_to(KI_DIR), critical=True)
-    check_python_tool_syntax(tool_files, critical=True)
+    check_python_tool_syntax(tool_files, critical=True, python_exe=python_exe)
 
     for module in (
         "numpy",
         "pandas",
         "rasterio",
         "pyproj",
-        "osgeo.gdal",
         "ki_tools_common.load_forcing",
         "ki_tools_common.humidity",
         "ki_tools_common.soil_utils",
@@ -187,21 +192,23 @@ def main():
         "whitebox",
     ):
         check_import(module, critical=True, python_exe=python_exe)
+    # GDAL's Python binding has no PyPI wheel on Windows; the tools read rasters with rasterio there
+    check_import("osgeo.gdal", critical=os.name != "nt", python_exe=python_exe)
 
     cmfd_root = Path("KISSPATH_FORCING/Data_forcing_03hr_010deg")
-    check_dir(cmfd_root, "CMFD V2.0 3-hourly forcing root", critical=True)
+    check_dir(cmfd_root, "CMFD V2.0 3-hourly forcing root", critical=DATA_CRITICAL)
     for subdir in ("Temp", "Prec", "SRad", "LRad", "Wind", "SHum", "Pres"):
-        check_dir(cmfd_root / subdir, f"CMFD {subdir} subdirectory", critical=True)
+        check_dir(cmfd_root / subdir, f"CMFD {subdir} subdirectory", critical=DATA_CRITICAL)
 
     check_file(
         Path("KISSPATH_STATIC/HWSD_RASTER/hwsd.bil"),
         "HWSD raster",
-        critical=True,
+        critical=DATA_CRITICAL,
     )
     check_file(
         Path("KISSPATH_STATIC/HWSD_DATA.csv"),
         "HWSD attribute table",
-        critical=True,
+        critical=DATA_CRITICAL,
     )
 
     check_dir(Path("KISSPATH_FORCING"), "MSWX forcing root", critical=False)

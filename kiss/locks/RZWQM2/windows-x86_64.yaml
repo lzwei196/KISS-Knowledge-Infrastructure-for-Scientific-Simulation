@@ -1,0 +1,38 @@
+kiss_lock_version: 1
+model: RZWQM2
+platform: windows
+architecture: x86_64
+status: manual
+generated: '2026-11-22'
+provenance:
+  method: 'hand-written manual lock (stage 6 route): RZWQM2''s Windows program RZWQMrelease.exe is distributed by
+    USDA-ARS through a registration form, so the user supplies the executable and the host verifies it structurally
+    (PE, plausible size), records its bytes and places it under the rzwqm2 prefix; the KI preflight, repaired in
+    batch 4 for native Windows, resolves it there and launches it once without inputs'
+  upstream: https://www.ars.usda.gov/plains-area/fort-collins-co/center-for-agricultural-resources-research/rangeland-resources-systems-research/docs/system/rzwqm2/
+  release: RZWQM2 (the Windows release executable RZWQMrelease.exe the KI documents)
+toolchain: []
+artifacts:
+- name: rzwqm2-release
+  kind: manual
+  filename: RZWQMrelease.exe
+  url: https://www.ars.usda.gov/research/software/download/?softwareid=412&modecode=30-12-30-25
+  accept:
+    pe: true
+    min_size: 1000000
+build:
+  steps: []
+product:
+  path: RZWQMrelease.exe
+  verify: probe
+  runtime_closure: []
+  probe_timeout: 25
+python:
+  requirements:
+  - numpy==2.4.6
+  - packaging==26.4
+  - pandas==3.1.1
+  - python-dateutil==4.0.0
+  - tzdata==2026.6
+  - xarray==2026.9.0
+  resolved_with: "pip dry-run report on CPython 3.11.0 win-amd64, 2026-11-28; closure of the KI preflight's imports (numpy, pandas, xarray) and the manifest's python_deps, versions shared with the other locks; proved 2026-11-28 on Windows 10 AMD64: the pins installed into a fresh venv (pip check ok) and the imports succeeded"

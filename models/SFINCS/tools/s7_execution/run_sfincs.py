@@ -41,7 +41,8 @@ from pathlib import Path
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
 
-DEFAULT_SFINCS = "KISSPATH_BINARIES/sfincs/bin/sfincs"
+DEFAULT_SFINCS = ("KISSPATH_BINARIES/SFINCS/source/repo/bin/sfincs.exe" if os.name == "nt"   # the Windows lock product
+                  else "KISSPATH_BINARIES/sfincs/bin/sfincs")
 
 
 def validate_inputs(args):

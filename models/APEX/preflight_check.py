@@ -174,6 +174,7 @@ def check_wine_and_start(checks: list[dict]) -> None:
     native_windows = os.name == "nt"
     wine = None if native_windows else shutil.which("wine")
     launcher = str(BINARY) if native_windows else wine
+    command_hint = str(BINARY) if native_windows else f"wine {BINARY}"
     add_check(
         checks,
         kind="binary",
@@ -201,7 +202,7 @@ def check_wine_and_start(checks: list[dict]) -> None:
             or "YEAR" in output
             or "Fortran Pause" in output
         )
-        command = str(BINARY) if native_windows else f"wine {BINARY}"
+        command = command_hint
         fix = f"`{command}` did not reach APEX startup; inspect runtime/APEX errors and {DIAGNOSTICS}."
     except subprocess.TimeoutExpired as exc:
         output = ((exc.stdout or b"") if isinstance(exc.stdout, bytes) else (exc.stdout or ""))
@@ -209,11 +210,11 @@ def check_wine_and_start(checks: list[dict]) -> None:
         if isinstance(output, bytes):
             output = output.decode(errors="replace")
         started = "APEXRUN.DAT IS MISSING" in output or "Fortran Pause" in output
-        command = str(BINARY) if native_windows else f"wine {BINARY}"
+        command = command_hint
         fix = f"`{command}` timed out before recognizable startup; inspect runtime/APEX errors and {DIAGNOSTICS}."
     except Exception as exc:  # noqa: BLE001 - report every blocker, do not crash.
         started = False
-        command = str(BINARY) if native_windows else f"wine {BINARY}"
+        command = command_hint
         fix = f"`{command}` raised {type(exc).__name__}: {exc}; see {DIAGNOSTICS}."
 
     add_check(

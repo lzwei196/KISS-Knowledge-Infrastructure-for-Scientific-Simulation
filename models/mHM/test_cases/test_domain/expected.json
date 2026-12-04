@@ -1,0 +1,64 @@
+{
+  "description": "Expected results for mHM's official test_domain (Mosel basin at 24 km, 1990-01-01..1993-12-31 hourly time steps, daily discharge at gauge 398). inputs/ are the unmodified repository files test_domain/*.nml plus the input/ files the namelist reads (morph/, luse/, latlon/latlon_1.nc, meteo/pre, meteo/tavg, meteo/pet, gauge/00398.txt); the LAI netCDF, the optional_data/ folder, the PET-process meteo files and latlon_2.nc are not read by this namelist and are left out. Recorded from a clean run of the installed mhm v5.13.1; deterministic.",
+  "engine_version": "5.13.1 (commit 2aa1adc676593c84e1c59d0bd6d100def2081bee)",
+  "stdout_contains": "mHM: Finished!",
+  "output_files": [
+    "output_b1/daily_discharge.out",
+    "output_b1/discharge.nc",
+    "output_b1/mHM_Fluxes_States.nc",
+    "output_b1/mRM_Fluxes_States.nc"
+  ],
+  "numeric_checks": [
+    {
+      "name": "discharge_rows",
+      "expected": 1461,
+      "tol": 0,
+      "why": "daily rows 1990-01-01..1993-12-31"
+    },
+    {
+      "name": "qsim_first",
+      "expected": 20.2377495,
+      "tol": 0.05,
+      "why": "simulated discharge on 1990-01-01, m3/s"
+    },
+    {
+      "name": "qsim_last",
+      "expected": 621.2397099,
+      "tol": 0.7,
+      "why": "simulated discharge on 1993-12-31, m3/s"
+    },
+    {
+      "name": "qsim_mean",
+      "expected": 125.04141243983574,
+      "tol": 0.5,
+      "why": "mean simulated discharge 1990-1993, m3/s"
+    },
+    {
+      "name": "qsim_max",
+      "expected": 1123.0352069,
+      "tol": 2.0,
+      "why": "peak simulated daily discharge, m3/s"
+    },
+    {
+      "name": "nse_stdout",
+      "expected": 0.76691,
+      "tol": 0.001,
+      "why": "NSE printed by mHM for gauge 1"
+    },
+    {
+      "name": "kge_stdout",
+      "expected": 0.74597,
+      "tol": 0.001,
+      "why": "KGE printed by mHM for gauge 1"
+    },
+    {
+      "name": "nse_recomputed",
+      "expected": 0.76691,
+      "tol": 0.001,
+      "why": "NSE recomputed from daily_discharge.out"
+    }
+  ],
+  "recorded_on": "2026-12-03",
+  "recorded_with": "mhm v5.13.1, Windows x86_64 lock build (kiss/locks/mHM/windows-x86_64.yaml)",
+  "upstream": "github.com/mhm-ufz/mHM commit 2aa1adc676593c84e1c59d0bd6d100def2081bee, test_domain/ (LGPL-3.0; the repository's check/ cases run the same domain with modified namelists)"
+}

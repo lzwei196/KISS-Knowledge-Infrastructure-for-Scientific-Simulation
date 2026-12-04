@@ -1,0 +1,57 @@
+{
+  "description": "Expected results for OGGM's idealised constant-slope flowline glacier (oggm/tests/funcs.py::dummy_constant_bed with LinearMassBalance(2600 m), FluxBasedModel, fixed 10-day step, 500 years from an ice-free bed), as in oggm/tests/test_numerics.py::test_constant_bed. No data downloads: cfg.initialize_minimal(). inputs/idealised_bed.json carries the set-up. Recorded from clean runs of the installed oggm 1.6.3; deterministic (two runs gave identical values).",
+  "engine_version": "oggm 1.6.3",
+  "simulation": {
+    "bed": "rectangular, surface 3000 m -> 1000 m over 200 points of 100 m, width 3 pixels (300 m)",
+    "mass_balance": "LinearMassBalance ELA 2600 m, gradient 3 mm w.e. / m",
+    "model": "FluxBasedModel, glen_a = cfg.PARAMS['glen_a'] (2.4e-24), fs = 0, fixed_dt = 10 days",
+    "years": 500
+  },
+  "numeric_checks": [
+    {
+      "name": "final_year",
+      "expected": 500,
+      "tol": 0,
+      "why": "the model reached year 500"
+    },
+    {
+      "name": "glen_a",
+      "expected": 2.4e-24,
+      "tol": 1e-26,
+      "why": "default creep parameter read from oggm's params.cfg"
+    },
+    {
+      "name": "length_m",
+      "expected": 10800.0,
+      "tol": 100.0,
+      "why": "glacier length after 500 years (one 100 m grid cell tolerance)"
+    },
+    {
+      "name": "area_km2",
+      "expected": 3.24,
+      "tol": 0.03,
+      "why": "glacier area after 500 years (length x 300 m width)"
+    },
+    {
+      "name": "volume_km3",
+      "expected": 0.5560448,
+      "tol": 0.00056,
+      "why": "ice volume after 500 years"
+    },
+    {
+      "name": "max_thickness_m",
+      "expected": 191.58085,
+      "tol": 0.2,
+      "why": "maximum ice thickness along the flowline after 500 years"
+    },
+    {
+      "name": "specific_mb_mm_we",
+      "expected": 101.791,
+      "tol": 1.0,
+      "why": "specific mass balance at year 500 (still slightly positive: not yet in equilibrium, as the upstream test expects before year 700)"
+    }
+  ],
+  "recorded_on": "2026-12-03",
+  "recorded_with": "oggm 1.6.3, Windows x86_64 lock build (kiss/locks/OGGM/windows-x86_64.yaml)",
+  "provenance": "Synthetic set-up from OGGM's own test suite (oggm/tests/funcs.py, oggm/tests/test_numerics.py in the oggm 1.6.3 wheel pinned by the lock); upstream https://github.com/OGGM/oggm (BSD-3-Clause)."
+}

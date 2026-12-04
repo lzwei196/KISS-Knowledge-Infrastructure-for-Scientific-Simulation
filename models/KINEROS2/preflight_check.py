@@ -56,9 +56,11 @@ def main():
         import _k2lib as k2
         binary = k2.resolve_binary()
         with open(binary, "rb") as fh:
-            is_elf = fh.read(4) == b"\x7fELF"
+            head = fh.read(4)
+        # a Windows PE (the official ARS k2_x64.exe) on nt, a Linux ELF elsewhere
+        is_elf = head[:2] == b"MZ" if os.name == "nt" else head == b"\x7fELF"
         if not record("binary", os.path.realpath(binary), True, is_elf,
-                      "the file is not a Linux ELF executable; rebuild with "
+                      "the file is not a native executable for this platform; rebuild with "
                       "KISSPATH_HOME/engine_builds_20261006/KINEROS2/build.sh (see triplet dt_kineros2_020)"):
             binary = None
     except Exception as e:  # resolve_binary raises with the reason

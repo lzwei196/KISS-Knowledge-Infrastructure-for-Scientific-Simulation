@@ -1,0 +1,81 @@
+{
+  "description": "Expected results for routing a synthetic daily runoff field through the UW VIC_Routing sample network (samp_inputs: oh.flowd flow directions, oh.fract cell fractions, oh.uh_all unit hydrograph of the Ohio basin, 1/8 degree) to the ALDERSON station (column 76, row 30 of the sample station file; 29 upstream cells). The upstream package ships no VIC flux files, so inputs/flux/fluxes_<lat>_<lon> are SYNTHETIC: for each of the 29 cells, daily 1990 rows 'year month day prec et runoff baseflow' with baseflow 1 mm/day, et 1 mm/day, runoff 20 mm/day on 11-13 April 1990 and 0 otherwise, prec = runoff + 2. Velocity 1.5 m/s and diffusivity 800 m2/s as in the sample oh_rout.inp; cell size 12500 m instead of the sample's missing xmask file. Deterministic.",
+  "engine_version": "rout (UW-Hydro/VIC_Routing ee66188668154538b2605b001e78141d6b855deb, Lohmann et al. 1996/1998 routing)",
+  "stdout_contains": "Routing station: ALDERSON",
+  "result_files": [
+    "out/ALDER.day",
+    "out/ALDER.day_mm",
+    "out/ALDER.month",
+    "out/ALDER.year",
+    "ALDER.uh_s"
+  ],
+  "numeric_checks": [
+    {
+      "name": "day_rows",
+      "file": "out/ALDER.day",
+      "reduce": "n_rows",
+      "col": 3,
+      "expected": 365,
+      "tol": 0,
+      "why": "365 daily rows for 1990"
+    },
+    {
+      "name": "mean_daily_flow_cfs",
+      "file": "out/ALDER.day",
+      "reduce": "mean",
+      "col": 3,
+      "expected": 1577.2828,
+      "tol": 0.05,
+      "why": "mean routed streamflow at ALDERSON, cfs"
+    },
+    {
+      "name": "peak_daily_flow_cfs",
+      "file": "out/ALDER.day",
+      "reduce": "max",
+      "col": 3,
+      "expected": 28467.2617,
+      "tol": 1.0,
+      "why": "peak routed streamflow, cfs"
+    },
+    {
+      "name": "peak_day_index",
+      "file": "out/ALDER.day",
+      "reduce": "argmax",
+      "col": 3,
+      "expected": 101,
+      "tol": 0,
+      "why": "0-based day of the peak: 12 April 1990, one day after the pulse starts"
+    },
+    {
+      "name": "sum_daily_flow_cfs",
+      "file": "out/ALDER.day",
+      "reduce": "sum",
+      "col": 3,
+      "expected": 575708.22,
+      "tol": 10.0,
+      "why": "annual sum of daily flows, cfs"
+    },
+    {
+      "name": "annual_depth_mm",
+      "file": "out/ALDER.day_mm",
+      "reduce": "sum",
+      "col": 3,
+      "expected": 424.6938,
+      "tol": 0.02,
+      "why": "routed flow expressed as basin depth, mm/yr (365 x 1 mm baseflow + 3 x 20 mm pulse minus storage)"
+    },
+    {
+      "name": "april_mean_cfs",
+      "file": "out/ALDER.year",
+      "reduce": "row",
+      "col": 1,
+      "expected": 4066.7505,
+      "tol": 0.2,
+      "why": "mean April 1990 flow, cfs",
+      "row": 3
+    }
+  ],
+  "recorded_on": "2026-12-03",
+  "recorded_with": "rout (UW-Hydro/VIC_Routing ee661886), Windows x86_64 lock build (kiss/locks/Lohmann_Routing/windows-x86_64.yaml)",
+  "provenance": "Network files from https://github.com/UW-Hydro/VIC_Routing samp_inputs (UW Hydro, no licence file in the repository); flux files, stn.txt and rout.inp written for this case. The Linux server has not run this case yet."
+}

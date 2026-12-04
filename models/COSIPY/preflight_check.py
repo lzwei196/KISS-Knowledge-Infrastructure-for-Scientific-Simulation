@@ -21,6 +21,9 @@ MODEL_ID = "COSIPY"
 KI_DIR = Path(__file__).resolve().parent
 MODEL_ROOT = KI_DIR.parent
 SOURCE_DIR = MODEL_ROOT / "source" / "repo"
+# The Windows lock installs the cosipymodel wheel into the workspace interpreter; the author's source
+# checkout (entry point, default config and data) is then not part of the installation.
+PACKAGED = not SOURCE_DIR.is_dir()
 HYDRO_PYTHON = Path("KISSPATH_PYTHON_ENV/bin/python")
 NETCDF_SHIM = KI_DIR / "tools" / "_netcdf_shim"
 TRIPLETS = KI_DIR / "diagnostics" / "triplets.yaml"
@@ -179,7 +182,7 @@ print(json.dumps(out, sort_keys=True))
 """.replace("MODS", repr(modules))
 
     try:
-        proc = run_command([str(HYDRO_PYTHON), "-c", code], cwd=SOURCE_DIR, timeout=45)
+        proc = run_command([str(HYDRO_PYTHON), "-c", code], cwd=SOURCE_DIR if SOURCE_DIR.is_dir() else KI_DIR, timeout=45)
         payload = json.loads(proc.stdout.strip().splitlines()[-1]) if proc.stdout.strip() else {}
     except Exception as exc:  # noqa: BLE001
         payload = {name: {"ok": False, "error": f"import harness failed: {exc}"} for name in modules}
@@ -193,9 +196,10 @@ print(json.dumps(out, sort_keys=True))
             )
         else:
             fix = fail_fix(f"Install missing dependency into KISSPATH_PYTHON_ENV: {module}")
-        add_check("import", f"{module} via {HYDRO_PYTHON}", True, status, "" if status == "pass" else fix)
+        critical = not (PACKAGED and module == "COSIPY")   # the script module lives in the checkout only
+        add_check("import", f"{module} via {HYDRO_PYTHON}", critical, status, "" if status == "pass" else fix)
         detail = str(result.get("file") or result.get("error") or "")
-        print_result("import", f"{module} via {HYDRO_PYTHON}", status, True, detail)
+        print_result("import", f"{module} via {HYDRO_PYTHON}", status, critical, detail)
 
 
 def load_toml(path: Path) -> dict:
@@ -211,8 +215,8 @@ def load_toml(path: Path) -> dict:
 def check_default_config_data() -> None:
     config_path = SOURCE_DIR / "config.toml"
     constants_path = SOURCE_DIR / "constants.toml"
-    check_file(config_path, "default config.toml")
-    check_file(constants_path, "default constants.toml")
+    check_file(config_path, "default config.toml", critical=not PACKAGED)
+    check_file(constants_path, "default constants.toml", critical=not PACKAGED)
     if not config_path.is_file():
         return
 
@@ -231,9 +235,9 @@ def check_default_config_data() -> None:
         return
 
     check_file(forcing_path, "default forcing netCDF")
-    check_file(SOURCE_DIR / "data" / "static" / "Zhadang_static.nc", "default static netCDF")
-    check_file(SOURCE_DIR / "data" / "static" / "DEM" / "n30_e090_3arc_v2.tif", "default DEM")
-    check_file(SOURCE_DIR / "data" / "static" / "Shapefiles" / "Zhadang_RGI6.shp", "default shapefile")
+    check_file(SOURCE_DIR / "data" / "static" / "Zhadang_static.nc", "default static netCDF", critical=not PACKAGED)
+    check_file(SOURCE_DIR / "data" / "static" / "DEM" / "n30_e090_3arc_v2.tif", "default DEM", critical=not PACKAGED)
+    check_file(SOURCE_DIR / "data" / "static" / "Shapefiles" / "Zhadang_RGI6.shp", "default shapefile", critical=not PACKAGED)
 
     inspect_netcdf(forcing_path, ["T2", "RH2", "U2", "G", "PRES", "RRR"], "forcing variables")
     inspect_netcdf(SOURCE_DIR / "data" / "static" / "Zhadang_static.nc", ["HGT", "ASPECT", "SLOPE", "MASK"], "static variables")
@@ -288,8 +292,8 @@ def main() -> None:
 
     try:
         check_python_binary()
-        check_dir(SOURCE_DIR, "COSIPY source repository")
-        check_file(SOURCE_DIR / "COSIPY.py", "COSIPY entry point")
+        check_dir(SOURCE_DIR, "COSIPY source repository", critical=not PACKAGED)
+        check_file(SOURCE_DIR / "COSIPY.py", "COSIPY entry point", critical=not PACKAGED)
         check_dir(KI_DIR / "tools", "KI tools")
         for tool in ("run_cosipy.py", "convert_forcing.py", "convert_static.py", "parse_output.py"):
             check_file(KI_DIR / "tools" / tool, f"KI tool {tool}")

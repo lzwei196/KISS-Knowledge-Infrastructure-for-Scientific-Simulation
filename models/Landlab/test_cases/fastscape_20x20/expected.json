@@ -1,0 +1,81 @@
+{
+  "description": "Expected results for a 20x20 RasterModelGrid (dx 100 m) landscape-evolution run: initial elevations from inputs/initial_topography.txt, closed perimeter except one fixed-value outlet in the middle of the bottom edge, D8 FlowAccumulator with DepressionFinderAndRouter, FastscapeEroder (K 1e-4, m 0.5, n 1) and 1 mm/yr uplift, 50 steps of 1000 yr. The final grid is written by landlab.io.esri_ascii.dump and read back.",
+  "engine_version": "landlab 2.10.1",
+  "simulation": {
+    "grid": "20x20 nodes, 324 core nodes, dx 100 m",
+    "steps": 50,
+    "dt_yr": 1000,
+    "components": "FlowAccumulator(D8, DepressionFinderAndRouter), FastscapeEroder",
+    "runtime_seconds": "about 2"
+  },
+  "numeric_checks": [
+    {
+      "name": "asc_rows",
+      "expected": 20.0,
+      "tol": 0,
+      "why": "rows of the ESRI ASCII grid landlab wrote"
+    },
+    {
+      "name": "asc_cols",
+      "expected": 20.0,
+      "tol": 0,
+      "why": "columns of the ESRI ASCII grid landlab wrote"
+    },
+    {
+      "name": "z_max_core_m",
+      "expected": 49.3261628,
+      "tol": 0.05,
+      "why": "highest core-node elevation after 50 steps (m)"
+    },
+    {
+      "name": "z_mean_core_m",
+      "expected": 29.7059897,
+      "tol": 0.03,
+      "why": "mean core-node elevation after 50 steps (m)"
+    },
+    {
+      "name": "z_min_core_m",
+      "expected": 4.33371158,
+      "tol": 0.005,
+      "why": "lowest core-node elevation after 50 steps (m)"
+    },
+    {
+      "name": "n_core_nodes",
+      "expected": 324.0,
+      "tol": 0,
+      "why": "core nodes of the grid"
+    },
+    {
+      "name": "drainage_area_outlet_m2",
+      "expected": 3240000.0,
+      "tol": 1.0,
+      "why": "drainage area at the outlet node (m2) = all 324 core cells of 10000 m2"
+    },
+    {
+      "name": "drainage_area_max_m2",
+      "expected": 3240000.0,
+      "tol": 1.0,
+      "why": "largest drainage area on the grid (m2)"
+    },
+    {
+      "name": "n_core_nodes_routed",
+      "expected": 324.0,
+      "tol": 0,
+      "why": "core nodes whose flow receiver is another node (no unresolved pits)"
+    },
+    {
+      "name": "mean_erosion_m",
+      "expected": 26.1036969,
+      "tol": 0.03,
+      "why": "mean core-node erosion = initial + uplift - final (m)"
+    }
+  ],
+  "finished_normally": "exit code 0 of run_reference.py: engine importable, output file(s) written, every anchor within tolerance",
+  "recorded_on": "2026-12-03",
+  "recorded_with": "landlab 2.10.1, Windows x86_64 lock build (kiss/locks/Landlab/windows-x86_64.yaml)",
+  "provenance": {
+    "sample": "synthetic set-up written for this case (inputs/initial_topography.txt: numpy default_rng(12345) uniform 0-10 m plus 0.001*x tilt; inputs/params.json); not an upstream sample",
+    "license": "inputs: public domain (synthetic); landlab MIT"
+  },
+  "note": "Values recorded on Windows with the lock build on 2026-12-03 (two clean runs); the Linux server has not run this case yet."
+}

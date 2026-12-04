@@ -15,11 +15,10 @@ TRIPLETS = KI_DIR / "diagnostics" / "triplets.yaml"
 # This is the executable recorded for PyDeltaRCM in the KI manifest / models table.
 # It is a venv wrapper around /usr/bin/python3.12; invoking the wrapper path is
 # required so Python activates the venv package context.
-MODEL_PYTHON = Path(
-    "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/"
-    "PyDeltaRCM/venv/bin/python"
-)
-MODEL_CLI = MODEL_PYTHON.parent / "pyDeltaRCM"
+# The workspace interpreter (the host maps bin/python to Scripts/python.exe on Windows); the
+# pyDeltaRCM console script sits beside it, with .exe on Windows.
+MODEL_PYTHON = Path("KISSPATH_PYTHON_ENV/bin/python")
+MODEL_CLI = MODEL_PYTHON.parent / ("pyDeltaRCM.exe" if os.name == "nt" else "pyDeltaRCM")
 
 
 def fix(message):

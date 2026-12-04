@@ -69,7 +69,9 @@ import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-DEFAULT_ENGINE = "KISSPATH_HOME/engine_builds_20261006/HEC_HMS/run_hms_headless.sh"
+# Windows: the HEC_HMS lock writes run_hms_headless.cmd beside the official 4.14 portable package.
+DEFAULT_ENGINE = ("KISSPATH_BINARIES/HEC_HMS/run_hms_headless.cmd" if os.name == "nt"
+                  else "KISSPATH_HOME/engine_builds_20261006/HEC_HMS/run_hms_headless.sh")
 CFS_TO_M3S = 0.028316846592
 WORKDIR_MARKER = ".run_hms_engine_workdir"
 HEC_EPOCH = dt.datetime(1899, 12, 31)

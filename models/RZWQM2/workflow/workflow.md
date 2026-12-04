@@ -74,13 +74,13 @@ Every RZWQM2 simulation requires this layout. The binary runs from the scenario 
 
 **Canonical template**: `KISSPATH_HOME/RZWQM2/RZWQM2/template_bengbu/`
 
-This is a clean, validated Bengbu wheat project stripped of output files. It contains all 8 required input files, DSSAT crop databases (maize/wheat/soybean), and the pre-patched Linux binary.
+This is a clean Bengbu wheat project stripped of output files, with all 8 required input files and the DSSAT crop databases (maize/wheat/soybean). **It is a user-supplied scenario**: an author-local project that is not part of the official USDA-ARS release (the release's `DATA` library holds other examples, e.g. Corn-Akron). Downloading the release does not provide it; the user places their own complete scenario, or an official `DATA` example, at this path.
 
 **Why template-first**: RZWQM2 has dozens of config sections with exact Fortran fixed-width formatting. Generating from scratch is **not supported** — even one wrong column alignment causes silent errors or segfaults. The template approach is how RZWQM2 is used in practice, both by humans and agents.
 
 **What gets copied**: Everything — binary, config files, DSSAT database, RZX files, support files. The `initialize_scenario.py` tool also cleans old output files (.OUT, .PLT, .ana, .log) automatically.
 
-**Critical**: The RZWQM2 binary must be in the scenario directory. The template already contains it.
+**Engine**: `run_rzwqm2.py` runs the engine with the scenario directory as working directory, so the executable does not have to live inside the scenario. One declared runtime per platform: `KISSPATH_BINARIES/rzwqm2/RZWQMrelease.exe` on Windows, `KISSPATH_BINARIES/rzwqm2/main_ryzen_patched` on Linux (the author's Linux template copy also carried that binary). Never rename one engine into the other.
 
 **Tool**: `initialize_scenario.py` (preferred) or direct `shutil.copytree`
 

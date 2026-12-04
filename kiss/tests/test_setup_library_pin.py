@@ -107,7 +107,7 @@ def test_provider_finish_records_only_its_original_library(libraries, monkeypatc
         monkeypatch.setitem(providers.PROVIDERS, "fixture", fake)
         monkeypatch.setattr(providers, "run", provider)
         want = "cli:fixture"
-    c.handler._stream_agent_setup({"model": "Demo", "provider": want})
+    c.handler._stream_agent_setup({"model": "Demo", "provider": want, "agent_mode": "direct"})
     receipt = json.loads((c.root / "status.json").read_text())
     assert receipt["ok"], (receipt, c.output)
     assert receipt["verification_identity"] == identity(c, c.a, c.catalogue_a)
@@ -131,7 +131,7 @@ def test_activation_during_early_preflight_keeps_initial_context(libraries, monk
         return install.Step("preflight", True, "fixture early pass")
     monkeypatch.setattr(install, "run_preflight", preflight)
     monkeypatch.setattr(api, "run", lambda *args, **kwargs: pytest.fail("early pass needs no provider"))
-    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek"})
+    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek", "agent_mode": "direct"})
     receipt = json.loads((c.root / "status.json").read_text())
     assert receipt["ok"] and receipt["verification_identity"] == identity(c, c.a, c.catalogue_a)
     assert c.requirements == [["fixture-a"]]
@@ -149,7 +149,7 @@ def test_api_builtin_callback_after_activation_uses_original_helpers(libraries, 
         kwargs["setup_context"]["run_builtin"]()
         yield "Provider fixture completed\n"
     monkeypatch.setattr(api, "run", provider)
-    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek"})
+    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek", "agent_mode": "direct"})
     assert calls == [(c.ki.root, ["fixture-a"], c.a)]
 
 
@@ -186,7 +186,7 @@ def test_setup_exception_does_not_leave_handler_pinned(libraries, monkeypatch):
         c.activate()
         raise OSError("fixture preparation failure")
     monkeypatch.setattr(setup, "prepare", fail)
-    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek"})
+    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek", "agent_mode": "direct"})
     assert c.handler.library_root == c.b and c.handler.catalog is c.catalogue_b
     assert not {"library_root", "catalog", "catalogue_integrity_errors"}.intersection(vars(c.handler))
     assert setup_jobs.status(c.workroot, "Demo")["state"] == "failed"
@@ -197,7 +197,7 @@ def test_incomplete_activation_cannot_drop_catalogue_enrollment_errors(libraries
     # Activation's catalogue assignment has happened but its error/root pair
     # has not. Do not reinterpret B using A's clean enrollment error map.
     c.handler_type.catalog = c.catalogue_b
-    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek"})
+    c.handler._stream_agent_setup({"model": "Demo", "provider": "api:deepseek", "agent_mode": "direct"})
     assert c.responses[-1][0] == 409
     assert "library changed" in c.responses[-1][1]["error"]
     assert setup_jobs.status(c.workroot, "Demo") is None

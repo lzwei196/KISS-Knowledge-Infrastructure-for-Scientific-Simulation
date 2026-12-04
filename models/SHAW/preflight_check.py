@@ -56,7 +56,9 @@ MANIFEST_BINARY = installed_binary("shaw")
 # The execution helper defaults to this symlink, so verify it too.
 TOOL_DEFAULT_BINARY = installed_binary("shaw303")
 
-SHAW_DIST_DIR = HYDROCRAFT_ROOT / "model" / "shaw" / "Shaw303"
+# The Windows lock extracts the official Shaw303 distribution beside the managed binary.
+SHAW_DIST_DIR = next((c for c in (HYDROCRAFT_ROOT / "model" / "shaw" / "Shaw303", BINARY_DIR / "Shaw303") if c.is_dir()),
+                     HYDROCRAFT_ROOT / "model" / "shaw" / "Shaw303")
 
 checks = []
 
@@ -167,6 +169,8 @@ def check_binary_starts(path, label):
             input="",
             cwd=str(path.parent),
             text=True,
+            encoding="utf-8",
+            errors="replace",   # the Intel runtime prints its EOF message in the console code page
             capture_output=True,
             timeout=3,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0,

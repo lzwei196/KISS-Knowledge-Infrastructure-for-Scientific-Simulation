@@ -9,30 +9,71 @@ tools/run_openfoam.py; the fields are read with the KI's own
 tools/parse_openfoam_output.py. Exit 0 PASS, 2 checks failed, 3 engine missing.
 
 OpenFOAM lookup (the engine needs its etc/bashrc environment):
---foam-bashrc -> $OPENFOAM_BASHRC -> $WM_PROJECT_DIR/etc/bashrc (env already
-sourced) -> dir of `which foamRun` (../../../etc/bashrc) -> server default.
+--foam-bashrc -> $OPENFOAM_BASHRC -> --openfoam-bin / $OPENFOAM_BIN (foamRun;
+etc/bashrc is three levels up) -> $WM_PROJECT_DIR/etc/bashrc (env already
+sourced) -> dir of `which foamRun` (../../../etc/bashrc) -> the default engine
+(server build on Linux; on Windows the OpenFOAM lock's blueCFD-Core foamRun.exe).
+On Windows the KI run tool's build_env gives the environment blueCFD-Core's
+setvars_OF12.bat sets (no bash), and blockMesh.exe/foamRun.exe run with it.
 """
 import argparse, json, os, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 EXP = json.loads((HERE / "expected.json").read_text())
+# an engine variant (expected.json engine_variants) must also stay this close to the main (OpenFOAM-dev) values
+REL_TOL_DEV = EXP.get("engine_variant_max_rel_deviation", 0.01)
 TOOLS = HERE.parents[1] / "tools"
 RUN_TOOL = TOOLS / "run_openfoam.py"
 PARSE_TOOL = TOOLS / "parse_openfoam_output.py"
 _DEF = "KISSPATH_INTERNAL_NOT_SHIPPED/auto_dissect/_work/OpenFOAM/source/repo/etc/bashrc"
+# the Windows lock product (blueCFD-Core 2024-1 = OpenFOAM 12); its etc/bashrc is <tree>/OpenFOAM-12/etc/bashrc
+_DEF_BIN = "KISSPATH_BINARIES/OpenFOAM/blueCFD-Core-2024-1/OpenFOAM-12/platforms/mingw_w64Gcc122DPInt32Opt/bin/foamRun.exe"
+sys.path.insert(0, str(TOOLS))
+from run_openfoam import build_env  # noqa: E402  the KI's own (Windows-aware) etc/bashrc sourcing
 
 
-def find_bashrc(arg):
-    cands = [arg, os.environ.get("OPENFOAM_BASHRC")]
+def bashrc_of_binary(binary):
+    """<root>/platforms/<arch>/bin/foamRun[.exe] -> <root>/etc/bashrc, or None."""
+    if not binary:
+        return None
+    parents = Path(binary).resolve().parents
+    return str(parents[3] / "etc" / "bashrc") if len(parents) > 3 else None
+
+
+def env_has_engine(bashrc):
+    """Windows: the KI run tool's environment for this bashrc; both programs must then be on PATH."""
+    env = build_env(bashrc)
+    return bool(shutil.which("foamRun", path=env.get("PATH")) and shutil.which("blockMesh", path=env.get("PATH")))
+
+
+def engine_variant(version):
+    """expected.json engine_variants entry for this OpenFOAM version (WM_PROJECT_VERSION), or None.
+
+    The main values were recorded with OpenFOAM-dev on Linux; OpenFOAM 12 (the Windows lock's
+    blueCFD-Core 2024-1) solves the same unmodified tutorial a few tenths of a percent differently.
+    """
+    for variant in EXP.get("engine_variants", []):
+        if version and variant.get("when", {}).get("WM_PROJECT_VERSION") == version:
+            return variant
+    return None
+
+
+def find_bashrc(arg, arg_bin=None):
+    cands = [arg, os.environ.get("OPENFOAM_BASHRC"), bashrc_of_binary(arg_bin),
+             bashrc_of_binary(os.environ.get("OPENFOAM_BIN"))]
     if os.environ.get("WM_PROJECT_DIR"):
         cands.append(os.path.join(os.environ["WM_PROJECT_DIR"], "etc", "bashrc"))
     fr = shutil.which("foamRun")
     if fr:  # <root>/platforms/<arch>/bin/foamRun
-        cands.append(str(Path(fr).resolve().parents[3] / "etc" / "bashrc"))
-    cands.append(_DEF)
+        cands.append(bashrc_of_binary(fr))
+    cands.append(bashrc_of_binary(_DEF_BIN) if os.name == "nt" else _DEF)
     for c in cands:
         if not c or not Path(c).is_file():
+            continue
+        if os.name == "nt":
+            if env_has_engine(c):
+                return c
             continue
         cp = subprocess.run(["bash", "-c", f'source "{c}" >/dev/null 2>&1; '
                              "command -v foamRun && command -v blockMesh"],
@@ -54,11 +95,12 @@ def count_cells(field_file):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--foam-bashrc")
+    ap.add_argument("--openfoam-bin", help="foamRun executable; etc/bashrc is taken three levels up")
     a = ap.parse_args()
-    bashrc = find_bashrc(a.foam_bashrc)
+    bashrc = find_bashrc(a.foam_bashrc, a.openfoam_bin)
     if not bashrc:
         print("MISSING DEPENDENCY: OpenFOAM etc/bashrc giving foamRun + blockMesh not found "
-              "(set OPENFOAM_BASHRC or --foam-bashrc). NOT run.", file=sys.stderr)
+              "(set OPENFOAM_BASHRC/--foam-bashrc or OPENFOAM_BIN/--openfoam-bin). NOT run.", file=sys.stderr)
         return 3
     print(f"  OpenFOAM env: {bashrc}")
 
@@ -68,8 +110,14 @@ def main():
     fails, got = [], {}
     try:
         # 1) blockMesh (no KI tool can run blockMesh on an existing blockMeshDict; see README)
-        cp = subprocess.run(["bash", "-c", f'source "{bashrc}" && blockMesh > log.blockMesh 2>&1'],
-                            cwd=case, timeout=300)
+        if os.name == "nt":   # the sourced environment from the KI run tool; blockMesh.exe run directly
+            env = build_env(bashrc)
+            with open(case / "log.blockMesh", "wb") as log:
+                cp = subprocess.run([shutil.which("blockMesh", path=env.get("PATH")) or "blockMesh"],
+                                    cwd=case, env=env, stdout=log, stderr=subprocess.STDOUT, timeout=300)
+        else:
+            cp = subprocess.run(["bash", "-c", f'source "{bashrc}" && blockMesh > log.blockMesh 2>&1'],
+                                cwd=case, timeout=300)
         bm_log = (case / "log.blockMesh").read_text()
         if cp.returncode != 0 or not bm_log.rstrip().endswith("End"):
             fails.append(f"blockMesh failed (rc={cp.returncode}): {bm_log[-400:]}")
@@ -121,10 +169,19 @@ def main():
                 "epsilon_mean": last["epsilon"]["mean"],
                 "nut_mean": last["nut"]["mean"],
             })
+            print("  observed: " + json.dumps(got, sort_keys=True))
+            variant = engine_variant(build_env(bashrc).get("WM_PROJECT_VERSION"))
+            if variant:
+                print(f"  expected values for {variant['engine']} (recorded {variant['recorded_on']}); "
+                      f"the {EXP['engine_version']} values must agree within {REL_TOL_DEV:.0%}")
             for c in EXP["numeric_checks"]:
                 v = got.get(c["name"])
-                if v is None or abs(v - c["expected"]) > c["tol"]:
-                    fails.append(f"{c['name']}: {v} vs {c['expected']}+-{c['tol']}")
+                want = variant["expected"].get(c["name"], c["expected"]) if variant else c["expected"]
+                if v is None or abs(v - want) > c["tol"]:
+                    fails.append(f"{c['name']}: {v} vs {want}+-{c['tol']}")
+                elif variant and abs(v - c["expected"]) > REL_TOL_DEV * abs(c["expected"]):
+                    fails.append(f"{c['name']}: {v} is more than {REL_TOL_DEV:.0%} from the "
+                                 f"{EXP['engine_version']} value {c['expected']}")
                 else:
                     print(f"  OK {c['name']}: {v:.6g}")
     finally:

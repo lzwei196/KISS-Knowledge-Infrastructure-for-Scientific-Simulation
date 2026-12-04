@@ -1,0 +1,18 @@
+{
+  "description": "Expected results for the official MODFLOW 6 example ex-gwf-twri01 (TWRI three-aquifer problem, 5 layers x 15 rows x 15 columns, one steady-state stress period of 86400 s). inputs/ are the unmodified files of mf6.6.3_win64/examples/ex-gwf-twri01 (the MODFLOW-2005 sub-folder and run.bat are not part of the case). Recorded from a clean run of the installed mf6 6.6.3; deterministic.",
+  "engine_version": "6.6.3",
+  "stdout_contains": "Normal termination of simulation",
+  "output_files": ["mfsim.lst", "ex-gwf-twri01.lst", "ex-gwf-twri01.hds", "ex-gwf-twri01.cbc"],
+  "numeric_checks": [
+    {"name": "n_head_records", "expected": 5, "tol": 0, "why": "one HEAD record per layer in ex-gwf-twri01.hds"},
+    {"name": "abs_percent_discrepancy", "expected": 0.0, "tol": 0.01, "why": "volumetric budget closes (listing file PERCENT DISCREPANCY)"},
+    {"name": "total_in_rate", "expected": 157.5, "tol": 0.01, "why": "recharge rate into the model, L3/T (RCHA budget term)"},
+    {"name": "drain_out_rate", "expected": 31.9692, "tol": 0.01, "why": "drain outflow rate, L3/T (DRN budget term)"},
+    {"name": "head_layer1_max", "expected": 129.8623225459396, "tol": 0.01, "why": "maximum head in layer 1, m"},
+    {"name": "head_layer1_mean", "expected": 66.90894027036096, "tol": 0.01, "why": "mean head in layer 1, m"},
+    {"name": "head_layer5_min", "expected": -4.391625517867252, "tol": 0.01, "why": "minimum head in layer 5 (pumped aquifer), m"}
+  ],
+  "recorded_on": "2026-12-03",
+  "recorded_with": "mf6 6.6.3, Windows x86_64 lock build (kiss/locks/MODFLOW6/windows-x86_64.yaml)",
+  "upstream": "MODFLOW 6 6.6.3 release archive mf6.6.3_win64.zip, member mf6.6.3_win64/examples/ex-gwf-twri01 (USGS, public domain)"
+}

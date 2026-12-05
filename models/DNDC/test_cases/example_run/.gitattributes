@@ -1,0 +1,3 @@
+# manifest.json pins the exact bytes (CRLF, as distributed) of inputs/ and expected.json
+inputs/** -text
+expected.json -text

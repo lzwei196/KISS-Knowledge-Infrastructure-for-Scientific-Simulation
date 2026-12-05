@@ -283,17 +283,17 @@ that wait on the console after reporting a missing input (HYPE, TOPMODEL), Latin
 engine output read as UTF-8 (Daisy, SHAW), Linux-only process signals (WASP) and
 byte-for-byte output comparison across line endings (Cell2Fire).
 
-Final standing of the 100 locked KIs after the last build (build 46, see the next sections; merged record
+Final standing of the 100 locked KIs after the last build (build 47, see the next sections; merged record
 `validation/ship-locks-20261128/desktop-acceptance-merged.json`, per-run logs
 `acceptance-run-*.log`, per-case logs `acceptance-logs/`):
 
 | Outcome | Count | Models |
 |---|---|---|
-| Works end to end | 82 | ADCIRC, ANUGA, APSIM, Alpine3D, AquaCrop, BIOME_BGC, BMI, CAESAR_Lisflood, CE_QUAL_W2, COSIPY, CREST, CRHM, Cell2Fire, DART, DSSAT, Daisy, EF5, EPANET, ESMF, FSM2, FloPy, ForeFire, GEOPHIRES, GEOtop, GLM, GR4J___airGR, GSFLOW, GemPy, GeoClaw, HEC_HMS, HYPE, HydroCNHS, HydroTrend, KINEROS2, LISFLOOD, LPJmL, Landlab, Lohmann_Routing, MARRMoT, MODFLOW6, MOSART, OGGM, OpenFOAM, OpenGeoSys, PHREEQC, PIHM, PRMS, PorePy, PyAEZ, PyDeltaRCM, PyMT, PySWMM, Pywr, QUINCY, RAPID, RHESSys, ROMS, Raven, Ribasim, SFINCS, SHAW, SNOWPACK, SUMMA, SWAN, SWAP, SWAT_Plus, SWMM, SimPEG, SuperflexPy, TELEMAC_MASCARET, TOPMODEL, TopoFlow, VIC, WASP, WOFOST, WSIMOD, mHM, openAMUNDSEN, pyBadlands, pyGIMLi, pySTEPS, wflow |
+| Works end to end | 90 | ADCIRC, ANUGA, APSIM, Alpine3D, AquaCrop, BIOME_BGC, BMI, CAESAR_Lisflood, CE_QUAL_W2, CLASSIC, COSIPY, CREST, CRHM, CWatM, CaMa_Flood, Cell2Fire, Climate_Projection, DART, DNDC, DSSAT, Daisy, EF5, EPANET, ESMF, FSM2, FloPy, ForeFire, GEOPHIRES, GEOtop, GLM, GR4J___airGR, GSFLOW, GemPy, GeoClaw, HEC_HMS, HYPE, HexWatershed, HydroCNHS, HydroTrend, KINEROS2, LISFLOOD, LPJmL, Landlab, Lohmann_Routing, MARRMoT, MODFLOW6, MOSART, OGGM, OpenFOAM, OpenGeoSys, PCR_GLOBWB_2, PHREEQC, PIHM, PRMS, PorePy, PyAEZ, PyDeltaRCM, PyMT, PySWMM, Pywr, QUINCY, RAPID, RHESSys, ROMS, Raven, Ribasim, SFINCS, SHAW, SNOWPACK, SUMMA, SWAN, SWAP, SWAT_Plus, SWMM, SimFire, SimPEG, SuperflexPy, TELEMAC_MASCARET, TOPMODEL, TopoFlow, VIC, WASP, WOFOST, WSIMOD, mHM, openAMUNDSEN, pyBadlands, pyGIMLi, pySTEPS, wflow |
 | Installs and runs; results differ | 2 | MONICA, TRIGRS |
 | Installs; model run failed | 2 | DHSVM, tRIBS |
-| Installs; no portable reference case (KDT-validated on the server) | 7 | CLASSIC, CWatM, CaMa_Flood, Climate_Projection, HexWatershed, PCR_GLOBWB_2, SimFire |
-| Needs your file | 7 | APEX, DLBreach, DNDC, DayCent, EPIC, RZWQM2, VELMA |
+| Installs; no portable reference case (KDT-validated on the server) | 0 |  |
+| Needs your file | 6 | APEX, DLBreach, DayCent, EPIC, RZWQM2, VELMA |
 | Install fails | 0 |  |
 
 fails detail:
@@ -821,6 +821,32 @@ installs into the interpreter given by `--python`, which defaults to the Python 
 without `--python` changed the system CPython 3.11 (cleaned up: xarray restored to 2026.9.0, netCDF4 and cftime
 removed, a pip leftover deleted). Standing after build 46: 100 locks, 93 install straight through and 7 pause for the
 user's file, 82 work end to end.
+
+**Ninth pass: portable reference cases for the KIs that only installed (2026-12-04, build 47).** The seven KIs
+that installed but had no portable reference case, and DNDC, which waited for the user's program, now each ship a
+case under `models/<KI>/test_cases/` and work end to end through frozen Desktop build 47 from empty workspaces
+(record `desktop-acceptance-47a.json`, merged into `desktop-acceptance-merged.json`; build 46's record is kept as
+`desktop-acceptance-merged-build46.json`). The cases: SimFire `quick_test_flat_chaparral` (the package's quick-test
+configuration, 18 checks plus the fire map's hash); Climate_Projection `synthetic_delta_change` (91 synthetic NetCDF
+files with their generator, 84 checks); CaMa_Flood `huaihe_15min_1991` (a 15-minute Huaihe clip of the CC BY 4.0
+basic map plus 1991 runoff, 30 checks, Bengbu peak 7487.74 m3/s); HexWatershed `dabie_hexagon` (an SRTM clip and a
+943-hexagon mesh with their generator, 18 checks); CWatM `ayalon_30sec_2001` (the Ayalon example, Zenodo 14929981,
+CC-BY-4.0, 14 checks); PCR_GLOBWB_2 `rhinemeuse_30min_2001` (UU-Hydro/PCR-GLOBWB_input_example at 7a18b438, its
+groundwater properties cropped to the grid); CLASSIC `fi_hyy_2005_2006` (FLUXNET Hyytiala, Zenodo 3525336,
+CC-BY-4.0, 20 checks); DNDC `example_run` (the distribution's exampleRun.dnd, 28 checks). Writing the cases found
+three engine or tool faults, all fixed: HexWatershed 1.5.0's `find_lowest_cell` rejects a one-cell neighbourhood
+(`vCell_in.size() < 2`) and every DEM with a depression ends in `bad_alloc`, so the lock patches it to `< 1`;
+CLASSIC built with the Makefile's `-ffpe-trap=invalid,zero,overflow` dies with SIGFPE inside every `nf90_open`
+of netCDF 4.10 / HDF5 2.2, so the lock leaves that one flag out; PCR_GLOBWB_2's run tool did not put the conda
+`Library/bin` (PCRaster's `mapattr`) on PATH. DNDC's manual lock now takes the DNDCv.CAN 9.6.0 distribution zip
+(DNDC95.exe, DNDCgo.dll, Library) and checks its version string; DNDC crashes on exit when the `-output` path is
+longer than 47 characters, so its case runs with relative paths. Two inputs need a licence decision before they are
+published: the CaMa_Flood runoff is the user's own VIC output with no stated licence, and the PCR example repository
+has no licence file (its values match Zenodo 1045339, CC-BY-4.0). Standing after build 47: 100 locks, 94 install
+straight through and 6 pause for the user's file, 90 work end to end. Still open: APEX, DayCent, DLBreach, EPIC,
+RZWQM2 (waiting for the 4.6 release) and VELMA need the user's program; DHSVM and tRIBS need their Baidu data packs;
+MONICA and TRIGRS differ from their recordings; 6 KIs have no recipe, 20 have no Windows build upstream, and
+HEC-RAS is contract-blocked.
 
 ## Tests and evidence
 

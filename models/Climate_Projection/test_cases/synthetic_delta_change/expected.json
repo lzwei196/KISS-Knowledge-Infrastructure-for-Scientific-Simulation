@@ -1,0 +1,518 @@
+{
+  "description": "Expected results for the Climate_Projection delta-change pipeline on synthetic inputs: the KI's own s2 tools/s2_compute_deltas/compute_climate_deltas.py (SYNTH-ESM, SSP 245, basin synbasin, reference 2005-2014, future 2041-2050) then s3 tools/s3_apply_deltas/apply_deltas_forcing.py (2004 baseline forcing_1d recycled onto 2043-2044). Inputs are synthetic and closed-form (inputs_generator.py documents the designed signal). No network. Recorded from two clean runs with the Windows x86_64 lock build; deterministic (both runs gave identical values).",
+  "engine_version": "xarray 2026.9.0, numpy 2.4.6, pandas 3.1.2, cftime 1.6.6.1, netCDF4 1.7.5.1.post1, scipy 1.17.1, CPython 3.11",
+  "simulation": {
+    "s2": "delta_pr = monthly mean ratio future/historical (PR_FLOOR 0.1 mm/day, clip [0.1, 5]); delta_tasmax, delta_tasmin = monthly mean differences (degC); 9 cells x 12 months",
+    "s3": "prec x delta_pr, temp + (delta_tasmax + delta_tasmin)/2 per month and nearest cell; 5 other variables pass through; 3-hourly, 3 x 4 grid, 2043 and 2044 from the leap baseline 2004",
+    "units_reported": "deltas: ratio / degC; projected prec in mm/day, other variables in their NetCDF units"
+  },
+  "numeric_checks": [
+    {
+      "name": "s3_reported_files",
+      "expected": 168.0,
+      "tol": 0,
+      "why": "projected forcing files: 7 variables x 12 months x 2 target years"
+    },
+    {
+      "name": "delta_cells",
+      "expected": 9.0,
+      "tol": 0,
+      "why": "basin cells in the delta file (the 9 cells of the s1-style inputs)"
+    },
+    {
+      "name": "delta_pr_jan_cellmean",
+      "expected": 1.3860068056318495,
+      "tol": 1e-05,
+      "why": "precipitation change ratio, Jan, mean over the 9 cells (design 1 + 0.15 cos(2 pi (m-1)/12) + 0.02 (k-4); Jan and Jul include the floor and clip cells)"
+    },
+    {
+      "name": "delta_pr_feb_cellmean",
+      "expected": 1.1299040185080633,
+      "tol": 1e-05,
+      "why": "precipitation change ratio, Feb, mean over the 9 cells (design 1 + 0.15 cos(2 pi (m-1)/12) + 0.02 (k-4); Jan and Jul include the floor and clip cells)"
+    },
+    {
+      "name": "delta_pr_mar_cellmean",
+      "expected": 1.075000027815501,
+      "tol": 1e-05,
+      "why": "precipitation change ratio, Mar, mean over the 9 cells (design 1 + 0.15 cos(2 pi (m-1)/12) + 0.02 (k-4); Jan and Jul include the floor and clip cells)"
+    },
+    {
+      "name": "delta_pr_apr_cellmean",
+      "expected": 0.999999827808804,
+      "tol": 1e-05,
+      "why": "precipitation change ratio, Apr, mean over the 9 cells (design 1 + 0.15 cos(2 pi (m-1)/12) + 0.02 (k-4); Jan and Jul include the floor and clip cells)"
+    },
+    {
+      "name": "delta_pr_may_cellmean",
+      "expected": 0.9249998662206862,
+      "tol": 1e-05,
+      "why": "precipitation change ratio, May, mean over the 9 cells (design 1 + 0.15 cos(2 pi (m-1)/12) + 0.02 (k-4); Jan and Jul include the floor and clip cells)"
+    },
+    {
+      "name": "delta_pr_jun_cellmean",
+      "expected": 0.870095948378245,
+      "tol": 1e-05,
+      "why": "precipitation change ratio, Jun, mean over the 9 cells (design 1 + 0.15 cos(2 pi (m-1)/12) + 0.02 (k-4); Jan and Jul include the floor and clip cells)"
+    },
+    {
+      "name": "delta_pr_jul_cellmean",
+      "expected": 1.3022224571969774,
+      "tol": 1e-05,
+      "why": "precipitation change ratio, Jul, mean over the 9 cells (design 1 + 0.15 cos(2 pi (m-1)/12) + 0.02 (k-4); Jan and Jul include the floor and clip cells)"
+    },
+    {
+      "name": "delta_pr_aug_cellmean",
+      "expected": 0.8700960410965813,
+      "tol": 1e-05,
+      "why": "precipitation change ratio, Aug, mean over the 9 cells (design 1 + 0.15 cos(2 pi (m-1)/12) + 0.02 (k-4); Jan and Jul include the floor and clip cells)"
+    },
+    {
+      "name": "delta_pr_sep_cellmean",
+      "expected": 0.9249999655617608,
+      "tol": 1e-05,
+      "why": "precipitation change ratio, Sep, mean over the 9 cells (design 1 + 0.15 cos(2 pi (m-1)/12) + 0.02 (k-4); Jan and Jul include the floor and clip cells)"
+    },
+    {
+      "name": "delta_pr_oct_cellmean",
+      "expected": 0.9999999205271403,
+      "tol": 1e-05,
+      "why": "precipitation change ratio, Oct, mean over the 9 cells (design 1 + 0.15 cos(2 pi (m-1)/12) + 0.02 (k-4); Jan and Jul include the floor and clip cells)"
+    },
+    {
+      "name": "delta_pr_nov_cellmean",
+      "expected": 1.074999988079071,
+      "tol": 1e-05,
+      "why": "precipitation change ratio, Nov, mean over the 9 cells (design 1 + 0.15 cos(2 pi (m-1)/12) + 0.02 (k-4); Jan and Jul include the floor and clip cells)"
+    },
+    {
+      "name": "delta_pr_dec_cellmean",
+      "expected": 1.129903859562344,
+      "tol": 1e-05,
+      "why": "precipitation change ratio, Dec, mean over the 9 cells (design 1 + 0.15 cos(2 pi (m-1)/12) + 0.02 (k-4); Jan and Jul include the floor and clip cells)"
+    },
+    {
+      "name": "delta_pr_annual_mean",
+      "expected": 1.0573523938655853,
+      "tol": 1e-05,
+      "why": "precipitation change ratio, annual mean over months and cells"
+    },
+    {
+      "name": "delta_pr_min",
+      "expected": 0.7700007557868958,
+      "tol": 1e-05,
+      "why": "precipitation change ratio, min over months and cells"
+    },
+    {
+      "name": "delta_pr_max",
+      "expected": 5.0,
+      "tol": 1e-05,
+      "why": "precipitation change ratio, max over months and cells"
+    },
+    {
+      "name": "delta_tasmax_jan_cellmean",
+      "expected": 1.6000005139244928,
+      "tol": 0.0001,
+      "why": "tasmax change (degC), Jan, mean over the 9 cells (design 2.0 + 0.6 cos(2 pi (m-7)/12) + 0.05 k; the 2005-2014 vs 2041-2050 slices exclude the +-5 degC trap years)"
+    },
+    {
+      "name": "delta_tasmax_feb_cellmean",
+      "expected": 1.6803855895996094,
+      "tol": 0.0001,
+      "why": "tasmax change (degC), Feb, mean over the 9 cells (design 2.0 + 0.6 cos(2 pi (m-7)/12) + 0.05 k; the 2005-2014 vs 2041-2050 slices exclude the +-5 degC trap years)"
+    },
+    {
+      "name": "delta_tasmax_mar_cellmean",
+      "expected": 1.899999777475993,
+      "tol": 0.0001,
+      "why": "tasmax change (degC), Mar, mean over the 9 cells (design 2.0 + 0.6 cos(2 pi (m-7)/12) + 0.05 k; the 2005-2014 vs 2041-2050 slices exclude the +-5 degC trap years)"
+    },
+    {
+      "name": "delta_tasmax_apr_cellmean",
+      "expected": 2.2000000211927624,
+      "tol": 0.0001,
+      "why": "tasmax change (degC), Apr, mean over the 9 cells (design 2.0 + 0.6 cos(2 pi (m-7)/12) + 0.05 k; the 2005-2014 vs 2041-2050 slices exclude the +-5 degC trap years)"
+    },
+    {
+      "name": "delta_tasmax_may_cellmean",
+      "expected": 2.5,
+      "tol": 0.0001,
+      "why": "tasmax change (degC), May, mean over the 9 cells (design 2.0 + 0.6 cos(2 pi (m-7)/12) + 0.05 k; the 2005-2014 vs 2041-2050 slices exclude the +-5 degC trap years)"
+    },
+    {
+      "name": "delta_tasmax_jun_cellmean",
+      "expected": 2.7196172078450522,
+      "tol": 0.0001,
+      "why": "tasmax change (degC), Jun, mean over the 9 cells (design 2.0 + 0.6 cos(2 pi (m-7)/12) + 0.05 k; the 2005-2014 vs 2041-2050 slices exclude the +-5 degC trap years)"
+    },
+    {
+      "name": "delta_tasmax_jul_cellmean",
+      "expected": 2.7999998728434243,
+      "tol": 0.0001,
+      "why": "tasmax change (degC), Jul, mean over the 9 cells (design 2.0 + 0.6 cos(2 pi (m-7)/12) + 0.05 k; the 2005-2014 vs 2041-2050 slices exclude the +-5 degC trap years)"
+    },
+    {
+      "name": "delta_tasmax_aug_cellmean",
+      "expected": 2.719615724351671,
+      "tol": 0.0001,
+      "why": "tasmax change (degC), Aug, mean over the 9 cells (design 2.0 + 0.6 cos(2 pi (m-7)/12) + 0.05 k; the 2005-2014 vs 2041-2050 slices exclude the +-5 degC trap years)"
+    },
+    {
+      "name": "delta_tasmax_sep_cellmean",
+      "expected": 2.499998092651367,
+      "tol": 0.0001,
+      "why": "tasmax change (degC), Sep, mean over the 9 cells (design 2.0 + 0.6 cos(2 pi (m-7)/12) + 0.05 k; the 2005-2014 vs 2041-2050 slices exclude the +-5 degC trap years)"
+    },
+    {
+      "name": "delta_tasmax_oct_cellmean",
+      "expected": 2.199999385409885,
+      "tol": 0.0001,
+      "why": "tasmax change (degC), Oct, mean over the 9 cells (design 2.0 + 0.6 cos(2 pi (m-7)/12) + 0.05 k; the 2005-2014 vs 2041-2050 slices exclude the +-5 degC trap years)"
+    },
+    {
+      "name": "delta_tasmax_nov_cellmean",
+      "expected": 1.8999993536207411,
+      "tol": 0.0001,
+      "why": "tasmax change (degC), Nov, mean over the 9 cells (design 2.0 + 0.6 cos(2 pi (m-7)/12) + 0.05 k; the 2005-2014 vs 2041-2050 slices exclude the +-5 degC trap years)"
+    },
+    {
+      "name": "delta_tasmax_dec_cellmean",
+      "expected": 1.6803847683800592,
+      "tol": 0.0001,
+      "why": "tasmax change (degC), Dec, mean over the 9 cells (design 2.0 + 0.6 cos(2 pi (m-7)/12) + 0.05 k; the 2005-2014 vs 2041-2050 slices exclude the +-5 degC trap years)"
+    },
+    {
+      "name": "delta_tasmax_annual_mean",
+      "expected": 2.2000000256079213,
+      "tol": 0.0001,
+      "why": "tasmax change (degC), annual mean over months and cells"
+    },
+    {
+      "name": "delta_tasmax_min",
+      "expected": 1.3999981880187988,
+      "tol": 0.0001,
+      "why": "tasmax change (degC), min over months and cells"
+    },
+    {
+      "name": "delta_tasmax_max",
+      "expected": 2.9999961853027344,
+      "tol": 0.0001,
+      "why": "tasmax change (degC), max over months and cells"
+    },
+    {
+      "name": "delta_tasmin_jan_cellmean",
+      "expected": 3.199999544355604,
+      "tol": 0.0001,
+      "why": "tasmin change (degC), Jan, mean over the 9 cells (design 2.6 - 0.4 cos(2 pi (m-7)/12) + 0.05 k; the 2005-2014 vs 2041-2050 slices exclude the +-5 degC trap years)"
+    },
+    {
+      "name": "delta_tasmin_feb_cellmean",
+      "expected": 3.1464100148942737,
+      "tol": 0.0001,
+      "why": "tasmin change (degC), Feb, mean over the 9 cells (design 2.6 - 0.4 cos(2 pi (m-7)/12) + 0.05 k; the 2005-2014 vs 2041-2050 slices exclude the +-5 degC trap years)"
+    },
+    {
+      "name": "delta_tasmin_mar_cellmean",
+      "expected": 3.00000007947286,
+      "tol": 0.0001,
+      "why": "tasmin change (degC), Mar, mean over the 9 cells (design 2.6 - 0.4 cos(2 pi (m-7)/12) + 0.05 k; the 2005-2014 vs 2041-2050 slices exclude the +-5 degC trap years)"
+    },
+    {
+      "name": "delta_tasmin_apr_cellmean",
+      "expected": 2.8000018861558704,
+      "tol": 0.0001,
+      "why": "tasmin change (degC), Apr, mean over the 9 cells (design 2.6 - 0.4 cos(2 pi (m-7)/12) + 0.05 k; the 2005-2014 vs 2041-2050 slices exclude the +-5 degC trap years)"
+    },
+    {
+      "name": "delta_tasmin_may_cellmean",
+      "expected": 2.5999990039401584,
+      "tol": 0.0001,
+      "why": "tasmin change (degC), May, mean over the 9 cells (design 2.6 - 0.4 cos(2 pi (m-7)/12) + 0.05 k; the 2005-2014 vs 2041-2050 slices exclude the +-5 degC trap years)"
+    },
+    {
+      "name": "delta_tasmin_jun_cellmean",
+      "expected": 2.453585730658637,
+      "tol": 0.0001,
+      "why": "tasmin change (degC), Jun, mean over the 9 cells (design 2.6 - 0.4 cos(2 pi (m-7)/12) + 0.05 k; the 2005-2014 vs 2041-2050 slices exclude the +-5 degC trap years)"
+    },
+    {
+      "name": "delta_tasmin_jul_cellmean",
+      "expected": 2.3999999364217124,
+      "tol": 0.0001,
+      "why": "tasmin change (degC), Jul, mean over the 9 cells (design 2.6 - 0.4 cos(2 pi (m-7)/12) + 0.05 k; the 2005-2014 vs 2041-2050 slices exclude the +-5 degC trap years)"
+    },
+    {
+      "name": "delta_tasmin_aug_cellmean",
+      "expected": 2.453590604994032,
+      "tol": 0.0001,
+      "why": "tasmin change (degC), Aug, mean over the 9 cells (design 2.6 - 0.4 cos(2 pi (m-7)/12) + 0.05 k; the 2005-2014 vs 2041-2050 slices exclude the +-5 degC trap years)"
+    },
+    {
+      "name": "delta_tasmin_sep_cellmean",
+      "expected": 2.59999942779541,
+      "tol": 0.0001,
+      "why": "tasmin change (degC), Sep, mean over the 9 cells (design 2.6 - 0.4 cos(2 pi (m-7)/12) + 0.05 k; the 2005-2014 vs 2041-2050 slices exclude the +-5 degC trap years)"
+    },
+    {
+      "name": "delta_tasmin_oct_cellmean",
+      "expected": 2.7999999258253307,
+      "tol": 0.0001,
+      "why": "tasmin change (degC), Oct, mean over the 9 cells (design 2.6 - 0.4 cos(2 pi (m-7)/12) + 0.05 k; the 2005-2014 vs 2041-2050 slices exclude the +-5 degC trap years)"
+    },
+    {
+      "name": "delta_tasmin_nov_cellmean",
+      "expected": 2.999999894036187,
+      "tol": 0.0001,
+      "why": "tasmin change (degC), Nov, mean over the 9 cells (design 2.6 - 0.4 cos(2 pi (m-7)/12) + 0.05 k; the 2005-2014 vs 2041-2050 slices exclude the +-5 degC trap years)"
+    },
+    {
+      "name": "delta_tasmin_dec_cellmean",
+      "expected": 3.1464104652404785,
+      "tol": 0.0001,
+      "why": "tasmin change (degC), Dec, mean over the 9 cells (design 2.6 - 0.4 cos(2 pi (m-7)/12) + 0.05 k; the 2005-2014 vs 2041-2050 slices exclude the +-5 degC trap years)"
+    },
+    {
+      "name": "delta_tasmin_annual_mean",
+      "expected": 2.799999709482546,
+      "tol": 0.0001,
+      "why": "tasmin change (degC), annual mean over months and cells"
+    },
+    {
+      "name": "delta_tasmin_min",
+      "expected": 2.1999969482421875,
+      "tol": 0.0001,
+      "why": "tasmin change (degC), min over months and cells"
+    },
+    {
+      "name": "delta_tasmin_max",
+      "expected": 3.3999993801116943,
+      "tol": 0.0001,
+      "why": "tasmin change (degC), max over months and cells"
+    },
+    {
+      "name": "delta_pr_cell0_jan",
+      "expected": 3.194061517715454,
+      "tol": 1e-05,
+      "why": "cell 0 January: historical mean 0.05 mm/day is below PR_FLOOR 0.1, so the ratio uses the floor (without it: 6, clipped to 5)"
+    },
+    {
+      "name": "delta_pr_cell8_jul",
+      "expected": 5.0,
+      "tol": 0,
+      "why": "cell 8 July: designed ratio 8 is clipped to the 5.0 cap"
+    },
+    {
+      "name": "projected_files",
+      "expected": 168.0,
+      "tol": 0,
+      "why": "projected forcing files: 7 variables x 12 months x 2 target years"
+    },
+    {
+      "name": "temp_mean",
+      "expected": 286.9228143078847,
+      "tol": 0.001,
+      "why": "projected temp mean (K), both target years, all grid cells"
+    },
+    {
+      "name": "temp_min",
+      "expected": 271.25,
+      "tol": 0.001,
+      "why": "projected temp min (K), both target years, all grid cells"
+    },
+    {
+      "name": "temp_max",
+      "expected": 302.54998779296875,
+      "tol": 0.001,
+      "why": "projected temp max (K), both target years, all grid cells"
+    },
+    {
+      "name": "prec_mean",
+      "expected": 2.156230723972173,
+      "tol": 1e-05,
+      "why": "projected prec mean (mm/day (kg m-2 s-1 x 86400)), both target years, all grid cells"
+    },
+    {
+      "name": "prec_min",
+      "expected": 0.0,
+      "tol": 1e-05,
+      "why": "projected prec min (mm/day (kg m-2 s-1 x 86400)), both target years, all grid cells"
+    },
+    {
+      "name": "prec_max",
+      "expected": 99.77529868483543,
+      "tol": 9.977529868483544e-05,
+      "why": "projected prec max (mm/day (kg m-2 s-1 x 86400)), both target years, all grid cells"
+    },
+    {
+      "name": "pres_mean",
+      "expected": 94849.71029625513,
+      "tol": 0.01,
+      "why": "projected pres mean (Pa), both target years, all grid cells"
+    },
+    {
+      "name": "pres_min",
+      "expected": 94000.0,
+      "tol": 0.01,
+      "why": "projected pres min (Pa), both target years, all grid cells"
+    },
+    {
+      "name": "pres_max",
+      "expected": 95700.0,
+      "tol": 0.01,
+      "why": "projected pres max (Pa), both target years, all grid cells"
+    },
+    {
+      "name": "srad_mean",
+      "expected": 203.7668928728221,
+      "tol": 0.001,
+      "why": "projected srad mean (W m-2), both target years, all grid cells"
+    },
+    {
+      "name": "srad_min",
+      "expected": 0.0,
+      "tol": 0.001,
+      "why": "projected srad min (W m-2), both target years, all grid cells"
+    },
+    {
+      "name": "srad_max",
+      "expected": 900.0,
+      "tol": 0.001,
+      "why": "projected srad max (W m-2), both target years, all grid cells"
+    },
+    {
+      "name": "lrad_mean",
+      "expected": 303.1498983464065,
+      "tol": 0.001,
+      "why": "projected lrad mean (W m-2), both target years, all grid cells"
+    },
+    {
+      "name": "lrad_min",
+      "expected": 264.0,
+      "tol": 0.001,
+      "why": "projected lrad min (W m-2), both target years, all grid cells"
+    },
+    {
+      "name": "lrad_max",
+      "expected": 342.25,
+      "tol": 0.001,
+      "why": "projected lrad max (W m-2), both target years, all grid cells"
+    },
+    {
+      "name": "wind_mean",
+      "expected": 2.499532330047375,
+      "tol": 1e-05,
+      "why": "projected wind mean (m s-1), both target years, all grid cells"
+    },
+    {
+      "name": "wind_min",
+      "expected": 1.5,
+      "tol": 1e-05,
+      "why": "projected wind min (m s-1), both target years, all grid cells"
+    },
+    {
+      "name": "wind_max",
+      "expected": 3.5,
+      "tol": 1e-05,
+      "why": "projected wind max (m s-1), both target years, all grid cells"
+    },
+    {
+      "name": "shum_mean",
+      "expected": 0.0082039837349619,
+      "tol": 1e-08,
+      "why": "projected shum mean (kg kg-1), both target years, all grid cells"
+    },
+    {
+      "name": "shum_min",
+      "expected": 0.004000000189989805,
+      "tol": 1e-08,
+      "why": "projected shum min (kg kg-1), both target years, all grid cells"
+    },
+    {
+      "name": "shum_max",
+      "expected": 0.012400000356137753,
+      "tol": 1e-08,
+      "why": "projected shum max (kg kg-1), both target years, all grid cells"
+    },
+    {
+      "name": "steps_2043",
+      "expected": 2920.0,
+      "tol": 0,
+      "why": "3-hourly steps in the projected year (2043 non-leap: the 2004 baseline's Feb 29 is dropped; 2044 leap: kept)"
+    },
+    {
+      "name": "feb29_steps_2043",
+      "expected": 0.0,
+      "tol": 0,
+      "why": "3-hourly steps in the projected year (2043 non-leap: the 2004 baseline's Feb 29 is dropped; 2044 leap: kept)"
+    },
+    {
+      "name": "temp_mean_2043",
+      "expected": 286.93292005356045,
+      "tol": 0.001,
+      "why": "projected temp mean (K), target year 2043"
+    },
+    {
+      "name": "prec_mean_2043",
+      "expected": 2.1591262328594647,
+      "tol": 1e-05,
+      "why": "projected prec mean (mm/day (kg m-2 s-1 x 86400)), target year 2043"
+    },
+    {
+      "name": "steps_2044",
+      "expected": 2928.0,
+      "tol": 0,
+      "why": "3-hourly steps in the projected year (2043 non-leap: the 2004 baseline's Feb 29 is dropped; 2044 leap: kept)"
+    },
+    {
+      "name": "feb29_steps_2044",
+      "expected": 8.0,
+      "tol": 0,
+      "why": "3-hourly steps in the projected year (2043 non-leap: the 2004 baseline's Feb 29 is dropped; 2044 leap: kept)"
+    },
+    {
+      "name": "temp_mean_2044",
+      "expected": 286.91273617353596,
+      "tol": 0.001,
+      "why": "projected temp mean (K), target year 2044"
+    },
+    {
+      "name": "prec_mean_2044",
+      "expected": 2.1533431263113503,
+      "tol": 1e-05,
+      "why": "projected prec mean (mm/day (kg m-2 s-1 x 86400)), target year 2044"
+    },
+    {
+      "name": "time_stamps_outside_target_year",
+      "expected": 0.0,
+      "tol": 0,
+      "why": "every projected file carries time stamps of its own target year only"
+    },
+    {
+      "name": "temp_shift_vs_baseline_2044",
+      "expected": 2.5127361311504317,
+      "tol": 0.0001,
+      "why": "mean projected minus baseline temperature for 2044 (K): mean of (delta_tasmax + delta_tasmin)/2 over months and grid"
+    },
+    {
+      "name": "prec_ratio_vs_baseline_2044",
+      "expected": 1.0911631481281856,
+      "tol": 1e-06,
+      "why": "total projected / baseline precipitation for 2044"
+    },
+    {
+      "name": "passthrough_max_abs_diff_2044",
+      "expected": 0.0,
+      "tol": 0,
+      "why": "pres, srad, lrad, wind, shum pass through unchanged (2044 vs the 2004 baseline, step by step)"
+    },
+    {
+      "name": "east_column_temp_shift_mismatch_2044",
+      "expected": 0.0,
+      "tol": 0.0001,
+      "why": "the eastern column (outside the basin mask) gets the temperature delta of its nearest basin cell, the western neighbour (float32 rounding band)"
+    }
+  ],
+  "recorded_on": "2026-12-04",
+  "recorded_with": "Windows x86_64 lock build (kiss/locks/Climate_Projection/windows-x86_64.yaml) in a fresh CPython 3.11 venv",
+  "provenance": "Synthetic inputs written by inputs_generator.py (this folder); the tools are the KI's own s2 and s3 scripts, unmodified."
+}

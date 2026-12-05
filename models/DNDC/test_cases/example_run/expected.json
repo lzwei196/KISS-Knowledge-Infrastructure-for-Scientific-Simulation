@@ -1,0 +1,305 @@
+{
+  "description": "Expected results for the DNDCv.CAN example run (exampleRun.dnd from the DNDCv.CAN 9.6.0 distribution of Agriculture and Agri-Food Canada, November 2024 release): one site ('Example', latitude 42 N), 13 years, continuous corn with 150 kg N/ha urea each year (cropping system 1 for 10 years, then system 2, a 3-year cycle with surface urea instead of 15 cm injection and different residue return). Run in batch mode with -daily 0. Values come from the run's own result files Record/Batch/Case1-Example/Multi_year_summary.csv, Multi_year_water.csv and Record/Batch/BatchSummary.csv. The distribution ships no reference outputs for this example, so the values were recorded from our run; two clean runs gave identical values (the result files differ only in the date stamp of the annual reports).",
+  "engine_version": "DNDCv.CAN 9.6.0 console build: DNDC95.exe 1,703,936 bytes, sha256 8d7384a5e3efdf3698016e8e37d0c1fd3762931ff66bd76ada84acfea62e1b60, with DNDCgo.dll 624,640 bytes, sha256 726c4501b3073ce93c562d0b274cf02ab32d7b012fc788a2f63fc59f03298d8d (exe/console of the distribution, readme-Version-Prerelease1.4)",
+  "numeric_checks": [
+    {
+      "name": "years",
+      "expected": 13,
+      "tol": 0,
+      "unit": "years",
+      "why": "Simulated_years = 13 in exampleRun.dnd: one Multi_year_summary row per year"
+    },
+    {
+      "name": "year_first",
+      "expected": 1,
+      "tol": 0,
+      "unit": "-",
+      "why": "first simulated year index"
+    },
+    {
+      "name": "year_last",
+      "expected": 13,
+      "tol": 0,
+      "unit": "-",
+      "why": "last simulated year index"
+    },
+    {
+      "name": "n2o_kgN_ha",
+      "expected": [
+        3.848468,
+        5.08583,
+        4.136284,
+        6.275538,
+        4.20017,
+        5.961244,
+        7.425766,
+        5.226069,
+        6.584872,
+        5.648364,
+        7.915938,
+        5.072429,
+        4.818235
+      ],
+      "tol": 0.001,
+      "unit": "kg N/ha/yr",
+      "why": "annual N2O emission (N2O_flux), years 1-13"
+    },
+    {
+      "name": "n2o_kgN_ha_total",
+      "expected": 72.199207,
+      "tol": 0.005,
+      "unit": "kg N/ha",
+      "why": "N2O emitted over the 13 years"
+    },
+    {
+      "name": "dsoc_kgC_ha",
+      "expected": [
+        546.078125,
+        -157.609375,
+        -153.21875,
+        -133.09375,
+        -151.625,
+        -428.203125,
+        -475.625,
+        -339.1875,
+        -296.96875,
+        -217.109375,
+        2385.953125,
+        -1415.46875,
+        2107.75
+      ],
+      "tol": 0.5,
+      "unit": "kg C/ha/yr",
+      "why": "annual SOC change (dSOC), years 1-13"
+    },
+    {
+      "name": "dsoc_kgC_ha_total",
+      "expected": 1271.671875,
+      "tol": 2.0,
+      "unit": "kg C/ha",
+      "why": "SOC change over the 13 years"
+    },
+    {
+      "name": "soc_initial_kgC_ha",
+      "expected": 212187.609375,
+      "tol": 1.0,
+      "unit": "kg C/ha",
+      "why": "profile SOC at the start of year 1 (IniSOC)"
+    },
+    {
+      "name": "soc_final_kgC_ha",
+      "expected": 213459.140625,
+      "tol": 1.0,
+      "unit": "kg C/ha",
+      "why": "profile SOC at the end of year 13 (End_SOC)"
+    },
+    {
+      "name": "soil_co2_kgC_ha",
+      "expected": [
+        851.878784,
+        1299.930298,
+        1393.31665,
+        1233.257446,
+        1376.466675,
+        1603.543091,
+        1298.953125,
+        1609.199097,
+        1313.633057,
+        1445.147827,
+        1648.316894,
+        2442.573486,
+        1957.834473
+      ],
+      "tol": 0.5,
+      "unit": "kg C/ha/yr",
+      "why": "annual soil heterotrophic CO2 (Soil-CO2), years 1-13"
+    },
+    {
+      "name": "ch4_kgC_ha",
+      "expected": [
+        -1.460118,
+        -0.926543,
+        -1.071643,
+        -0.955434,
+        -0.918003,
+        -1.008981,
+        -0.715049,
+        -1.13793,
+        -0.667313,
+        -0.563314,
+        -0.944194,
+        -0.872334,
+        -0.934309
+      ],
+      "tol": 0.001,
+      "unit": "kg C/ha/yr",
+      "why": "annual CH4 flux (CH4; negative = uptake), years 1-13"
+    },
+    {
+      "name": "ch4_kgC_ha_total",
+      "expected": -12.175167,
+      "tol": 0.005,
+      "unit": "kg C/ha",
+      "why": "CH4 flux over the 13 years"
+    },
+    {
+      "name": "grain_c_kgC_ha",
+      "expected": [
+        2643.388672,
+        4404.761231,
+        3574.053223,
+        3160.309814,
+        4088.885498,
+        4550.046387,
+        4192.120606,
+        4422.441406,
+        2711.755859,
+        4019.234863,
+        3199.439453,
+        3560.846436,
+        3328.792236
+      ],
+      "tol": 0.5,
+      "unit": "kg C/ha/yr",
+      "why": "annual grain carbon of crop 1 (corn, GrainC1), years 1-13"
+    },
+    {
+      "name": "grain_c_kgC_ha_mean",
+      "expected": 3681.236591,
+      "tol": 0.1,
+      "unit": "kg C/ha/yr",
+      "why": "mean corn grain carbon over the 13 seasons"
+    },
+    {
+      "name": "crop_n_uptake_kgN_ha",
+      "expected": [
+        145.411148,
+        195.782669,
+        170.929459,
+        160.246506,
+        185.721664,
+        198.537582,
+        188.995727,
+        195.003815,
+        145.780579,
+        183.498703,
+        159.610916,
+        171.575561,
+        163.3797
+      ],
+      "tol": 0.05,
+      "unit": "kg N/ha/yr",
+      "why": "annual crop N uptake (Crop_N_uptake), years 1-13"
+    },
+    {
+      "name": "no3_leach_kgN_ha",
+      "expected": [
+        1.274476,
+        51.683716,
+        23.42066,
+        87.02195,
+        25.283663,
+        24.514105,
+        52.425255,
+        6.717359,
+        73.447624,
+        14.388758,
+        39.587814,
+        23.653254,
+        22.761894
+      ],
+      "tol": 0.01,
+      "unit": "kg N/ha/yr",
+      "why": "annual nitrate leaching (Leach_NO3), years 1-13"
+    },
+    {
+      "name": "no_kgN_ha_total",
+      "expected": 5.601982,
+      "tol": 0.005,
+      "unit": "kg N/ha",
+      "why": "NO emitted over the 13 years"
+    },
+    {
+      "name": "n2_kgN_ha_total",
+      "expected": 11.152134,
+      "tol": 0.005,
+      "unit": "kg N/ha",
+      "why": "N2 emitted over the 13 years"
+    },
+    {
+      "name": "nh3_kgN_ha_total",
+      "expected": 55.847944,
+      "tol": 0.01,
+      "unit": "kg N/ha",
+      "why": "NH3 volatilised over the 13 years"
+    },
+    {
+      "name": "transpiration_mm_total",
+      "expected": 2331.293255,
+      "tol": 0.5,
+      "unit": "mm",
+      "why": "crop transpiration over the 13 years"
+    },
+    {
+      "name": "evaporation_mm_total",
+      "expected": 4773.448408,
+      "tol": 0.5,
+      "unit": "mm",
+      "why": "evaporation over the 13 years"
+    },
+    {
+      "name": "water_leach_mm_total",
+      "expected": 3461.560443,
+      "tol": 0.5,
+      "unit": "mm",
+      "why": "drainage below the profile over the 13 years"
+    },
+    {
+      "name": "runoff_mm_total",
+      "expected": 501.227225,
+      "tol": 0.5,
+      "unit": "mm",
+      "why": "surface runoff over the 13 years"
+    },
+    {
+      "name": "precipitation_mm_total",
+      "expected": 11056.198597,
+      "tol": 0.05,
+      "unit": "mm",
+      "why": "precipitation read from the 13 weather files (an input echo)"
+    },
+    {
+      "name": "water_rows",
+      "expected": 13,
+      "tol": 0,
+      "unit": "rows",
+      "why": "Multi_year_water.csv has one row per year"
+    },
+    {
+      "name": "water_precip_mm_total",
+      "expected": 11056.2,
+      "tol": 0.5,
+      "unit": "mm",
+      "why": "precipitation in the annual water budget file (printed with 1 decimal)"
+    },
+    {
+      "name": "batch_rows",
+      "expected": 13,
+      "tol": 0,
+      "unit": "rows",
+      "why": "BatchSummary.csv has one row per year of the one site"
+    },
+    {
+      "name": "batch_vs_site_maxdiff",
+      "expected": 0.0,
+      "tol": 0.006,
+      "unit": "same as each column",
+      "why": "BatchSummary.csv (2 decimals) agrees with Multi_year_summary.csv for N2O, CH4, dSOC and grain C"
+    }
+  ],
+  "finished_check": "tools/run_dndc.py returns rc=0 and Record/Batch holds Case1-Example/Multi_year_summary.csv with 13 year rows",
+  "recorded_on": "2026-12-04",
+  "recorded_with": "KISSPATH_BINARIES/DNDC/DNDC95.exe installed by the DNDC manual lock (kiss/locks/DNDC/windows-x86_64.yaml) from the user's DNDCv.CAN distribution, Windows 11 x64, run natively through the KI tools/run_dndc.py",
+  "runs_compared": 2,
+  "notes": "Units follow the DNDC column names: the units row of Multi_year_summary.csv is shifted by one column from IniSON on. Tolerances allow print rounding only; the program is deterministic."
+}

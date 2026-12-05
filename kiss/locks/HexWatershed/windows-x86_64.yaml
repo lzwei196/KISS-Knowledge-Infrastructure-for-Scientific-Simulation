@@ -13,7 +13,12 @@ provenance:
     both outside the upstream files: -fpermissive for GDAL 3''s const OGRSpatialReference return that the GDAL 2
     era code assigns to a non-const pointer, and a force-included stub for domain::read_hexagon_polygon_netcdf,
     which the 1.5.0 source calls but never declares or defines (the netCDF hexagon input path reports itself unavailable;
-    the shapefile mesh path is untouched). A final step copies GDAL''s DLL closure beside build/hexwatershed.exe.
+    the shapefile mesh path is untouched). One source correction, made by a build step in the extracted copy before
+    compiling: domain::find_lowest_cell leaves its returned indices uninitialised when the Priority-Flood boundary
+    queue holds a single cell (its guard reads size() < 2), so the last pop of every depression fill erased an
+    arbitrary element and any DEM with a depression ended in std::bad_alloc; the guard becomes size() < 1, which
+    returns the queue''s only element (added 2026-12-04, found by test_cases/dabie_hexagon). A final step copies
+    GDAL''s DLL closure beside build/hexwatershed.exe.
     Product recorded by lock_prove; started with an argument that is not a configuration file it prints its banner
     and stops'
   upstream: https://github.com/pnnl/hexwatershed
@@ -2116,6 +2121,12 @@ build:
     - $PYTHON
     - -I
     - -c
+    - "import pathlib\nf = pathlib.Path('$PREFIX_POSIX/source/hexwatershed/src/domain.cpp')\nb = f.read_bytes()\nold, new = b'if (vCell_in.size() < 2)', b'if (vCell_in.size() < 1)'\nif b.count(old) == 1:\n    f.write_bytes(b.replace(old, new))\n    print('domain.cpp: find_lowest_cell guard size() < 2 corrected to size() < 1')\nelif b.count(new) == 1:\n    print('domain.cpp: find_lowest_cell guard already corrected')\nelse:\n    raise SystemExit('domain.cpp: find_lowest_cell guard not found')\n"
+    timeout: 60
+  - command:
+    - $PYTHON
+    - -I
+    - -c
     - "import os, pathlib, subprocess\nprefix = pathlib.Path('$PREFIX_POSIX')\nucrt = prefix / '.toolchain' / 'msys2'\
       \ / 'root' / 'ucrt64'\nos.environ['PATH'] = str(ucrt / 'bin') + os.pathsep + os.environ.get('PATH', '')\n\
       gxx = (ucrt / 'bin' / 'g++.exe').as_posix()\nsrc = prefix / 'source' / 'hexwatershed' / 'src'\nshim = prefix\
@@ -2175,7 +2186,7 @@ product:
   - build/libstdc++-6.dll
   - build/libgomp-1.dll
   observed_example:
-    sha256: 4e10e495cca9f666899a43348092cb2a23490e56781887be7655f02ea8bf15fa
+    sha256: 89361d4504098d39ba18e0f8b15a8b0e80e06d0ce00dad19f9a6dc1bd6354b24
     size: 279323
   observed_probe_output: 'Start to run ecosystem model!
 

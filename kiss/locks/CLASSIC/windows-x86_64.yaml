@@ -14,7 +14,10 @@ provenance:
     netCDF-Fortran, and linked as bin/CLASSIC_serial.exe (-ldl dropped: Linux only).
     The netCDF/HDF5/gfortran DLL closure is copied beside it. The server''s test_met
     forcing folder is not part of upstream (the KI''s preflight treats it as scientific
-    input on Windows). product recorded by lock_prove'
+    input on Windows). -ffpe-trap=invalid,zero,overflow is the one Makefile flag left
+    out (2026-12-04): with it every nf90_open dies with SIGFPE inside the netCDF 4.10 /
+    HDF5 2.2 start-up, so no netCDF input could be read (found by
+    test_cases/fi_hyy_2005_2006). product recorded by lock_prove'
   upstream: https://gitlab.com/cccma/classic
   release: CLASSICv1.0 (v1.0.0, Melton et al. 2020)
   commit: c98fca773217fec7dade3f9e27147f77c6992646
@@ -447,7 +450,7 @@ build:
       \ -fbacktrace\n# -ffpe-trap=invalid,zero,overflow -fbounds-check -J$(ODIR);\
       \ IFLAGS -> MSYS2 include; LFLAGS -lnetcdff (-ldl is Linux)\nflags = ['-c',\
       \ '-O3', '-g', '-fdefault-real-8', '-ffree-line-length-none', '-fbacktrace',\n\
-      \         '-ffpe-trap=invalid,zero,overflow', '-fbounds-check', '-J' + odir.as_posix(),\
+      \         '-fbounds-check', '-J' + odir.as_posix(),\
       \ INC]\nprov, uses = scan(files)\norder = order_files(files, prov, uses)\nobjs\
       \ = compile_all(fc, flags, order, odir)\nlink(fc, [objs[f] for f in order],\
       \ ['-g', LIBDIR, '-lnetcdff', '-lnetcdf', '-lz', '-lm'], repo / 'bin' / 'CLASSIC_serial.exe')\n"
@@ -495,8 +498,8 @@ product:
   verify: probe
   runtime_closure: []
   observed_example:
-    sha256: d02cdadd0ffcd00835f5eb6bcb4ba3d1acc48b00a3ef545626fcbd434baaa83b
-    size: 13238646
+    sha256: 35c85ebf2ca4e8d2e9e1a894c57e4e06e42ca503e8dba580b8cad52ed0ebb93a
+    size: 13278926
   observed_probe_output: "Usage is as follows\n  \n bin/CLASSIC joboptions_file longitude/{longitude}/latitude/{latitude}\n\
     \  \n  - joboptions_file - an example is \n   configurationFiles/template_job_options_file.txt.\n\
     \  \n  - longitude/latitude \n   e.g. 105.23/40.91 \n  \n  * OR * \n  if you wish\

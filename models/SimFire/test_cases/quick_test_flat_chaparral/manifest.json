@@ -1,0 +1,37 @@
+{
+  "test_case": "SimFire quick_test_flat_chaparral (run_simfire.py --quick-test config: flat terrain, chaparral seed 42, simple wind, 50x50, 30 min)",
+  "engine": {
+    "name": "simfire",
+    "version": "2.0.1 (git 5d76a16de45e7058e5080f2cf4c5b5b2f9f1d0ae)",
+    "binary": "the workspace interpreter (import simfire)",
+    "source": "config from the KI tool tools/run_simfire.py generate_quick_test_config(); engine https://github.com/mitrefireline/simfire; inputs are synthetic",
+    "license": "Apache-2.0 (simfire)"
+  },
+  "ki": {
+    "model": "SimFire",
+    "tool": "tools/run_simfire.py"
+  },
+  "simulation": {
+    "grid": "50 x 50 pixels of 50 ft",
+    "terrain": "functional flat",
+    "fuel": "functional chaparral, seed 42",
+    "wind": "simple 7 mph toward 90 deg",
+    "runtime": "30m",
+    "runtime_seconds": "about 5 including import"
+  },
+  "files": {
+    "inputs/quick_test_config.yml": {
+      "bytes": 1794,
+      "sha256": "8e3077f876f127d4efacf4cfb53e1fe39acb0da0137c07a90e2bd9ed926739c6"
+    },
+    "expected.json": {
+      "bytes": 4274,
+      "sha256": "7318d2fd52ee6c70d4cf0dc885310b31a37ab983bae4443b93dfc7926e8f24de"
+    }
+  },
+  "run": {
+    "cwd": "fresh temp dir holding quick_test_config.yml (sf_home set to a folder inside it)",
+    "command": "python tools/run_simfire.py --config quick_test_config.yml --runtime 30m --headless --output-dir simfire_output",
+    "reference": "python run_reference.py"
+  }
+}

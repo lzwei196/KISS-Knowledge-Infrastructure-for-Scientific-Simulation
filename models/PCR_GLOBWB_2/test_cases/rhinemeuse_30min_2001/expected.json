@@ -1,0 +1,104 @@
+{
+  "description": "Expected results for PCR-GLOBWB 2 (UU-Hydro/PCR-GLOBWB_model develop e5ae4b24) on the RhineMeuse30min example of UU-Hydro/PCR-GLOBWB_input_example (master 7a18b438): natural run, Hamon reference ET, cold start, 2001. Recorded 2026-12-04 on Windows x86_64 with the PCR_GLOBWB_2 Windows lock environment (python 3.11, pcraster 4.4.3, numpy 2.4.6); two clean runs gave identical values.",
+  "log_contains": "reporting for time 2001-12-31",
+  "numeric_checks": [
+    {
+      "name": "n_days",
+      "expected": 365.0,
+      "rel_tol": 0,
+      "abs_tol": 0,
+      "why": "365 daily discharge fields for 2001"
+    },
+    {
+      "name": "n_land_cells",
+      "expected": 103.0,
+      "rel_tol": 0,
+      "abs_tol": 0,
+      "why": "103 land cells of the 13 x 17 clone carry values"
+    },
+    {
+      "name": "precipitation_mean_2001",
+      "expected": 1.2484518995562803,
+      "rel_tol": 1e-05,
+      "abs_tol": 0.0,
+      "why": "2001 precipitation, mean over land cells (m/yr): forcing pass-through"
+    },
+    {
+      "name": "totalEvaporation_mean_2001",
+      "expected": 0.41336548444136834,
+      "rel_tol": 1e-05,
+      "abs_tol": 0.0,
+      "why": "2001 total evaporation, mean over land cells (m/yr)"
+    },
+    {
+      "name": "totalRunoff_mean_2001",
+      "expected": 0.44457807818662776,
+      "rel_tol": 1e-05,
+      "abs_tol": 0.0,
+      "why": "2001 total runoff, mean over land cells (m/yr)"
+    },
+    {
+      "name": "gwRecharge_mean_2001",
+      "expected": 0.3244738162142559,
+      "rel_tol": 1e-05,
+      "abs_tol": 0.0,
+      "why": "2001 groundwater recharge, mean over land cells (m/yr)"
+    },
+    {
+      "name": "storGroundwater_end_mean_2001",
+      "expected": 0.11082139987390018,
+      "rel_tol": 1e-05,
+      "abs_tol": 0.0,
+      "why": "groundwater storage on 2001-12-31, mean over land cells (m)"
+    },
+    {
+      "name": "outlet_lat",
+      "expected": 52.25,
+      "rel_tol": 0,
+      "abs_tol": 0,
+      "why": "cell with the highest mean discharge (Rhine mouth)"
+    },
+    {
+      "name": "outlet_lon",
+      "expected": 4.75,
+      "rel_tol": 0,
+      "abs_tol": 0,
+      "why": "cell with the highest mean discharge (Rhine mouth)"
+    },
+    {
+      "name": "outlet_discharge_mean",
+      "expected": 2391.3058219178083,
+      "rel_tol": 1e-05,
+      "abs_tol": 0.0,
+      "why": "2001 mean daily discharge at that cell (m3/s)"
+    },
+    {
+      "name": "outlet_discharge_max",
+      "expected": 4486.64208984375,
+      "rel_tol": 1e-05,
+      "abs_tol": 0.0,
+      "why": "2001 maximum daily discharge at that cell (m3/s)"
+    },
+    {
+      "name": "outlet_discharge_argmax_day",
+      "expected": 201.0,
+      "rel_tol": 0,
+      "abs_tol": 0,
+      "why": "0-based day of that maximum"
+    },
+    {
+      "name": "outlet_discharge_day_182",
+      "expected": 2471.0625,
+      "rel_tol": 1e-05,
+      "abs_tol": 0.0,
+      "why": "discharge at that cell on 2001-07-01 (m3/s)"
+    },
+    {
+      "name": "domain_discharge_mean",
+      "expected": 377.75799973400717,
+      "rel_tol": 1e-05,
+      "abs_tol": 0.0,
+      "why": "mean daily discharge over all land cells and days (m3/s)"
+    }
+  ]
+}

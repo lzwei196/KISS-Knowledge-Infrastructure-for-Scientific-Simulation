@@ -1,0 +1,287 @@
+{
+  "test_case": "CWatM ayalon_30sec_2001 (Ayalon basin, Israel, 30 arcsec, natural run 2001, inputs clipped from Zenodo 10.5281/zenodo.14929981)",
+  "engine": {
+    "name": "CWatM",
+    "version": "develop 5e5c4557926a84c21f93bbfcf9304dee37f83651 (windows-x86_64 lock)",
+    "binary": "the workspace interpreter running run_cwatm.py",
+    "source": "https://github.com/iiasa/CWatM; inputs https://zenodo.org/records/14929981 (data_ayalon.zip sha256 c727a4408a71752411b9b5ebf04be1cf80c3067be7391ca59d569d656f32fbbe)",
+    "license": "GPL-3.0 (model); inputs CC-BY-4.0 (Zenodo 10.5281/zenodo.14929981, Fridman et al.; GSWP3-W5E5 forcing from ISIMIP3a, CC-BY-4.0)"
+  },
+  "ki": {
+    "model": "CWatM"
+  },
+  "simulation": {
+    "domain": "Ayalon basin mask, 120 x 120 cells of 30 arcsec, lon 34.504-35.495 E, lat 31.504-32.495 N, 1122 basin cells",
+    "forcing": "GSWP3-W5E5 daily pr, tas, tasmin, tasmax, ps, hurs, sfcWind, rsds, rlds for 2001 on 4 x 4 half-degree cells",
+    "period": "2001-01-01 to 2001-12-31, cold start",
+    "options": "natural run: no water demand, irrigation, reservoirs, MODFLOW, wastewater or downscaling; land cover fixed at 2001; ayalon_s0 calibration parameters",
+    "outputs": "discharge_daily.csv (gauge 34.795 E 32.037 N), discharge_daily.nc, Precipitation/totalET annual and monthly averages, runoff annual average, sum_gwRecharge monthly average",
+    "runtime_seconds": "about 15 on Windows x86_64"
+  },
+  "files": {
+    "expected.json": {
+      "bytes": 3207,
+      "sha256": "f0e4044726420c1bc2130347e1728882af90cc23265759d3d6c21592ec83eeef"
+    },
+    "inputs/climate/gswp3-w5e5_obsclim_hurs_daily_2001.nc": {
+      "bytes": 36135,
+      "sha256": "9f99359fa66aa0ab1a87285b5ba32a273d3f40bae258d17c96f339a93460d970"
+    },
+    "inputs/climate/gswp3-w5e5_obsclim_pr_daily_2001.nc": {
+      "bytes": 27122,
+      "sha256": "f7a95ed87f13e8a9d2980f615da900b464a8b119f56d02f0edb93d28109bfff0"
+    },
+    "inputs/climate/gswp3-w5e5_obsclim_ps_daily_2001.nc": {
+      "bytes": 32814,
+      "sha256": "2285d12a96186b52df754ca1c3fa41f5069297f0c2591b4dd2d8c8ce35917d3c"
+    },
+    "inputs/climate/gswp3-w5e5_obsclim_rlds_daily_2001.nc": {
+      "bytes": 34621,
+      "sha256": "9c3f9b9d119ee6014f0750f4b09856366b52e5adeb1219f3004de64063867bfc"
+    },
+    "inputs/climate/gswp3-w5e5_obsclim_rsds_daily_2001.nc": {
+      "bytes": 35525,
+      "sha256": "ea46c8fba604d51e67862700d4c4d397b7a59427cc694ae2f0d43cc3f9142681"
+    },
+    "inputs/climate/gswp3-w5e5_obsclim_sfcWind_daily_2001.nc": {
+      "bytes": 37909,
+      "sha256": "2f5cb82739bbeca5c3bf3ce1dc323c3682c0c31b89fd5db7af2a6589bb4c3270"
+    },
+    "inputs/climate/gswp3-w5e5_obsclim_tas_daily_2001.nc": {
+      "bytes": 32815,
+      "sha256": "e8ad25f0a3bc3870e45b86a68819721221a64820b99c2f7fc6de873b0addbaf9"
+    },
+    "inputs/climate/gswp3-w5e5_obsclim_tasmax_daily_2001.nc": {
+      "bytes": 33068,
+      "sha256": "d736d25d61f6a5248470e82bf9b58bf5a30b9848a96c7e5158a111b70f386191"
+    },
+    "inputs/climate/gswp3-w5e5_obsclim_tasmin_daily_2001.nc": {
+      "bytes": 32931,
+      "sha256": "a77485b97e9e749c060157eceff639a90b5c91a9756330978eaad5c9e53563c1"
+    },
+    "inputs/cwatm_input30sec/areamaps/maskmap_ayalon1km.nc": {
+      "bytes": 12803,
+      "sha256": "ec48bd3e4ed63fc7d249d82607b26f9a3bcecd581648d487fab6784b8f658bdb"
+    },
+    "inputs/cwatm_input30sec/groundwater/kSatAquifer.nc": {
+      "bytes": 22650,
+      "sha256": "fd9ec41c62009eb074c5620304bf1357f69eeebe090e4446da7941e4adba5795"
+    },
+    "inputs/cwatm_input30sec/groundwater/recessionCoeff.nc": {
+      "bytes": 81448,
+      "sha256": "d667e5692a77cafa51645beb825fb222a7462564b70167375bff61e07e44f280"
+    },
+    "inputs/cwatm_input30sec/groundwater/specificyield.nc": {
+      "bytes": 21513,
+      "sha256": "cf324c9637242a7679503a61b302cd70505e17077308f04bdc1ebfbecc3baca7"
+    },
+    "inputs/cwatm_input30sec/landcover/forest/cropCoefficientForest_10days_1km.nc": {
+      "bytes": 2364748,
+      "sha256": "85dfb4d62963f89c75d6cef8511c1a12b1cf015cb7ea65eb6eae99139de1e691"
+    },
+    "inputs/cwatm_input30sec/landcover/forest/interceptCapForest_10days_1km.nc": {
+      "bytes": 2305989,
+      "sha256": "f1702e2f46b2575b2f29cda88cb2a55dfed88773a02191264ae59fa491b81b2b"
+    },
+    "inputs/cwatm_input30sec/landcover/forest/maxRootDepth_1km.nc": {
+      "bytes": 21711,
+      "sha256": "02a625b5256ac35d5dc911aa3064d6a4593d22f92e7ca3a1d6dfaab716a43f3e"
+    },
+    "inputs/cwatm_input30sec/landcover/forest/minSoilDepthFrac_1km.nc": {
+      "bytes": 75599,
+      "sha256": "7bd05da444fa6a04edd889610731456b03d245fdd96b243598664a857eaa34ae"
+    },
+    "inputs/cwatm_input30sec/landcover/forest/rootFraction1_1km.nc": {
+      "bytes": 80954,
+      "sha256": "91bdd09dcb64d59a4118156a6313b7dd75a668bc3f1e24092bef21e8f8ac668b"
+    },
+    "inputs/cwatm_input30sec/landcover/forest/rootFraction2_1km.nc": {
+      "bytes": 74389,
+      "sha256": "d0a1427a7397cec4b7a9667bb7e1c2a4ee486341b642117a78bbbb2e66b51aef"
+    },
+    "inputs/cwatm_input30sec/landcover/grassland/cropCoefficientGrassland_10days_1km_NDVIModified_1km.nc": {
+      "bytes": 728248,
+      "sha256": "89454a27c3a3ca4495f2120b20d7a3e46ae3ed3c2a4f8f5fec910379946fc5db"
+    },
+    "inputs/cwatm_input30sec/landcover/grassland/interceptCapGrassland_10days_1km.nc": {
+      "bytes": 2705305,
+      "sha256": "6ace0c7e22ecf1a363db77cfcc1bcc1989911f3af3529207c0e6a6c01ab55183"
+    },
+    "inputs/cwatm_input30sec/landcover/grassland/maxRootDepth_1km.nc": {
+      "bytes": 21715,
+      "sha256": "f2a61c77f8294238075e1228651c7291884adc4c06d958d97d1058f698fa83ee"
+    },
+    "inputs/cwatm_input30sec/landcover/grassland/minSoilDepthFrac_1km.nc": {
+      "bytes": 49697,
+      "sha256": "e6f699abe02da83e4039aa0791a24761e2acdd116617bdcbb834192661078bfb"
+    },
+    "inputs/cwatm_input30sec/landcover/grassland/rootFraction1_1km.nc": {
+      "bytes": 81329,
+      "sha256": "92b120c2bb02b28ac81760b0a36c488f90a0da76d35e347323731635f06c110a"
+    },
+    "inputs/cwatm_input30sec/landcover/irrNonPaddy/cropCoefficientirrNonPaddy_10days_1km.nc": {
+      "bytes": 2380580,
+      "sha256": "ba42429c4da6d1594e96e37823056dfb82d59cfe47dff307451760ffed59afec"
+    },
+    "inputs/cwatm_input30sec/landcover/irrNonPaddy/maxRootDepth_1km.nc": {
+      "bytes": 21716,
+      "sha256": "b66300caedc52cb2909295601d8cc8d6ff7862e578cd4315c3c1b2c413441fee"
+    },
+    "inputs/cwatm_input30sec/landcover/irrNonPaddy/minSoilDepthFrac_1km.nc": {
+      "bytes": 12955,
+      "sha256": "accb9686b58e48090ad53497d8cb744ccc0a322d1ba8513a68c6192d33b37007"
+    },
+    "inputs/cwatm_input30sec/landcover/irrNonPaddy/rootFraction1_1km.nc": {
+      "bytes": 74636,
+      "sha256": "52e026029af5c4d2156f715b609e7e0a97e648977374f5e99e24ab8d72995aac"
+    },
+    "inputs/cwatm_input30sec/landcover/irrPaddy/cropCoefficientirrPaddy_10days_1km.nc": {
+      "bytes": 24882,
+      "sha256": "e5e0c4c5cc1a3b5bf3e4175852d5c32b873147e98723babaf894f781b236e61d"
+    },
+    "inputs/cwatm_input30sec/landcover/irrPaddy/maxRootDepth_1km.nc": {
+      "bytes": 21714,
+      "sha256": "229a915a5e555379d936766170f3490e6c48f01ee10d58688dd7c4a7582762e4"
+    },
+    "inputs/cwatm_input30sec/landcover/irrPaddy/minSoilDepthFrac_1km.nc": {
+      "bytes": 12952,
+      "sha256": "e22872ec7a9b9f6c377d8e87dae2f1363887f276f1b8e5ded4343246d62ab60f"
+    },
+    "inputs/cwatm_input30sec/landcover/irrPaddy/rootFraction1_1km.nc": {
+      "bytes": 74594,
+      "sha256": "313e2de70efc953ebd1043ec7ddef260d8b9388f5a37831eefb16cdbdf215471"
+    },
+    "inputs/cwatm_input30sec/landsurface/fractionLandcover-0.nc": {
+      "bytes": 368081,
+      "sha256": "d2293dec5be09f7433238f66e7ebd78f96329027889ba24dbe71a1aedbafc072"
+    },
+    "inputs/cwatm_input30sec/landsurface/topo/dzRel.nc": {
+      "bytes": 1051189,
+      "sha256": "623b46dc4a7f7bc10cee16a31e5447865ee9f1da457af6d95474c811480be928"
+    },
+    "inputs/cwatm_input30sec/landsurface/topo/elev.nc": {
+      "bytes": 93836,
+      "sha256": "6eb698dc385bddd25477cb9ff213f66362502767de34e93779c0fea600c4de1c"
+    },
+    "inputs/cwatm_input30sec/landsurface/topo/elevstd.nc": {
+      "bytes": 95698,
+      "sha256": "57eacab7e740576b4aee320ae859c682a24c3042352bb0c51b6ae65f252be526"
+    },
+    "inputs/cwatm_input30sec/landsurface/topo/tanslope.nc": {
+      "bytes": 95383,
+      "sha256": "1b8c9c5e2a997782b1ad611759d5e4b7ba7aca3eaac3413170853b118bc349ca"
+    },
+    "inputs/cwatm_input30sec/routing/cellarea.nc": {
+      "bytes": 14993,
+      "sha256": "66af9e96944183846f4733a79180abd2859e87a6f96a15d3dbedaabc65227ce4"
+    },
+    "inputs/cwatm_input30sec/routing/kinematic/chanbnkf_initial.nc": {
+      "bytes": 76115,
+      "sha256": "d40c828686662b74161d4d5bf2895923c3086a970ebaee76b46ceeb9d9b2d0b5"
+    },
+    "inputs/cwatm_input30sec/routing/kinematic/chanbw_initial.nc": {
+      "bytes": 18232,
+      "sha256": "51f4cfb5c3ec4f4700c5c9d544cfc41d77752f44620662f95cc2e2d939f2818f"
+    },
+    "inputs/cwatm_input30sec/routing/kinematic/changrad.nc": {
+      "bytes": 94763,
+      "sha256": "3497c5fb76d35a9b9ab2e13508e592e9f62a9c58549e939183f4e9a518eba472"
+    },
+    "inputs/cwatm_input30sec/routing/kinematic/chanleng.nc": {
+      "bytes": 92944,
+      "sha256": "fe28e854c833c82c70487969223e28512d905572b7a516094c4fa733e5e76064"
+    },
+    "inputs/cwatm_input30sec/routing/kinematic/chanman.nc": {
+      "bytes": 87996,
+      "sha256": "b5408b33f9e9cfca08ddbf3a468dc3612523072040afc2a25963f3319843b756"
+    },
+    "inputs/cwatm_input30sec/routing/ldd.nc": {
+      "bytes": 17650,
+      "sha256": "cc869b700cb7f479104419d275849a488a85b69d2c9d5d6386aa693107ad468a"
+    },
+    "inputs/cwatm_input30sec/soil/alpha1.nc": {
+      "bytes": 19181,
+      "sha256": "9252d465644d386993e2d5db2b800e10ab15751a5647bef3c9b0b4dd0897e415"
+    },
+    "inputs/cwatm_input30sec/soil/alpha2.nc": {
+      "bytes": 19021,
+      "sha256": "505e33446ead4c10167aac89e2c607cbd41b56ec3106605a2a289c142f8b0857"
+    },
+    "inputs/cwatm_input30sec/soil/alpha3.nc": {
+      "bytes": 19951,
+      "sha256": "b015f8df73198861f09bd6e1aeb83a804789a6e90c11bbd34117eea3d923a4c2"
+    },
+    "inputs/cwatm_input30sec/soil/cropgrp.nc": {
+      "bytes": 79852,
+      "sha256": "a43836b8f565fb8f017e94206e58ad382030882b2e2d30a3d54fc98047fc5c72"
+    },
+    "inputs/cwatm_input30sec/soil/ksat1.nc": {
+      "bytes": 20224,
+      "sha256": "d653a9f4a5230aa1c874bbef81f54642d5fdf8e7cdb7bd25b3f9b3846634092c"
+    },
+    "inputs/cwatm_input30sec/soil/ksat2.nc": {
+      "bytes": 20319,
+      "sha256": "e5b2d272816a6cd98a748e44721a9d82988fb0b841397fea10b52bc6631d9cfb"
+    },
+    "inputs/cwatm_input30sec/soil/ksat3.nc": {
+      "bytes": 21339,
+      "sha256": "3f78c58a112ef03fdf34520a499da4adcfa6f10ff12baeb6fe39e81eee8103d6"
+    },
+    "inputs/cwatm_input30sec/soil/lambda1.nc": {
+      "bytes": 20236,
+      "sha256": "9b2cf82dd53116a80b9909ea2ba2b30a8003ea1bf06c7247695dc5682dcb1bfc"
+    },
+    "inputs/cwatm_input30sec/soil/lambda2.nc": {
+      "bytes": 20249,
+      "sha256": "d1f6597ce4d645c68cafcc361cc51bccf235ccb6d1ec1069bc317316646f2fb0"
+    },
+    "inputs/cwatm_input30sec/soil/lambda3.nc": {
+      "bytes": 19480,
+      "sha256": "eb704fd199518f63a4db0d663750eb95a7185b56332bf7c759d35866f93d5b69"
+    },
+    "inputs/cwatm_input30sec/soil/percolationImp.nc": {
+      "bytes": 18717,
+      "sha256": "26fc63ade0344c49c5b45a9079f83642bca1ea2df922455e5267a80ee418b2ae"
+    },
+    "inputs/cwatm_input30sec/soil/storageDepth1.nc": {
+      "bytes": 66127,
+      "sha256": "6669bea855518f3fc7dc08f1bc521d8331be95c6e61b8cb2e520824dae20fd3c"
+    },
+    "inputs/cwatm_input30sec/soil/storageDepth2.nc": {
+      "bytes": 64991,
+      "sha256": "eabf5021d64f477eda83e3c35e46cd3c19191e737085ca91886bd670e2247c89"
+    },
+    "inputs/cwatm_input30sec/soil/thetar1.nc": {
+      "bytes": 18216,
+      "sha256": "75849203ccd0b3b6827a92133cf4c22f935097dbd92daca58f164cb0144bfcf8"
+    },
+    "inputs/cwatm_input30sec/soil/thetar2.nc": {
+      "bytes": 19007,
+      "sha256": "19a0d6308c471d6363b8622b2f6797d5da7e189c14982dcacac9d5ea4039fe66"
+    },
+    "inputs/cwatm_input30sec/soil/thetar3.nc": {
+      "bytes": 20677,
+      "sha256": "6affccd8cd60f2d2e7009afc97d6ec3bb675d9de00c1672f04d430290be217b7"
+    },
+    "inputs/cwatm_input30sec/soil/thetas1.nc": {
+      "bytes": 18093,
+      "sha256": "a769228d3ff62b2596d70581b3b893049c530c63afd1e458e1eabab0efc39582"
+    },
+    "inputs/cwatm_input30sec/soil/thetas2.nc": {
+      "bytes": 18334,
+      "sha256": "f81b861a9e92fc6781e11879e4a4539f199b7c4bf6617507341dfb503c49dbc6"
+    },
+    "inputs/cwatm_input30sec/soil/thetas3.nc": {
+      "bytes": 19364,
+      "sha256": "cfb7f1cc5368e8aabc9cc5b5bcca660d3e98a4b335d3756ab4ead282533239db"
+    },
+    "inputs/metaNetcdf.xml": {
+      "bytes": 104216,
+      "sha256": "8075725bed15dad8130dcdbdf0ee4dabda2ef9cd91d57b9ac4710931ebfb69ef"
+    },
+    "inputs/settings_ayalon_2001.ini": {
+      "bytes": 8860,
+      "sha256": "0c748a0896abc3444f29ac78380b7b749d3b3cc6e619123e0ef6de8d08b42634"
+    }
+  }
+}

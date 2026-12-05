@@ -1,0 +1,11 @@
+        44     !! nXX
+        28     !! nYY
+        10     !! floodplain layer
+        44     !! input nXX 
+        28     !! input nYY 
+        12     !! input num
+inpmat_huaihe_025deg.bin
+     111.000     !! west  edge
+     122.000     !! east  edge
+      37.000     !! north edge
+      30.000     !! south edge

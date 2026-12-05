@@ -344,7 +344,12 @@ def process(ini_file, model_dir, debug=False, output_dir_override=None,
     # dt_021: the model shells out to `mapattr`, which sits next to the engine python
     # (conda env bin/) and is not on the default PATH.
     env = dict(os.environ)
-    env["PATH"] = os.path.dirname(sys.executable) + os.pathsep + env.get("PATH", "")
+    env_dirs = [os.path.dirname(sys.executable)]
+    # A Windows conda env keeps its tools (PCRaster's mapattr) in Library/bin.
+    win_bin = os.path.join(os.path.dirname(sys.executable), "Library", "bin")
+    if os.path.isdir(win_bin):
+        env_dirs.append(win_bin)
+    env["PATH"] = os.pathsep.join(env_dirs + [env.get("PATH", "")])
     mapattr = shutil.which("mapattr", path=env["PATH"])
     if not mapattr:
         logger.error("`mapattr` (PCRaster) not found next to %s or on PATH; without it the model "

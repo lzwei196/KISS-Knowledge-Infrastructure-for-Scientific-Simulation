@@ -1,0 +1,97 @@
+{
+  "test_case": "CaMa_Flood huaihe_15min_1991 (regional Huaihe 15-arcmin map, daily VIC runoff 1991, cold start)",
+  "engine": {
+    "name": "CaMa-Flood",
+    "version": "v4.20 (global-hydrodynamics/CaMa-Flood_v4 8dd0ab62876e35edfe625629cdacd72e98fd7a44)",
+    "binary": "MAIN_cmf",
+    "source": "https://github.com/global-hydrodynamics/CaMa-Flood_v4",
+    "license": "Apache-2.0 (code); map data CC BY 4.0 (CaMa-Flood basic river map, derived from MERIT Hydro)"
+  },
+  "ki": {
+    "model": "CaMa_Flood"
+  },
+  "simulation": {
+    "map": "huaihe_15min: 44 x 28 cells, 0.25 deg, west 111 east 122 south 30 north 37, 1110 river cells, 329 bifurcation channels",
+    "forcing": "huaihe_runoff_1d_1991.nc, variable Runoff, mm/day, 365 daily fields on the same 0.25-deg grid (north to south)",
+    "period": "1991-01-01 to 1992-01-01, cold start",
+    "dt": "86400 s, adaptive sub-steps",
+    "parameters": "PMANRIV 0.03, PMANFLD 0.26, PCADP 0.7, PDSTMTH 10000, LPTHOUT on",
+    "outputs": "outflw, rivdph, sfcelv, flddph, fldfrc as daily float32 binary maps (LOUTCDF = .FALSE.)"
+  },
+  "files": {
+    "inputs/map/bifprm.txt": {
+      "bytes": 54419,
+      "sha256": "b8fe25180af25b1c7eddf37bb235200dd42d96e831fdf056c6d340ed96686c75"
+    },
+    "inputs/map/ctmare.bin": {
+      "bytes": 4928,
+      "sha256": "02dd3770bcd778d1de71685387610dcf5acd2776337dfedd65c2359ad477f7ef"
+    },
+    "inputs/map/diminfo_huaihe_025deg.txt": {
+      "bytes": 314,
+      "sha256": "abfdae07e864c230fa8f09c32634b07cbf1b5384990997945b1457d9fd28e815"
+    },
+    "inputs/map/elevtn.bin": {
+      "bytes": 4928,
+      "sha256": "c32d26461cdabb6c95e9cbee88f3e178f5982881f18ea2c0082eab1e3ed660ff"
+    },
+    "inputs/map/fldhgt.bin": {
+      "bytes": 49280,
+      "sha256": "fce0fb13405e3e21c02b15804130d1d4336a991b8851199f6e0896bef76d4b14"
+    },
+    "inputs/map/inpmat_huaihe_025deg.bin": {
+      "bytes": 177408,
+      "sha256": "34b47f0123b5b81eeef799bff63a84926aeb2f0ff3adef7ef8072a0aefc611b3"
+    },
+    "inputs/map/nextxy.bin": {
+      "bytes": 9856,
+      "sha256": "08bc76a7d507cab44ea4241a28198f9436d43d1702679c62605f8244af9a18c7"
+    },
+    "inputs/map/nxtdst.bin": {
+      "bytes": 4928,
+      "sha256": "3b6f9612c199327d326571d268774a2f29fb50e0854e3841d0ff45d3c7e6e619"
+    },
+    "inputs/map/rivhgt.bin": {
+      "bytes": 4928,
+      "sha256": "a5afe1d229c57f7fc147794280a216acaa0449d009307a4a0924c6164264cda6"
+    },
+    "inputs/map/rivlen.bin": {
+      "bytes": 4928,
+      "sha256": "1a54066145e18ee2621792828769101676ebf62d1eec0cfa337b9ad912a0b060"
+    },
+    "inputs/map/rivman.bin": {
+      "bytes": 4928,
+      "sha256": "db94ab593c2da3330d190c22abb36dd1151e449a68c61a64b1c94bb0f6932a76"
+    },
+    "inputs/map/rivwth_gwdlr.bin": {
+      "bytes": 4928,
+      "sha256": "0188ec09e46d596ef0ad6e7b1e14f749ced1a7827c7bc4b7b00d69c24e82ab2c"
+    },
+    "inputs/runoff/huaihe_runoff_1d_1991.nc": {
+      "bytes": 1838250,
+      "sha256": "d9aaba476f607b98ebbe67f369247635fc41b89c1b71d6371cdc6e2dec108b1c"
+    },
+    "expected.json": {
+      "bytes": 7546,
+      "sha256": "0bb0cd31f0f2b007ada96810f5949ef2729d40ec59013d7ab8e34198b8b2057a"
+    }
+  },
+  "inputs_bytes": 2164023,
+  "run": {
+    "cwd": "clean temp dir holding inputs/ (map/, runoff/) and the input_cmf.nam that run_reference.py writes",
+    "command": "MAIN_cmf",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "url": "none: copied unmodified from a user-supplied CaMa-Flood v4.20 package (cmf_v420_pkg, map/huaihe_15min and inp/cama_nc_1d); the map is a regional clip of the registration-only glb_15min map",
+    "sha256": "n/a",
+    "members": [
+      "map/huaihe_15min/{diminfo_huaihe_025deg.txt,inpmat_huaihe_025deg.bin,nextxy.bin,ctmare.bin,elevtn.bin,nxtdst.bin,rivlen.bin,fldhgt.bin,rivwth_gwdlr.bin,rivhgt.bin,rivman.bin,bifprm.txt}",
+      "inp/cama_nc_1d/huaihe_runoff_1d_1991.nc"
+    ],
+    "engine_source": {
+      "url": "https://github.com/global-hydrodynamics/CaMa-Flood_v4/archive/8dd0ab62876e35edfe625629cdacd72e98fd7a44.zip",
+      "sha256": "e7cb683516193a8767d26f0ff990f569644be481e891ea03f711bc8ed0ee5743"
+    }
+  }
+}

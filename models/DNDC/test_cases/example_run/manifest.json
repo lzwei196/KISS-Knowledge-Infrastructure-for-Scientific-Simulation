@@ -1,0 +1,114 @@
+{
+  "test_case": "DNDC example_run (the DNDCv.CAN 9.6.0 example exampleRun.dnd, 13 years, one site)",
+  "engine": {
+    "name": "DNDCv.CAN",
+    "version": "9.6.0 (console build, readme-Version-Prerelease1.4)",
+    "binary": "DNDC95.exe from the distribution's exe/console folder (Windows PE32, 1,703,936 bytes, sha256 8d7384a5e3efdf3698016e8e37d0c1fd3762931ff66bd76ada84acfea62e1b60) with DNDCgo.dll beside it (624,640 bytes, sha256 726c4501b3073ce93c562d0b274cf02ab32d7b012fc788a2f63fc59f03298d8d); needs the 32-bit Visual C++ 2015-2022 runtime with MFC (mfc140.dll). Not shipped here: the user supplies the distribution through the DNDC manual lock.",
+    "source": "Agriculture and Agri-Food Canada (Brian Grant, Ward Smith), https://github.com/BrianBGrant/DNDCv.CAN, DNDC-Nov2024.zip (repository commit 0c95d66bf85d96117066bfacaff59e8b704772b4, 2024-11-22)",
+    "license": "No licence file: the repository publishes the program and its examples as a free download, the source code is not public. The example files are redistributed here unchanged except for the path token."
+  },
+  "ki": {
+    "model": "DNDC",
+    "command_of": "tools/run_dndc.py",
+    "parse": "own reader of Record/Batch (see README, KI gaps)"
+  },
+  "simulation": {
+    "site": "Example (latitude 42.0 N), soil texture class 4 (silt loam) from exampleSoil.spf",
+    "period": "13 simulated years (weather files W2005..W2017, CO2 series MultiYear_AirCO2.txt)",
+    "crops": [
+      "corn (Crop_ID 1) every year"
+    ],
+    "run_time_seconds": "10-50 (10 on a local disk; up to about 50 under on-access scanning of the temp folder)"
+  },
+  "files": {
+    "inputs/exampleRun.dnd": {
+      "bytes": 40387,
+      "sha256": "0ccef89239f2e1f0852c134034d5e3ebe14909b88bdcf86ec1acdf7a2c6050d1"
+    },
+    "inputs/exampleSoil.spf": {
+      "bytes": 903,
+      "sha256": "80d78138bc806cdfd995a6df6dd46d71282127be2cd6a5eef1e51d80043cf532"
+    },
+    "inputs/Library/Lib_crop/Crop_Parameters.txt": {
+      "bytes": 15165,
+      "sha256": "d1d3a0d37bacdf0a9620319c228134c0a14471db8ee15a45c2afc932aa7bed6c"
+    },
+    "inputs/Library/Lib_soil/soil_4": {
+      "bytes": 183,
+      "sha256": "e5e95c9ae5f1d3941d767f762d8681b595967414c7d91961fd7bb7e88b265505"
+    },
+    "inputs/weather/MultiYear_AirCO2.txt": {
+      "bytes": 160,
+      "sha256": "0b0ecc327d99dfb348ec90068274d99780abd8475dd2bb5cf673e149a70c597d"
+    },
+    "inputs/weather/W2005.txt": {
+      "bytes": 11282,
+      "sha256": "3646010e1f9bf2890e76973ab5c00036d1588d0aeda7378776a862752e0d99fb"
+    },
+    "inputs/weather/W2006.txt": {
+      "bytes": 11268,
+      "sha256": "8d64c3e2dbaf070cfbd92456b492c8c3aea4381b44479cb95c3ff31fbb44f631"
+    },
+    "inputs/weather/W2007.txt": {
+      "bytes": 11315,
+      "sha256": "e8827296282a73e5fb15436498722c958e76b00be7834d90bedc52268402f240"
+    },
+    "inputs/weather/W2008.txt": {
+      "bytes": 11342,
+      "sha256": "dcfda2753349a975a9de8d7422baf72954a478325c488472b3de88dcba67be18"
+    },
+    "inputs/weather/W2009.txt": {
+      "bytes": 11295,
+      "sha256": "8370b2becc462478f4f3ebd637be2adb3bf519988b093788cb3a3d05bce235f0"
+    },
+    "inputs/weather/W2010.txt": {
+      "bytes": 11214,
+      "sha256": "9142f12a21c1730738d32bbcf792b543392cdfc86b70ec8736ff0933a82724d6"
+    },
+    "inputs/weather/W2011.txt": {
+      "bytes": 11311,
+      "sha256": "a5cf8cb346ba2df1d7dede719ee1d9271437815d27f6e9090506373b0bb087db"
+    },
+    "inputs/weather/W2012.txt": {
+      "bytes": 11205,
+      "sha256": "5ac7af3f5eeb656854a411048b340039390e3f9f7ca9fbe4e9ce5bf3e3757b25"
+    },
+    "inputs/weather/W2013.txt": {
+      "bytes": 11748,
+      "sha256": "3ee70fa2501c1be94ff482d2e219c76411ee5f1668823d3445abe3101d788b6b"
+    },
+    "inputs/weather/W2014.txt": {
+      "bytes": 11744,
+      "sha256": "11c2c3481243100eb0590202f3e86e3513c0c3d2899b54904cb60b0f1add2c8f"
+    },
+    "inputs/weather/W2015.txt": {
+      "bytes": 11843,
+      "sha256": "7b03e5643738106b873e67cc76441cadfb4b46d1787eb81bf0eeeb19303e5243"
+    },
+    "inputs/weather/W2016.txt": {
+      "bytes": 11841,
+      "sha256": "7aa9dfbb1bdf5916053ab9a03238f1fadd6399551b0b05a63100eb3c2ca150fd"
+    },
+    "inputs/weather/W2017.txt": {
+      "bytes": 11763,
+      "sha256": "8bbce4a548c13411cf54f52c426f44b2ac11a35d3c69593eea4955ba2fc2d887"
+    },
+    "expected.json": {
+      "bytes": 8504,
+      "sha256": "91f57fb2ad1cdf3fa2088212b92d67c6ef647f5dc90e37848fd68ac8aa819b0f"
+    }
+  },
+  "token": {
+    "@DNDC_CASE@": "replaced at run time by the case folder (relative path 'case'); 15 occurrences in inputs/exampleRun.dnd and 1 (the file's own path on its last line) in inputs/exampleSoil.spf"
+  },
+  "not_copied": {
+    "DNDC95.exe, DNDCgo.dll": "the engine; found at run time (--dndc-bin / $DNDC_BIN / PATH / the KI install default)",
+    "example/important-Readme.txt": "a note that the example was written for the D drive; the token replaces that",
+    "Library (other files)": "only Lib_soil/soil_4 and Lib_crop/Crop_Parameters.txt are read by this run (checked by removing the rest)"
+  },
+  "run": {
+    "cwd": "a clean temp folder holding DNDC95.exe, DNDCgo.dll, Library/ and case/",
+    "command": "DNDC95.exe -s case\batch.txt -daily 0 -output out\\",
+    "reference": "python run_reference.py"
+  }
+}

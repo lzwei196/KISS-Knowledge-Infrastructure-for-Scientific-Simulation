@@ -5,28 +5,84 @@ architecture: x86_64
 status: manual
 generated: '2026-11-22'
 provenance:
-  method: 'hand-written manual lock (stage 6 route, like APEX): DNDC95.exe is a native Windows program the Institute
-    for the Study of Earth, Oceans and Space (UNH) distributes from an unversioned download page, so the user supplies
-    the file and the host verifies it structurally (a PE executable of plausible size), records its bytes and places
-    it as the product; the KI preflight already checks the MZ header and, on Windows, runs the program natively
-    instead of under Wine'
-  upstream: https://www.dndc.sr.unh.edu/
-  release: 'DNDC 9.5 (the version the KI contract names: DNDC95.exe)'
+  method: 'hand-written manual lock (stage 6 route, like APEX): DNDCv.CAN is a closed-source native Windows program
+    that Agriculture and Agri-Food Canada publishes only as a zip in a GitHub repository without releases or a licence
+    file, so the user supplies that zip (the official DNDC-Nov2024.zip, or a zip of the extracted distribution folder)
+    and the host verifies it structurally and records its bytes. DNDC95.exe alone does not run: it imports DNDCgo.dll
+    (the build next to it; a missing DLL stops the loader) and, in batch mode, reads Library\Lib_soil\soil_<texture>
+    and Library\Lib_crop\Crop_Parameters.txt below its root directory (-root, default the working directory, which
+    the KI run tool sets to the exe folder); a missing file opens a modal "Cannot open" dialog and the process never
+    exits. Only the console build (exe/console, readme-Version-Prerelease1.4, built 2024-03-26/2024-11-22) runs
+    batch files from the command line; the GUI build the distribution keeps at its top level refuses -s/-output with
+    a dialog. The build step therefore installs exe/console/DNDC95.exe and its DNDCgo.dll at the prefix root with the
+    distribution''s Library/ beside them, and checks the exe carries the version string DNDCv.CAN 9.6.0. The program
+    also needs the 32-bit Microsoft Visual C++ 2015-2022 runtime with MFC (mfc140.dll, msvcp140.dll, vcruntime140.dll
+    in SysWOW64), which a Windows machine provides through the x86 VC++ redistributable. Proved 2026-12-04 with
+    tools/lock_prove.py --supplied on Windows 11 x64 and the KI reference case test_cases/example_run'
+  upstream: https://github.com/BrianBGrant/DNDCv.CAN
+  release: 'DNDCv.CAN 9.6.0 (the version the KI documents), console build from DNDC-Nov2024.zip (repository commit
+    0c95d66bf85d96117066bfacaff59e8b704772b4, 2024-11-22)'
 toolchain: []
 artifacts:
-- name: dndc95
+- name: dndc-distribution
   kind: manual
-  filename: DNDC95.exe
-  url: https://www.dndc.sr.unh.edu/
+  filename: DNDC*.zip
+  url: https://github.com/BrianBGrant/DNDCv.CAN/blob/master/DNDC-Nov2024.zip
   accept:
-    pe: true
-    min_size: 500000
+    min_size: 1000000
+    contains:
+    - DNDCgo.dll
+    - console
+  extract: false
+  member: _supplied/dndc-distribution.zip
 build:
-  steps: []
+  steps:
+  - command:
+    - $PYTHON
+    - -I
+    - -c
+    - |
+      import pathlib, shutil, sys, zipfile
+      prefix = pathlib.Path(sys.argv[1])
+      kept = prefix / "_supplied" / "dndc-distribution.zip"
+      with zipfile.ZipFile(kept) as archive:
+          members = {i.filename.replace(chr(92), "/"): i for i in archive.infolist() if not i.is_dir()}
+          lower = {name.lower(): name for name in members}
+          exes = [name for name in members if name.lower().endswith("exe/console/dndc95.exe")]
+          if len(exes) != 1:
+              sys.exit("the zip must hold exactly one exe/console/DNDC95.exe (the DNDCv.CAN console build); found %d" % len(exes))
+          root = exes[0][: -len("exe/console/DNDC95.exe")]
+          dll = lower.get((root + "exe/console/DNDCgo.dll").lower())
+          library = [n for n in members if n.lower().startswith((root + "Library/").lower())]
+          needed = [root + "library/lib_crop/crop_parameters.txt", root + "library/lib_soil/soil_parameters.txt"]
+          missing = [n for n in needed if n.lower() not in lower] + ([] if dll else ["exe/console/DNDCgo.dll"])
+          if missing:
+              sys.exit("the DNDCv.CAN distribution in the zip lacks: " + ", ".join(missing))
+          def put(name, target):
+              target.parent.mkdir(parents=True, exist_ok=True)
+              with archive.open(members[name]) as source, target.open("wb") as sink:
+                  shutil.copyfileobj(source, sink)
+          put(exes[0], prefix / "DNDC95.exe")
+          put(dll, prefix / "DNDCgo.dll")
+          for name in library:
+              parts = name[len(root) + len("Library/"):].split("/")
+              if not parts or any(p in ("", ".", "..") or ":" in p for p in parts):
+                  sys.exit("unsafe Library member in the zip: " + name)
+              put(name, prefix.joinpath("Library", *parts))
+      if b"DNDCv.CAN 9.6.0" not in (prefix / "DNDC95.exe").read_bytes():
+          sys.exit("exe/console/DNDC95.exe is not DNDCv.CAN 9.6.0 (version string missing)")
+      kept.unlink()
+      kept.parent.rmdir()
+      print("installed the DNDCv.CAN 9.6.0 console build: DNDC95.exe, DNDCgo.dll and %d Library files" % len(library))
+    - $PREFIX
+    timeout: 300
 product:
   path: DNDC95.exe
   verify: probe
-  runtime_closure: []
+  runtime_closure:
+  - DNDCgo.dll
+  - Library/Lib_crop/Crop_Parameters.txt
+  - Library/Lib_soil/Soil_parameters.txt
   probe_timeout: 25
 python:
   requirements:

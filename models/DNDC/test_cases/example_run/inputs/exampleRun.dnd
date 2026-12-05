@@ -1,0 +1,582 @@
+DNDC_Input_Parameters
+----------------------------------------
+Site_infomation
+                        
+__Site_name                                                     Example
+__Simulated_years                                                    13
+__Latitude                                                      42.0000
+__Daily_record                                                        1
+__Unit_system                                                         0
+__None                                                                0
+__None                                                                0
+__None                                                                0
+__None                                                                0
+__None                                                                0
+----------------------------------------
+Climate_data                            
+
+__Climate_data_type                                                   5
+__N_in_rainfall                                                  0.5000
+__Air_NH3_concentration                                          0.0600
+__Air_CO2_concentration                                        380.0000
+__Climate_files                                                      13
+1                                               @DNDC_CASE@\weather\W2005.txt
+2                                               @DNDC_CASE@\weather\W2006.txt
+3                                               @DNDC_CASE@\weather\W2007.txt
+4                                               @DNDC_CASE@\weather\W2008.txt
+5                                               @DNDC_CASE@\weather\W2009.txt
+6                                               @DNDC_CASE@\weather\W2010.txt
+7                                               @DNDC_CASE@\weather\W2011.txt
+8                                               @DNDC_CASE@\weather\W2012.txt
+9                                               @DNDC_CASE@\weather\W2013.txt
+10                                              @DNDC_CASE@\weather\W2014.txt
+11                                              @DNDC_CASE@\weather\W2015.txt
+12                                              @DNDC_CASE@\weather\W2016.txt
+13                                              @DNDC_CASE@\weather\W2017.txt
+__Climate_file_mode                                                   0
+__CO2_increase_rate                                            -99.9000
+__CO2_File_Mode                                                       1
+__CO2_FileName                           @DNDC_CASE@\weather\MultiYear_AirCO2.txt
+__None                                                                0
+__None                                                                0
+__None                                                                0
+----------------------------------------
+Soil_data                               
+
+__Land_use_ID                                                         1
+__Soil_texture_ID                                                     4
+__Bulk_density                                                   1.4100
+__pH                                                             5.7000
+__Clay_fraction                                                  0.1200
+__Porosity                                                       0.4690
+__Bypass_flow                                                    0.0000
+__Field_capacity                                                 0.8410
+__Wilting_point                                                  0.4910
+__Hydro_conductivity                                             0.0209
+__Top_layer_SOC                                                  0.0175
+__Litter_fraction                                                0.0100
+__Humads_fraction                                                0.0219
+__Humus_fraction                                                 0.9681
+__Adjusted_litter_factor                                         1.0000
+__Adjusted_humads_factor                                         1.0000
+__Adjusted_humus_factor                                          1.0000
+__Humads_C/N                                                    10.0000
+__Humus_C/N                                                     10.0000
+__Black_C                                                        0.0000
+__Black_C_C/N                                                    0.0000
+__SOC_profile_A                                                  0.2000
+__SOC_profile_B                                                  2.0000
+__Initial_nitrate_ppm                                            0.5000
+__Initial_ammonium_ppm                                           0.0500
+__Soil_microbial_index                                           1.0000
+__Soil_slope                                                     0.5000
+__Lateral_influx_index                                           1.0000
+__Drainage_Efficiency                                            1.0000
+__WaterTable_Depth                                               2.5000
+__Soil_salinity                                                  0.0000
+__SCS_curve_use                                                       1
+____SCS_curve_number                                            85.0000
+____Land_surface_roughness                                       0.1900
+____Channel_surface_roughness                                    0.1900
+____Channel_slope                                                0.0000
+____Channel_length                                               0.0000
+____Land_management_factor                                       0.0000
+__Deep_WaterPoolBD                                               2.0000
+__Soil_Profile_Type                                                   1
+__Profile_File_Name                         @DNDC_CASE@\exampleSoil.spf
+__None                                                                0
+__None                                                                0
+__None                                                                0
+__None                                                                0
+__None                                                                0
+----------------------------------------
+Crop_data                               
+
+Cropping_systems                                                      2
+
+__Cropping_system                                                     1
+__Total_years                                                        10
+__Years_of_a_cycle                                                    1
+
+____Year                                                              1
+____Crops                                                             1
+______Crop#                                                           1
+______Crop_ID                                                         1
+______Planting_month                                                  5
+______Planting_day                                                   21
+______Harvest_month                                                  11
+______Harvest_day                                                     8
+______Harvest_year                                                    1
+______Residue_left_in_field                                      0.0000
+______Maximum_yield                                           5000.0000
+______Leaf_fraction                                              0.2100
+______Stem_fraction                                              0.2100
+______Root_fraction                                              0.1000
+______Grain_fraction                                             0.4800
+______Leaf_C/N                                                  55.0000
+______Stem_C/N                                                  55.0000
+______Root_C/N                                                  60.0000
+______Grain_C/N                                                 35.0000
+______Accumulative_temperature                                2500.0000
+______Optimum_temperature                                       30.0000
+______Water_requirement                                        150.0000
+______N_fixation_index                                           0.0000
+______Root_Depth                                                 0.8000
+______If_cover_crop                                                   0
+______If_perennial_crop                                               0
+______If_transplanted                                                 0
+______Tree_maturity_age                                          0.0000
+______Tree_current_age                                           0.0000
+______Tree_max_leaf                                              0.0000
+______Tree_min_leaf                                              0.0000
+______Root_Shape                                                      5
+______Grain_Fill                                                 0.5000
+______LAI_Maximum                                                7.0000
+______FrostKill_Temperature                                      0.0000
+______ALF_CHRMX                                                  0.1840
+______ALF_CDRMX                                                  0.8200
+______ALF_CTMX                                                 -15.0000
+______ALF_PDFMX                                                  0.1080
+______RootResp1                                                  0.6000
+______RootResp2                                                  0.0100
+______AGResp1                                                    0.4000
+______AGResp2                                                    0.0070
+----------------------------------------
+____Till_applications                                                 2
+______Till#                                                           1
+______Till_month                                                      5
+______Till_day                                                       18
+______Till_method                                                     3
+______Till#                                                           2
+______Till_month                                                     12
+______Till_day                                                        1
+______Till_method                                                     4
+----------------------------------------
+____Fertilizer_applications                                           1
+______Fertilizing#                                                    1
+______Fertilizing_month                                               5
+______Fertilizing_day                                                21
+______Fertilizing_method                                              1
+______Fertilizing_depth                                         15.0000
+______Nitrate                                                    0.0000
+______Ammonium_bicarbonate                                       0.0000
+______Urea                                                     150.0000
+______Anhydrous_ammonia                                          0.0000
+______Ammonium                                                   0.0000
+______Sulphate                                                   0.0000
+______Phosphate                                                  0.0000
+______Slow_release_rate                                          1.0000
+______Nitrification_inhibitor_efficiency                         0.0000
+______Nitrification_inhibitor_duration                           0.0000
+______Urease_inhibitor_efficiency                                0.0000
+______Urease_inhibitor_duration                                  0.0000
+______None                                                            0
+______None                                                            0
+______None                                                            0
+______None                                                            0
+______None                                                            0
+____Fertilization_option                                              0
+----------------------------------------
+____Manure_applications                                               0
+----------------------------------------
+____Film_applications                                                 0
+____Method                                                            0
+----------------------------------------
+____Flood_applications                                                0
+____Water_control                                                     0
+____Flood_water_N                                                1.0000
+____Leak_rate                                                    0.0000
+____Water_gather_index                                           1.0000
+____Watertable_file                                        None0.000000
+____Empirical_para_1                                             0.0000
+____Empirical_para_2                                             0.0000
+____Empirical_para_3                                             0.0000
+____Empirical_para_4                                             0.0000
+____Empirical_para_5                                             0.0000
+____Empirical_para_6                                             0.0000
+----------------------------------------
+____Irrigation_applications                                           0
+____Irrigation_control                                                0
+____Irrigation_index                                             0.0000
+____Irrigation_method                                                 0
+----------------------------------------
+____ControlledDrainage_applications                                   0
+----------------------------------------
+____Grazing_applications                                              0
+----------------------------------------
+____Cut_applications                                                  0
+
+__Cropping_system                                                     2
+__Total_years                                                         3
+__Years_of_a_cycle                                                    3
+
+____Year                                                              1
+____Crops                                                             1
+______Crop#                                                           1
+______Crop_ID                                                         1
+______Planting_month                                                  5
+______Planting_day                                                   21
+______Harvest_month                                                  11
+______Harvest_day                                                     4
+______Harvest_year                                                    1
+______Residue_left_in_field                                      0.9500
+______Maximum_yield                                           5000.0000
+______Leaf_fraction                                              0.2100
+______Stem_fraction                                              0.2100
+______Root_fraction                                              0.1000
+______Grain_fraction                                             0.4800
+______Leaf_C/N                                                  55.0000
+______Stem_C/N                                                  55.0000
+______Root_C/N                                                  60.0000
+______Grain_C/N                                                 35.0000
+______Accumulative_temperature                                2500.0000
+______Optimum_temperature                                       30.0000
+______Water_requirement                                        150.0000
+______N_fixation_index                                           0.0000
+______Root_Depth                                                 0.8000
+______If_cover_crop                                                   0
+______If_perennial_crop                                               0
+______If_transplanted                                                 0
+______Tree_maturity_age                                          0.0000
+______Tree_current_age                                           0.0000
+______Tree_max_leaf                                              0.0000
+______Tree_min_leaf                                              0.0000
+______Root_Shape                                                      5
+______Grain_Fill                                                 0.5000
+______LAI_Maximum                                                7.0000
+______FrostKill_Temperature                                      0.0000
+______ALF_CHRMX                                                  0.1840
+______ALF_CDRMX                                                  0.8200
+______ALF_CTMX                                                 -15.0000
+______ALF_PDFMX                                                  0.1080
+______RootResp1                                                  0.6000
+______RootResp2                                                  0.0100
+______AGResp1                                                    0.4000
+______AGResp2                                                    0.0070
+----------------------------------------
+____Till_applications                                                 2
+______Till#                                                           1
+______Till_month                                                      5
+______Till_day                                                       18
+______Till_method                                                     3
+______Till#                                                           2
+______Till_month                                                     11
+______Till_day                                                       30
+______Till_method                                                     4
+----------------------------------------
+____Fertilizer_applications                                           1
+______Fertilizing#                                                    1
+______Fertilizing_month                                               5
+______Fertilizing_day                                                21
+______Fertilizing_method                                              0
+______Fertilizing_depth                                          0.2000
+______Nitrate                                                    0.0000
+______Ammonium_bicarbonate                                       0.0000
+______Urea                                                     150.0000
+______Anhydrous_ammonia                                          0.0000
+______Ammonium                                                   0.0000
+______Sulphate                                                   0.0000
+______Phosphate                                                  0.0000
+______Slow_release_rate                                          1.0000
+______Nitrification_inhibitor_efficiency                         0.0000
+______Nitrification_inhibitor_duration                           0.0000
+______Urease_inhibitor_efficiency                                0.0000
+______Urease_inhibitor_duration                                  0.0000
+______None                                                            0
+______None                                                            0
+______None                                                            0
+______None                                                            0
+______None                                                            0
+____Fertilization_option                                              0
+----------------------------------------
+____Manure_applications                                               0
+----------------------------------------
+____Film_applications                                                 0
+____Method                                                            0
+----------------------------------------
+____Flood_applications                                                0
+____Water_control                                                     0
+____Flood_water_N                                                1.0000
+____Leak_rate                                                    0.0000
+____Water_gather_index                                           1.0000
+____Watertable_file                                        None0.000000
+____Empirical_para_1                                             0.0000
+____Empirical_para_2                                             0.0000
+____Empirical_para_3                                             0.0000
+____Empirical_para_4                                             0.0000
+____Empirical_para_5                                             0.0000
+____Empirical_para_6                                             0.0000
+----------------------------------------
+____Irrigation_applications                                           0
+____Irrigation_control                                                0
+____Irrigation_index                                             0.0000
+____Irrigation_method                                                 0
+----------------------------------------
+____ControlledDrainage_applications                                   0
+----------------------------------------
+____Grazing_applications                                              0
+----------------------------------------
+____Cut_applications                                                  0
+
+____Year                                                              2
+____Crops                                                             1
+______Crop#                                                           1
+______Crop_ID                                                         1
+______Planting_month                                                  5
+______Planting_day                                                   24
+______Harvest_month                                                  11
+______Harvest_day                                                    10
+______Harvest_year                                                    1
+______Residue_left_in_field                                      0.0000
+______Maximum_yield                                           5000.0000
+______Leaf_fraction                                              0.2100
+______Stem_fraction                                              0.2100
+______Root_fraction                                              0.1000
+______Grain_fraction                                             0.4800
+______Leaf_C/N                                                  55.0000
+______Stem_C/N                                                  55.0000
+______Root_C/N                                                  60.0000
+______Grain_C/N                                                 35.0000
+______Accumulative_temperature                                2500.0000
+______Optimum_temperature                                       30.0000
+______Water_requirement                                        150.0000
+______N_fixation_index                                           0.0000
+______Root_Depth                                                 0.8000
+______If_cover_crop                                                   0
+______If_perennial_crop                                               0
+______If_transplanted                                                 0
+______Tree_maturity_age                                          0.0000
+______Tree_current_age                                           0.0000
+______Tree_max_leaf                                              0.0000
+______Tree_min_leaf                                              0.0000
+______Root_Shape                                                      5
+______Grain_Fill                                                 0.5000
+______LAI_Maximum                                                7.0000
+______FrostKill_Temperature                                      0.0000
+______ALF_CHRMX                                                  0.1840
+______ALF_CDRMX                                                  0.8200
+______ALF_CTMX                                                 -15.0000
+______ALF_PDFMX                                                  0.1080
+______RootResp1                                                  0.6000
+______RootResp2                                                  0.0100
+______AGResp1                                                    0.4000
+______AGResp2                                                    0.0070
+----------------------------------------
+____Till_applications                                                 2
+______Till#                                                           1
+______Till_month                                                      5
+______Till_day                                                       20
+______Till_method                                                     3
+______Till#                                                           2
+______Till_month                                                     12
+______Till_day                                                        7
+______Till_method                                                     4
+----------------------------------------
+____Fertilizer_applications                                           1
+______Fertilizing#                                                    1
+______Fertilizing_month                                               5
+______Fertilizing_day                                                24
+______Fertilizing_method                                              0
+______Fertilizing_depth                                          0.2000
+______Nitrate                                                    0.0000
+______Ammonium_bicarbonate                                       0.0000
+______Urea                                                     150.0000
+______Anhydrous_ammonia                                          0.0000
+______Ammonium                                                   0.0000
+______Sulphate                                                   0.0000
+______Phosphate                                                  0.0000
+______Slow_release_rate                                          1.0000
+______Nitrification_inhibitor_efficiency                         0.0000
+______Nitrification_inhibitor_duration                           0.0000
+______Urease_inhibitor_efficiency                                0.0000
+______Urease_inhibitor_duration                                  0.0000
+______None                                                            0
+______None                                                            0
+______None                                                            0
+______None                                                            0
+______None                                                            0
+____Fertilization_option                                              0
+----------------------------------------
+____Manure_applications                                               0
+----------------------------------------
+____Film_applications                                                 0
+____Method                                                            0
+----------------------------------------
+____Flood_applications                                                0
+____Water_control                                                     0
+____Flood_water_N                                                1.0000
+____Leak_rate                                                    0.0000
+____Water_gather_index                                           1.0000
+____Watertable_file                                        None0.000000
+____Empirical_para_1                                             0.0000
+____Empirical_para_2                                             0.0000
+____Empirical_para_3                                             0.0000
+____Empirical_para_4                                             0.0000
+____Empirical_para_5                                             0.0000
+____Empirical_para_6                                             0.0000
+----------------------------------------
+____Irrigation_applications                                           0
+____Irrigation_control                                                0
+____Irrigation_index                                             0.0000
+____Irrigation_method                                                 0
+----------------------------------------
+____ControlledDrainage_applications                                   0
+----------------------------------------
+____Grazing_applications                                              0
+----------------------------------------
+____Cut_applications                                                  0
+
+____Year                                                              3
+____Crops                                                             1
+______Crop#                                                           1
+______Crop_ID                                                         1
+______Planting_month                                                  5
+______Planting_day                                                   18
+______Harvest_month                                                  11
+______Harvest_day                                                    10
+______Harvest_year                                                    1
+______Residue_left_in_field                                      0.9500
+______Maximum_yield                                           5000.0000
+______Leaf_fraction                                              0.2100
+______Stem_fraction                                              0.2100
+______Root_fraction                                              0.1000
+______Grain_fraction                                             0.4800
+______Leaf_C/N                                                  55.0000
+______Stem_C/N                                                  55.0000
+______Root_C/N                                                  60.0000
+______Grain_C/N                                                 35.0000
+______Accumulative_temperature                                2500.0000
+______Optimum_temperature                                       30.0000
+______Water_requirement                                        150.0000
+______N_fixation_index                                           0.0000
+______Root_Depth                                                 0.8000
+______If_cover_crop                                                   0
+______If_perennial_crop                                               0
+______If_transplanted                                                 0
+______Tree_maturity_age                                          0.0000
+______Tree_current_age                                           0.0000
+______Tree_max_leaf                                              0.0000
+______Tree_min_leaf                                              0.0000
+______Root_Shape                                                      5
+______Grain_Fill                                                 0.5000
+______LAI_Maximum                                                7.0000
+______FrostKill_Temperature                                      0.0000
+______ALF_CHRMX                                                  0.1840
+______ALF_CDRMX                                                  0.8200
+______ALF_CTMX                                                 -15.0000
+______ALF_PDFMX                                                  0.1080
+______RootResp1                                                  0.6000
+______RootResp2                                                  0.0100
+______AGResp1                                                    0.4000
+______AGResp2                                                    0.0070
+----------------------------------------
+____Till_applications                                                 2
+______Till#                                                           1
+______Till_month                                                      5
+______Till_day                                                       15
+______Till_method                                                     3
+______Till#                                                           2
+______Till_month                                                     11
+______Till_day                                                       27
+______Till_method                                                     4
+----------------------------------------
+____Fertilizer_applications                                           1
+______Fertilizing#                                                    1
+______Fertilizing_month                                               5
+______Fertilizing_day                                                18
+______Fertilizing_method                                              0
+______Fertilizing_depth                                          0.2000
+______Nitrate                                                    0.0000
+______Ammonium_bicarbonate                                       0.0000
+______Urea                                                     150.0000
+______Anhydrous_ammonia                                          0.0000
+______Ammonium                                                   0.0000
+______Sulphate                                                   0.0000
+______Phosphate                                                  0.0000
+______Slow_release_rate                                          1.0000
+______Nitrification_inhibitor_efficiency                         0.0000
+______Nitrification_inhibitor_duration                           0.0000
+______Urease_inhibitor_efficiency                                0.0000
+______Urease_inhibitor_duration                                  0.0000
+______None                                                            0
+______None                                                            0
+______None                                                            0
+______None                                                            0
+______None                                                            0
+____Fertilization_option                                              0
+----------------------------------------
+____Manure_applications                                               0
+----------------------------------------
+____Film_applications                                                 0
+____Method                                                            0
+----------------------------------------
+____Flood_applications                                                0
+____Water_control                                                     0
+____Flood_water_N                                                1.0000
+____Leak_rate                                                    0.0000
+____Water_gather_index                                           1.0000
+____Watertable_file                                        None0.000000
+____Empirical_para_1                                             0.0000
+____Empirical_para_2                                             0.0000
+____Empirical_para_3                                             0.0000
+____Empirical_para_4                                             0.0000
+____Empirical_para_5                                             0.0000
+____Empirical_para_6                                             0.0000
+----------------------------------------
+____Irrigation_applications                                           0
+____Irrigation_control                                                0
+____Irrigation_index                                             0.0000
+____Irrigation_method                                                 0
+----------------------------------------
+____ControlledDrainage_applications                                   0
+----------------------------------------
+____Grazing_applications                                              0
+----------------------------------------
+____Cut_applications                                                  0
+----------------------------------------
+____Extra_Parameters                    
+______DrainDepth(m)                                              1.0600
+______DrainSpace(m)                                             15.0000
+______DrainRadius(m)                                             0.0768
+______Drain_to_Bedrock(m)                                        3.0000
+______keDrain_Factor                                             1.2000
+______MaxN_movement                                              0.2500
+______MobileN_Factor                                             0.9000
+______Pref_NLayerFraction                                        0.7500
+______N_Leaching_Factor                                          1.3500
+______Soil_Evaporation_Factor                                    0.8000
+______Runoff_Water_Factor                                        0.2000
+______Runoff_N_Factor                                            1.0000
+______Overall_NitrificationF                                     1.0000
+______Snow_Insulation_Factor                                     1.0000
+______Snow_Melt_Factor                                           1.0000
+______Denitrifier_Grow                                           1.0000
+______Nitrier_Grow                                               1.0000
+______N2O_Rain_Factor                                            1.0000
+______Spring_Melt_N2O_F                                          1.0000
+______N_Retention_F                                              0.9000
+______NH3_Vol_Multi                                              1.5000
+______Pref_N_Move2                                               0.9000
+______AutoHarvest                                                     0
+______SoilStructEffect                                           0.0000
+______SoilReset                                                  0.0000
+______UseSpinUpFile                                                   0
+______ReadSpinUpYears                                                 0
+______SpinUpFileName                                                   
+______WTEffectonSoilWaterContent                                 0.8000
+______RainFallInterceptFactor                                    0.0000
+______SolarRadEffectonSoilTemp                                   2.0000
+______UreaHydrolysisFactor                                       1.0000
+______UreaHydrolysisWaterFactor                                  0.5000
+______NH3SoilDepthFactor                                         3.8000
+______UreaDiffusionFactor                                        0.0850
+______N2N2OFactor                                                2.8000
+______InitializeAtPlanting                                            0
+______UseOBSYield                                                     0
+______OBSYieldFileName                                                 
+______AutoPlant                                                       0
+______PrefFlowCheck                                                   1
+______PrefFlowDepth                                              0.1000
+______PrefFlowRecovery                                           0.1100
+______UseDynamicLayer                                                 1
+______UserLayerDepth                                             0.0000

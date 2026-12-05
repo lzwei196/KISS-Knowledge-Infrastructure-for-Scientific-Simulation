@@ -327,3 +327,5 @@ reference case and join the 'Seventh pass' list of KIs that wait for a server-ma
 Still without a Windows lock after the eighth pass (7, of which HEC_RAS is contract-blocked):
 Delft3D, HEC_RAS (contract), LDNDC, LPJ_GUESS, DualSPHysics (registration / installer-only);
 GIFMod, OpenHydroQual (GUI-only).
+
+Ninth pass (2026-12-04, build 47; details in `docs/SHIP-LOCKS-2026-11-28.md`, 'Ninth pass'): the seven KIs of the 'Seventh pass' list that waited for a server-made case now ship portable cases made here (SimFire quick_test_flat_chaparral, Climate_Projection synthetic_delta_change, CaMa_Flood huaihe_15min_1991, HexWatershed dabie_hexagon, CWatM ayalon_30sec_2001, PCR_GLOBWB_2 rhinemeuse_30min_2001, CLASSIC fi_hyy_2005_2006) and DNDC's manual lock takes the DNDCv.CAN 9.6.0 distribution zip with a new example_run case; all eight work end to end through frozen Desktop build 47. Two locks changed on the way: HexWatershed patches the upstream `find_lowest_cell` size check (bad_alloc on any DEM with a depression), and CLASSIC leaves out `-ffpe-trap` (SIGFPE in every netCDF open). The list of KIs without a Windows lock is unchanged.

@@ -1,0 +1,92 @@
+# SimFire quick-test config: the text of tools/run_simfire.py generate_quick_test_config()
+# (simfire 2.0.1). Procedural and offline: flat functional terrain, chaparral fuel seed 42,
+# simple wind 7 mph toward 90 deg, ignition at pixel (25, 25), 50x50 pixels of 50 ft,
+# 30 min runtime, headless. run_reference.py replaces the {sf_home} token with a folder
+# inside its temp run dir, as run_simfire.py does at run time.
+area:
+  screen_size: [50, 50]
+  pixel_scale: 50
+
+display:
+  fire_size: 2
+  control_line_size: 2
+  agent_size: 4
+  rescale_factor: 2
+
+simulation:
+  update_rate: 1
+  runtime: "30m"
+  headless: true
+  draw_spread_graph: false
+  record: false
+  save_data: false
+  data_type: "npy"
+  sf_home: "{sf_home}"
+
+mitigation:
+  ros_attenuation: true
+
+operational:
+  seed:
+  latitude: 39.67
+  longitude: -119.8
+  height: 4000
+  width: 4000
+  resolution: 30
+  year: 2020
+
+terrain:
+  topography:
+    type: functional
+    functional:
+      function: flat
+  fuel:
+    type: functional
+    functional:
+      function: chaparral
+      chaparral:
+        seed: 42
+
+fire:
+  fire_initial_position:
+    type: static
+    static:
+      position: (25, 25)
+  max_fire_duration: 5
+  diagonal_spread: true
+
+environment:
+  moisture: 0.03
+
+wind:
+  function: simple
+  cfd:
+    time_to_train: 1000
+    result_accuracy: 1
+    iterations: 1
+    scale: 1
+    timestep_dt: 1.0
+    diffusion: 0.0
+    viscosity: 0.0000001
+    speed: 19.0
+    direction: north
+  simple:
+    speed: 7
+    direction: 90.0
+  perlin:
+    speed:
+      seed: 2345
+      scale: 400
+      octaves: 3
+      persistence: 0.7
+      lacunarity: 2.0
+      range_min: 7
+      range_max: 47
+    direction:
+      seed: 650
+      scale: 1500
+      octaves: 2
+      persistence: 0.9
+      lacunarity: 1.0
+      range_min: 0.0
+      range_max: 360.0

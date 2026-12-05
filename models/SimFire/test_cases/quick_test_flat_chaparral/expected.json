@@ -1,0 +1,128 @@
+{
+  "description": "Expected results for SimFire's procedural quick-test fire (the config of tools/run_simfire.py --quick-test, shipped as inputs/quick_test_config.yml): flat functional terrain, chaparral fuel seed 42, simple wind 7 mph toward 90 deg (east), ignition at pixel (25, 25), 50 x 50 pixels of 50 ft, 30 simulated minutes, headless, run through the KI's own tools/run_simfire.py --config. No downloads. Recorded from two clean runs of the installed simfire 2.0.1; the runs were bit-identical (same fire map sha256), and the tool's own --quick-test gives the same map. The tolerances are small bands (a few pixels) so that a last-bit difference in numpy's CPU-dispatched math on another machine cannot fail a run whose fire is the same; the fire map sha256 is compared and reported but a mismatch alone is a note, not a failure.",
+  "engine_version": "simfire 2.0.1 (git 5d76a16de45e7058e5080f2cf4c5b5b2f9f1d0ae)",
+  "simulation": {
+    "grid": "50 x 50 pixels, 50 ft per pixel",
+    "terrain": "functional flat",
+    "fuel": "functional chaparral, seed 42",
+    "wind": "simple, 7 mph toward 90 deg",
+    "ignition": "static (25, 25)",
+    "runtime": "30m",
+    "moisture": 0.03
+  },
+  "numeric_checks": [
+    {
+      "name": "total_pixels",
+      "expected": 2500,
+      "tol": 0,
+      "why": "50 x 50 grid"
+    },
+    {
+      "name": "grid_rows",
+      "expected": 50,
+      "tol": 0,
+      "why": "fire map shape"
+    },
+    {
+      "name": "grid_cols",
+      "expected": 50,
+      "tol": 0,
+      "why": "fire map shape"
+    },
+    {
+      "name": "pixel_scale_ft",
+      "expected": 50.0,
+      "tol": 0,
+      "why": "area.pixel_scale read back by simfire"
+    },
+    {
+      "name": "map_matches_stats",
+      "expected": 1,
+      "tol": 0,
+      "why": "fire_map_final.npy agrees with the counts in simulation_stats.json"
+    },
+    {
+      "name": "burned_pixels",
+      "expected": 792,
+      "tol": 5,
+      "why": "pixels BURNED (2) after 30 min"
+    },
+    {
+      "name": "burning_pixels",
+      "expected": 105,
+      "tol": 5,
+      "why": "pixels still BURNING (1) after 30 min"
+    },
+    {
+      "name": "unburned_pixels",
+      "expected": 1603,
+      "tol": 8,
+      "why": "pixels UNBURNED (0) after 30 min"
+    },
+    {
+      "name": "burned_fraction",
+      "expected": 0.3588,
+      "tol": 0.004,
+      "why": "(burned + burning) / total, rounded to 4 decimals by the tool"
+    },
+    {
+      "name": "burned_area_acres",
+      "expected": 51.48,
+      "tol": 0.6,
+      "why": "(burned + burning) x (50 ft)^2 / 43560"
+    },
+    {
+      "name": "burned_area_ha",
+      "expected": 20.83,
+      "tol": 0.25,
+      "why": "burned_area_acres x 0.404686"
+    },
+    {
+      "name": "fire_map_sum",
+      "expected": 1689,
+      "tol": 10,
+      "why": "sum of fire map codes (2 x burned + burning)"
+    },
+    {
+      "name": "fire_rows_min",
+      "expected": 0,
+      "tol": 1,
+      "why": "fire reaches the top edge"
+    },
+    {
+      "name": "fire_rows_max",
+      "expected": 49,
+      "tol": 1,
+      "why": "fire reaches the bottom edge"
+    },
+    {
+      "name": "fire_cols_min",
+      "expected": 21,
+      "tol": 1,
+      "why": "west-most fire pixel (ignition at column 25, wind toward the east)"
+    },
+    {
+      "name": "fire_cols_max",
+      "expected": 49,
+      "tol": 1,
+      "why": "fire reaches the east edge"
+    },
+    {
+      "name": "fire_centroid_row",
+      "expected": 24.944258639910814,
+      "tol": 0.2,
+      "why": "mean row of burning + burned pixels (ignition row 25: no north-south drift)"
+    },
+    {
+      "name": "fire_centroid_col",
+      "expected": 38.247491638795985,
+      "tol": 0.2,
+      "why": "mean column of burning + burned pixels (pushed east by the wind)"
+    }
+  ],
+  "fire_map_sha256": "a9bc361b2801cf5f109d82d41ce2e1b29e4bc3c398bcd225c216d78224c47dc3",
+  "fire_map_sha256_how": "sha256 of fire_map_final.npy's array cast to uint8, C order (50 x 50 = 2500 bytes)",
+  "recorded_on": "2026-12-04",
+  "recorded_with": "simfire 2.0.1, Windows x86_64 lock build (kiss/locks/SimFire/windows-x86_64.yaml), CPython 3.11",
+  "provenance": "Config from the KI tool tools/run_simfire.py generate_quick_test_config(); engine upstream https://github.com/mitrefireline/simfire (Apache-2.0)."
+}

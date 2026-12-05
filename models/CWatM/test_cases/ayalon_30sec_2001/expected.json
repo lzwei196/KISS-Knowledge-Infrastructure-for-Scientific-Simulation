@@ -1,0 +1,104 @@
+{
+  "description": "CWatM natural run of the Ayalon basin (Israel) at 30 arcsec for 2001 on inputs clipped from the CC-BY-4.0 Zenodo 10.5281/zenodo.14929981 set; values recorded twice (identical) on Windows x86_64 with the CWatM windows-x86_64 lock.",
+  "log_contains": "31/12/2001",
+  "numeric_checks": [
+    {
+      "name": "gauge_n_days",
+      "expected": 365.0,
+      "rel_tol": 0,
+      "abs_tol": 0,
+      "why": "365 daily values in the gauge time series discharge_daily.csv"
+    },
+    {
+      "name": "n_cells",
+      "expected": 1122.0,
+      "rel_tol": 0,
+      "abs_tol": 0,
+      "why": "1122 basin cells of the 120 x 120 mask carry values"
+    },
+    {
+      "name": "gauge_discharge_mean",
+      "expected": 2.6970655280872506,
+      "rel_tol": 1e-05,
+      "abs_tol": 1e-06,
+      "why": "2001 mean daily discharge at the Ayalon gauge 34.795E 32.037N (m3/s)"
+    },
+    {
+      "name": "gauge_discharge_max",
+      "expected": 69.7111,
+      "rel_tol": 1e-05,
+      "abs_tol": 1e-06,
+      "why": "2001 maximum daily discharge at the gauge (m3/s)"
+    },
+    {
+      "name": "gauge_discharge_argmax_day",
+      "expected": 337.0,
+      "rel_tol": 0,
+      "abs_tol": 0,
+      "why": "0-based day of that maximum"
+    },
+    {
+      "name": "gauge_discharge_day_024",
+      "expected": 60.9524,
+      "rel_tol": 1e-05,
+      "abs_tol": 1e-06,
+      "why": "gauge discharge on 2001-01-25 (winter storm peak, m3/s)"
+    },
+    {
+      "name": "gauge_zero_flow_days",
+      "expected": 156.0,
+      "rel_tol": 0,
+      "abs_tol": 0,
+      "why": "days with gauge discharge below 0.005 m3/s (dry season)"
+    },
+    {
+      "name": "precipitation_mean_2001",
+      "expected": 0.0013825798842146222,
+      "rel_tol": 1e-05,
+      "abs_tol": 1e-12,
+      "why": "2001 precipitation, mean over basin cells (m/day): forcing pass-through"
+    },
+    {
+      "name": "totalET_mean_2001",
+      "expected": 0.0003123752732965398,
+      "rel_tol": 1e-05,
+      "abs_tol": 1e-12,
+      "why": "2001 total evapotranspiration, mean over basin cells (m/day)"
+    },
+    {
+      "name": "runoff_mean_2001",
+      "expected": 0.00029169094753775366,
+      "rel_tol": 1e-05,
+      "abs_tol": 1e-12,
+      "why": "2001 runoff, mean over basin cells (m/day)"
+    },
+    {
+      "name": "totalET_mean_2001_03",
+      "expected": 0.0005705702432336655,
+      "rel_tol": 1e-05,
+      "abs_tol": 1e-12,
+      "why": "March 2001 total evapotranspiration, basin mean (m/day)"
+    },
+    {
+      "name": "totalET_mean_2001_08",
+      "expected": 2.5432515364810956e-05,
+      "rel_tol": 1e-05,
+      "abs_tol": 1e-12,
+      "why": "August 2001 total evapotranspiration, basin mean (m/day)"
+    },
+    {
+      "name": "domain_discharge_mean",
+      "expected": 0.06737257305630845,
+      "rel_tol": 1e-05,
+      "abs_tol": 1e-09,
+      "why": "mean daily discharge over all basin cells and days (m3/s)"
+    },
+    {
+      "name": "domain_discharge_max",
+      "expected": 70.52757263183594,
+      "rel_tol": 1e-05,
+      "abs_tol": 1e-06,
+      "why": "largest daily discharge in any basin cell (m3/s)"
+    }
+  ]
+}

@@ -1,0 +1,180 @@
+{
+  "description": "Expected results for HexWatershed 1.5.0 on a 943-cell, 600 m flat-top hexagon mesh (EPSG:32650) over a 30 m SRTM DEM clip of the northern Dabie Shan foothills, upper Huaihe basin (about 115.60-115.89 E, 31.32-31.64 N). Shapefile mesh path (iFile_type_io 1), absolute accumulation threshold 15 cells. The engine fills depressions (Priority-Flood), routes each cell to its steepest lower neighbour, accumulates flow, takes the cell of maximum accumulation as the outlet (here on the northern edge, where the mountain catchment leaves the domain), and delineates its watershed, stream segments, topology, order, subbasins and characteristics. Outputs are ESRI shapefiles and watershed_characteristics.txt under output/case1/; the *_debug files hold every active cell.",
+  "engine_version": "HexWatershed 1.5.0 (pnnl/hexwatershed e96ef94547b19d2a6d7949a6c735c7ed4750a6f2)",
+  "stdout_contains": [
+    "Finished depression filling",
+    "Finished defining stream order",
+    "The watershed characteristics are calculated successfully!",
+    "Finished!"
+  ],
+  "result_files": [
+    "watershed_characteristics.txt",
+    "flow_accumulation_point_debug.shp",
+    "elevation_polygon_debug.shp",
+    "watershed_point.shp",
+    "watershed_polygon.shp",
+    "stream_segment_merge_polyline.shp",
+    "stream_order.shp",
+    "subbasin_point.shp",
+    "stream_confluence_polygon.shp"
+  ],
+  "numeric_checks": [
+    {
+      "name": "active_cells",
+      "file": "flow_accumulation_point_debug.shp",
+      "reduce": "count",
+      "expected": 943,
+      "tol": 0,
+      "why": "hexagons that received an elevation (all mesh cells; the DEM is valid under every centre)"
+    },
+    {
+      "name": "interior_cells",
+      "file": "elevation_polygon_debug.shp",
+      "reduce": "count",
+      "expected": 823,
+      "tol": 0,
+      "why": "active cells with six active neighbours (the Priority-Flood boundary is the rest)"
+    },
+    {
+      "name": "filled_elev_min_m",
+      "file": "elevation_polygon_debug.shp",
+      "reduce": "min",
+      "field": "elev",
+      "expected": 107.0117,
+      "tol": 0.01,
+      "why": "lowest depression-filled interior cell elevation, m"
+    },
+    {
+      "name": "filled_elev_mean_m",
+      "file": "elevation_polygon_debug.shp",
+      "reduce": "mean",
+      "field": "elev",
+      "expected": 365.55739,
+      "tol": 0.01,
+      "why": "mean depression-filled interior cell elevation, m"
+    },
+    {
+      "name": "filled_elev_max_m",
+      "file": "elevation_polygon_debug.shp",
+      "reduce": "max",
+      "field": "elev",
+      "expected": 1125.7563,
+      "tol": 0.01,
+      "why": "highest depression-filled interior cell elevation, m"
+    },
+    {
+      "name": "outlet_accumulation",
+      "file": "flow_accumulation_point_debug.shp",
+      "reduce": "max",
+      "field": "accu",
+      "expected": 458,
+      "tol": 0,
+      "why": "upstream cell count of the outlet (the cell of maximum flow accumulation)"
+    },
+    {
+      "name": "accumulation_sum",
+      "file": "flow_accumulation_point_debug.shp",
+      "reduce": "sum",
+      "field": "accu",
+      "expected": 13146,
+      "tol": 0,
+      "why": "sum of flow accumulation over all cells"
+    },
+    {
+      "name": "outlet_x_m",
+      "file": "flow_accumulation_point_debug.shp",
+      "reduce": "argmax_x",
+      "field": "accu",
+      "expected": 375300.0,
+      "tol": 0.01,
+      "why": "outlet easting, EPSG:32650 m (first cell of maximum accumulation)"
+    },
+    {
+      "name": "outlet_y_m",
+      "file": "flow_accumulation_point_debug.shp",
+      "reduce": "argmax_y",
+      "field": "accu",
+      "expected": 3499774.991,
+      "tol": 0.01,
+      "why": "outlet northing, EPSG:32650 m"
+    },
+    {
+      "name": "watershed_cells",
+      "file": "watershed_point.shp",
+      "reduce": "count",
+      "expected": 458,
+      "tol": 0,
+      "why": "cells draining to the outlet"
+    },
+    {
+      "name": "stream_segments",
+      "file": "stream_segment_merge_polyline.shp",
+      "reduce": "count",
+      "expected": 20,
+      "tol": 0,
+      "why": "stream segments (one merged polyline each)"
+    },
+    {
+      "name": "subbasins",
+      "file": "subbasin_point.shp",
+      "reduce": "nunique",
+      "field": "suba",
+      "expected": 20,
+      "tol": 0,
+      "why": "subbasins, one per segment"
+    },
+    {
+      "name": "confluences",
+      "file": "stream_confluence_polygon.shp",
+      "reduce": "sum",
+      "field": "conf",
+      "expected": 9,
+      "tol": 0,
+      "why": "confluence cells among the interior watershed cells"
+    },
+    {
+      "name": "max_stream_order",
+      "file": "stream_order.shp",
+      "reduce": "max",
+      "field": "stro",
+      "expected": 2,
+      "tol": 0,
+      "why": "highest stream order"
+    },
+    {
+      "name": "drainage_area_m2",
+      "file": "watershed_characteristics.txt",
+      "key": "Watershed drainage area",
+      "expected": 428371000.0,
+      "tol": 1000.0,
+      "why": "watershed cells x hexagon area (printed to 6 significant digits)"
+    },
+    {
+      "name": "longest_stream_m",
+      "file": "watershed_characteristics.txt",
+      "key": "Longest stream length",
+      "expected": 38451.5,
+      "tol": 1.0,
+      "why": "longest headwater-to-outlet path, m"
+    },
+    {
+      "name": "total_stream_m",
+      "file": "watershed_characteristics.txt",
+      "key": "Total stream length",
+      "expected": 143414.0,
+      "tol": 1.0,
+      "why": "stream cells x sqrt(3) x edge, m"
+    },
+    {
+      "name": "mean_slope",
+      "file": "watershed_characteristics.txt",
+      "key": "Average slope",
+      "expected": 0.069073,
+      "tol": 1e-06,
+      "why": "mean downslope gradient over the watershed, m/m"
+    }
+  ],
+  "recorded_on": "2026-12-04",
+  "recorded_with": "HexWatershed 1.5.0, Windows x86_64 lock build (kiss/locks/HexWatershed/windows-x86_64.yaml, with the find_lowest_cell guard correction), OMP_NUM_THREADS=1; two clean runs gave identical values",
+  "provenance": "DEM: SRTM 1 Arc-Second Global (NASA/USGS, public domain), warped to EPSG:32650 at 30 m by make_inputs.py; mesh: hexagon tiling written for this case by make_inputs.py; engine has no licence file upstream (PNNL, Liao et al. 2020). The Linux server has not run this case yet."
+}

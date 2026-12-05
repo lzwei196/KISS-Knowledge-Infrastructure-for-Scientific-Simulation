@@ -1,0 +1,67 @@
+{
+  "test_case": "HexWatershed dabie_hexagon (943-cell hexagon mesh over an SRTM clip, northern Dabie Shan, upper Huaihe basin)",
+  "engine": {
+    "name": "HexWatershed",
+    "version": "1.5.0 (pnnl/hexwatershed e96ef94547b19d2a6d7949a6c735c7ed4750a6f2)",
+    "binary": "hexwatershed",
+    "source": "https://github.com/pnnl/hexwatershed",
+    "license": "none stated upstream (PNNL; cite Liao et al. 2020, Environ. Model. Softw. 128:104702)"
+  },
+  "ki": {
+    "model": "HexWatershed"
+  },
+  "simulation": {
+    "mesh": "943 flat-top hexagons, 600 m edge, EPSG:32650",
+    "dem": "917 x 1167 px, 30 m, Float32, -9999 frame",
+    "extent_m": "E 367500-395000, N 3466000-3501000 (EPSG:32650)",
+    "accumulation_threshold": "15 cells (absolute)",
+    "threads": "OMP_NUM_THREADS=1",
+    "outputs": "output/case1/*.shp, watershed_characteristics.txt"
+  },
+  "files": {
+    "inputs/hexwatershed.cfg": {
+      "bytes": 177,
+      "sha256": "64f470e03db5481438c1a55fc962fd5f30f256b80d07993b2e5f8ca784d99976"
+    },
+    "inputs/raster/dem/dem.tif": {
+      "bytes": 4284438,
+      "sha256": "16d0b6228d60d876a2b91c3e8f3d08f39d65f419e8687085f5650e1875ca3bba"
+    },
+    "inputs/vector/hexagon.dbf": {
+      "bytes": 9496,
+      "sha256": "6d03977c4f5eb453d9bbe00d3907e71dad53d805d1461b86d4ec2ab033ce6a9b"
+    },
+    "inputs/vector/hexagon.prj": {
+      "bytes": 402,
+      "sha256": "99a5a32f41f7df7e52e869dca1b2df8b2009ba20c28dbf95e61dc9c891dffd38"
+    },
+    "inputs/vector/hexagon.shp": {
+      "bytes": 158524,
+      "sha256": "7bff5d679e780d8cf86e49dd4dd3ba61466dcd49cba2837b94624359cbb8c899"
+    },
+    "inputs/vector/hexagon.shx": {
+      "bytes": 7644,
+      "sha256": "9d9b77a506f6930154529597dc4604eac9d1348fa5c3532cf56dfe478a56c929"
+    },
+    "expected.json": {
+      "bytes": 6259,
+      "sha256": "2df0df9c109151608298108967da63113261e95610841ffa127616e6d0ea417c"
+    }
+  },
+  "run": {
+    "cwd": "clean copy of inputs/",
+    "command": "hexwatershed hexwatershed.cfg",
+    "reference": "python run_reference.py"
+  },
+  "source_archive": {
+    "url": "none: DEM warped from a local SRTM 1-arc-second mosaic of the Huaihe basin (SRTM 1 Arc-Second Global, USGS EROS, doi:10.5066/F7PR7TFT, public domain); mesh written by make_inputs.py",
+    "sha256": "5c04ac6ee0367a4852f0d06c79afd5399de698906f3aaabd5f102c82f48a8862",
+    "bytes": 306084834,
+    "members": [],
+    "generator": "make_inputs.py (not run by the case)",
+    "engine_source": {
+      "url": "https://github.com/pnnl/hexwatershed/archive/e96ef94547b19d2a6d7949a6c735c7ed4750a6f2.zip",
+      "sha256": "b9f6a4aab374c6070330671d30f9ddab9ea0d4fc06eebdc4c0c1f1ed2a3d2580"
+    }
+  }
+}

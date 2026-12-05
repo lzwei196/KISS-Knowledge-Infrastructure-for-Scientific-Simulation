@@ -1,0 +1,135 @@
+{
+  "test_case": "PCR_GLOBWB_2 rhinemeuse_30min_2001 (upstream RhineMeuse30min sample inputs, natural run, 2001)",
+  "engine": {
+    "name": "PCR-GLOBWB 2",
+    "version": "develop e5ae4b2465073c4075e2bd5eb7e3388596b65290 (2024-05-01), PCRaster 4.4.3",
+    "binary": "the workspace interpreter running model/deterministic_runner.py",
+    "source": "https://github.com/UU-Hydro/PCR-GLOBWB_model; inputs https://github.com/UU-Hydro/PCR-GLOBWB_input_example (master, head 7a18b438ac8a9ec10d74d5b1a6e1fbc33eadb3f6)",
+    "license": "GPL-3.0 (model); input_example repository has no licence file, values match the CC-BY-4.0 input set Zenodo 10.5281/zenodo.1045339 (see README)"
+  },
+  "ki": {
+    "model": "PCR_GLOBWB_2"
+  },
+  "simulation": {
+    "domain": "RhineMeuse30min clone, 13 x 17 cells of 0.5 deg, xUL 3.5 yUL 52.5, 103 land cells",
+    "forcing": "daily precipitation and temperature 2001-2010 (example files), Hamon reference ET",
+    "period": "2001-01-01 to 2001-12-31, cold start, maxSpinUpsInYears 0",
+    "options": "natural (no irrigation or water demand), accuTravelTime routing, manningsN 0.04",
+    "outputs": "discharge_dailyTot, precipitation/totalEvaporation/totalRunoff/gwRecharge_annuaTot, storGroundwater_annuaEnd",
+    "runtime_seconds": "about 105 on Windows x86_64"
+  },
+  "files": {
+    "expected.json": {
+      "bytes": 3269,
+      "sha256": "89235406df9885ceade37b0591b08097d6791f378784511f62f8ed2d817675ce"
+    },
+    "inputs/cloneMaps/RhineMeuse30min.map": {
+      "bytes": 477,
+      "sha256": "4c3f9df5e70cdca9889cbd87869406907765a8b72b40a0b4c9dbdc730431c155"
+    },
+    "inputs/cloneMaps/RhineMeuse_landmask.map": {
+      "bytes": 477,
+      "sha256": "20044699524ac6cc9de206d2c79ae8f4e180175622ff95b0b81438bdc1895985"
+    },
+    "inputs/cloneMaps/small30min.map": {
+      "bytes": 260,
+      "sha256": "62d5f83bf2c38e1d4ca348f337394d90f16cf487304a25538982cd56a4c68089"
+    },
+    "inputs/forcing/precipitation_2001to2010.nc": {
+      "bytes": 3243992,
+      "sha256": "d889c48693ced92810e89e61a1739aeb0a5c9e2697cdcd3080454af78d2ebb7c"
+    },
+    "inputs/forcing/temperature_2001to2010.nc": {
+      "bytes": 3243980,
+      "sha256": "8a819c3e8561805cc6137f557100085d356915ea90e29c8b1e11b9a5d93b5a1d"
+    },
+    "inputs/groundwater/groundwaterProperties.nc": {
+      "bytes": 19256,
+      "sha256": "fb706103895be7910ee2b8e9ff6b1bdcb79c7a0db80c54fefdb2423dcaa1eebe"
+    },
+    "inputs/initialConditions/storGroundwaterIni_2001-12-31.map": {
+      "bytes": 1140,
+      "sha256": "78eeee395b4767541a9e416edf1f71098b3cf9ba8a8d918f83a3ffd8dd86216b"
+    },
+    "inputs/landCover/forest/coverFraction_forest_daily366.nc": {
+      "bytes": 327976,
+      "sha256": "fe88c1f9dafe32e362db07755ea10a8e8318a8c83879f27f550584a04296734a"
+    },
+    "inputs/landCover/forest/cropKC_forest_daily366.nc": {
+      "bytes": 327940,
+      "sha256": "aa39b7a192cf748fba6a5c96ebde9739ab18f7ab6436ae981a5d4cbf6abc2a70"
+    },
+    "inputs/landCover/forest/forestPropertiesRhineMeuse.nc": {
+      "bytes": 30043,
+      "sha256": "893f30e6ab36e11a45eb72db6956d2fa1c5beeb8e7f59f503fedfda95bfa1659"
+    },
+    "inputs/landCover/forest/interceptCap_forest_daily366.nc": {
+      "bytes": 327996,
+      "sha256": "8b1cc5407c308a4f2326d18749d1071bdb7ff3077812003fca84978e534f5810"
+    },
+    "inputs/landCover/grassland/coverFraction_grassland_daily366.nc": {
+      "bytes": 327984,
+      "sha256": "f45f13ec29748daf3a5eacb3eb737bef17046d41965a21629611c4fa7bd8b054"
+    },
+    "inputs/landCover/grassland/cropKC_grassland_daily366.nc": {
+      "bytes": 327944,
+      "sha256": "4abb9e0c6a1e5cc6ebcc09edd71328207ab4c00338c0e3dd716f7460ecd3df7c"
+    },
+    "inputs/landCover/grassland/grasslandPropertiesRhineMeuse.nc": {
+      "bytes": 29428,
+      "sha256": "894ebe46d6ecf4e5612f25cccf856842c9bc3fbf1cbcfe6aa553defc4eab1495"
+    },
+    "inputs/landCover/grassland/interceptCap_grassland_daily366.nc": {
+      "bytes": 328004,
+      "sha256": "c77348a5c200f9063abe11f3d1f3b299b59b94833839224b6789f06990e51962"
+    },
+    "inputs/landCover/irrNonPaddy/cropKC_irrNonPaddy_daily366.nc": {
+      "bytes": 327948,
+      "sha256": "098f2109d41bc8d71f7d9f87730215570d08b82472b55c13ccc1a0fbc2cd497b"
+    },
+    "inputs/landCover/irrNonPaddy/irrNonPaddyPropertiesRhineMeuse.nc": {
+      "bytes": 29440,
+      "sha256": "af544ba94cee1fdfd2700a1517ce74e7b7a8108f966c7daa7a8b243b36d33953"
+    },
+    "inputs/landCover/irrPaddy/cropKC_irrPaddy_daily366.nc": {
+      "bytes": 327944,
+      "sha256": "a98f62b143f46b5611cb0ecca91c8db09c5b4a7729ddca61e4e213cae036e66b"
+    },
+    "inputs/landCover/irrPaddy/irrPaddyPropertiesRhineMeuse.nc": {
+      "bytes": 28646,
+      "sha256": "3160093972a2d33e4795976f2f60a6b76836c4ad983941dc44eb05d3f44f25b2"
+    },
+    "inputs/landSurface/soilPropertiesRhineMeuse30min.nc": {
+      "bytes": 68593,
+      "sha256": "9797c43a873de1a1e88aa3730c9392fc354c8f0099e864d1d8495b41088b830c"
+    },
+    "inputs/landSurface/topoPropertiesRhineMeuse30min.nc": {
+      "bytes": 69362,
+      "sha256": "cbd77aef1927eaa7157ffdbe3ef0fd74f99527a0edf595e38b151778d30b1f9c"
+    },
+    "inputs/routing/cropCoefficientForOpenWaterRhineMeuse.nc": {
+      "bytes": 20958,
+      "sha256": "3924dfa2e75bed95fea37b36221ebc95389f5a04b0da15bcd62243d3dfa97053"
+    },
+    "inputs/routing/RhineMeuse_cellarea30min.map": {
+      "bytes": 1140,
+      "sha256": "c71e7f46abbc680b18c7d2ad2b0e773e2871320384ad1d77325fe61d3096648e"
+    },
+    "inputs/routing/RhineMeuse_ChannelGradient-RVB_30min.map": {
+      "bytes": 1140,
+      "sha256": "20cf9cc10b0a7c325d9e2d4bf15fabd159585184947783f84e8ec237d3fab881"
+    },
+    "inputs/routing/RhineMeuse_lddsound_30min.map": {
+      "bytes": 477,
+      "sha256": "e4e7e099869fa4e8f7c798629f34aa77b7fc6a80b56da343b699c180e77892ba"
+    },
+    "inputs/routing/waterBodiesRhineMeuse2001To2010.nc": {
+      "bytes": 47170,
+      "sha256": "3a2203e368244341c027c43bb899252afd2a167001bdb2c1c8fd488d36746e42"
+    },
+    "inputs/setup_rhinemeuse_30min.ini": {
+      "bytes": 5777,
+      "sha256": "b685c208956ce06f6eb1dfa40da8040ae7f76522d6a0575bb970c4529e64b0d8"
+    }
+  }
+}

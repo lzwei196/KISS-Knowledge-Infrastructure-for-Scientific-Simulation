@@ -1,0 +1,406 @@
+{
+  "test_case": "Climate_Projection synthetic_delta_change (s2 monthly CMIP6 deltas + s3 delta application to a 3-hourly baseline forcing, synthetic inputs)",
+  "engine": {
+    "name": "xarray stack (data KI)",
+    "version": "xarray 2026.9.0; numpy 2.4.6, pandas 3.1.2, cftime 1.6.6.1, netCDF4 1.7.5.1.post1, scipy 1.17.1",
+    "binary": "the workspace interpreter (import xarray); the KI tools run with the same interpreter",
+    "source": "kiss/locks/Climate_Projection/windows-x86_64.yaml (xarray wheel + pinned closure); inputs are synthetic",
+    "license": "Apache-2.0 (xarray); inputs synthetic"
+  },
+  "ki": {
+    "model": "Climate_Projection",
+    "tools": [
+      "tools/s2_compute_deltas/compute_climate_deltas.py",
+      "tools/s3_apply_deltas/apply_deltas_forcing.py"
+    ]
+  },
+  "simulation": {
+    "gcm": "SYNTH-ESM (synthetic), scenario 245, basin synbasin",
+    "grid": "3 x 4 cells at 0.25 deg, 9 basin cells",
+    "reference_period": "2005-2014",
+    "future_period": "2041-2050",
+    "baseline_forcing": "2004, 3-hourly, 7 variables x 12 monthly files",
+    "target_years": [
+      2043,
+      2044
+    ],
+    "network": "none",
+    "runtime_seconds": "about 40"
+  },
+  "files": {
+    "inputs/cmip6/historical/SYNTH-ESM_r1_pr_synbasin.nc": {
+      "bytes": 176112,
+      "sha256": "b71e8765358dfb2708ff3dc87e1410ffa963d8438d5a1899f5bf1159d78a1350"
+    },
+    "inputs/cmip6/historical/SYNTH-ESM_r1_tasmax_synbasin.nc": {
+      "bytes": 176104,
+      "sha256": "0d44acca31e06d9037574ceee89a8764acd70296050b221f3591005712dc4757"
+    },
+    "inputs/cmip6/historical/SYNTH-ESM_r1_tasmin_synbasin.nc": {
+      "bytes": 176104,
+      "sha256": "2a2fd3d6542111cd34c03fd0596d00293c16f073e2822e0d83d83a8b3eca5055"
+    },
+    "inputs/cmip6/ssp245/SYNTH-ESM_245_pr_synbasin.nc": {
+      "bytes": 205312,
+      "sha256": "c7d0251a82373614192bc220c1b9ef3aa902100a5d2103d05790ed006dd1b299"
+    },
+    "inputs/cmip6/ssp245/SYNTH-ESM_245_tasmax_synbasin.nc": {
+      "bytes": 205304,
+      "sha256": "39be7c22321798852a89eb6203ce8b6d53ef9fc58d1f1cc9630ddf10f14e6cb7"
+    },
+    "inputs/cmip6/ssp245/SYNTH-ESM_245_tasmin_synbasin.nc": {
+      "bytes": 205304,
+      "sha256": "26d49243bd832c5cc7458049c8741a3a4849f049e6c4e6e85cab2264132ca12e"
+    },
+    "inputs/forcing_1d/lrad_SYNTH_03hr_025deg_200401_synbasin.nc": {
+      "bytes": 13712,
+      "sha256": "ef2809c305e7945ec2d6ea24f5f6b30585a45c2df3fb4d7da77b7210d6f79fec"
+    },
+    "inputs/forcing_1d/lrad_SYNTH_03hr_025deg_200402_synbasin.nc": {
+      "bytes": 12880,
+      "sha256": "1c72a4420548711abaaa59a0edbedd50d238e472c7fb241a66afe74229c1ce1a"
+    },
+    "inputs/forcing_1d/lrad_SYNTH_03hr_025deg_200403_synbasin.nc": {
+      "bytes": 13712,
+      "sha256": "bb8631f0f43f757f0d35fb3d9d4a59448be87114ce9b41fc9e4683fdb22584ab"
+    },
+    "inputs/forcing_1d/lrad_SYNTH_03hr_025deg_200404_synbasin.nc": {
+      "bytes": 13296,
+      "sha256": "5808c9cb6f06a7bb075d8f801c5b10c233009843c6d8e8b900aab77e5cc1915f"
+    },
+    "inputs/forcing_1d/lrad_SYNTH_03hr_025deg_200405_synbasin.nc": {
+      "bytes": 13712,
+      "sha256": "70b5e161edeedc895cd5cd501d062e3d2130b7e3f65bc07c2ec41e3612df608c"
+    },
+    "inputs/forcing_1d/lrad_SYNTH_03hr_025deg_200406_synbasin.nc": {
+      "bytes": 13296,
+      "sha256": "dcaf5fa1fe6530dc7b7e6ed37d948ba7b8bb5c0657814ad9bb26d66c4ce498bb"
+    },
+    "inputs/forcing_1d/lrad_SYNTH_03hr_025deg_200407_synbasin.nc": {
+      "bytes": 13712,
+      "sha256": "219661faf2f9597a82bea8b607b429a12d1d9e0ac86843f0b5342e442570bd2a"
+    },
+    "inputs/forcing_1d/lrad_SYNTH_03hr_025deg_200408_synbasin.nc": {
+      "bytes": 13712,
+      "sha256": "e2a9e943a0aab582c06f96de6b17bbde1888c4c3ba231299615e69d0989ad3bf"
+    },
+    "inputs/forcing_1d/lrad_SYNTH_03hr_025deg_200409_synbasin.nc": {
+      "bytes": 13296,
+      "sha256": "d6473cdec44e2cf1fbdffcbc1cb2e87e2a934d0fde32698e1aca0c6954cf2ab0"
+    },
+    "inputs/forcing_1d/lrad_SYNTH_03hr_025deg_200410_synbasin.nc": {
+      "bytes": 13712,
+      "sha256": "1a7261703cc55ec439da48326a3fcc99a8e6b4091d45808bfd72a4b9b35d5b67"
+    },
+    "inputs/forcing_1d/lrad_SYNTH_03hr_025deg_200411_synbasin.nc": {
+      "bytes": 13296,
+      "sha256": "c4c28ba65bfa2d272af1d1899dae7cf7b10cd40161844c48cf9a3cd9265a1896"
+    },
+    "inputs/forcing_1d/lrad_SYNTH_03hr_025deg_200412_synbasin.nc": {
+      "bytes": 13712,
+      "sha256": "df776ae5276b5eefbba6ca8d2db6185b935ac6e4fff85a5abb849a521a5b265b"
+    },
+    "inputs/forcing_1d/prec_SYNTH_03hr_025deg_200401_synbasin.nc": {
+      "bytes": 13700,
+      "sha256": "dd384ac8e6e90daeb82e912dca95a8b93ea2e0219a980615f28775ce35864bf0"
+    },
+    "inputs/forcing_1d/prec_SYNTH_03hr_025deg_200402_synbasin.nc": {
+      "bytes": 12868,
+      "sha256": "329efd0a538dda4b1a23b372118f758771aefad491df9f7408a887aa33f852f2"
+    },
+    "inputs/forcing_1d/prec_SYNTH_03hr_025deg_200403_synbasin.nc": {
+      "bytes": 13700,
+      "sha256": "d959964e5efc429e69f6cc17f6b9cdde7fad8e0b1afde753b04656f34f8d6685"
+    },
+    "inputs/forcing_1d/prec_SYNTH_03hr_025deg_200404_synbasin.nc": {
+      "bytes": 13284,
+      "sha256": "2a3cb228de08c639f9e72f9b5e75a53608acf76ea910fd275ebd780b7c73412d"
+    },
+    "inputs/forcing_1d/prec_SYNTH_03hr_025deg_200405_synbasin.nc": {
+      "bytes": 13700,
+      "sha256": "50a953307c562aa8078c75ce37e3d3c21fd3c947ead363266b4c14ebc9e65034"
+    },
+    "inputs/forcing_1d/prec_SYNTH_03hr_025deg_200406_synbasin.nc": {
+      "bytes": 13284,
+      "sha256": "04e099c2a30226dde07cc295a8bbbec0a1c5855bc090ec63b2bc4c079f33809a"
+    },
+    "inputs/forcing_1d/prec_SYNTH_03hr_025deg_200407_synbasin.nc": {
+      "bytes": 13700,
+      "sha256": "1e541e40f9cd85c35bc79e1913d3fbebd5c76ccd439b21bc3f3368477e4d16c5"
+    },
+    "inputs/forcing_1d/prec_SYNTH_03hr_025deg_200408_synbasin.nc": {
+      "bytes": 13700,
+      "sha256": "d25175b978f7551a9123467b297963d453ed7c9a807d2d2c0091737c0d7a2edf"
+    },
+    "inputs/forcing_1d/prec_SYNTH_03hr_025deg_200409_synbasin.nc": {
+      "bytes": 13284,
+      "sha256": "38cf65a89688fb26115b391fad1c18a4e663b233b1e7b20b1d986a102948e729"
+    },
+    "inputs/forcing_1d/prec_SYNTH_03hr_025deg_200410_synbasin.nc": {
+      "bytes": 13700,
+      "sha256": "67c7ce3eeafbfab77ae821ed7a0aa4ef71194aad4afd333842ad5721d57e02de"
+    },
+    "inputs/forcing_1d/prec_SYNTH_03hr_025deg_200411_synbasin.nc": {
+      "bytes": 13284,
+      "sha256": "25c724fa3a0876fa649ad7b7f6ca5d754d5b24db95f27afe8a5a4418f5ac85a7"
+    },
+    "inputs/forcing_1d/prec_SYNTH_03hr_025deg_200412_synbasin.nc": {
+      "bytes": 13700,
+      "sha256": "8636c941631fdfcbddd4a256c01b8c140731690ee6f98eee8e98a795e775c3cb"
+    },
+    "inputs/forcing_1d/pres_SYNTH_03hr_025deg_200401_synbasin.nc": {
+      "bytes": 13692,
+      "sha256": "e44eb7469caa9c75208c4fe6a3e153b8816cee977839145d224e6c97fb23aff5"
+    },
+    "inputs/forcing_1d/pres_SYNTH_03hr_025deg_200402_synbasin.nc": {
+      "bytes": 12860,
+      "sha256": "5cbb22be6173b967c96fc6d6aba37e36e24f11a467ec7f2b20108d753c25a43c"
+    },
+    "inputs/forcing_1d/pres_SYNTH_03hr_025deg_200403_synbasin.nc": {
+      "bytes": 13692,
+      "sha256": "c3fcb23c4c5aa34dfd8b7586f0ade0493113a165e1d6f352f8c6f5b9a9b42b75"
+    },
+    "inputs/forcing_1d/pres_SYNTH_03hr_025deg_200404_synbasin.nc": {
+      "bytes": 13276,
+      "sha256": "39da5aaa38f13fbbb792b81543b639bc4125d9a6a8a7adce522b4af10978b3e9"
+    },
+    "inputs/forcing_1d/pres_SYNTH_03hr_025deg_200405_synbasin.nc": {
+      "bytes": 13692,
+      "sha256": "be05ee27bdb9bebc859c885abccbdae6e16457e70814dfe76dd474b9f2d9fa78"
+    },
+    "inputs/forcing_1d/pres_SYNTH_03hr_025deg_200406_synbasin.nc": {
+      "bytes": 13276,
+      "sha256": "0d0bc14ebc575dc841a8ca1855177856d6380607b8859a0ce0a326417df3312a"
+    },
+    "inputs/forcing_1d/pres_SYNTH_03hr_025deg_200407_synbasin.nc": {
+      "bytes": 13692,
+      "sha256": "3acf74ac9d2d89a1152adcac58e5b4ce3cc9dd8e61ce3b01a12b43b17df4c6c7"
+    },
+    "inputs/forcing_1d/pres_SYNTH_03hr_025deg_200408_synbasin.nc": {
+      "bytes": 13692,
+      "sha256": "e92766f34510464c9aee5b6a40e8db6474b2be189c7aa41c1334876c5ba68786"
+    },
+    "inputs/forcing_1d/pres_SYNTH_03hr_025deg_200409_synbasin.nc": {
+      "bytes": 13276,
+      "sha256": "861b84d8b31b2a0b2fe4f6d3dc9fb960f837be61983d243e3607f55856e9189d"
+    },
+    "inputs/forcing_1d/pres_SYNTH_03hr_025deg_200410_synbasin.nc": {
+      "bytes": 13692,
+      "sha256": "83fda551559d6a61f7919efcc7569271bc01597925ef3955c9eaaa693f619a3b"
+    },
+    "inputs/forcing_1d/pres_SYNTH_03hr_025deg_200411_synbasin.nc": {
+      "bytes": 13276,
+      "sha256": "f15c423a9155117d116e2a826c28f7f78630a24d5b32b35155f463f470385d80"
+    },
+    "inputs/forcing_1d/pres_SYNTH_03hr_025deg_200412_synbasin.nc": {
+      "bytes": 13692,
+      "sha256": "91a0a77f61be13c83d3a7f89b3dd53df85bbd3c07539a6c7b901a38029340ab7"
+    },
+    "inputs/forcing_1d/shum_SYNTH_03hr_025deg_200401_synbasin.nc": {
+      "bytes": 13708,
+      "sha256": "39e119ff4fb16ca2508b0a2acc71d39116fd96b55e5427a6ddb2935b4ce71aa8"
+    },
+    "inputs/forcing_1d/shum_SYNTH_03hr_025deg_200402_synbasin.nc": {
+      "bytes": 12876,
+      "sha256": "ab7f75415f26a53ea7f8c38592d90e615ec29cb55811060fbab71d5beff9753f"
+    },
+    "inputs/forcing_1d/shum_SYNTH_03hr_025deg_200403_synbasin.nc": {
+      "bytes": 13708,
+      "sha256": "16b4fe846d93e8b30e01602b709469ec131c0bc9bb30041896335e98629e68a1"
+    },
+    "inputs/forcing_1d/shum_SYNTH_03hr_025deg_200404_synbasin.nc": {
+      "bytes": 13292,
+      "sha256": "e11a87d63b084597f61e2833a38220766c574f824613a47431f88cacb48d9f43"
+    },
+    "inputs/forcing_1d/shum_SYNTH_03hr_025deg_200405_synbasin.nc": {
+      "bytes": 13708,
+      "sha256": "c31e981670f089d28ecfc43d998c620ba3a04f1b177433f50176e17c3a8890b2"
+    },
+    "inputs/forcing_1d/shum_SYNTH_03hr_025deg_200406_synbasin.nc": {
+      "bytes": 13292,
+      "sha256": "dbd4a739049b376e07e07a614410b134cecf002b9d4c64113fd13a8c165381bd"
+    },
+    "inputs/forcing_1d/shum_SYNTH_03hr_025deg_200407_synbasin.nc": {
+      "bytes": 13708,
+      "sha256": "77e0cc7b4a182d5dc382efb976540c0bbfb575408adcabf70cb092dca275945a"
+    },
+    "inputs/forcing_1d/shum_SYNTH_03hr_025deg_200408_synbasin.nc": {
+      "bytes": 13708,
+      "sha256": "5623611036cbf587287e6a849c55e3fd8aa1d919d0387d4f3097214b1ee732ab"
+    },
+    "inputs/forcing_1d/shum_SYNTH_03hr_025deg_200409_synbasin.nc": {
+      "bytes": 13292,
+      "sha256": "d5935f4ad0e739ac9ee00a97c128d681b7961029f8dd6139146488d0325b0067"
+    },
+    "inputs/forcing_1d/shum_SYNTH_03hr_025deg_200410_synbasin.nc": {
+      "bytes": 13708,
+      "sha256": "f9aba0361279f150e0b6ff8e05063ceec0832b3b4b6ec2d8a4a28b814d9a1877"
+    },
+    "inputs/forcing_1d/shum_SYNTH_03hr_025deg_200411_synbasin.nc": {
+      "bytes": 13292,
+      "sha256": "e2ed0ad08bfcd704aee1eea9b328548abcaf38ee740184600d728da90eecdf38"
+    },
+    "inputs/forcing_1d/shum_SYNTH_03hr_025deg_200412_synbasin.nc": {
+      "bytes": 13708,
+      "sha256": "c9c795fe762bc60af66049c9911234d969ebddc239eb3ce3a2d81a8c6d088554"
+    },
+    "inputs/forcing_1d/srad_SYNTH_03hr_025deg_200401_synbasin.nc": {
+      "bytes": 13712,
+      "sha256": "bdd4540799ec81661350db8eb54a8b5a0395f47bafd178f7652a2eb493b4f532"
+    },
+    "inputs/forcing_1d/srad_SYNTH_03hr_025deg_200402_synbasin.nc": {
+      "bytes": 12880,
+      "sha256": "9ddafd82a514d698cd1f246fbdeaf4280618b1a40a7c2b1d0076363d6ad0e02e"
+    },
+    "inputs/forcing_1d/srad_SYNTH_03hr_025deg_200403_synbasin.nc": {
+      "bytes": 13712,
+      "sha256": "c894c8d20b62873a377cdb2e573d11866eec5d8c53473264571519ca1476590d"
+    },
+    "inputs/forcing_1d/srad_SYNTH_03hr_025deg_200404_synbasin.nc": {
+      "bytes": 13296,
+      "sha256": "a4a79445fe26d0072f18e03c218d92ad54ac1894b52bffe2af4f4adcc503ad1b"
+    },
+    "inputs/forcing_1d/srad_SYNTH_03hr_025deg_200405_synbasin.nc": {
+      "bytes": 13712,
+      "sha256": "144dd08b927864ae3af715bdad144f1a61b97cba4c0b0e1db908865cffa08323"
+    },
+    "inputs/forcing_1d/srad_SYNTH_03hr_025deg_200406_synbasin.nc": {
+      "bytes": 13296,
+      "sha256": "a7610f8da9c4c904235d0a6dab355833528c797ad12cb2309a19e7d0d583e0fd"
+    },
+    "inputs/forcing_1d/srad_SYNTH_03hr_025deg_200407_synbasin.nc": {
+      "bytes": 13712,
+      "sha256": "31baa36e447965e941ad251917c0986ba27d40716e5568c1541e0d57f127a535"
+    },
+    "inputs/forcing_1d/srad_SYNTH_03hr_025deg_200408_synbasin.nc": {
+      "bytes": 13712,
+      "sha256": "d977771c4fff4db7d232c8fed8025ee45c8b09000f7f6101fd4c7d764b2f4e7b"
+    },
+    "inputs/forcing_1d/srad_SYNTH_03hr_025deg_200409_synbasin.nc": {
+      "bytes": 13296,
+      "sha256": "1d78b2e8d3585dc8a22b16be75214bce8487ddd673a6541cd163790c4225a630"
+    },
+    "inputs/forcing_1d/srad_SYNTH_03hr_025deg_200410_synbasin.nc": {
+      "bytes": 13712,
+      "sha256": "0115c821a8fedc4c2b30cf053d35a635f25b55750b9361399fc3beda834005b2"
+    },
+    "inputs/forcing_1d/srad_SYNTH_03hr_025deg_200411_synbasin.nc": {
+      "bytes": 13296,
+      "sha256": "5eee3b1f10c5d09635b1163060cdcacdee590ffe83e7ba50b77931bab2820ac1"
+    },
+    "inputs/forcing_1d/srad_SYNTH_03hr_025deg_200412_synbasin.nc": {
+      "bytes": 13712,
+      "sha256": "6c01bd70b8a19391fad7686b8e65742f669cb23858bfcac1bf331cf61e450bb9"
+    },
+    "inputs/forcing_1d/temp_SYNTH_03hr_025deg_200401_synbasin.nc": {
+      "bytes": 13700,
+      "sha256": "a6a3ab8f89e98a95b42d28bc529e6be019a18526ef4d2e25d8a894e46bad3f3e"
+    },
+    "inputs/forcing_1d/temp_SYNTH_03hr_025deg_200402_synbasin.nc": {
+      "bytes": 12868,
+      "sha256": "d2aac97c4b288b53155210f2af40248b0083ae50e8497df3d44c9feaa94b2a63"
+    },
+    "inputs/forcing_1d/temp_SYNTH_03hr_025deg_200403_synbasin.nc": {
+      "bytes": 13700,
+      "sha256": "960bca46998c50e30bd531757a5ce87913916f9f16515daaab7c3bf0fe305e75"
+    },
+    "inputs/forcing_1d/temp_SYNTH_03hr_025deg_200404_synbasin.nc": {
+      "bytes": 13284,
+      "sha256": "2979c56481f12a87d77f12972530e733a7eb55b87162fb5dc0d8230854196bac"
+    },
+    "inputs/forcing_1d/temp_SYNTH_03hr_025deg_200405_synbasin.nc": {
+      "bytes": 13700,
+      "sha256": "f18db1078ebb81b4dbf66de0fefa9a7c87861b714bcab1d62920a772a8e97efc"
+    },
+    "inputs/forcing_1d/temp_SYNTH_03hr_025deg_200406_synbasin.nc": {
+      "bytes": 13284,
+      "sha256": "a084048e32868c361c7c5bd29fe784466198cf8ff9f4c5867cf15012451ac7f3"
+    },
+    "inputs/forcing_1d/temp_SYNTH_03hr_025deg_200407_synbasin.nc": {
+      "bytes": 13700,
+      "sha256": "7b52908e58c8913f75a92b73bb3fc503ade188d922a7720e7050e86698d18bf3"
+    },
+    "inputs/forcing_1d/temp_SYNTH_03hr_025deg_200408_synbasin.nc": {
+      "bytes": 13700,
+      "sha256": "c114f18a79f41ece0f21bcb9f1a018c68070b9750fced40c7c50d26102339c54"
+    },
+    "inputs/forcing_1d/temp_SYNTH_03hr_025deg_200409_synbasin.nc": {
+      "bytes": 13284,
+      "sha256": "c11805e79b57278c55b0dc1a495fa35a8c4208bee725e26cbbbd092693c7e6f2"
+    },
+    "inputs/forcing_1d/temp_SYNTH_03hr_025deg_200410_synbasin.nc": {
+      "bytes": 13700,
+      "sha256": "70b72c4933bceca4fdb3f76b104123f41c7a47676daef4c638517dc4f24ac132"
+    },
+    "inputs/forcing_1d/temp_SYNTH_03hr_025deg_200411_synbasin.nc": {
+      "bytes": 13284,
+      "sha256": "df5cc75e530968ed304823fd6e912180a435f4d54813eb90b622407ba287c12f"
+    },
+    "inputs/forcing_1d/temp_SYNTH_03hr_025deg_200412_synbasin.nc": {
+      "bytes": 13700,
+      "sha256": "3e547422a8e833624441c6c3c904f153ae63cdfbd480bfdbb98d5cb8288f8e6b"
+    },
+    "inputs/forcing_1d/wind_SYNTH_03hr_025deg_200401_synbasin.nc": {
+      "bytes": 13700,
+      "sha256": "13c484a32dd3e2924b31c5638b672c13573be73423b5743345012cb63b2903ce"
+    },
+    "inputs/forcing_1d/wind_SYNTH_03hr_025deg_200402_synbasin.nc": {
+      "bytes": 12868,
+      "sha256": "517f6a8aa40dc017aaa7f9af52ac801b5613816a2182e2f2ee9336b583b9eb57"
+    },
+    "inputs/forcing_1d/wind_SYNTH_03hr_025deg_200403_synbasin.nc": {
+      "bytes": 13700,
+      "sha256": "bc4f31284c1bd6ec779b7e56fe3641bf8f3ad0911eba760f18250834d1398e66"
+    },
+    "inputs/forcing_1d/wind_SYNTH_03hr_025deg_200404_synbasin.nc": {
+      "bytes": 13284,
+      "sha256": "f56432642fff03e9d5d2b449290a987f4cfb54014040976a72341950d9c75bb7"
+    },
+    "inputs/forcing_1d/wind_SYNTH_03hr_025deg_200405_synbasin.nc": {
+      "bytes": 13700,
+      "sha256": "a805b2071db209e95a81922ff90b46346d645b52daa23d6c25c4f123674cd702"
+    },
+    "inputs/forcing_1d/wind_SYNTH_03hr_025deg_200406_synbasin.nc": {
+      "bytes": 13284,
+      "sha256": "32cc4ed75e46ff9563d266e9c1a2e96407e599db33a72b7feda8ce404b6e7256"
+    },
+    "inputs/forcing_1d/wind_SYNTH_03hr_025deg_200407_synbasin.nc": {
+      "bytes": 13700,
+      "sha256": "a6d92e756f4c10b450ddb71e2ce55a2bf77238956a09371aae8bec600c58a006"
+    },
+    "inputs/forcing_1d/wind_SYNTH_03hr_025deg_200408_synbasin.nc": {
+      "bytes": 13700,
+      "sha256": "c7277e11233342f82b1f57acead80b551a241babe5b660f16aa2c36d36e33cde"
+    },
+    "inputs/forcing_1d/wind_SYNTH_03hr_025deg_200409_synbasin.nc": {
+      "bytes": 13284,
+      "sha256": "78455c084998f28efca4207e423bd24841c8d5b9b7c8f0d1cd33a2c6a8331a7f"
+    },
+    "inputs/forcing_1d/wind_SYNTH_03hr_025deg_200410_synbasin.nc": {
+      "bytes": 13700,
+      "sha256": "249bfebc57a0029505c7ae57f106033e885737d378cd1c8b2d2724dba6644a88"
+    },
+    "inputs/forcing_1d/wind_SYNTH_03hr_025deg_200411_synbasin.nc": {
+      "bytes": 13284,
+      "sha256": "96a890e98ed34e261e77af2875279aea346b65b33b63906fd4bd783a1a730a13"
+    },
+    "inputs/forcing_1d/wind_SYNTH_03hr_025deg_200412_synbasin.nc": {
+      "bytes": 13700,
+      "sha256": "bda37a516945fd7a6eb2dcf67f55cac82a8d644933aa283ba58e58ca45c754d2"
+    },
+    "inputs/grid/basin_grid_synbasin.nc": {
+      "bytes": 612,
+      "sha256": "f6f5b4c2a892dba72f06c1f47a5cd06c3e6662b184f78ca082b60cb6df5bc26a"
+    },
+    "expected.json": {
+      "bytes": 20530,
+      "sha256": "c4f9f4ac089ecc256d82f01bbc0060b0eba14806cd69e5c0adda57314d4e1e27"
+    }
+  },
+  "generator": "inputs_generator.py rebuilds inputs/ (not run by the case)",
+  "run": {
+    "cwd": "fresh temp dir holding a copy of inputs/",
+    "command": "python tools/s2_compute_deltas/compute_climate_deltas.py <hist> <future> SYNTH-ESM 245 synbasin 2005-2014 2041-2050 <deltas>; python tools/s3_apply_deltas/apply_deltas_forcing.py <forcing_1d> <delta file> <grid> <projected> synbasin SYNTH-ESM 245 2043 2044",
+    "reference": "python run_reference.py"
+  }
+}

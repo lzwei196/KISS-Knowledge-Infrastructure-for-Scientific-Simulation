@@ -1,0 +1,79 @@
+{
+  "test_case": "CLASSIC fi_hyy_2005_2006 (FLUXNET FI-Hyy site run, v1.0 benchmarking inputs clipped to 2005-2006)",
+  "engine": {
+    "name": "CLASSIC",
+    "version": "v1.0 (gitlab cccma/classic CLASSICv1.0, commit c98fca773217fec7dade3f9e27147f77c6992646)",
+    "binary": "CLASSIC_serial",
+    "source": "https://gitlab.com/cccma/classic",
+    "license": "Open Government Licence - Canada and GPL-2.0 (CLASSIC code, run parameters, output descriptors); inputs CC-BY-4.0 (Zenodo 10.5281/zenodo.3525336)"
+  },
+  "ki": {
+    "model": "CLASSIC"
+  },
+  "simulation": {
+    "site": "FI-Hyy (Hyytiala, Finland), lon 24.2950 lat 61.8475, boreal evergreen needleleaf forest, 1 tile",
+    "forcing": "half-hourly FLUXNET2015-derived sw, lw, pr, ta, qa, wi, ap, 2005-01-01 to 2006-12-31 (35040 steps, no leap days)",
+    "init": "FI-Hyy_init.nc from the v1.0 benchmarking set (no extra spin-up; metLoop 1)",
+    "options": "ctem_on, transient CO2 (TRENDY 1700-2018), fire/land use/competition off, IDISP 1, IZREF 1, ZRFH=ZRFM=23.3 m",
+    "outputs": "127 netCDF files: annual, monthly and daily (2005-2006) grid and per-PFT outputs",
+    "runtime_seconds": "about 45 on Windows x86_64"
+  },
+  "files": {
+    "expected.json": {
+      "bytes": 5754,
+      "sha256": "362ee00b08db0e988d6da1706161eb4e52fca89831071ec17d68baafc4897223"
+    },
+    "inputs/FI-Hyy_init.nc": {
+      "bytes": 88054,
+      "sha256": "8a0148c8d0f7726c283d463984a74d56961a461bcfcf6e3930104af42f8faab9"
+    },
+    "inputs/job_options_file.txt": {
+      "bytes": 14436,
+      "sha256": "c9cfc169eeaba89de1197a58beecc662f33dba1f7cf4a63875e4d05d0a8bfa1d"
+    },
+    "inputs/metVar_ap.nc": {
+      "bytes": 571215,
+      "sha256": "179b33728889eb7f3ad46a4bcab25765b1d1ce4bf78b8b8acce3a9aeb3bbddb5"
+    },
+    "inputs/metVar_lw.nc": {
+      "bytes": 571222,
+      "sha256": "cbcfc84d814dfd41c552d9d8aea898f472057114b4df945ae0f9e9db942a4db8"
+    },
+    "inputs/metVar_pr.nc": {
+      "bytes": 571217,
+      "sha256": "e1f4849fea6eae6218c1ba1d8b773df8a0edabb250186ca51629f9cae7f33306"
+    },
+    "inputs/metVar_qa.nc": {
+      "bytes": 571217,
+      "sha256": "47a9c572d8b1a088454e68b871f07a4223b677cdcd3bc528fe816a3b479c3cd9"
+    },
+    "inputs/metVar_sw.nc": {
+      "bytes": 571226,
+      "sha256": "64f9fca7d5725bc8758448539c0f0963878cf3826f2f16449144b26875f51d06"
+    },
+    "inputs/metVar_ta.nc": {
+      "bytes": 571205,
+      "sha256": "862b5e0808dfeb4c572d300b268d851344550f4a1dd31e2ec7a9f093bd33580c"
+    },
+    "inputs/metVar_wi.nc": {
+      "bytes": 571200,
+      "sha256": "bce7ea0f9d6af21f88fb6343da09c338a5e5149a6be1d89303d6f6f4a79b4feb"
+    },
+    "inputs/outputVariableDescriptors.xml": {
+      "bytes": 115525,
+      "sha256": "b4c15628c6227005772ee9e7ffe9a73caa84e65f60e13ea164aa78e964e7a9b1"
+    },
+    "inputs/run_parameters.txt": {
+      "bytes": 52082,
+      "sha256": "99bdf478f5bfad4b8f1e1dcbfa6e1e5e0f2b70e7d6614cdd560c6e2ee18245da"
+    },
+    "inputs/siteinfo.yaml": {
+      "bytes": 1596,
+      "sha256": "052dabc45cf633ae07724f09b5135f486539a2a12d2065c3894690260c096343"
+    },
+    "inputs/TRENDY_CO2_1700_2018.nc": {
+      "bytes": 11639,
+      "sha256": "d5ef880cfde23c8e61f2fee2e21a54d1fb68a60c348e2e0b0dbc031a1425b182"
+    }
+  }
+}

@@ -1,0 +1,202 @@
+{
+  "description": "Expected results for CLASSIC v1.0 (gitlab cccma/classic CLASSICv1.0, c98fca77) at FI-Hyy, 2005-2006, metLoop 1, from the v1.0 site-level benchmarking inputs (Zenodo 3525336). Recorded 2026-12-04 on Windows x86_64 with CLASSIC_serial.exe built by the lock's own compile step (MSYS2 UCRT64 gfortran 16.2, Makefile serial flags) without -ffpe-trap (see README); two clean runs gave identical values.",
+  "stdout_contains": "IYEAR =         2006",
+  "numeric_checks": [
+    {
+      "name": "n_output_files",
+      "expected": 127.0,
+      "abs_tol": 0,
+      "why": "number of netCDF files CLASSIC writes for this job (annual, monthly, daily, per-PFT)"
+    },
+    {
+      "name": "pr_2005",
+      "file": "pr_annually.nc",
+      "var": "pr",
+      "index": 0,
+      "expected": 1.05906186917808e-05,
+      "rel_tol": 1e-05,
+      "abs_tol": 0.0,
+      "why": "2005 mean precipitation (kg m-2 s-1): the clipped forcing passes through"
+    },
+    {
+      "name": "gpp_2005",
+      "file": "gpp_annually.nc",
+      "var": "gpp",
+      "index": 0,
+      "expected": 5.43134413981589e-08,
+      "rel_tol": 1e-05,
+      "abs_tol": 1e-12,
+      "why": "2005 gross primary production (kg C m-2 s-1)"
+    },
+    {
+      "name": "npp_2005",
+      "file": "npp_annually.nc",
+      "var": "npp",
+      "index": 0,
+      "expected": 2.99128647184955e-08,
+      "rel_tol": 1e-05,
+      "abs_tol": 1e-12,
+      "why": "2005 net primary production"
+    },
+    {
+      "name": "nep_2005",
+      "file": "nep_annually.nc",
+      "var": "nep",
+      "index": 0,
+      "expected": 2.48860041345418e-09,
+      "rel_tol": 1e-05,
+      "abs_tol": 1e-12,
+      "why": "2005 net ecosystem production (near zero; abs_tol 1e-12 = 0.03 g C m-2 yr-1)"
+    },
+    {
+      "name": "hfls_2005",
+      "file": "hfls_annually.nc",
+      "var": "hfls",
+      "index": 0,
+      "expected": 15.0249367086328,
+      "rel_tol": 1e-05,
+      "abs_tol": 0.0001,
+      "why": "2005 latent heat flux (W m-2)"
+    },
+    {
+      "name": "hfss_2005",
+      "file": "hfss_annually.nc",
+      "var": "hfss",
+      "index": 0,
+      "expected": 35.5282084527792,
+      "rel_tol": 1e-05,
+      "abs_tol": 0.0001,
+      "why": "2005 sensible heat flux (W m-2)"
+    },
+    {
+      "name": "mrro_2005",
+      "file": "mrro_annually.nc",
+      "var": "mrro",
+      "index": 0,
+      "expected": 4.43854781831127e-06,
+      "rel_tol": 1e-05,
+      "abs_tol": 1e-12,
+      "why": "2005 total runoff (kg m-2 s-1)"
+    },
+    {
+      "name": "pr_2006",
+      "file": "pr_annually.nc",
+      "var": "pr",
+      "index": 1,
+      "expected": 7.99853290525114e-06,
+      "rel_tol": 1e-05,
+      "abs_tol": 0.0,
+      "why": "2006 mean precipitation (kg m-2 s-1): the clipped forcing passes through"
+    },
+    {
+      "name": "gpp_2006",
+      "file": "gpp_annually.nc",
+      "var": "gpp",
+      "index": 1,
+      "expected": 5.41586733642995e-08,
+      "rel_tol": 1e-05,
+      "abs_tol": 1e-12,
+      "why": "2006 gross primary production (kg C m-2 s-1)"
+    },
+    {
+      "name": "npp_2006",
+      "file": "npp_annually.nc",
+      "var": "npp",
+      "index": 1,
+      "expected": 2.90897569391085e-08,
+      "rel_tol": 1e-05,
+      "abs_tol": 1e-12,
+      "why": "2006 net primary production"
+    },
+    {
+      "name": "nep_2006",
+      "file": "nep_annually.nc",
+      "var": "nep",
+      "index": 1,
+      "expected": -2.25519326277992e-11,
+      "rel_tol": 1e-05,
+      "abs_tol": 1e-12,
+      "why": "2006 net ecosystem production (near zero; abs_tol 1e-12 = 0.03 g C m-2 yr-1)"
+    },
+    {
+      "name": "hfls_2006",
+      "file": "hfls_annually.nc",
+      "var": "hfls",
+      "index": 1,
+      "expected": 14.2915973181118,
+      "rel_tol": 1e-05,
+      "abs_tol": 0.0001,
+      "why": "2006 latent heat flux (W m-2)"
+    },
+    {
+      "name": "hfss_2006",
+      "file": "hfss_annually.nc",
+      "var": "hfss",
+      "index": 1,
+      "expected": 42.3564204470611,
+      "rel_tol": 1e-05,
+      "abs_tol": 0.0001,
+      "why": "2006 sensible heat flux (W m-2)"
+    },
+    {
+      "name": "mrro_2006",
+      "file": "mrro_annually.nc",
+      "var": "mrro",
+      "index": 1,
+      "expected": 2.47371843662047e-06,
+      "rel_tol": 1e-05,
+      "abs_tol": 1e-12,
+      "why": "2006 total runoff (kg m-2 s-1)"
+    },
+    {
+      "name": "cVeg_2006",
+      "file": "cVeg_annually.nc",
+      "var": "cVeg",
+      "index": 1,
+      "expected": 15.4002195081468,
+      "rel_tol": 1e-05,
+      "abs_tol": 1e-06,
+      "why": "vegetation carbon at the end of 2006 (kg C m-2)"
+    },
+    {
+      "name": "cSoil_2006",
+      "file": "cSoil_annually.nc",
+      "var": "cSoil",
+      "index": 1,
+      "expected": 20.1405812770169,
+      "rel_tol": 1e-05,
+      "abs_tol": 1e-06,
+      "why": "soil carbon at the end of 2006 (kg C m-2)"
+    },
+    {
+      "name": "lai_2006",
+      "file": "lai_annually.nc",
+      "var": "lai",
+      "index": 1,
+      "expected": 6.12332704275415,
+      "rel_tol": 1e-05,
+      "abs_tol": 1e-06,
+      "why": "2006 mean leaf area index"
+    },
+    {
+      "name": "gpp_daily_count",
+      "file": "gpp_daily.nc",
+      "var": "gpp",
+      "reduce": "count",
+      "expected": 730.0,
+      "rel_tol": 0,
+      "abs_tol": 0,
+      "why": "730 daily GPP records (2 x 365 days, no leap days)"
+    },
+    {
+      "name": "gpp_daily_mean",
+      "file": "gpp_daily.nc",
+      "var": "gpp",
+      "reduce": "mean",
+      "expected": 5.423605738122922e-08,
+      "rel_tol": 1e-05,
+      "abs_tol": 1e-12,
+      "why": "mean of the 730 daily GPP values"
+    }
+  ]
+}

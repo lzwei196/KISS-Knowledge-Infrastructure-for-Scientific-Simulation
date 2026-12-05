@@ -1,5 +1,7 @@
 # Request to the server side: five offline reference mini-cases (2026-12-03)
 
+**Status 2026-12-04 (build 47): no longer needed from the server.** All seven KIs this request covers now ship a portable case made on Windows from public or local data (SimFire quick_test_flat_chaparral, Climate_Projection synthetic_delta_change, CaMa_Flood huaihe_15min_1991, HexWatershed dabie_hexagon, CWatM ayalon_30sec_2001, PCR_GLOBWB_2 rhinemeuse_30min_2001, CLASSIC fi_hyy_2005_2006), and all seven work end to end through frozen Desktop build 47 (docs/SHIP-LOCKS-2026-11-28.md, 'Ninth pass'). The second ask still stands: run the cases once on Linux and report any exit 2.
+
 Who this is for: whoever runs the GeoForge Linux server that holds the KDT validation data.
 What is asked: for each of the five KIs below, produce one small offline reference case in the
 portable layout the Desktop replays, from the data the server already holds. Everything else in

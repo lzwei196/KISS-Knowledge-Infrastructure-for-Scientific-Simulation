@@ -1,0 +1,253 @@
+{
+  "description": "Expected results for CaMa-Flood v4.20 on the regional Huaihe 15-arcmin map (44 x 28 cells, 111-122E, 30-37N, 1110 river cells, clipped from the MERIT-Hydro-based glb_15min map) forced by daily VIC runoff for 1991 (mm/day, 0.25 deg, huaihe_runoff_1d_1991.nc), cold start 1991-01-01 to 1992-01-01, DT 86400 s with adaptive sub-steps, bifurcation channels on (bifprm.txt), PMANRIV 0.03, PMANFLD 0.26. Outputs are the daily binary maps outflw/rivdph/sfcelv/flddph/fldfrc1991.bin and log_CaMa.txt. Values recorded with the Windows x86_64 lock build (kiss/locks/CaMa_Flood/windows-x86_64.yaml, single precision, netCDF on); three clean runs (OMP_NUM_THREADS 1, 1 and 4) gave byte-identical output maps.",
+  "engine_version": "CaMa-Flood v4.20 (global-hydrodynamics/CaMa-Flood_v4 8dd0ab62876e35edfe625629cdacd72e98fd7a44), MAIN_cmf",
+  "log_contains": "CALCULATION END",
+  "result_files": [
+    "outflw1991.bin",
+    "rivdph1991.bin",
+    "sfcelv1991.bin",
+    "flddph1991.bin",
+    "fldfrc1991.bin",
+    "log_CaMa.txt"
+  ],
+  "cells": [
+    {
+      "name": "wangjiaba",
+      "ix": 20,
+      "iy": 18,
+      "lon": 115.875,
+      "lat": 32.625,
+      "uparea_km2": 39701,
+      "note": "upper Huai main stem, near Wangjiaba (cell centre)"
+    },
+    {
+      "name": "bengbu",
+      "ix": 26,
+      "iy": 17,
+      "lon": 117.375,
+      "lat": 32.875,
+      "uparea_km2": 123920,
+      "note": "cell holding 117.4E 32.95N (Bengbu gauge, official drainage area about 121,330 km2)"
+    },
+    {
+      "name": "huai_lower",
+      "ix": 35,
+      "iy": 19,
+      "lon": 119.625,
+      "lat": 32.375,
+      "uparea_km2": 169448,
+      "note": "last Huai cell below Hongze Lake before the Yangtze confluence in the MERIT network"
+    },
+    {
+      "name": "outlet",
+      "ix": 41,
+      "iy": 21,
+      "lon": 121.125,
+      "lat": 31.875,
+      "uparea_km2": 1915596,
+      "note": "domain river mouth (nextxy -9); its upstream area includes the Yangtze, but only in-domain runoff enters"
+    }
+  ],
+  "numeric_checks": [
+    {
+      "name": "n_days",
+      "expected": 365,
+      "tol": 0,
+      "why": "one daily output record per day of 1991"
+    },
+    {
+      "name": "n_river_cells",
+      "expected": 1110,
+      "tol": 0,
+      "why": "cells on the river network (NSEQALL in log_CaMa.txt)"
+    },
+    {
+      "name": "domain_mean_outflw",
+      "expected": 61.926,
+      "tol": 0.001,
+      "tol_type": "rel",
+      "why": "mean daily discharge over all river cells and days, m3/s"
+    },
+    {
+      "name": "domain_max_outflw",
+      "expected": 15244.2,
+      "tol": 0.001,
+      "tol_type": "rel",
+      "why": "largest daily discharge anywhere in the domain, m3/s"
+    },
+    {
+      "name": "domain_mean_rivdph",
+      "expected": 1.21217,
+      "tol": 0.001,
+      "tol_type": "rel",
+      "why": "mean river depth over all river cells and days, m"
+    },
+    {
+      "name": "domain_max_flddph",
+      "expected": 12.493,
+      "tol": 0.001,
+      "tol_type": "rel",
+      "why": "largest floodplain depth anywhere, m"
+    },
+    {
+      "name": "domain_mean_fldfrc",
+      "expected": 0.00984951,
+      "tol": 0.005,
+      "tol_type": "rel",
+      "why": "mean flooded fraction over all river cells and days"
+    },
+    {
+      "name": "domain_mean_sfcelv",
+      "expected": 93.1959,
+      "tol": 0.01,
+      "why": "mean water surface elevation, m"
+    },
+    {
+      "name": "wangjiaba_mean_outflw",
+      "expected": 582.146,
+      "tol": 0.001,
+      "tol_type": "rel",
+      "why": "mean daily discharge 1991, m3/s"
+    },
+    {
+      "name": "wangjiaba_max_outflw",
+      "expected": 5215.61,
+      "tol": 0.001,
+      "tol_type": "rel",
+      "why": "peak daily discharge 1991, m3/s"
+    },
+    {
+      "name": "wangjiaba_peak_day",
+      "expected": 193,
+      "tol": 1,
+      "why": "day of year of the peak (1 = 1 Jan)"
+    },
+    {
+      "name": "wangjiaba_outflw_jul31",
+      "expected": 223.045,
+      "tol": 0.001,
+      "tol_type": "rel",
+      "why": "discharge on 31 July 1991, m3/s"
+    },
+    {
+      "name": "wangjiaba_max_rivdph",
+      "expected": 14.9027,
+      "tol": 0.01,
+      "why": "maximum river depth 1991, m"
+    },
+    {
+      "name": "bengbu_mean_outflw",
+      "expected": 1426.2,
+      "tol": 0.001,
+      "tol_type": "rel",
+      "why": "mean daily discharge 1991, m3/s"
+    },
+    {
+      "name": "bengbu_max_outflw",
+      "expected": 7487.74,
+      "tol": 0.001,
+      "tol_type": "rel",
+      "why": "peak daily discharge 1991, m3/s"
+    },
+    {
+      "name": "bengbu_peak_day",
+      "expected": 199,
+      "tol": 1,
+      "why": "day of year of the peak (1 = 1 Jan)"
+    },
+    {
+      "name": "bengbu_outflw_jul31",
+      "expected": 4227.08,
+      "tol": 0.001,
+      "tol_type": "rel",
+      "why": "discharge on 31 July 1991, m3/s"
+    },
+    {
+      "name": "bengbu_max_rivdph",
+      "expected": 15.8537,
+      "tol": 0.01,
+      "why": "maximum river depth 1991, m"
+    },
+    {
+      "name": "huai_lower_mean_outflw",
+      "expected": 2083.27,
+      "tol": 0.001,
+      "tol_type": "rel",
+      "why": "mean daily discharge 1991, m3/s"
+    },
+    {
+      "name": "huai_lower_max_outflw",
+      "expected": 13187.7,
+      "tol": 0.001,
+      "tol_type": "rel",
+      "why": "peak daily discharge 1991, m3/s"
+    },
+    {
+      "name": "huai_lower_peak_day",
+      "expected": 192,
+      "tol": 1,
+      "why": "day of year of the peak (1 = 1 Jan)"
+    },
+    {
+      "name": "huai_lower_outflw_jul31",
+      "expected": 5705.4,
+      "tol": 0.001,
+      "tol_type": "rel",
+      "why": "discharge on 31 July 1991, m3/s"
+    },
+    {
+      "name": "huai_lower_max_rivdph",
+      "expected": 16.0357,
+      "tol": 0.01,
+      "why": "maximum river depth 1991, m"
+    },
+    {
+      "name": "outlet_mean_outflw",
+      "expected": 2356.64,
+      "tol": 0.001,
+      "tol_type": "rel",
+      "why": "mean daily discharge 1991, m3/s"
+    },
+    {
+      "name": "outlet_max_outflw",
+      "expected": 15242.9,
+      "tol": 0.001,
+      "tol_type": "rel",
+      "why": "peak daily discharge 1991, m3/s"
+    },
+    {
+      "name": "outlet_peak_day",
+      "expected": 193,
+      "tol": 1,
+      "why": "day of year of the peak (1 = 1 Jan)"
+    },
+    {
+      "name": "outlet_outflw_jul31",
+      "expected": 6314.37,
+      "tol": 0.001,
+      "tol_type": "rel",
+      "why": "discharge on 31 July 1991, m3/s"
+    },
+    {
+      "name": "outlet_max_rivdph",
+      "expected": 23.8142,
+      "tol": 0.01,
+      "why": "maximum river depth 1991, m"
+    },
+    {
+      "name": "final_rivsto_1e9m3",
+      "expected": 11.634,
+      "tol": 0.005,
+      "why": "domain river storage at the last sub-step of 1991 (log_CaMa.txt water balance), 1e9 m3"
+    },
+    {
+      "name": "final_fldsto_1e9m3",
+      "expected": 0.03,
+      "tol": 0.005,
+      "why": "domain floodplain storage at the last sub-step of 1991, 1e9 m3"
+    }
+  ],
+  "recorded_on": "2026-12-04",
+  "recorded_with": "KISSPATH_BINARIES/cmf_v420_pkg/src/MAIN_cmf.exe built by the Windows x86_64 lock (MSYS2 UCRT64 gfortran 16.2.0, netCDF-Fortran 4.6.4), run by run_reference.py's namelist",
+  "tolerance_note": "The Windows build is deterministic (identical bytes across runs and thread counts). Tolerances leave room for other builds: 1e-3 relative on discharge and depth statistics, 1 day on peak timing, 0.01 m on depths and elevations, 0.005e9 m3 on storages (the log prints three decimals). A double-precision build (without -DSinglePrec_CMF) or the Linux server build has not been run against this case yet."
+}

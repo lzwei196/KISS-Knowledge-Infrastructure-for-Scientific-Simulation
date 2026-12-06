@@ -1,0 +1,91 @@
+schema: kimem-profile-0.1
+model: xeofs
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/eof_pipeline.py
+  stage: null
+  function: forcing_prep
+- path: tools/load_ersst.py
+  stage: null
+  function: other
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: sample_dim_misuse
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: missing_coslat_weighting
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: arbitrary_sign_flip
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: nan_on_land_handling
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: rotator_needs_fitted_eof
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: bootstrap_runtime_explosion
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: lon_convention_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ersst_lat_north_first
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: standardize_kills_amplitude
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pip_no_extras_for_zarr_v3
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

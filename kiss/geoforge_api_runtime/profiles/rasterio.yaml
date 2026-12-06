@@ -1,0 +1,139 @@
+schema: kimem-profile-0.1
+model: hydrocraft-rasterio
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/band_calc.py
+  stage: null
+  function: spatial_processing
+- path: tools/build_overviews.py
+  stage: null
+  function: spatial_processing
+- path: tools/mask_clip_raster.py
+  stage: null
+  function: spatial_processing
+- path: tools/merge_stack_raster.py
+  stage: null
+  function: spatial_processing
+- path: tools/read_raster.py
+  stage: null
+  function: spatial_processing
+- path: tools/reproject_raster.py
+  stage: null
+  function: spatial_processing
+- path: tools/resample_raster.py
+  stage: null
+  function: spatial_processing
+- path: tools/vectorize_rasterize.py
+  stage: null
+  function: spatial_processing
+- path: tools/write_raster.py
+  stage: null
+  function: spatial_processing
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: t001
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: t002
+  stage: null
+  failure_domain: null
+  root_cause: PLATFORM
+  regex: null
+  severity: null
+- id: t003
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: t004
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: t005
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: t006
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: t007
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t008
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t009
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t010
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t011
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: t012
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: t013
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t014
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t015
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

@@ -1,0 +1,448 @@
+schema: kimem-profile-0.1
+model: AquaCrop_python
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/build_co2.py
+  stage: null
+  function: output_processing
+- path: tools/build_crop_config.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_field_management.py
+  stage: null
+  function: config_generation
+- path: tools/build_groundwater.py
+  stage: null
+  function: config_generation
+- path: tools/build_irrigation.py
+  stage: null
+  function: config_generation
+- path: tools/build_iwc.py
+  stage: null
+  function: config_generation
+- path: tools/build_soil_params.py
+  stage: null
+  function: parameter_estimation
+- path: tools/convert_forcing_to_aquacrop.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_outputs.py
+  stage: null
+  function: output_processing
+- path: tools/run_aquacrop.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_realcase.py
+  stage: null
+  function: forcing_prep
+- path: tools/validate_against_windows.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: MinTemp
+  aliases: []
+  label: MinTemp
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: 'Drives growing-degree-day accumulation and cold/heat temperature-stress coefficients. Not range-checked:
+    Tmin>Tmax is accepted silently.'
+  source_kind: forcing
+- name: MaxTemp
+  aliases: []
+  label: MaxTemp
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Pairs with MinTemp for GDD and temperature stress.
+  source_kind: forcing
+- name: Precipitation
+  aliases: []
+  label: Precipitation
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Partitioned into infiltration and SCS-curve-number runoff. Not range-checked.
+  source_kind: forcing
+- name: ReferenceET
+  aliases: []
+  label: ReferenceET
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Scaled by canopy cover and crop coefficient into potential transpiration / soil evaporation. Model clips
+    ET0 to a 0.1 mm/day floor to avoid division-by-zero, which can bias seasonal ET totals slightly upward in extreme-low-demand
+    periods.
+  source_kind: forcing
+- name: CO2
+  aliases: []
+  label: CO2
+  unit: ppm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Modulates normalized water productivity relative to a 369.41 ppm (year-2000) reference baseline. The bundled
+    Mauna Loa series ends mid-2020s and is held flat thereafter, so future runs see no further CO2 enhancement unless
+    a custom series is supplied.
+  source_kind: forcing
+- name: Crop parameters
+  aliases: []
+  label: Crop parameters
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Includes phenology, canopy (CCx, CGC), rooting depth, normalized water productivity (WP*), reference harvest
+    index (HI0), and CropType (1 leafy / 2 root-tuber / 3 fruit-grain). Custom overrides that do not match an attribute
+    name are silently ignored.
+  source_kind: dataset_lookup
+- name: Soil hydraulic profile
+  aliases: []
+  label: Soil hydraulic profile
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Discretized into 12 compartments (texture/HWSD manifests: top 3 x 0.1 m, the rest share --thickness; AquaCrop
+    deepens a soil shallower than crop Zmax + 0.1 m, see run_summary.json soil_profile). Penetrability=0 in any
+    layer silently prevents roots from descending through it. Ksat is mm/day.'
+  source_kind: dataset_lookup
+- name: CN
+  aliases: []
+  label: Curve number
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Controls the precipitation runoff/infiltration partition.
+  source_kind: calibrated
+- name: InitialWaterContent
+  aliases: []
+  label: InitialWaterContent
+  unit: m3/m3 (or % TAW / FC-WP-SAT label)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Sets th[i] at simulation start; off by default to field capacity in typical examples.
+  source_kind: user_provided
+- name: Groundwater table depth
+  aliases: []
+  label: Groundwater table depth
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: When present, sets the initial z_gw state and enables capillary-rise coupling. Negative values are treated
+    as no water table.
+  source_kind: user_provided
+- name: IrrMethod 0-5
+  aliases: []
+  label: IrrMethod 0-5
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Method 1 SMT thresholds default to zeros, so method 1 applies 0 mm of irrigation unless thresholds are explicitly
+    supplied. AppEff, MaxIrr, MaxIrrSeason, and WetSurf further constrain application.
+  source_kind: user_provided
+- name: Field management
+  aliases: []
+  label: Field management
+  unit: mixed
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Bunds enable surface ponding/submergence; z_bund is metres (the constructor scales by 1000).
+  source_kind: user_provided
+- name: Planting date
+  aliases: []
+  label: Planting date
+  unit: date (MM/DD)
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Must fall on/after the simulation start in the first year or phenology initialization fails.
+  source_kind: user_provided
+- name: sim_start_time / sim_end_time
+  aliases: []
+  label: sim_start_time / sim_end_time
+  unit: date (YYYY/MM/DD)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: End time must extend past the first crop's maturity or the seasonal summary is empty.
+  source_kind: user_provided
+- name: CalendarType / SwitchGDD
+  aliases: []
+  label: CalendarType / SwitchGDD
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Selects whether development is advanced by calendar days or accumulated thermal time.
+  source_kind: user_provided
+- name: DryYield
+  aliases: []
+  label: DryYield
+  unit: tonne/ha
+  role: output
+  file: final_stats (and daily crop_growth)
+  metric: pbias
+  rank: 1
+- name: FreshYield
+  aliases: []
+  label: FreshYield
+  unit: tonne/ha
+  role: output
+  file: final_stats (and daily crop_growth)
+  metric: pbias
+  rank: 2
+- name: biomass
+  aliases: []
+  label: biomass
+  unit: t/ha
+  role: output
+  file: crop_growth
+  metric: pbias
+  rank: 3
+- name: canopy_cover
+  aliases: []
+  label: canopy_cover
+  unit: fraction
+  role: output
+  file: crop_growth
+  metric: nse
+  rank: 4
+- name: z_root
+  aliases: []
+  label: z_root
+  unit: m
+  role: output
+  file: crop_growth
+  metric: nse
+  rank: 5
+- name: Tr
+  aliases: []
+  label: Tr
+  unit: mm/day
+  role: output
+  file: water_flux
+  metric: nse
+  rank: 6
+- name: Es
+  aliases: []
+  label: Es
+  unit: mm/day
+  role: output
+  file: water_flux
+  metric: nse
+  rank: 7
+- name: Runoff
+  aliases: []
+  label: Runoff
+  unit: mm/day
+  role: output
+  file: water_flux
+  metric: nse
+  rank: 8
+- name: DeepPerc
+  aliases: []
+  label: DeepPerc
+  unit: mm/day
+  role: output
+  file: water_flux
+  metric: nse
+  rank: 9
+- name: water_storage
+  aliases: []
+  label: water_storage
+  unit: m3/m3
+  role: output
+  file: water_storage
+  metric: nse
+  rank: 10
+- name: Seasonal irrigation
+  aliases: []
+  label: Seasonal irrigation
+  unit: mm
+  role: output
+  file: final_stats
+  metric: pbias
+  rank: 11
+decision_handles:
+  FORCING_SOURCE:
+  - CO2
+  - MaxTemp
+  - MinTemp
+  - Precipitation
+  - ReferenceET
+  PARAMETER_SELECTION:
+  - CN
+  - Crop parameters
+  - Soil hydraulic profile
+  UNIT_SYSTEM:
+  - Soil hydraulic profile
+  BOUNDARY_CONDITIONS:
+  - Field management
+  - Groundwater table depth
+  - InitialWaterContent
+  - sim_start_time / sim_end_time
+  PHYSICS_OPTIONS:
+  - CalendarType / SwitchGDD
+  - IrrMethod 0-5
+  TEMPORAL_CONFIG:
+  - Planting date
+dependencies:
+  CGC: []
+  HI0: []
+  GDD: []
+failure_patterns:
+- id: dt_001
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_002
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_003
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: degraded
+- id: dt_005
+  stage: s1_forcing
+  failure_domain: validation
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_006
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_007
+  stage: s8_run
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s8_run
+  failure_domain: runtime
+  root_cause: OUTPUT
+  regex: null
+  severity: warning
+- id: dt_009
+  stage: s2_parameterization
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_010
+  stage: s2_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s2_parameterization
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s2_parameterization
+  failure_domain: configuration
+  root_cause: PARAMETER
+  regex: null
+  severity: degraded
+- id: dt_013
+  stage: s4_parameterization
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s4_parameterization
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_015
+  stage: s5_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_016
+  stage: s6_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: s7_parameterization
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_018
+  stage: s9_output_validation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_019
+  stage: s9_output_validation
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_020
+  stage: s8_run
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: obs_grace_tws_wrongvar_001
+  stage: s9_output_validation
+  failure_domain: validation
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+calibration:
+  params:
+  - CN
+  targets:
+  - DryYield
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

@@ -1,0 +1,347 @@
+schema: kimem-profile-0.1
+model: MARRMoT
+ki_dir: <server-root>
+stages:
+- s1_forcing_preparation
+- s2_parameter_estimation
+- s3_model_selection
+- s5_execution
+- s6_output_analysis
+operators:
+- path: tools/calib_run.py
+  stage: null
+  function: validation
+- path: tools/calib_run_huaibin.py
+  stage: null
+  function: validation
+- path: tools/convert_forcing.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_parameters.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_output.py
+  stage: null
+  function: validation
+- path: tools/run_marrmot.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: Precipitation
+  aliases: []
+  label: Precipitation
+  unit: mm/d
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Consumed each timestep. Model performs no unit check; common source units (mm/3h, kg/m2/s, m/d) silently
+    produce wrong runoff if not pre-converted to mm/d.
+  source_kind: forcing
+- name: Ep
+  aliases: []
+  label: Ep
+  unit: mm/d
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Must be pre-computed externally (Hargreaves / Penman-Monteith). The model does NOT derive Ep from radiation;
+    passing net radiation as Ep causes Ea>P and store drainage.
+  source_kind: forcing
+- name: Temperature
+  aliases: []
+  label: Temperature
+  unit: deg C
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Required by snow-capable structures for rain/snow partitioning; optional otherwise. Kelvin or Fahrenheit
+    values silently break snow partitioning and degree-day melt.
+  source_kind: forcing
+- name: model parameter vector
+  aliases: []
+  label: model parameter vector
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Structure-specific. Standardized literature-based parameter ranges are provided across all 47 structures
+    to make cross-structure calibration and sensitivity comparable.
+  source_kind: calibrated
+- name: HYMOD
+  aliases: []
+  label: Maximum soil/production store capacity
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: First-order control on runoff partitioning. Values in m or cm (not mm) silently mis-fill the store.
+  source_kind: calibrated
+- name: HYMOD
+  aliases: []
+  label: Soil-moisture distribution / saturation-variability shape
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Controls saturation-excess runoff generation.
+  source_kind: calibrated
+- name: HYMOD
+  aliases: []
+  label: Reservoir rate constants / residence times
+  unit: 1/d or mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Set the timing and split of fast vs slow flow / baseflow.
+  source_kind: calibrated
+- name: GR4J
+  aliases:
+  - HBV
+  label: Unit-hydrograph time base
+  unit: d
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Must be rescaled if delta_t changes (maxbas_new = maxbas/delta_t), or the hydrograph peak timing shifts.
+  source_kind: calibrated
+- name: S0
+  aliases: []
+  label: initial storage vector
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Length must equal numStores: too few elements is a fatal index error, too many is silently ignored. First-year
+    results are unreliable; a spin-up of >=1 year is recommended.'
+  source_kind: user_provided
+- name: m_01..m_47
+  aliases: []
+  label: m_01..m_47
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Determines numStores, numParams, flux composition and routing — a first-order structural lever.
+  source_kind: user_provided
+- name: time step
+  aliases: []
+  label: time step
+  unit: d
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Must match forcing time step in days. Setting it to 24 (hours) scales all fluxes 24x.
+  source_kind: user_provided
+- name: resnorm_tolerance, resnorm_maxiter
+  aliases: []
+  label: resnorm_tolerance, resnorm_maxiter
+  unit: mm / count
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Increase resnorm_maxiter (12+) and/or tighten tolerance for stiff parameter combinations.
+  source_kind: default
+- name: Calibration objective function selection
+  aliases: []
+  label: Calibration objective function selection
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Used only in the optional calibration path, not in a plain forward run.
+  source_kind: user_provided
+- name: Q
+  aliases: []
+  label: Q
+  unit: mm/d
+  role: output
+  file: fluxOutput.Q (get_output / get_streamflow)
+  metric: nse
+  rank: 1
+- name: Ea
+  aliases: []
+  label: Ea
+  unit: mm/d
+  role: output
+  file: fluxOutput.Ea (get_output)
+  metric: nse
+  rank: 2
+- name: S
+  aliases: []
+  label: S
+  unit: mm
+  role: output
+  file: storeInternal (get_output)
+  metric: nse
+  rank: 3
+- name: waterBalance
+  aliases: []
+  label: waterBalance
+  unit: mm
+  role: output
+  file: waterBalance (check_waterbalance)
+  metric: pbias
+  rank: 4
+decision_handles:
+  UNIT_SYSTEM:
+  - Precipitation
+  FORCING_SOURCE:
+  - Ep
+  - Precipitation
+  - Temperature
+  PARAMETER_SELECTION:
+  - GR4J
+  - HBV
+  - HYMOD
+  - model parameter vector
+  BOUNDARY_CONDITIONS:
+  - Calibration objective function selection
+  - S0
+  - m_01..m_47
+  TEMPORAL_CONFIG:
+  - time step
+  PHYSICS_OPTIONS:
+  - resnorm_tolerance, resnorm_maxiter
+dependencies:
+  HYMOD: []
+  GR4J: []
+failure_patterns:
+- id: dt_001
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Q_mean > 50 mm/d
+  severity: silent
+- id: dt_002
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: P_mean < 0.001 mm/d
+  severity: silent
+- id: dt_003
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: P_mean < 0.01 mm/d
+  severity: silent
+- id: dt_004
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Ea_mean > P_mean
+  severity: silent
+- id: dt_005
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: PET values 30-200 mm/d in some months
+  severity: silent
+- id: dt_006
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Snow fraction = 0 despite cold climate
+  severity: silent
+- id: dt_007
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Temperature values 32-100 range
+  severity: silent
+- id: dt_008
+  stage: s2_params
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Smax < 1 mm or Smax > 10000 mm
+  severity: silent
+- id: dt_009
+  stage: s5_execute
+  failure_domain: parameter_format
+  root_cause: UNIT
+  regex: Q_mean inconsistent with water balance
+  severity: degraded
+- id: dt_010
+  stage: s6_output
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: NSE << -1
+  severity: silent
+- id: dt_011
+  stage: s1_forcing
+  failure_domain: parameter_format
+  root_cause: UNIT
+  regex: Ea values track temperature pattern, not seasonal PET pattern
+  severity: silent
+- id: dt_012
+  stage: s5_execute
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: error:.*index.*out of bound|Index exceeds
+  severity: fatal
+- id: dt_013
+  stage: s5_execute
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: warning:.*fsolve|warning:.*lsqnonlin|water balance.*[1-9]\d
+  severity: degraded
+- id: dt_014
+  stage: s5_execute
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: waterBalance > 1.0
+  severity: silent
+- id: dt_015
+  stage: s5_execute
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Peak Q offset by multiple days
+  severity: degraded
+- id: dt_016
+  stage: s5_execute
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: error:.*optim.*not found|pkg.*load.*optim
+  severity: fatal
+- id: dt_017
+  stage: s5_execute
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: ModuleNotFoundError.*oct2py|Oct2PyError
+  severity: fatal
+- id: dt_018
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_019
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: dt_020
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+calibration:
+  params:
+  - x1
+  - x2
+  - x3
+  - x4
+  targets:
+  - Q
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: true
+fallbacks: []

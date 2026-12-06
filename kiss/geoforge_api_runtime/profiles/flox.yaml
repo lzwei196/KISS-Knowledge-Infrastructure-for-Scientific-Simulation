@@ -1,0 +1,175 @@
+schema: kimem-profile-0.1
+model: flox
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/build_custom_aggregation.py
+  stage: null
+  function: validation
+- path: tools/build_demo_inputs.py
+  stage: null
+  function: forcing_prep
+- path: tools/configure_engine.py
+  stage: null
+  function: config_generation
+- path: tools/find_cohorts.py
+  stage: null
+  function: other
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/rechunk_array.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_benchmark.py
+  stage: null
+  function: validation
+- path: tools/run_groupby_reduce.py
+  stage: null
+  function: spatial_processing
+- path: tools/run_groupby_scan.py
+  stage: null
+  function: other
+- path: tools/run_xarray_reduce.py
+  stage: null
+  function: output_processing
+- path: tools/validate_result.py
+  stage: null
+  function: validation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: flox_argreduce_engine_flox
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: flox_numbagg_dtype
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: flox_dask_by_no_expected_groups
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: flox_isbin_no_edges
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: flox_return_order
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: flox_method_blockwise_wrong_chunks
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: flox_force_new_chunk_at_missing
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: flox_nan_vs_nonnan
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: flox_min_count_unset
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: flox_mode_numpy2x
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: flox_sparse_engine_missing
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: flox_intervalindex_netcdf
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: flox_huge_expected_groups_oom
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: flox_axis_missing_nd_by
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: flox_xarray_unsorted_groups
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: flox_scan_multi_axis
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: flox_pickle_aggregation
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: flox_chunk_combine_tuple_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: flox_quantile_kwargs
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: flox_var_ddof
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

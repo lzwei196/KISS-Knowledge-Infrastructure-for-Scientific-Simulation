@@ -1,0 +1,343 @@
+schema: kimem-profile-0.1
+model: NeuralHydrology
+ki_dir: <server-root>
+stages:
+- s1_data_ingestion
+- s3_training
+- s4_evaluation
+- s6_batch_validation
+- s7_metrics
+operators:
+- path: tools/batch_validate.py
+  stage: null
+  function: validation
+- path: tools/evaluate_nh.py
+  stage: null
+  function: validation
+- path: tools/infer_single_basin.py
+  stage: null
+  function: validation
+- path: tools/parse_output.py
+  stage: null
+  function: validation
+- path: tools/prepare_camels_dataset.py
+  stage: null
+  function: forcing_prep
+- path: tools/prepare_generic_dataset.py
+  stage: null
+  function: spatial_processing
+- path: tools/prepare_multibasin_dataset.py
+  stage: null
+  function: spatial_processing
+- path: tools/train_nh.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: Precipitation
+  aliases: []
+  label: Precipitation
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Primary dynamic driver. Must be aggregated to daily before load; 3-hourly products must sum 8 steps per
+    day and rate units (kg/m2/s) must be converted to mm/day. Sanity P_mean ~0.5-15 mm/d.
+  source_kind: forcing
+- name: min/max
+  aliases: []
+  label: min/max
+  unit: deg C
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Controls snow/melt timing only via the learned mapping and static-attribute conditioning; the model has
+    no explicit snow module. Must be in Celsius, not Kelvin.
+  source_kind: forcing
+- name: solar
+  aliases: []
+  label: solar
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: One of the four core CAMELS meteorological inputs (drives the implicit evapotranspiration signal).
+  source_kind: forcing
+- name: Vapour pressure
+  aliases: []
+  label: Vapour pressure
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Fourth core meteorological input; lowest-impact of the dynamic forcings.
+  source_kind: forcing
+- name: climate / topographic / soil / vegetation / geology
+  aliases: []
+  label: climate / topographic / soil / vegetation / geology
+  unit: mixed per-basin scalars
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Computed as the spatial mean inside each basin polygon, not a centroid grid cell. Empty list disables multi-basin
+    generalization; the joint model collapses to one global rainfall-runoff function.
+  source_kind: dataset_lookup
+- name: Learned LSTM weights / biases
+  aliases: []
+  label: Learned LSTM weights / biases
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: The fitted sequence-to-one transform; calibrated during training, not user-supplied.
+  source_kind: calibrated
+- name: per-feature mean/std
+  aliases: []
+  label: per-feature mean/std
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Computed on the training set and MUST be reused for validation/test; passing a different scaler raises ValueError.
+  source_kind: calibrated
+- name: LSTM
+  aliases: []
+  label: LSTM recurrent state warm-up
+  unit: dimensionless
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Recurrent hidden/cell state is re-initialized per input sequence; warm-up steps optionally discarded from
+    loss. Not a physical storage state.
+  source_kind: default
+- name: SHM
+  aliases: []
+  label: SHM conceptual bucket initial storages
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Applicable only to the hybrid/SHM conceptual path; not used by the default cudalstm.
+  source_kind: default
+- name: model
+  aliases: []
+  label: model
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: get_model enforces cross-feature constraints (single-frequency models reject use_frequencies>1; only arlstm
+    accepts autoregressive_inputs; only mclstm accepts mass_inputs).
+  source_kind: user_provided
+- name: Prediction head
+  aliases: []
+  label: Prediction head
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects deterministic point regression vs probabilistic mixture-density output.
+  source_kind: user_provided
+- name: Forcing flavor
+  aliases: []
+  label: Forcing flavor
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: CAMELS-US forcing products differ ~5-15% in mean precip; one flavor must be used for both train and evaluate
+    or inputs fall outside the fitted normalization distribution.
+  source_kind: user_provided
+- name: Target variable + non-negativity clip
+  aliases: []
+  label: Target variable + non-negativity clip
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Discharge target is non-negative; clip_targets_to_zero must list the target or sentinel/negative observations
+    corrupt the loss.
+  source_kind: user_provided
+- name: Basin lists and evaluation periods
+  aliases: []
+  label: Basin lists and evaluation periods
+  unit: categorical / dates
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Defines the temporal-split vs PUB regime. Overlapping basins AND overlapping periods between train and test
+    is data leakage.
+  source_kind: user_provided
+- name: epochs, hidden_size, seq_length, batch_size, learning_rate schedule, output_dropout, seed
+  aliases: []
+  label: epochs, hidden_size, seq_length, batch_size, learning_rate schedule, output_dropout, seed
+  unit: mixed
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Control convergence and capacity of the learned transform; the reference recipe targets median CAMELS-US
+    NSE ~0.74.
+  source_kind: user_provided
+- name: mm/d
+  aliases: []
+  label: mm/d
+  unit: mm/day
+  role: output
+  file: test_results.p (results[basin]['1D']['xr'] xarray); tidy per-basin timeseries CSV
+  metric: nse
+  rank: 1
+- name: evaluation_metrics
+  aliases: []
+  label: evaluation_metrics
+  unit: dimensionless (FHV/FLV/FMS are % volume bias)
+  role: output
+  file: test_metrics.csv (one row per basin)
+  metric: spearman
+  rank: 2
+- name: probabilistic_predictive_distribution
+  aliases: []
+  label: probabilistic_predictive_distribution
+  unit: distribution over discharge (mm/day)
+  role: output
+  file: evaluation results xarray / netCDF
+  metric: nse
+  rank: 3
+decision_handles:
+  UNIT_SYSTEM:
+  - Precipitation
+  - min/max
+  FORCING_SOURCE:
+  - Precipitation
+  - Vapour pressure
+  - min/max
+  - solar
+  PARAMETER_SELECTION:
+  - Learned LSTM weights / biases
+  - climate / topographic / soil / vegetation / geology
+  - per-feature mean/std
+  BOUNDARY_CONDITIONS:
+  - Forcing flavor
+  - LSTM
+  - Prediction head
+  - SHM
+  - Target variable + non-negativity clip
+  - epochs, hidden_size, seq_length, batch_size, learning_rate schedule, output_dropout, seed
+  - model
+  SPATIAL_DOMAIN:
+  - Basin lists and evaluation periods
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s1_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: P_mean < 0.5 mm/day in a humid basin
+  severity: silent
+- id: dt_002
+  stage: s1_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: P_mean < 0.001 mm/day
+  severity: silent
+- id: dt_003
+  stage: s1_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Q_obs_mean > 100 in non-tropical basins
+  severity: silent
+- id: dt_004
+  stage: s1_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: frac_snow attribute disagrees with simulated regime
+  severity: silent
+- id: dt_005
+  stage: s1_data
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: All basins have same static_attributes vector
+  severity: silent
+- id: dt_006
+  stage: s3_train
+  failure_domain: training_regime
+  root_cause: OTHER
+  regex: median test NSE < 0.4
+  severity: degraded
+- id: dt_007
+  stage: s3_train
+  failure_domain: hyperparameter
+  root_cause: OTHER
+  regex: seq_length < 365 in config
+  severity: degraded
+- id: dt_008
+  stage: s3_train
+  failure_domain: hyperparameter
+  root_cause: OTHER
+  regex: epochs < 10 in config
+  severity: degraded
+- id: dt_009
+  stage: s3_train
+  failure_domain: hyperparameter
+  root_cause: OTHER
+  regex: hidden_size < 128 in config
+  severity: degraded
+- id: dt_010
+  stage: s1_data
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: any QObs < 0 in target series
+  severity: silent
+- id: dt_011
+  stage: s3_train
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: train_basin_file == validation_basin_file == test_basin_file with overlapping date ranges
+  severity: silent
+- id: dt_012
+  stage: s1_data
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: config 'forcings' field changed between train and evaluate
+  severity: silent
+- id: dt_013
+  stage: s3_train
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: static_attributes list empty or missing in config
+  severity: degraded
+- id: dt_014
+  stage: s3_train
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: 'device: cpu in config'
+  severity: degraded
+- id: dt_015
+  stage: s4_evaluate
+  failure_domain: output_format
+  root_cause: IO_FORMAT
+  regex: KeyError on results[basin_id] or empty xarray
+  severity: silent
+- id: dt_016
+  stage: s3_train
+  failure_domain: training_regime
+  root_cause: OTHER
+  regex: n_basins < 50 in train_basin_file
+  severity: degraded
+calibration:
+  params:
+  - Learned LSTM weights / biases
+  - per-feature mean/std
+  targets:
+  - mm/d
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

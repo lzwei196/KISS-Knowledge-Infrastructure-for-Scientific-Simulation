@@ -1,0 +1,163 @@
+schema: kimem-profile-0.1
+model: thermofeel
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/classify_index.py
+  stage: null
+  function: unit_conversion
+- path: tools/compute_apparent_temp.py
+  stage: null
+  function: forcing_prep
+- path: tools/compute_heat_index.py
+  stage: null
+  function: forcing_prep
+- path: tools/compute_humidex.py
+  stage: null
+  function: forcing_prep
+- path: tools/compute_humidity.py
+  stage: null
+  function: forcing_prep
+- path: tools/compute_net.py
+  stage: null
+  function: forcing_prep
+- path: tools/compute_radiation.py
+  stage: null
+  function: forcing_prep
+- path: tools/compute_utci.py
+  stage: null
+  function: forcing_prep
+- path: tools/compute_wbgt.py
+  stage: null
+  function: forcing_prep
+- path: tools/compute_wind_chill.py
+  stage: null
+  function: other
+- path: tools/load_forcing.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_outputs.py
+  stage: null
+  function: output_processing
+- path: tools/run_thermofeel.py
+  stage: null
+  function: forcing_prep
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: tf01_import_missing
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: tf02_numpy_version_skew
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: tf03_celsius_not_kelvin
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: tf04_hi_passthrough
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: tf05_rh_fraction_vs_percent
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: tf06_ehpa_unit_error
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: tf07_radiation_accumulation
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: tf08_dsrp_div_by_zero
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: tf09_wind_pre_scaled
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: tf10_cossza_negative_or_nan
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: tf11_phase_array_shape
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: tf12_utci_polynomial_extrapolation
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: tf13_humidex_td_in_celsius
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: tf14_windchill_outside_envelope
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: tf15_classify_uses_kelvin
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: tf16_dsrp_missing_in_input
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: tf17_load_forcing_keyerror
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

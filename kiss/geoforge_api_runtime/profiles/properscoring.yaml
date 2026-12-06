@@ -1,0 +1,256 @@
+schema: kimem-profile-0.1
+model: hydrocraft-properscoring-verification
+ki_dir: <server-root>
+stages:
+- s0_data_ingestion
+- s1_crps_gaussian
+- s2_crps_ensemble
+- s3_crps_quadrature
+- s4_brier_threshold
+- s5_skill_score
+- s6_execution_validation
+operators:
+- path: tools/brier_score_tool.py
+  stage: null
+  function: validation
+- path: tools/crps_ensemble_tool.py
+  stage: null
+  function: validation
+- path: tools/crps_gaussian_tool.py
+  stage: null
+  function: parameter_estimation
+- path: tools/crps_quadrature_tool.py
+  stage: null
+  function: validation
+- path: tools/load_forecast_data.py
+  stage: null
+  function: validation
+- path: tools/parse_results.py
+  stage: null
+  function: validation
+- path: tools/run_properscoring.py
+  stage: null
+  function: spatial_processing
+- path: tools/skill_score.py
+  stage: null
+  function: validation
+- path: tools/threshold_brier_tool.py
+  stage: null
+  function: validation
+- path: tools/validate_benchmark.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: mu
+  aliases: []
+  label: mu
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+- name: sig
+  aliases: []
+  label: sig
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+- name: weights
+  aliases: []
+  label: weights
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+- name: axis
+  aliases: []
+  label: axis
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+- name: threshold
+  aliases: []
+  label: threshold
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+- name: xmin / xmax / tol
+  aliases: []
+  label: xmin / xmax / tol
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+- name: grad
+  aliases: []
+  label: grad
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+decision_handles:
+  PARAMETER_SELECTION:
+  - axis
+  - grad
+  - mu
+  - sig
+  - threshold
+  - weights
+  - xmin / xmax / tol
+dependencies: {}
+failure_patterns:
+- id: unit_mismatch_obs_forecast
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: crps_larger_than_rmse
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: crps_gaussian_zero_sigma
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: crps_gaussian_negative_sigma
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: crps_gaussian_variance_vs_std
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ensemble_treated_as_deterministic
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: crps_ensemble_weights_shape
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: crps_ensemble_weights_without_ensemble
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: crps_ensemble_all_nan_members
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: brier_obs_not_binary
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: brier_forecast_out_of_range
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: thresholds_not_sorted
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: thresholds_2d
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: threshold_decomp_not_matching_crps
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: quadrature_bounds_clip_cdf
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: quadrature_slow
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: numpy2_vectorized_expand_dims
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pytest_assertraisesregexp_removed
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: numba_not_installed
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: import_error_properscoring
+  stage: null
+  failure_domain: null
+  root_cause: PLATFORM
+  regex: null
+  severity: null
+- id: crps_negative_tiny
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: skill_score_baseline_zero
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: nan_obs_all
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'inputs: from the manifest (no dag.yaml inputs)'
+- 'outputs: from the manifest (no dag.yaml outputs; no units)'
+- 'dependencies: no influence edges; stage order only'

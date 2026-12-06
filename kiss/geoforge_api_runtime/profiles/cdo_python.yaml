@@ -1,0 +1,310 @@
+schema: kimem-profile-0.1
+model: hydrocraft-cdo-python
+ki_dir: <server-root>
+stages:
+- s1_generation
+- s2_inspection
+- s3_selection
+- s4_arithmetic
+- s5_statistics
+- s6_remapping
+- s7_conversion_execution
+operators:
+- path: tools/_cdo_common.py
+  stage: null
+  function: forcing_prep
+- path: tools/arithmetic_expr.py
+  stage: null
+  function: unit_conversion
+- path: tools/compute_statistics.py
+  stage: null
+  function: output_processing
+- path: tools/convert_format.py
+  stage: null
+  function: forcing_prep
+- path: tools/generate_field.py
+  stage: null
+  function: spatial_processing
+- path: tools/inspect_file.py
+  stage: null
+  function: spatial_processing
+- path: tools/manage_tempfiles.py
+  stage: null
+  function: config_generation
+- path: tools/parse_output.py
+  stage: null
+  function: validation
+- path: tools/remap_grid.py
+  stage: null
+  function: spatial_processing
+- path: tools/run_cdo.py
+  stage: null
+  function: config_generation
+- path: tools/select_subset.py
+  stage: null
+  function: spatial_processing
+tracked_vars:
+- name: GRIB
+  aliases: []
+  label: GRIB
+  unit: null
+  role: input
+  group: formats_read
+  decision_category: PARAMETER_SELECTION
+- name: NetCDF
+  aliases: []
+  label: NetCDF
+  unit: null
+  role: input
+  group: formats_read
+  decision_category: PARAMETER_SELECTION
+- name: SRV
+  aliases: []
+  label: SRV
+  unit: null
+  role: input
+  group: formats_read
+  decision_category: PARAMETER_SELECTION
+- name: EXT
+  aliases: []
+  label: EXT
+  unit: null
+  role: input
+  group: formats_read
+  decision_category: PARAMETER_SELECTION
+- name: IEG
+  aliases: []
+  label: IEG
+  unit: null
+  role: input
+  group: formats_read
+  decision_category: PARAMETER_SELECTION
+- name: T
+  aliases: []
+  label: T
+  unit: K
+  role: input
+  group: common_variables
+  decision_category: PARAMETER_SELECTION
+- name: P
+  aliases: []
+  label: P
+  unit: hPa
+  role: input
+  group: common_variables
+  decision_category: PARAMETER_SELECTION
+- name: topo
+  aliases: []
+  label: topo
+  unit: m
+  role: input
+  group: common_variables
+  decision_category: PARAMETER_SELECTION
+- name: msl
+  aliases: []
+  label: msl
+  unit: Pa
+  role: input
+  group: common_variables
+  decision_category: PARAMETER_SELECTION
+- name: z
+  aliases: []
+  label: z
+  unit: m2 s-2
+  role: input
+  group: common_variables
+  decision_category: PARAMETER_SELECTION
+- name: operator
+  aliases: []
+  label: operator
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+- name: operator_args
+  aliases: []
+  label: operator_args
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+- name: options
+  aliases: []
+  label: options
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PHYSICS_OPTIONS
+- name: return_type
+  aliases: []
+  label: return_type
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+decision_handles:
+  PARAMETER_SELECTION:
+  - EXT
+  - GRIB
+  - IEG
+  - NetCDF
+  - P
+  - SRV
+  - T
+  - msl
+  - operator
+  - operator_args
+  - return_type
+  - topo
+  - z
+  PHYSICS_OPTIONS:
+  - options
+dependencies: {}
+failure_patterns:
+- id: cdo-binding-import-fails
+  stage: s1_generate
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: cdo-binary-not-found
+  stage: s1_generate
+  failure_domain: path_resolution
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: unknown-operator-attributeerror
+  stage: s1_generate
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: chain-input-parsed-as-flag
+  stage: s8_execute
+  failure_domain: parameter_format
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: temperature-looks-wrong-kelvin
+  stage: s9_parse
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: pressure-magnitude-pascals
+  stage: s9_parse
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: stdatm-pressure-unit-mismatch
+  stage: s1_generate
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: degraded
+- id: geopotential-vs-height
+  stage: s9_parse
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: rename-after-convert-warning
+  stage: s4_arithmetic
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: degraded
+- id: select-returns-empty
+  stage: s3_select
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: lonlatbox-wraparound-empty
+  stage: s3_select
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: remap-not-conservative
+  stage: s6_remap
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: returnArray-needs-netcdf
+  stage: s9_parse
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: returnArray-wrong-varname
+  stage: s9_parse
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: grib-output-no-varname
+  stage: s7_convert
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: roundtrip-loses-precision
+  stage: s7_convert
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: merge-duplicate-variable
+  stage: s7_convert
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: tempfiles-filling-disk
+  stage: s10_tempfiles
+  failure_domain: runtime
+  root_cause: PLATFORM
+  regex: null
+  severity: degraded
+- id: expr-comma-split
+  stage: s4_arithmetic
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: stdatm-verify-mismatch
+  stage: s8_execute
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: degraded
+- id: diff-nonzero-exit-mistaken-for-error
+  stage: s2_inspect
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: null
+  severity: degraded
+- id: physical-range-check-fails
+  stage: s9_parse
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'inputs: from the manifest (no dag.yaml inputs)'
+- 'outputs: from the manifest (no dag.yaml outputs; no units)'
+- 'dependencies: no influence edges; stage order only'

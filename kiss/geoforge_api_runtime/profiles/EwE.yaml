@@ -1,0 +1,463 @@
+schema: kimem-profile-0.1
+model: EwE
+ki_dir: <server-root>
+stages:
+- s1_params
+- s2_ecopath
+- s3_ecosim_scenario
+- s4_forcing
+- s5_ecosim_run
+- s6_validation
+operators:
+- path: tools/_common.py
+  stage: null
+  function: output_processing
+- path: tools/build_params.py
+  stage: null
+  function: parameter_estimation
+- path: tools/import_eiixml.py
+  stage: null
+  function: parameter_estimation
+- path: tools/plot_biomass.py
+  stage: null
+  function: output_processing
+- path: tools/plot_foodweb.py
+  stage: null
+  function: output_processing
+- path: tools/run_ecopath.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_ecosense.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_ecosim.py
+  stage: null
+  function: forcing_prep
+- path: tools/validate_against_reference.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: ForcedEffort, ForcedFRate
+  aliases: []
+  label: ForcedEffort, ForcedFRate
+  unit: multiplier (effort) or /yr (F)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Multiplicative time series on fleet effort or per-group fishing mortality; silently ignored if sim.year
+    falls outside the scenario year range.
+  source_kind: forcing
+- name: ForcedBio
+  aliases: []
+  label: ForcedBio
+  unit: t/km^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: When the forced value exceeds B_BaseRef*EPSILON it OVERWRITES the integrated biomass after each monthly
+    step — a forcing input that overrides the dynamics with no flag in output.
+  source_kind: forcing
+- name: ForcedPrey, ForcedSearch, ForcedActresp; Q/B and P/B multipliers
+  aliases: []
+  label: ForcedPrey, ForcedSearch, ForcedActresp; Q/B and P/B multipliers
+  unit: dimensionless multiplier
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Environmental drivers enter only as multiplicative modifiers on consumption/production rates, not as physical
+    climate fields.
+  source_kind: forcing
+- name: ForcedMigrate
+  aliases: []
+  label: ForcedMigrate
+  unit: /yr
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Per-group net migration forcing.
+  source_kind: forcing
+- name: ForcedRecs
+  aliases: []
+  label: ForcedRecs
+  unit: dimensionless multiplier
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Applies only to multi-stanza groups.
+  source_kind: forcing
+- name: B
+  aliases: []
+  label: B
+  unit: t/km^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Three of the four basic parameters (B, P/B, Q/B, EE) supplied per group; the fourth (commonly EE) is solved
+    by mass balance.
+  source_kind: user_provided
+- name: P/B
+  aliases: []
+  label: P/B
+  unit: /yr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Under most conditions equals total mortality Z.
+  source_kind: user_provided
+- name: Q/B
+  aliases: []
+  label: Q/B
+  unit: /yr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Rpath assumes per-year rates; per-day inputs cause monotonic decay.
+  source_kind: user_provided
+- name: EE
+  aliases: []
+  label: Ecotrophic efficiency
+  unit: dimensionless (0-1)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: No field method measures EE; usually the estimated unknown.
+  source_kind: calibrated
+- name: DC
+  aliases: []
+  label: Diet composition matrix
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Import row captures off-system feeding and is excluded from column-sum checks.
+  source_kind: user_provided
+- name: Unassim
+  aliases: []
+  label: Unassim
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: ProdCons / gross efficiency
+  aliases: []
+  label: ProdCons / gross efficiency
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: BioAcc
+  aliases: []
+  label: BioAcc
+  unit: t/km^2/yr (BioAcc)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Detritus groups must follow living groups; fallback detrital P/B=0.5 synthesized if neither biomass nor
+    PB supplied.
+  source_kind: user_provided
+- name: VV
+  aliases: []
+  label: Vulnerability multiplier
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Foraging-arena control: 1=bottom-up (donor), 2=mixed (default), 100=top-down (Lotka-Volterra).'
+  source_kind: calibrated
+- name: DD
+  aliases: []
+  label: Handling-time multiplier
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PHYSICS_OPTIONS
+  trap: Govern saturation and prey-switching of the functional response.
+  source_kind: calibrated
+- name: von Bertalanffy K, total mortality Z, First/Last age, Leading flag
+  aliases: []
+  label: von Bertalanffy K, total mortality Z, First/Last age, Leading flag
+  unit: mixed (K dimensionless, Z /yr, ages months)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Exactly one stanza per stgroup must be Leading with biomass set; others derived from VBGF + Z.
+  source_kind: user_provided
+- name: Pedigree data-quality scores
+  aliases: []
+  label: Pedigree data-quality scores
+  unit: dimensionless (0-1)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Out-of-range values produce nonsense Ecosense ensembles; only used by uncertainty analysis.
+  source_kind: user_provided
+- name: start_state Biomass
+  aliases: []
+  label: start_state Biomass
+  unit: t/km^2
+  role: input
+  group: initial_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: derived
+- name: Ftime
+  aliases: []
+  label: Ftime
+  unit: dimensionless
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: NageS, WageS, QageS, SpawnBio, N
+  aliases: []
+  label: NageS, WageS, QageS, SpawnBio, N
+  unit: mixed (numbers, weight-at-age, consumption-at-age)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: derived
+- name: years vector
+  aliases: []
+  label: years vector
+  unit: years
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Defines the Ecosim integration window.
+  source_kind: user_provided
+- name: RK4
+  aliases: []
+  label: Integrator selection
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: RK4 = 4th-order Runge-Kutta (EwE6 default, more stable); AB = 2nd-order Adams-Bashforth (faster, older).
+  source_kind: user_provided
+- name: energy vs nutrient
+  aliases: []
+  label: energy vs nutrient
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Only energy-currency models (with a respiration term) can run under Ecosim.
+  source_kind: user_provided
+- name: COUPLED
+  aliases: []
+  label: Species-coupling flag
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 0 = independent surplus-production debug mode that can create/destroy energy.
+  source_kind: user_provided
+- name: fleet landings/discards
+  aliases: []
+  label: fleet landings/discards
+  unit: t/km^2/yr
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Management specification; with per-gear fishing links.
+  source_kind: user_provided
+- name: Biomass
+  aliases: []
+  label: Biomass
+  unit: t/km^2
+  role: output
+  file: rpath() Ecopath object
+  metric: pbias
+  rank: 1
+- name: EE
+  aliases: []
+  label: EE
+  unit: dimensionless (0-1)
+  role: output
+  file: rpath() Ecopath object
+  metric: null
+  rank: null
+- name: TL
+  aliases: []
+  label: TL
+  unit: dimensionless
+  role: output
+  file: rpath() Ecopath object
+  metric: spearman
+  rank: 2
+- name: annual_Biomass
+  aliases: []
+  label: annual_Biomass
+  unit: t/km^2
+  role: output
+  file: rsim.run() Rsim.output (annual_Biomass)
+  metric: pbias
+  rank: 3
+- name: annual_Catch
+  aliases: []
+  label: annual_Catch
+  unit: t/km^2/yr
+  role: output
+  file: rsim.run() Rsim.output (annual_Catch)
+  metric: pbias
+  rank: 4
+- name: crash_year
+  aliases: []
+  label: crash_year
+  unit: year
+  role: output
+  file: rsim.run() Rsim.output (crash_year)
+  metric: csi
+  rank: 5
+decision_handles:
+  FORCING_SOURCE:
+  - ForcedBio
+  - ForcedEffort, ForcedFRate
+  - ForcedMigrate
+  - ForcedPrey, ForcedSearch, ForcedActresp; Q/B and P/B multipliers
+  - ForcedRecs
+  PARAMETER_SELECTION:
+  - B
+  - BioAcc
+  - DC
+  - EE
+  - P/B
+  - Pedigree data-quality scores
+  - ProdCons / gross efficiency
+  - Q/B
+  - Unassim
+  - VV
+  - von Bertalanffy K, total mortality Z, First/Last age, Leading flag
+  PHYSICS_OPTIONS:
+  - DD
+  TEMPORAL_CONFIG:
+  - start_state Biomass
+  - years vector
+  BOUNDARY_CONDITIONS:
+  - COUPLED
+  - Ftime
+  - NageS, WageS, QageS, SpawnBio, N
+  - RK4
+  - energy vs nutrient
+  - fleet landings/discards
+dependencies:
+  DC:
+  - EE
+  VV: []
+failure_patterns:
+- id: ee_gt_1
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: stanza_leading_missing
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: diet_columns_not_summing_to_one
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: ecosim_blowup
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: ecosim_extinction
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: monthly_vs_annual
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: ecopath_unit_kg_m2
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: rscript_not_found
+  stage: null
+  failure_domain: null
+  root_cause: PLATFORM
+  regex: null
+  severity: null
+- id: rpath_so_missing
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: missing_r_packages
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: eiixml_format_error
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: import_row_in_diet_misread
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: forced_effort_no_op
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: webplot_no_x11
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: ecosense_dependency_missing
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: validate_ref_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+calibration:
+  params:
+  - EE
+  - VV
+  - DD
+  targets:
+  - Biomass
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

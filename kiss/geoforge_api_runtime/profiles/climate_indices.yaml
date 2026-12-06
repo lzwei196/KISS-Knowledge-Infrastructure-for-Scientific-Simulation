@@ -1,0 +1,197 @@
+schema: kimem-profile-0.1
+model: hydrocraft-climate-indices
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_input_preparation
+- s2_pet
+- s3_indices
+- s4_palmer
+- s5_validation
+- s6_python_api
+operators:
+- path: tools/_common.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_outputs.py
+  stage: null
+  function: output_processing
+- path: tools/prepare_awc.py
+  stage: null
+  function: parameter_estimation
+- path: tools/prepare_inputs.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_all.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_eddi.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_palmers.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_pci.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_pet.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_pet_hargreaves.py
+  stage: null
+  function: spatial_processing
+- path: tools/run_pnp.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_spei.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_spi.py
+  stage: null
+  function: forcing_prep
+- path: tools/validate_outputs.py
+  stage: null
+  function: validation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: ci_001_missing_precip_arg
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: error
+- id: ci_002_missing_var_name
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: error
+- id: ci_003_invalid_var_name
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: error
+- id: ci_004_dim_order
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: error
+- id: ci_005_pet_daily_unsupported
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: error
+- id: ci_006_both_temp_and_pet
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: error
+- id: ci_007_units_kelvin
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: warning
+- id: ci_008_palmer_units
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: error
+- id: ci_009_calibration_outside_window
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: error
+- id: ci_010_too_few_nonzero
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: error
+- id: ci_011_pearson_fitting_error
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: warning
+- id: ci_012_short_calibration_warning
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: warning
+- id: ci_013_lat_lon_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: error
+- id: ci_014_time_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: error
+- id: ci_015_dask_chunk_misalignment
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: warning
+- id: ci_016_xarray_beta_warning
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: warning
+- id: ci_017_nclimgrid_axis_swap
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: warning
+- id: ci_018_eddi_kwarg
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: error
+- id: ci_019_pci_wrong_length
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: warning
+- id: ci_020_lfs_pointer_input
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: error
+- id: ci_021_xarray_old_version
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: warning
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

@@ -1,0 +1,522 @@
+schema: kimem-profile-0.1
+model: XBeach
+ki_dir: <server-root>
+stages:
+- s0_preflight
+- s2_case_setup
+- s5_output_parsing
+operators:
+- path: tools/xbeach_fortran_dat_info.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: boun_U.bcf
+  aliases: []
+  label: boun_U.bcf
+  unit: 'm, m/s (per-column: t,z,u,v,w,q)'
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Offshore wave/flow boundary drives the entire nearshore solution; XBeach halts without a wave boundary condition.
+    Header tokens must be <=2 chars ('t','z','u','v','w','q').
+  source_kind: forcing
+- name: instat
+  aliases: []
+  label: instat
+  unit: m (Hrms), s (Trep), deg (dir0)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Alternative offshore wave-boundary route to the .bcf time series; sets the incident wave energy/roller boundary
+    state.
+  source_kind: forcing
+- name: zs0file
+  aliases: []
+  label: zs0file
+  unit: m
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Storm surge / tidal water level at the offshore boundary; a dominant driver of dune erosion volume.
+  source_kind: forcing
+- name: wind forcing series
+  aliases: []
+  label: wind forcing series
+  unit: m/s, deg
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional; comparatively small effect on dune erosion.
+  source_kind: forcing
+- name: D90
+  aliases: []
+  label: grain size D50, D90
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Substrate characterization governing transport and settling.
+  source_kind: calibrated
+- name: ngd
+  aliases: []
+  label: ngd
+  unit: count
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: rhos
+  aliases: []
+  label: rhos
+  unit: kg/m^3, -
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: bed, sus
+  aliases: []
+  label: bed, sus
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: facua (wave skewness/asymmetry onshore transport) is a primary morphological calibration knob.
+  source_kind: calibrated
+- name: gamma
+  aliases: []
+  label: gamma
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Controls depth-limited breaking onset; major skill control.
+  source_kind: calibrated
+- name: C / bedfriccoef
+  aliases: []
+  label: C / bedfriccoef
+  unit: depends on bed-shear formulation
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Uniform bed roughness; top-3 morphology skill control.
+  source_kind: calibrated
+- name: wetslp, dryslp
+  aliases: []
+  label: wetslp, dryslp
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Underwater/dry critical slopes for avalanching; wetslp strongly controls dune-erosion rate.
+  source_kind: calibrated
+- name: hmin
+  aliases: []
+  label: hmin
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Wet/dry threshold; default 0.2 m masks shoreline run-up (lower to ~0.05 m to track wet/dry interface). Also
+    silently reused as a Stokes-drift celerity/depth floor in wave_instationary, coupling shoreline masking to wave-driven
+    mean flow.
+  source_kind: default
+- name: CFL
+  aliases: []
+  label: CFL number
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Adaptive-timestep stability target; an additional hardcoded 0.5 factor is applied internally on top of the
+    user CFL.
+  source_kind: default
+- name: zs0
+  aliases: []
+  label: zs0
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Tide-only water level state at simulation start.
+  source_kind: user_provided
+- name: bed.dep / depfile
+  aliases: []
+  label: bed.dep / depfile
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Bed elevation field; evolves as the morphological state zb.
+  source_kind: dataset_lookup
+- name: multi-layer fractions, pbbed
+  aliases: []
+  label: multi-layer fractions, pbbed
+  unit: '-'
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: x.grd / xfile,yfile,xyfile; nx,ny,dx,dy,xori,yori,gridform
+  aliases: []
+  label: x.grd / xfile,yfile,xyfile; nx,ny,dx,dy,xori,yori,gridform
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Defines the structured/curvilinear cross-shore x, alongshore y domain.
+  source_kind: user_provided
+- name: wbctype
+  aliases: []
+  label: wbctype
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: XBeach halts without it.
+  source_kind: user_provided
+- name: wavemodel
+  aliases: []
+  label: wavemodel
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: front/back/left/right
+  aliases: []
+  label: front/back/left/right
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: sedtrans, morphology, nonh, flow, swave, lwave, avalanching, roller, vegetation, gwflow
+  aliases: []
+  label: sedtrans, morphology, nonh, flow, swave, lwave, avalanching, roller, vegetation, gwflow
+  unit: 0/1
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Enable/disable the optional physics modules.
+  source_kind: user_provided
+- name: tstart, tstop, dt/dtset, morfac
+  aliases: []
+  label: tstart, tstop, dt/dtset, morfac
+  unit: s, -
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: morfac accelerates morphological change and also rescales the output time axis as a side effect.
+  source_kind: user_provided
+- name: outputformat, tintg, tintp, tintm, nglobalvar/nmeanvar/npoints
+  aliases: []
+  label: outputformat, tintg, tintp, tintm, nglobalvar/nmeanvar/npoints
+  unit: s, categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects which of the 314 named mnemonics are written and at what cadence.
+  source_kind: user_provided
+- name: zb
+  aliases: []
+  label: zb
+  unit: m
+  role: output
+  file: zb.dat (flat float64, (ny+1)*(nx+1) records per frame)
+  metric: csi
+  rank: 4
+- name: sedero
+  aliases: []
+  label: sedero
+  unit: m
+  role: output
+  file: global .dat frame (sedero mnemonic)
+  metric: csi
+  rank: 5
+- name: zs
+  aliases: []
+  label: zs
+  unit: m
+  role: output
+  file: zs.dat (flat float64, (ny+1)*(nx+1) records per frame)
+  metric: nse
+  rank: 1
+- name: H
+  aliases: []
+  label: H
+  unit: m
+  role: output
+  file: global .dat frame (H mnemonic)
+  metric: nse
+  rank: 2
+- name: u / ue
+  aliases: []
+  label: u / ue
+  unit: m/s
+  role: output
+  file: u.dat (flat float64) / ue mnemonic
+  metric: nse
+  rank: 6
+- name: hh
+  aliases: []
+  label: hh
+  unit: m
+  role: output
+  file: hh.dat (flat float64)
+  metric: nse
+  rank: 3
+- name: ccg
+  aliases: []
+  label: ccg
+  unit: m^3/m^3
+  role: output
+  file: global .dat frame (ccg mnemonic)
+  metric: nse
+  rank: 7
+decision_handles:
+  FORCING_SOURCE:
+  - boun_U.bcf
+  - instat
+  - wind forcing series
+  - zs0file
+  PARAMETER_SELECTION:
+  - C / bedfriccoef
+  - CFL
+  - D90
+  - bed, sus
+  - gamma
+  - hmin
+  - ngd
+  - rhos
+  - wetslp, dryslp
+  BOUNDARY_CONDITIONS:
+  - front/back/left/right
+  - multi-layer fractions, pbbed
+  - outputformat, tintg, tintp, tintm, nglobalvar/nmeanvar/npoints
+  - tstart, tstop, dt/dtset, morfac
+  - wavemodel
+  - wbctype
+  - zs0
+  SPATIAL_DOMAIN:
+  - bed.dep / depfile
+  - x.grd / xfile,yfile,xyfile; nx,ny,dx,dy,xori,yori,gridform
+  PHYSICS_OPTIONS:
+  - sedtrans, morphology, nonh, flow, swave, lwave, avalanching, roller, vegetation, gwflow
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s0_preflight
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s4_execution
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s4_execution
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: null
+  severity: fatal
+- id: dt_004
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_005
+  stage: s2_case_setup
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_006
+  stage: s2_case_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: s2_case_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s2_case_setup
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_015
+  stage: s3_parameterization
+  failure_domain: grid_coupling
+  root_cause: RUNTIME
+  regex: null
+  severity: silent
+- id: dt_016
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_017
+  stage: s5_output_parsing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: s6_validation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_019
+  stage: s6_validation
+  failure_domain: validation
+  root_cause: INITIALIZATION
+  regex: null
+  severity: warning
+- id: dt_020
+  stage: s6_validation
+  failure_domain: validation
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_021
+  stage: s1_build_install
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: warning
+- id: dt_022
+  stage: s2_case_setup
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: null
+  severity: warning
+- id: bin_runs
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: wbctype_required
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: bcfile_format_nonh
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: output_layout_fortran
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: hmin_blocks_runup
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: serial_only_build
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: no_netcdf
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: carrier_greenspan_pass
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: standing_wave_amplification
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: missing_tutorials_upstream
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration:
+  params:
+  - D90
+  - rhos
+  - bed, sus
+  - gamma
+  - C / bedfriccoef
+  - wetslp, dryslp
+  targets:
+  - zs
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

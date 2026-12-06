@@ -1,0 +1,181 @@
+schema: kimem-profile-0.1
+model: xarray_einstats
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/_xe_path.py
+  stage: null
+  function: other
+- path: tools/accessor_demo.py
+  stage: null
+  function: other
+- path: tools/array_init.py
+  stage: null
+  function: other
+- path: tools/einops_ops.py
+  stage: null
+  function: output_processing
+- path: tools/init_dataset.py
+  stage: null
+  function: config_generation
+- path: tools/linalg_decomp.py
+  stage: null
+  function: validation
+- path: tools/linalg_einsum.py
+  stage: null
+  function: output_processing
+- path: tools/linalg_ops.py
+  stage: null
+  function: output_processing
+- path: tools/numba_ops.py
+  stage: null
+  function: validation
+- path: tools/stats_distribution.py
+  stage: null
+  function: parameter_estimation
+- path: tools/stats_multivariate.py
+  stage: null
+  function: other
+- path: tools/stats_summary.py
+  stage: null
+  function: other
+- path: tools/validate_against_scipy.py
+  stage: null
+  function: output_processing
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: missing-monkeypatch-error
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: default-reduces-everything
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: size-1-rvs-no-dim
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ppf-introduces-quantile-dim
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: einsum-pattern-missing-comma
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: einsum-pattern-extra-whitespace
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: einops-string-redundant-lhs
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: solve-dim-order-transpose
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: svd-compute-uv-tuple-unpack
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: einops-coord-lost
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: einops-accessor-missing
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: numba-first-call-slow
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: numba-dtype-unsupported
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: mvn-no-cdf
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dims-string-vs-list-linalg
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: linalg-norm-fro-axis-tuple
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: zeros-ref-unknown-dim
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: scipy-rv-new-style
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: rankdata-broadcasts-not-reduces
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: import-failure-no-venv
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

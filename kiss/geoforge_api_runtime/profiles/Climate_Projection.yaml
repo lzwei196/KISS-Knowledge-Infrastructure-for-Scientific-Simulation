@@ -1,0 +1,297 @@
+schema: kimem-profile-0.1
+model: hydrocraft-climate-projection
+ki_dir: <server-root>
+stages:
+- s1_extract_cmip
+- s2_compute_deltas
+- s3_apply_deltas
+- s4_ensemble_analysis
+operators:
+- path: tools/s1_extract_cmip/extract_cmip6_basin.py
+  stage: s1_extract_cmip
+  function: forcing_prep
+- path: tools/s1_extract_cmip/fetch_nex_gddp_global.py
+  stage: s1_extract_cmip
+  function: forcing_prep
+- path: tools/s2_compute_deltas/compute_climate_deltas.py
+  stage: s2_compute_deltas
+  function: forcing_prep
+- path: tools/s3_apply_deltas/apply_deltas_forcing.py
+  stage: s3_apply_deltas
+  function: forcing_prep
+- path: tools/s3_apply_deltas/convert_projected_forcing.py
+  stage: s3_apply_deltas
+  function: forcing_prep
+tracked_vars:
+- name: pr
+  aliases: []
+  label: pr
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: 'Multiplicative variable; only the monthly climatology is used to form a change factor. NEX-GDDP pr arrives
+    as kg/m2/s and is unit-converted, China product is already mm/day. Valid range (after conversion to mm/day):
+    hard physical limit pr >= 0; plausibility range [0, 500] mm/day (a daily total above'
+  source_kind: forcing
+- name: tasmax
+  aliases: []
+  label: tasmax
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Additive variable; 5 China models carry precip only and lack temperature. Plausibility range [-60, 60] degC
+    (no hard physical bound; values near 230-330 mean the data are in Kelvin and must be converted first). tasmax
+    should be >= tasmin on the same day.
+  source_kind: forcing
+- name: tasmin
+  aliases: []
+  label: tasmin
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Additive variable. Plausibility range [-80, 50] degC (no hard physical bound; values near 190-320 mean the
+    data are in Kelvin and must be converted first). tasmin should be <= tasmax on the same day.
+  source_kind: forcing
+- name: temp, prec, pres, srad, lrad, shum, wind
+  aliases: []
+  label: temp, prec, pres, srad, lrad, shum, wind
+  unit: 'NetCDF native units: temp K, prec kg m-2 s-1, pres Pa, srad W m-2, lrad W m-2, shum kg kg-1 (specific humidity),
+    wind m s-1'
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Supplies sub-daily variability and all 7 VIC variables. These are the NetCDF INPUT units (checked on a real
+    CMFD forcing_1d file and required by tools/s3_apply_deltas/convert_projected_forcing.py); do NOT pre-convert
+    to degC/mm/kPa/vapour pressure - those are the VIC ASCII OUTPUT units written by co
+  source_kind: forcing
+- name: PR_FLOOR
+  aliases: []
+  label: PR_FLOOR
+  unit: mm/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Floor on historical precip in the ratio denominator to avoid divide-by-near-zero in arid months.
+  source_kind: default
+- name: precip_ratio_clip
+  aliases: []
+  label: precip_ratio_clip
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Hard cap on delta_pr; silently truncates extreme wet/dry change signals.
+  source_kind: default
+- name: cell_match_tolerance
+  aliases: []
+  label: cell_match_tolerance
+  unit: deg
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Cells beyond tolerance are dropped as unmatched; many VIC cells may map to one CMIP6 column.
+  source_kind: default
+- name: MODEL_NAME
+  aliases: []
+  label: MODEL_NAME
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects one GCM realisation; ensemble of >=5 recommended for uncertainty.
+  source_kind: user_provided
+- name: SCENARIO
+  aliases: []
+  label: SCENARIO
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: r1 = historical baseline; 245 (SSP2-4.5) is the default future scenario.
+  source_kind: user_provided
+- name: REF_PERIOD
+  aliases: []
+  label: REF_PERIOD
+  unit: year-year
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Historical climatology window; must not overlap FUTURE_PERIOD or deltas collapse to ~1.0/0.0.
+  source_kind: user_provided
+- name: FUTURE_PERIOD
+  aliases: []
+  label: FUTURE_PERIOD
+  unit: year-year
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Future target window for the projected forcing.
+  source_kind: user_provided
+- name: ENSEMBLE
+  aliases: []
+  label: r1i1p1f1
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Only r1i1p1f1 is fetched on the global path regardless of model.
+  source_kind: default
+- name: basin_grid
+  aliases: []
+  label: basin_grid
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Defines the cells for which CMIP6 data are extracted and matched.
+  source_kind: user_provided
+- name: delta_pr
+  aliases: []
+  label: delta_pr
+  unit: dimensionless (ratio)
+  role: output
+  file: deltas/{MODEL}_{ssp}_deltas_{basin}_{start}-{end}.nc
+  metric: csi
+  rank: 2
+- name: delta_tas
+  aliases: []
+  label: delta_tas
+  unit: degC
+  role: output
+  file: deltas/{MODEL}_{ssp}_deltas_{basin}_{start}-{end}.nc
+  metric: csi
+  rank: 3
+- name: projected_precipitation
+  aliases: []
+  label: projected_precipitation
+  unit: kg m-2 s-1
+  role: output
+  file: forcing_{MODEL}_{ssp}/prec_*.nc (and forcing_final_{MODEL}_{ssp}/ ASCII)
+  metric: nse
+  rank: 4
+- name: projected_air_temperature
+  aliases: []
+  label: projected_air_temperature
+  unit: K
+  role: output
+  file: forcing_{MODEL}_{ssp}/temp_*.nc
+  metric: nse
+  rank: 1
+- name: projected_discharge
+  aliases: []
+  label: projected_discharge
+  unit: m3/s
+  role: output
+  file: routing_{MODEL}_{ssp}/
+  metric: nse
+  rank: 5
+- name: change_summary_pct_Q
+  aliases: []
+  label: change_summary_pct_Q
+  unit: '%'
+  role: output
+  file: change_summary.csv
+  metric: decadal_pbias
+  rank: 6
+decision_handles:
+  UNIT_SYSTEM:
+  - pr
+  - tasmax
+  - tasmin
+  - temp, prec, pres, srad, lrad, shum, wind
+  FORCING_SOURCE:
+  - pr
+  - tasmax
+  - tasmin
+  - temp, prec, pres, srad, lrad, shum, wind
+  PARAMETER_SELECTION:
+  - PR_FLOOR
+  - cell_match_tolerance
+  - precip_ratio_clip
+  BOUNDARY_CONDITIONS:
+  - ENSEMBLE
+  - FUTURE_PERIOD
+  - MODEL_NAME
+  - REF_PERIOD
+  - SCENARIO
+  SPATIAL_DOMAIN:
+  - basin_grid
+dependencies:
+  SSP: []
+failure_patterns:
+- id: dt_cc_001
+  stage: s1_extract_cmip
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: No CMIP6 cells match the basin grid
+  severity: fatal
+- id: dt_cc_002
+  stage: s1_extract_cmip
+  failure_domain: path_resolution
+  root_cause: IO_FORMAT
+  regex: CMIP6 pr file not found
+  severity: fatal
+- id: dt_cc_003
+  stage: s1_extract_cmip
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_cc_004
+  stage: s2_compute_deltas
+  failure_domain: silent_error
+  root_cause: RUNTIME
+  regex: ''
+  severity: silent
+- id: dt_cc_005
+  stage: s2_compute_deltas
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: degraded
+- id: dt_cc_006
+  stage: s3_apply_deltas
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: Not enough records in forcing file
+  severity: fatal
+- id: dt_cc_007
+  stage: s3_apply_deltas
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: no NetCDF files for variable
+  severity: silent
+- id: dt_cc_008
+  stage: s4_ensemble_analysis
+  failure_domain: silent_error
+  root_cause: PARAMETER
+  regex: ''
+  severity: degraded
+- id: dt_cc_009
+  stage: s1_extract_cmip
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: MemoryError|Killed
+  severity: fatal
+- id: dt_cc_010
+  stage: s3_apply_deltas
+  failure_domain: missing_tool
+  root_cause: IO_FORMAT
+  regex: combine='by_coords'
+  severity: fatal
+calibration: null
+open_choices:
+- SCENARIO
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'

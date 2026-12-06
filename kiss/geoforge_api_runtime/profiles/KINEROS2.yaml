@@ -1,0 +1,614 @@
+schema: kimem-profile-0.1
+model: KINEROS2
+ki_dir: <server-root>
+stages:
+- s1_rainfall_input
+- s2_infiltration_soil_parameters
+- s3_watershed_parameter_file
+- s4_sediment_erosion
+- s5_ponds_injection_elements
+- s6_execution_real_engine
+- s7_output_parsing
+- s8_calibration_multipliers
+- s9_validation_wg11
+operators:
+- path: tools/_k2lib.py
+  stage: null
+  function: parameter_estimation
+- path: tools/add_kineros2_element.py
+  stage: null
+  function: output_processing
+- path: tools/build_kineros2_rainfall.py
+  stage: null
+  function: forcing_prep
+- path: tools/calibrate_kineros2_multipliers.py
+  stage: null
+  function: validation
+- path: tools/configure_kineros2_sediment.py
+  stage: null
+  function: parameter_estimation
+- path: tools/convert_forcing_to_kineros2.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_soil_to_kineros2.py
+  stage: null
+  function: unit_conversion
+- path: tools/edit_kineros2_par.py
+  stage: null
+  function: parameter_estimation
+- path: tools/fetch_wgew_dap.py
+  stage: null
+  function: forcing_prep
+- path: tools/kineros2_soil_params.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_kineros2_output.py
+  stage: null
+  function: output_processing
+- path: tools/parse_output_kineros2.py
+  stage: null
+  function: validation
+- path: tools/run_kineros2.py
+  stage: null
+  function: output_processing
+- path: tools/run_kineros2_engine.py
+  stage: null
+  function: output_processing
+- path: tools/score_kineros2_event.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: rainfall_depth_cumulative
+  aliases: []
+  label: rainfall_depth_cumulative
+  unit: mm (UNITS=METRIC) or in (UNITS=ENGLISH) vs minutes
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Breakpoint data from recording gages at minute resolution. Depth is read in the parameter file's unit system
+    with no conversion. Intensity is interpolated in space from the three gages enclosing each element centroid.
+  source_kind: forcing
+- name: KS
+  aliases: []
+  label: KS
+  unit: mm/hr or in/hr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Saturated hydraulic conductivity; zero = impervious. Rawls et al. 1982 class values are a starting point;
+    ARS WG11 uses 0.40-0.52 in/hr on planes with a 0.5 multiplier.
+  source_kind: calibrated
+- name: G
+  aliases: []
+  label: G
+  unit: mm or in
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Net capillary drive (Brooks-Corey integral); zero = constant infiltration at KS. Manual Table 1 (Rawls 1982)
+    gives 5-41 cm by texture.
+  source_kind: calibrated
+- name: DIST
+  aliases: []
+  label: DIST
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Brooks-Corey pore size distribution index; used for redistribution; must be <= 1.5.
+  source_kind: dataset_lookup
+- name: POR
+  aliases: []
+  label: POR
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Soil porosity; with SAT and SMAX sets the initial moisture deficit.
+  source_kind: dataset_lookup
+- name: ROCK
+  aliases: []
+  label: ROCK
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Volumetric rock fraction; reduces storage. Texture-based KS should be multiplied by (1 - ROCK).
+  source_kind: dataset_lookup
+- name: CV
+  aliases: []
+  label: CV
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Coefficient of variation of KS within an element (log-normal small-scale variability).
+  source_kind: calibrated
+- name: MANNING
+  aliases: []
+  label: MANNING
+  unit: s m^-1/3 (Manning n) or Chezy C
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Hydraulic roughness of planes and channels; second calibration lever after KS.
+  source_kind: calibrated
+- name: element_geometry
+  aliases: []
+  label: element_geometry
+  unit: m or ft; slope m/m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: From DEM discretisation (AGWA) or survey. CLEN (global) sets the spatial resolution.
+  source_kind: dataset_lookup
+- name: INTER
+  aliases: []
+  label: INTER
+  unit: mm or in
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Interception storage depth filled at a rate reduced by the canopy cover fraction.
+  source_kind: dataset_lookup
+- name: sediment_parameters
+  aliases: []
+  label: sediment_parameters
+  unit: SPLASH, COH dimensionless; DIAMS mm or in; DENSITY g/cc; FRACT fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Smith method by default; RHEM or DWEPP selected per element by their own tags.
+  source_kind: calibrated
+- name: SAT
+  aliases: []
+  label: SAT
+  unit: dimensionless (relative saturation of pore space)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Antecedent soil moisture; the most sensitive input after rainfall and KS for most flow responses. The engine
+    stops if a pervious element has none.
+  source_kind: user_provided
+- name: STORAGE
+  aliases: []
+  label: STORAGE
+  unit: m3 or ft3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial pond storage volume (default 0).
+  source_kind: user_provided
+- name: injected_inflow
+  aliases: []
+  label: injected_inflow
+  unit: m3/s or ft3/s vs minutes (+ optional sediment concentrations)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Measured flow or another model's output entering the cascade.
+  source_kind: user_provided
+- name: QB
+  aliases: []
+  label: QB
+  unit: m3/s or ft3/s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Constant channel baseflow at the channel outlet.
+  source_kind: user_provided
+- name: discharge
+  aliases: []
+  label: discharge
+  unit: m3/s
+  role: output
+  file: output report hydrograph table for elements with PRINT=2 (cu m/s METRIC, cu ft/s ENGLISH) or the PRINT=3
+    CSV; peak on the 'Peak flow' line
+  metric: nse
+  rank: 1
+- name: runoff_volume
+  aliases: []
+  label: runoff_volume
+  unit: m3
+  role: output
+  file: output report 'Event Volume Summary' Outflow (cu m or cu ft; depth over the modelled area in mm or in)
+  metric: pbias
+  rank: 2
+- name: peak_discharge
+  aliases: []
+  label: peak_discharge
+  unit: m3/s
+  role: output
+  file: output report 'Peak flow = ... at ... min' line of the outlet element
+  metric: pbias
+  rank: 3
+- name: sediment_yield
+  aliases: []
+  label: sediment_yield
+  unit: t/ha
+  role: output
+  file: output report 'Sediment yield =' (tons/ha METRIC, short tons/ac ENGLISH) and by particle class; only with
+    sediment routing on
+  metric: pbias
+  rank: 4
+- name: infiltration
+  aliases: []
+  label: infiltration
+  unit: mm
+  role: output
+  file: output report 'Event Volume Summary' Plane/Channel infiltration and the tabular element summary
+  metric: null
+  rank: null
+- name: sediment_discharge
+  aliases: []
+  label: sediment_discharge
+  unit: kg/s
+  role: output
+  file: hydrograph table column (PRINT=2) or PRINT=3 CSV with per-class columns (kg/s METRIC, lb/s ENGLISH)
+  metric: null
+  rank: null
+decision_handles:
+  UNIT_SYSTEM:
+  - rainfall_depth_cumulative
+  FORCING_SOURCE:
+  - rainfall_depth_cumulative
+  PARAMETER_SELECTION:
+  - CV
+  - DIST
+  - G
+  - INTER
+  - KS
+  - MANNING
+  - POR
+  - ROCK
+  - element_geometry
+  - sediment_parameters
+  BOUNDARY_CONDITIONS:
+  - QB
+  - SAT
+  - STORAGE
+  - injected_inflow
+dependencies:
+  KS: []
+  SAT: []
+  MANNING: []
+failure_patterns:
+- id: dt_kineros2_001
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_kineros2_002
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_kineros2_003
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: dt_kineros2_004
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_kineros2_005
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_kineros2_006
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_kineros2_007
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_kineros2_008
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_kineros2_009
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_kineros2_010
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_kineros2_011
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: dt_kineros2_012
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: dt_kineros2_013
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: dt_kineros2_014
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_kineros2_015
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: dt_kineros2_016
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_kineros2_017
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: dt_kineros2_018
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: dt_kineros2_019
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: dt_kineros2_020
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_kineros2_021
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_kineros2_022
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: dt_kineros2_023
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: dt_kineros2_024
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_kineros2_025
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: dt_kineros2_026
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_kineros2_027
+  stage: s6_execution
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_kineros2_028
+  stage: s6_execution
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_kineros2_029
+  stage: s3_parameter_file
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_kineros2_030
+  stage: s1_rainfall
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: silent
+- id: dt_kineros2_031
+  stage: s3_parameter_file
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_kineros2_032
+  stage: s1_rainfall
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_kineros2_033
+  stage: s9_validation
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_kineros2_034
+  stage: s5_elements
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_kineros2_035
+  stage: s3_parameter_file
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_kineros2_036
+  stage: s1_rainfall
+  failure_domain: validation
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+- id: dt_kineros2_037
+  stage: s6_execution
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: warning
+- id: dt_kineros2_038
+  stage: s7_output_parsing
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: null
+  severity: warning
+- id: dt_kineros2_039
+  stage: s1_rainfall
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_kineros2_040
+  stage: s2_infiltration
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: fatal
+- id: dt_kineros2_041
+  stage: s4_sediment
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_kineros2_042
+  stage: s3_parameter_file
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_kineros2_043
+  stage: s4_sediment
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: null
+  severity: silent
+- id: dt_kineros2_044
+  stage: s3_parameter_file
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: null
+  severity: fatal
+- id: dt_kineros2_045
+  stage: s3_parameter_file
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_kineros2_046
+  stage: s6_execution
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_kineros2_047
+  stage: s6_execution
+  failure_domain: validation
+  root_cause: UNIT
+  regex: null
+  severity: warning
+- id: dt_kineros2_048
+  stage: s7_output_parsing
+  failure_domain: validation
+  root_cause: NUMERICAL
+  regex: null
+  severity: warning
+- id: dt_kineros2_049
+  stage: s9_validation
+  failure_domain: validation
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_kineros2_050
+  stage: s6_execution
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_kineros2_051
+  stage: s6_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: null
+  severity: degraded
+- id: dt_kineros2_052
+  stage: s8_calibration
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_kineros2_053
+  stage: s2_infiltration
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+calibration:
+  params:
+  - KS
+  - G
+  - CV
+  - MANNING
+  - sediment_parameters
+  targets:
+  - discharge
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

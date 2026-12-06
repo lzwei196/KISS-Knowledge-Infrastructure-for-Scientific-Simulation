@@ -1,0 +1,20 @@
+{
+ "profiles": 463,
+ "invalid": {},
+ "missing": {
+  "calibration.yaml": 445,
+  "dag.yaml": 173,
+  "knowledge_infrastructure.yaml": 24,
+  "triplets.yaml": 1
+ },
+ "fallbacks": {
+  "calibration: from dag source_kind 'calibrated' (no calibration.yaml)": 212,
+  "dependencies: no influence edges; stage order only": 308,
+  "stages: none found": 166,
+  "operators: from tools/ folder listing": 171,
+  "stages: from docs/s*_*.md file names": 98,
+  "failure_patterns: 1 regex(es) did not compile and are left out": 2,
+  "inputs: from the manifest (no dag.yaml inputs)": 27,
+  "outputs: from the manifest (no dag.yaml outputs; no units)": 22
+ }
+}

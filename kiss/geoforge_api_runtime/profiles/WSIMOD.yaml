@@ -1,0 +1,456 @@
+schema: kimem-profile-0.1
+model: WSIMOD
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s2_data_preparation
+- s4_parameters
+- s5_execution
+- s6_output_analysis
+operators:
+- path: tools/convert_forcing_data.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_parameters.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_wsimod_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_wsimod.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: precipitation
+  aliases: []
+  label: precipitation
+  unit: m/timestep
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: WSIMOD expects m/timestep; common mm/day sources are 1000x too large (dt_001). Convert via MM_TO_M=1e-3.
+  source_kind: forcing
+- name: ET0
+  aliases: []
+  label: potential evapotranspiration
+  unit: m/timestep
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Common mm/day sources are 1000x too large (dt_015). Convert via MM_TO_M=1e-3.
+  source_kind: forcing
+- name: temperature
+  aliases: []
+  label: temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Reference 20 degC for decay k(T)=k_ref*coeff^(T-20). Kelvin/Fahrenheit make the exponent astronomically
+    wrong (dt_007).
+  source_kind: forcing
+- name: atmospheric deposition
+  aliases: []
+  label: atmospheric deposition
+  unit: kg/timestep (N load)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: flow + pollutant timeseries
+  aliases: []
+  label: flow + pollutant timeseries
+  unit: m3/d or ML/d (flow); kg/timestep or mg/L (quality)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Flow from m3/s sources must be x86400 to m3/d (dt_018). This is the coupling surface to upstream hydrology/quality
+    models.
+  source_kind: forcing
+- name: surface area
+  aliases: []
+  label: surface area
+  unit: m2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: km2 or ha not converted gives 1e6x runoff error (dt_008). KM2_TO_M2=1e6.
+  source_kind: calibrated
+- name: soil depth
+  aliases: []
+  label: soil depth
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: mm not converted gives instant saturation or overflow (dt_011).
+  source_kind: calibrated
+- name: field_capacity / wilting_point
+  aliases: []
+  label: field_capacity / wilting_point
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: tank / storage capacity
+  aliases: []
+  label: tank / storage capacity
+  unit: ML (or m3)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default simulation volume is ML; mixing ML and m3 gives 1000x error and mass-balance violations (dt_002).
+  source_kind: calibrated
+- name: sewer capacity
+  aliases: []
+  label: sewer capacity
+  unit: m3/d
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: ML/d makes capacity 1000x too high so CSO never triggers (dt_006).
+  source_kind: calibrated
+- name: residence / pipe routing time
+  aliases: []
+  label: residence / pipe routing time
+  unit: days
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: per-capita demand
+  aliases: []
+  label: per-capita demand
+  unit: ML/person/d
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: treatment throughput capacity
+  aliases: []
+  label: treatment throughput capacity
+  unit: ML/d
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: leakage rate
+  aliases: []
+  label: leakage rate
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: pollutant decay / transformation coefficients
+  aliases: []
+  label: pollutant decay / transformation coefficients
+  unit: per day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Rates specified per day; per-second values are not auto-converted (dt_010 unit-table).
+  source_kind: calibrated
+- name: surface pollutant_load / nutrient export coefficients
+  aliases: []
+  label: surface pollutant_load / nutrient export coefficients
+  unit: kg/timestep (or kg/km2 for nutrient export)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Units stated inconsistently (kg/timestep per surface vs kg/km2 nutrient export); g/m2 vs kg/km2 confusion
+    gives 1000x error (dt_012).
+  source_kind: calibrated
+- name: reservoir / environmental-flow thresholds
+  aliases: []
+  label: reservoir / environmental-flow thresholds
+  unit: ML/d (or volume)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: initial tank storage volume
+  aliases: []
+  label: initial tank storage volume
+  unit: ML or m3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial soil moisture
+  aliases: []
+  label: initial soil moisture
+  unit: m (or fraction of capacity)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial VQIP pollutant pools
+  aliases: []
+  label: initial VQIP pollutant pools
+  unit: kg (additive) / mg/L,degC,pH (non-additive)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: node-arc graph topology
+  aliases: []
+  label: node-arc graph topology
+  unit: dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Mismatched arc port names raise KeyError at add_arcs() construction (dt_005).
+  source_kind: user_provided
+- name: orchestration sequence
+  aliases: []
+  label: orchestration sequence
+  unit: dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Sequence is deterministic and order-dependent; changing it changes results (dt_014). Default order is not
+    invariant.
+  source_kind: user_provided
+- name: population / land-use fractions
+  aliases: []
+  label: population / land-use fractions
+  unit: persons; fraction
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: additive vs non-additive
+  aliases: []
+  label: additive vs non-additive
+  unit: dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: A non-additive pollutant placed in the additive list is summed instead of averaged, doubling concentration
+    at junctions (dt_003).
+  source_kind: user_provided
+- name: flows
+  aliases: []
+  label: flows
+  unit: volume per timestep (m3 or ML) plus VQIP pollutant masses/concentrations
+  role: output
+  file: flows.csv
+  metric: nse
+  rank: 2
+- name: river flow / discharge
+  aliases: []
+  label: river flow / discharge
+  unit: m3/d or ML/d
+  role: output
+  file: flows.csv
+  metric: nse
+  rank: 1
+- name: pollutant concentration / mass
+  aliases: []
+  label: pollutant concentration / mass
+  unit: kg (additive) or mg/L, degC, pH (non-additive)
+  role: output
+  file: flows.csv
+  metric: nse
+  rank: 3
+- name: storage / tank levels
+  aliases: []
+  label: storage / tank levels
+  unit: volume (m3 or ML)
+  role: output
+  file: tanks.csv
+  metric: nse
+  rank: 4
+- name: soil moisture, runoff, percolation
+  aliases: []
+  label: soil moisture, runoff, percolation
+  unit: m or m3 per timestep
+  role: output
+  file: surfaces.csv
+  metric: nse
+  rank: 5
+- name: CSO
+  aliases: []
+  label: CSO spill / flood volume
+  unit: volume (m3 or ML)
+  role: output
+  file: flows.csv
+  metric: nse
+  rank: 6
+decision_handles:
+  UNIT_SYSTEM:
+  - ET0
+  - flow + pollutant timeseries
+  - pollutant decay / transformation coefficients
+  - precipitation
+  - soil depth
+  - surface area
+  - surface pollutant_load / nutrient export coefficients
+  FORCING_SOURCE:
+  - ET0
+  - atmospheric deposition
+  - flow + pollutant timeseries
+  - precipitation
+  - temperature
+  PARAMETER_SELECTION:
+  - field_capacity / wilting_point
+  - leakage rate
+  - per-capita demand
+  - pollutant decay / transformation coefficients
+  - reservoir / environmental-flow thresholds
+  - residence / pipe routing time
+  - sewer capacity
+  - soil depth
+  - surface area
+  - surface pollutant_load / nutrient export coefficients
+  - tank / storage capacity
+  - treatment throughput capacity
+  BOUNDARY_CONDITIONS:
+  - additive vs non-additive
+  - initial VQIP pollutant pools
+  - initial soil moisture
+  - initial tank storage volume
+  - node-arc graph topology
+  - orchestration sequence
+  - population / land-use fractions
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s3_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_002
+  stage: s4_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_003
+  stage: s6_output
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_004
+  stage: s3_forcing
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: KeyError
+  severity: fatal
+- id: dt_005
+  stage: s0_config
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: KeyError
+  severity: fatal
+- id: dt_006
+  stage: s4_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_007
+  stage: s3_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_008
+  stage: s4_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_009
+  stage: s5_run
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_010
+  stage: s4_parameters
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: degraded
+- id: dt_011
+  stage: s4_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_012
+  stage: s4_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_013
+  stage: s5_run
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: KeyError
+  severity: fatal
+- id: dt_014
+  stage: s5_run
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: ''
+  severity: degraded
+- id: dt_015
+  stage: s3_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_016
+  stage: s5_run
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: ImportError|ModuleNotFoundError
+  severity: fatal
+- id: dt_017
+  stage: s6_output
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: ''
+  severity: degraded
+- id: dt_018
+  stage: s3_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+calibration:
+  params:
+  - surface area
+  - soil depth
+  - field_capacity / wilting_point
+  - tank / storage capacity
+  - sewer capacity
+  - residence / pipe routing time
+  - per-capita demand
+  - treatment throughput capacity
+  - leakage rate
+  - pollutant decay / transformation coefficients
+  - surface pollutant_load / nutrient export coefficients
+  - reservoir / environmental-flow thresholds
+  targets:
+  - river flow / discharge
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

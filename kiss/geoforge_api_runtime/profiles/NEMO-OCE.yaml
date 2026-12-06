@@ -1,0 +1,562 @@
+schema: kimem-profile-0.1
+model: NEMO-OCE
+ki_dir: <server-root>
+stages:
+- s0_overview
+- s1_namelist
+- s2_run_and_outputs
+- s3_traps_and_units
+- s4_diagnostics
+- s5_oce_only_mode
+operators:
+- path: tools/extract_oce_diagnostics.py
+  stage: null
+  function: output_processing
+- path: tools/select_oce_configuration.py
+  stage: null
+  function: config_generation
+- path: tools/setup_oce_namelist.py
+  stage: null
+  function: spatial_processing
+- path: tools/validate_oce_run.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: zonal/meridional
+  aliases: []
+  label: zonal/meridional
+  unit: N/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Injected into the momentum RHS (utau/vtau) via the shared sbc_oce state; CGS dyn/cm2 vs SI N/m2 confusion
+    biases stress ~10x.
+  source_kind: forcing
+- name: net surface heat flux
+  aliases: []
+  label: net surface heat flux
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: qsr
+  aliases: []
+  label: qsr
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: tra_qsr distributes solar heating through the column and sets fraqsr_1lev (first-level absorbed fraction).
+  source_kind: forcing
+- name: evap - precip - runoff
+  aliases: []
+  label: evap - precip - runoff
+  unit: kg/m2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: depth
+  aliases: []
+  label: depth
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Sign convention is load-bearing: positive-upward inverts wet/dry and turns the basin into land.'
+  source_kind: dataset_lookup
+- name: horizontal curvilinear grid coordinates
+  aliases: []
+  label: horizontal curvilinear grid coordinates
+  unit: deg / m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: Boussinesq reference density rho0
+  aliases: []
+  label: Boussinesq reference density rho0
+  unit: kg/m3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Consumed as r1_rho0 across DYN (pressure gradient), TRA and the barotropic solver — a single EOS-module
+    constant silently governs momentum dynamics.
+  source_kind: default
+- name: ocean specific heat capacity rcp
+  aliases: []
+  label: ocean specific heat capacity rcp
+  unit: J/K
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: lateral eddy viscosity / diffusivity coefficients
+  aliases: []
+  label: lateral eddy viscosity / diffusivity coefficients
+  unit: m2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: background vertical diffusivity
+  aliases: []
+  label: background vertical diffusivity
+  unit: m2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: bottom drag coefficient rn_Cd0
+  aliases: []
+  label: bottom drag coefficient rn_Cd0
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Dimensionless; entering s/m biases bottom stress ~1000x.
+  source_kind: calibrated
+- name: lateral slip condition rn_shlat
+  aliases: []
+  label: lateral slip condition rn_shlat
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: iso-neutral slope cap rn_slpmax
+  aliases: []
+  label: iso-neutral slope cap rn_slpmax
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: geothermal heat flux
+  aliases: []
+  label: geothermal heat flux
+  unit: W/m2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: tidal constituents
+  aliases: []
+  label: tidal constituents
+  unit: n/a
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: initial temperature field
+  aliases: []
+  label: initial temperature field
+  unit: degC
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Wrong T convention under TEOS-10 produces ~0.2 degC/decade silent drift.
+  source_kind: dataset_lookup
+- name: initial salinity field
+  aliases: []
+  label: initial salinity field
+  unit: g/kg (TEOS-10) | psu (EOS-80)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Wrong S convention shifts density ~0.47%.
+  source_kind: dataset_lookup
+- name: or restart
+  aliases: []
+  label: or restart
+  unit: m/s ; m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: OCE-only sea-ice gate nn_ice
+  aliases: []
+  label: OCE-only sea-ice gate nn_ice
+  unit: flag
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: OCE-only biogeochemistry gate ln_top
+  aliases: []
+  label: OCE-only biogeochemistry gate ln_top
+  unit: flag
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: equation-of-state choice
+  aliases: []
+  label: equation-of-state choice
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: vertical mixing closure choice
+  aliases: []
+  label: vertical mixing closure choice
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: hydrostatic pressure-gradient scheme
+  aliases: []
+  label: hydrostatic pressure-gradient scheme
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: momentum vorticity scheme
+  aliases: []
+  label: momentum vorticity scheme
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: tracer advection scheme
+  aliases: []
+  label: tracer advection scheme
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: vertical coordinate / free-surface mode
+  aliases: []
+  label: vertical coordinate / free-surface mode
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: ocean timestep and barotropic sub-steps
+  aliases: []
+  label: ocean timestep and barotropic sub-steps
+  unit: s ; count
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: 'Barotropic CFL: keep effective barotropic dt = rn_Dt/nn_e below ~100 s.'
+  source_kind: user_provided
+- name: open-boundary activation
+  aliases: []
+  label: open-boundary activation
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: tos
+  aliases: []
+  label: tos
+  unit: degC
+  role: output
+  file: <cn_exp>_*_grid_T.nc (XIOS)
+  metric: nse
+  rank: 4
+- name: sos
+  aliases: []
+  label: sos
+  unit: g/kg
+  role: output
+  file: <cn_exp>_*_grid_T.nc (XIOS)
+  metric: csi
+  rank: 2
+- name: zos
+  aliases: []
+  label: zos
+  unit: m
+  role: output
+  file: <cn_exp>_*_grid_T.nc (XIOS)
+  metric: csi
+  rank: 1
+- name: mldr10_1
+  aliases: []
+  label: mldr10_1
+  unit: m
+  role: output
+  file: <cn_exp>_*_grid_T.nc (XIOS)
+  metric: csi
+  rank: 5
+- name: thetao
+  aliases: []
+  label: thetao
+  unit: degC
+  role: output
+  file: <cn_exp>_*_grid_T.nc (XIOS)
+  metric: nse
+  rank: 6
+- name: so
+  aliases: []
+  label: so
+  unit: g/kg
+  role: output
+  file: <cn_exp>_*_grid_T.nc (XIOS)
+  metric: nse
+  rank: 3
+- name: uo
+  aliases: []
+  label: uo
+  unit: m/s
+  role: output
+  file: <cn_exp>_*_grid_U.nc / _grid_V.nc / _grid_W.nc (XIOS)
+  metric: nse
+  rank: 7
+- name: amoc_26n
+  aliases: []
+  label: amoc_26n
+  unit: Sv
+  role: output
+  file: derived diagnostic (dia_ar5, ln_diaar5=.true.)
+  metric: nse
+  rank: 8
+- name: ocean_heat_content_0_700m
+  aliases: []
+  label: ocean_heat_content_0_700m
+  unit: J/m2
+  role: output
+  file: derived diagnostic (dia_ar5 / dia_hsb)
+  metric: pbias
+  rank: 9
+decision_handles:
+  FORCING_SOURCE:
+  - evap - precip - runoff
+  - net surface heat flux
+  - qsr
+  - zonal/meridional
+  PARAMETER_SELECTION:
+  - Boussinesq reference density rho0
+  - background vertical diffusivity
+  - bottom drag coefficient rn_Cd0
+  - depth
+  - geothermal heat flux
+  - horizontal curvilinear grid coordinates
+  - iso-neutral slope cap rn_slpmax
+  - lateral eddy viscosity / diffusivity coefficients
+  - lateral slip condition rn_shlat
+  - ocean specific heat capacity rcp
+  - tidal constituents
+  BOUNDARY_CONDITIONS:
+  - OCE-only biogeochemistry gate ln_top
+  - OCE-only sea-ice gate nn_ice
+  - initial salinity field
+  - initial temperature field
+  - open-boundary activation
+  - or restart
+  PHYSICS_OPTIONS:
+  - equation-of-state choice
+  - hydrostatic pressure-gradient scheme
+  - momentum vorticity scheme
+  - tracer advection scheme
+  - vertical coordinate / free-surface mode
+  - vertical mixing closure choice
+  TEMPORAL_CONFIG:
+  - ocean timestep and barotropic sub-steps
+dependencies:
+  TKE: []
+  GLS: []
+failure_patterns:
+- id: dt_001
+  stage: s4_validation
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_002
+  stage: s4_validation
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_003
+  stage: s2_run_nemo
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_004
+  stage: s2_run_nemo
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_005
+  stage: s1_oce_namelist
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: s3_diagnostics
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: s3_diagnostics
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s3_diagnostics
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s1_oce_namelist
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s1_oce_namelist
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s1_oce_namelist
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_012
+  stage: s1_oce_namelist
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s1_oce_namelist
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s1_oce_namelist
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s1_oce_namelist
+  failure_domain: configuration
+  root_cause: NUMERICAL
+  regex: null
+  severity: fatal
+- id: dt_016
+  stage: s1_oce_namelist
+  failure_domain: grid_coupling
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: s1_oce_namelist
+  failure_domain: grid_coupling
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_018
+  stage: s1_oce_namelist
+  failure_domain: configuration
+  root_cause: NUMERICAL
+  regex: null
+  severity: degraded
+- id: dt_019
+  stage: s2_run_nemo
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_020
+  stage: s3_diagnostics
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: oc_001
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: oc_002
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: cosmetic
+- id: oc_003
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: crash
+- id: oc_004
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: oc_005
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: medium
+- id: oc_006
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: oc_007
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: medium
+- id: oc_008
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: medium
+- id: oc_009
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: medium
+calibration:
+  params:
+  - lateral eddy viscosity / diffusivity coefficients
+  - background vertical diffusivity
+  - bottom drag coefficient rn_Cd0
+  - iso-neutral slope cap rn_slpmax
+  targets:
+  - zos
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

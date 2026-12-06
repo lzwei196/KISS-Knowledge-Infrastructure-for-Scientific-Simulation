@@ -1,0 +1,734 @@
+schema: kimem-profile-0.1
+model: 3D-CMCC-FEM
+ki_dir: <server-root>
+stages:
+- s1_forcing
+- s2_site
+- s3_stand_species
+- s4_configuration
+- s5_execution_validation
+operators:
+- path: tools/build_co2_file.py
+  stage: null
+  function: unit_conversion
+- path: tools/build_ndep_file.py
+  stage: null
+  function: validation
+- path: tools/build_soil_file.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_stand_file.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_topo_file.py
+  stage: null
+  function: forcing_prep
+- path: tools/cmcc_common.py
+  stage: null
+  function: config_generation
+- path: tools/configure_management.py
+  stage: null
+  function: config_generation
+- path: tools/configure_settings.py
+  stage: null
+  function: config_generation
+- path: tools/configure_species.py
+  stage: null
+  function: parameter_estimation
+- path: tools/convert_forcing_to_cmcc.py
+  stage: null
+  function: forcing_prep
+- path: tools/make_validation_figure.py
+  stage: null
+  function: validation
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_model.py
+  stage: null
+  function: config_generation
+- path: tools/validate_against_fluxnet.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: global/downward shortwave radiation
+  aliases: []
+  label: global/downward shortwave radiation
+  unit: MJ m-2 day-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Mandatory. Typical 2-30 MJ/m2/day; must NOT be W/m2 (silent ~11.6x inflation; convert W/m2 by dividing by
+    11.574). Day length is computed internally from latitude + day-of-year, so no day-length column is read.
+  source_kind: forcing
+- name: daily mean air temperature
+  aliases: []
+  label: daily mean air temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: daily maximum temperature
+  aliases: []
+  label: daily maximum temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: daily minimum temperature
+  aliases: []
+  label: daily minimum temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: relative humidity or vapour pressure deficit
+  aliases: []
+  label: relative humidity or vapour pressure deficit
+  unit: '% (RH) or mbar-hPa (VPD)'
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Mandatory humidity driver; supplied as RH (0-100%) or VPD.
+  source_kind: forcing
+- name: cumulated daily precipitation
+  aliases: []
+  label: cumulated daily precipitation
+  unit: mm day-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Mandatory. Typical 0-50 mm/day; must NOT be cm/day (BIOME-BGC uses cm; cm-encoded precip silently inflates
+    GPP/NPP 10x).
+  source_kind: forcing
+- name: soil temperature
+  aliases: []
+  label: soil temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional; -9999 signals the model to estimate it internally.
+  source_kind: forcing
+- name: wind speed
+  aliases: []
+  label: wind speed
+  unit: m s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Wind speed at standard height; developer/optional.
+  source_kind: forcing
+- name: SWC
+  aliases: []
+  label: soil water content forcing
+  unit: '% (0-100) or mm m-2'
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Developer/optional; -9999 = model computes its own soil water state.
+  source_kind: forcing
+- name: CO2
+  aliases: []
+  label: atmospheric CO2 concentration
+  unit: ppm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Transient annual CO2 (CO2_trans). On a malformed/short file the model silently falls back to the fixed CO2CONC
+    value from settings, so a wrong file yields a constant ~280 ppm run with no error.
+  source_kind: forcing
+- name: Ndep
+  aliases: []
+  label: Ndep
+  unit: gN m-2 (per ISIMIP3)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Atmospheric N deposition is added directly into the top soil-layer mineral-N pool (not via a separate N-input
+    module).
+  source_kind: forcing
+- name: LAI
+  aliases: []
+  label: satellite leaf area index forcing
+  unit: m2 m-2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Used as forcing only in the spatial version; -9999 default in point mode where LAI is prognostic.
+  source_kind: forcing
+- name: ~92 parameters in fixed order
+  aliases: []
+  label: ~92 parameters in fixed order
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Covers photosynthesis (ALPHA, EPSILONgCMJ, K, ALBEDO, INT_COEFF), leaf area (SLA_AVG, LAI_RATIO), wood structure
+    (FRACBB, RHO, FORM_FACTOR), stomatal conductance (COEFFCOND, MAXCOND, CUTCOND), age+temperature limits (MAXAGE,
+    GROWTHTMIN/TMAX/TOPT), allocation ratios (FINE_ROOT_LEAF, STEM_LEAF, COARSE
+  source_kind: calibrated
+- name: TAU
+  aliases:
+  - X0
+  label: cold-acclimation parameters
+  unit: TAU days; X0 degC; Smax degC
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Required by the v.5.6.06 parser (Makela 2004 defaults TAU=15, X0=-3, Smax=22); parser aborts if absent.
+    However F_ACCL is hardcoded to 1.0 (modifiers.c:443), so the acclimation module is inert in this version and
+    the values do not affect results.
+  source_kind: calibrated
+- name: PHENOLOGY
+  aliases: []
+  label: PHENOLOGY code
+  unit: code (0.1 DBF, 0.2 DNF, 1.1 EBF, 1.2 ENF)
+  role: input
+  group: parameters
+  decision_category: PHYSICS_OPTIONS
+  trap: Selects the deciduous vs evergreen phenology and partitioning routine; a wrong code silently drives the
+    wrong phenology (e.g. deciduous behaving evergreen).
+  source_kind: calibrated
+- name: CLAY_PERC
+  aliases:
+  - SILT_PERC
+  - SAND_PERC
+  - SOIL_DEPTH
+  label: Soil texture and depth
+  unit: '% (texture, sum to 100); cm (depth)'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Texture fractions must sum to 100. SOIL_DEPTH is in cm (100-300 typical), NOT meters as in BIOME-BGC. Soil
+    hydraulic properties (wilting point, field capacity, conductivity) are derived from texture.
+  source_kind: dataset_lookup
+- name: FR
+  aliases:
+  - FN0
+  - FNN
+  - M0
+  label: Soil fertility and N-utility
+  unit: dimensionless 0-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Fertility rating and nitrogen-utility modifiers; used in the LUE version.
+  source_kind: calibrated
+- name: Latitude / Longitude
+  aliases: []
+  label: Latitude / Longitude
+  unit: deg
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Latitude is taken from the soil file (not the met file) and drives internal day-length computation.
+  source_kind: dataset_lookup
+- name: ELEV
+  aliases: []
+  label: Elevation
+  unit: m ASL
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Affects CO2 partial pressure, atmospheric pressure, and photosynthesis temperature corrections.
+  source_kind: dataset_lookup
+- name: LAI
+  aliases: []
+  label: Initial cohort state
+  unit: Age years; N trees/cell; AvDBH cm; Height m; LAI m2/m2; biomass tDM/tC ha-1
+  role: input
+  group: initial_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: At least one row with Year <= YEAR_START is required; the model picks the latest such row as the t=0 cohort.
+    Multiple rows define multiple cohorts. Cohort initialization replaces traditional multi-century spinup.
+  source_kind: user_provided
+- name: LITTERC
+  aliases:
+  - LITTERN
+  - SOILC
+  - SOILN
+  - DEADWOODC
+  label: Initial litter / soil / deadwood C and N pools
+  unit: gC m-2 / gN m-2 (or tC/tN ha-1)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: -9999 triggers internal default initialization of the soil/litter/CWD pools.
+  source_kind: dataset_lookup
+- name: INIT_FRAC_MAXASW
+  aliases: []
+  label: INIT_FRAC_MAXASW
+  unit: fraction (1=field capacity, 0.1=wilting)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Sets initial ASW relative to the field-capacity/wilting bounds.
+  source_kind: user_provided
+- name: YEAR_START
+  aliases:
+  - YEAR_END
+  label: Simulation window
+  unit: year
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Met file must cover this window inclusive (365/366 rows per year, ordered year>month>day).
+  source_kind: user_provided
+- name: VERSION
+  aliases: []
+  label: FEM=f / BGC=b
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects the FEM vs fully-BioGeoChemical science core.
+  source_kind: user_provided
+- name: 'photosynthesis scheme: 0=FvCB, 1=LUE'
+  aliases: []
+  label: 'photosynthesis scheme: 0=FvCB, 1=LUE'
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Selects Farquhar-von Caemmerer-Berry (default) vs Light-Use-Efficiency assimilation; any other value selects
+    the FvCB Ball-Berry/Medlyn variant.
+  source_kind: user_provided
+- name: SPATIAL
+  aliases: []
+  label: s/u
+  unit: code / count / m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Geometry and resolution controls; SIZECELL sets the cell area to which per-cell stocks are referenced.
+  source_kind: user_provided
+- name: SPINUP
+  aliases:
+  - PRUNING
+  - IRRIGATION
+  label: Process toggles
+  unit: boolean (lowercase on/off)
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Case-sensitive lowercase on/off only; any other token silently defaults the key to off. Progn_Aut_Resp off
+    falls back to a fixed Ra/GPP ratio Y (e.g. 0.48).
+  source_kind: user_provided
+- name: Thinning and harvesting schedule
+  aliases: []
+  label: Thinning and harvesting schedule
+  unit: calendar years; % basal area (intensity)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Thinning intensity and regime (Above/Below) come from the species parameters; harvesting acts as clearcut.
+    Required for mature multi-decade single-cohort runs to avoid documented GPP collapse by year 5-6 when management
+    and regeneration are both off.
+  source_kind: user_provided
+- name: REGENERATION_* / REPLANTED_* blocks, YEAR_START_MANAGEMENT
+  aliases: []
+  label: REGENERATION_* / REPLANTED_* blocks, YEAR_START_MANAGEMENT
+  unit: various
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Controls re-establishment of a new cohort after harvest and the start year of management actions.
+  source_kind: user_provided
+- name: gpp
+  aliases: []
+  label: gpp
+  unit: gC m-2 day-1 (daily) or gC m-2 yr-1 (annual)
+  role: output
+  file: annual/ and daily/ ASCII output files under output_<ver>_<date>/
+  metric: nse
+  rank: 1
+- name: nee
+  aliases: []
+  label: nee
+  unit: gC m-2 yr-1 (positive = source)
+  role: output
+  file: annual/ ASCII output files
+  metric: nse
+  rank: 5
+- name: nep
+  aliases: []
+  label: nep
+  unit: gC m-2 yr-1 (positive = sink)
+  role: output
+  file: annual/ ASCII output files
+  metric: nse
+  rank: 6
+- name: npp
+  aliases: []
+  label: npp
+  unit: gC m-2 yr-1
+  role: output
+  file: annual/ ASCII output files
+  metric: nse
+  rank: 2
+- name: reco
+  aliases: []
+  label: reco
+  unit: gC m-2 yr-1
+  role: output
+  file: annual/ ASCII output files
+  metric: nse
+  rank: 7
+- name: et
+  aliases: []
+  label: et
+  unit: mm yr-1 (mm month-1)
+  role: output
+  file: annual/ and monthly/ ASCII output files
+  metric: nse
+  rank: 3
+- name: le
+  aliases: []
+  label: le
+  unit: W m-2 (yearly/monthly mean)
+  role: output
+  file: annual/ and monthly/ ASCII output files
+  metric: nse
+  rank: 4
+- name: MaxLAI / PeakLAI
+  aliases: []
+  label: MaxLAI / PeakLAI
+  unit: m2 m-2
+  role: output
+  file: annual/ ASCII output files
+  metric: pbias
+  rank: 8
+- name: AGB
+  aliases: []
+  label: AGB
+  unit: t ha-1 DM (or gC m-2)
+  role: output
+  file: annual/ ASCII output files
+  metric: pbias
+  rank: 9
+- name: VOLUME
+  aliases:
+  - CAI
+  - MAI
+  label: VOLUME / CAI / MAI
+  unit: m3 ha-1 (CAI/MAI m3 ha-1 yr-1)
+  role: output
+  file: annual/ ASCII output files
+  metric: spearman
+  rank: 10
+- name: DBH
+  aliases:
+  - HEIGHT
+  - BASAL_AREA
+  label: DBH / HEIGHT / BASAL_AREA
+  unit: cm / m / m2 ha-1
+  role: output
+  file: annual/ ASCII output files
+  metric: pbias
+  rank: 11
+- name: soilC / litterC / cwd_C
+  aliases: []
+  label: soilC / litterC / cwd_C
+  unit: gC m-2
+  role: output
+  file: annual/ and soil/ ASCII output files
+  metric: pbias
+  rank: 12
+- name: CUE
+  aliases: []
+  label: CUE
+  unit: ratio (gC NPP / gC GPP)
+  role: output
+  file: annual/ ASCII output files
+  metric: pbias
+  rank: 13
+decision_handles:
+  UNIT_SYSTEM:
+  - TAU
+  - X0
+  - global/downward shortwave radiation
+  FORCING_SOURCE:
+  - CO2
+  - LAI
+  - Ndep
+  - SWC
+  - cumulated daily precipitation
+  - daily maximum temperature
+  - daily mean air temperature
+  - daily minimum temperature
+  - global/downward shortwave radiation
+  - relative humidity or vapour pressure deficit
+  - soil temperature
+  - wind speed
+  PARAMETER_SELECTION:
+  - CLAY_PERC
+  - ELEV
+  - FN0
+  - FNN
+  - FR
+  - Latitude / Longitude
+  - M0
+  - SAND_PERC
+  - SILT_PERC
+  - SOIL_DEPTH
+  - TAU
+  - X0
+  - ~92 parameters in fixed order
+  PHYSICS_OPTIONS:
+  - IRRIGATION
+  - LAI
+  - PHENOLOGY
+  - PRUNING
+  - SPINUP
+  - 'photosynthesis scheme: 0=FvCB, 1=LUE'
+  BOUNDARY_CONDITIONS:
+  - DEADWOODC
+  - INIT_FRAC_MAXASW
+  - LITTERC
+  - LITTERN
+  - SOILC
+  - SOILN
+  - SPATIAL
+  - Thinning and harvesting schedule
+  - VERSION
+  TEMPORAL_CONFIG:
+  - REGENERATION_* / REPLANTED_* blocks, YEAR_START_MANAGEMENT
+  - YEAR_END
+  - YEAR_START
+dependencies:
+  STEM_B:
+  - AGB
+  SAP_B:
+  - AGB
+  CN_LIVEWOOD: []
+  MAXAGE:
+  - AGB
+failure_patterns:
+- id: CMCC_001
+  stage: null
+  failure_domain: silent_error
+  root_cause: INITIALIZATION
+  regex: null
+  severity: critical
+- id: CMCC_002
+  stage: null
+  failure_domain: path_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: critical
+- id: CMCC_003
+  stage: null
+  failure_domain: config_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: critical
+- id: CMCC_004
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: CMCC_005
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: major
+- id: CMCC_006
+  stage: null
+  failure_domain: format_error
+  root_cause: OTHER
+  regex: null
+  severity: critical
+- id: CMCC_007
+  stage: null
+  failure_domain: data_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: major
+- id: CMCC_008
+  stage: null
+  failure_domain: data_error
+  root_cause: INITIALIZATION
+  regex: null
+  severity: major
+- id: CMCC_009
+  stage: null
+  failure_domain: format_error
+  root_cause: OUTPUT
+  regex: null
+  severity: major
+- id: CMCC_010
+  stage: null
+  failure_domain: path_error
+  root_cause: OUTPUT
+  regex: null
+  severity: major
+- id: CMCC_011
+  stage: null
+  failure_domain: config_error
+  root_cause: PARAMETER
+  regex: null
+  severity: critical
+- id: CMCC_012
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: major
+- id: CMCC_013
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: major
+- id: CMCC_014
+  stage: null
+  failure_domain: silent_error
+  root_cause: BUILD
+  regex: null
+  severity: critical
+- id: CMCC_015
+  stage: null
+  failure_domain: data_error
+  root_cause: OUTPUT
+  regex: null
+  severity: major
+- id: CMCC_016
+  stage: null
+  failure_domain: doc_drift
+  root_cause: IO_FORMAT
+  regex: null
+  severity: major
+- id: CMCC_017
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: major
+- id: CMCC_018
+  stage: null
+  failure_domain: build_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: major
+- id: CMCC_019
+  stage: null
+  failure_domain: format_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: major
+- id: CMCC_020
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: major
+- id: CMCC_021
+  stage: null
+  failure_domain: silent_error
+  root_cause: INITIALIZATION
+  regex: null
+  severity: critical
+- id: CMCC_022
+  stage: null
+  failure_domain: format_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: major
+- id: CMCC_023
+  stage: null
+  failure_domain: protocol_gap
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: CMCC_024
+  stage: null
+  failure_domain: data_error
+  root_cause: OUTPUT
+  regex: null
+  severity: major
+- id: dt_002
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_003
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: null
+  failure_domain: config_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: null
+  failure_domain: config_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_010
+  stage: null
+  failure_domain: mature_stand_collapse
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_012
+  stage: null
+  failure_domain: build_options
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_014
+  stage: null
+  failure_domain: parameter_completeness
+  root_cause: PARAMETER
+  regex: null
+  severity: degraded
+- id: dt_015
+  stage: null
+  failure_domain: parameter_completeness
+  root_cause: PARAMETER
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: null
+  failure_domain: coupling
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: null
+  failure_domain: coupling
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+calibration:
+  params:
+  - ~92 parameters in fixed order
+  - TAU
+  - PHENOLOGY
+  - FR
+  targets:
+  - gpp
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

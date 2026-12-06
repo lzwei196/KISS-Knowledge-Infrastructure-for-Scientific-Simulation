@@ -1,0 +1,193 @@
+schema: kimem-profile-0.1
+model: numpy
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/array_ops.py
+  stage: null
+  function: validation
+- path: tools/create_array.py
+  stage: null
+  function: validation
+- path: tools/datetime_ops.py
+  stage: null
+  function: unit_conversion
+- path: tools/fft_ops.py
+  stage: null
+  function: unit_conversion
+- path: tools/io_ops.py
+  stage: null
+  function: validation
+- path: tools/linalg_ops.py
+  stage: null
+  function: validation
+- path: tools/masked_array_ops.py
+  stage: null
+  function: validation
+- path: tools/math_ops.py
+  stage: null
+  function: validation
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/polynomial_ops.py
+  stage: null
+  function: validation
+- path: tools/random_ops.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_numpy.py
+  stage: null
+  function: output_processing
+- path: tools/set_ops.py
+  stage: null
+  function: other
+- path: tools/sort_search_ops.py
+  stage: null
+  function: validation
+- path: tools/stats_ops.py
+  stage: null
+  function: validation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: T01-dtype-promotion
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T02-integer-overflow
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T03-view-vs-copy
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: T04-ddof-default
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T05-float-arange-length
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T06-fft-normalization
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T07-log-domain
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T08-broadcasting-shape-mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T09-inv-vs-solve
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T10-det-overflow
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T11-eig-complex-on-real
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T12-legacy-random-drift
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: T13-save-extension
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T14-pickle-load-security
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T15-masked-data-attribute
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T16-datetime64-unit-mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T17-polyfit-vs-polynomial-order
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T18-unique-sorts-by-default
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T19-in1d-deprecated
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T20-loadtxt-quoting
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T21-import-circular-from-repo-dir
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

@@ -1,0 +1,654 @@
+schema: kimem-profile-0.1
+model: Raven
+ki_dir: <server-root>
+stages:
+- s0_model_selection
+- s1_basin_hru_setup
+- s3_forcing_conversion
+- s4_process_algorithm_guide
+- s8_model_intercomparison
+- s9_calibration
+operators:
+- path: tools/common/validate_raven_inputs.py
+  stage: null
+  function: parameter_estimation
+- path: tools/s0_config/select_model_template.py
+  stage: s0_model_selection
+  function: forcing_prep
+- path: tools/s10_coupling/raven_vic_comparison.py
+  stage: s10_coupling
+  function: validation
+- path: tools/s1_basin_setup/build_rvh_from_shapefile.py
+  stage: s1_basin_hru_setup
+  function: spatial_processing
+- path: tools/s2_parameters/build_rvp_parameters.py
+  stage: s2_parameters
+  function: parameter_estimation
+- path: tools/s3_forcing/convert_forcing_to_rvt.py
+  stage: s3_forcing_conversion
+  function: forcing_prep
+- path: tools/s5_initial_conditions/generate_rvc_initial.py
+  stage: s5_initial_conditions
+  function: spatial_processing
+- path: tools/s6_execution/run_raven.py
+  stage: s6_execution
+  function: output_processing
+- path: tools/s7_output/parse_raven_output.py
+  stage: s7_output
+  function: output_processing
+- path: tools/s8_ensemble/run_ensemble_comparison.py
+  stage: s8_model_intercomparison
+  function: config_generation
+- path: tools/s9_calibration/calibrate_raven_dds.py
+  stage: s9_calibration
+  function: output_processing
+tracked_vars:
+- name: PRECIP
+  aliases: []
+  label: PRECIP
+  unit: mm/d
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Raven treats each value as a daily total and performs NO unit conversion. Missing PRECIP is silently filled
+    with zeros.
+  source_kind: forcing
+- name: TEMP_MIN
+  aliases: []
+  label: TEMP_MIN
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: TEMP_MAX
+  aliases: []
+  label: TEMP_MAX
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: TEMP_AVE
+  aliases: []
+  label: TEMP_AVE
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: SW_RADIA
+  aliases: []
+  label: SW_RADIA
+  unit: MJ/m2/d
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Required by Priestley-Taylor / Penman-Monteith PET; W/m2 values are misread (no conversion).
+  source_kind: forcing
+- name: LW_INCOMING
+  aliases: []
+  label: LW_INCOMING
+  unit: MJ/m2/d
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: WIND_VEL
+  aliases: []
+  label: WIND_VEL
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: REL_HUMIDITY
+  aliases: []
+  label: REL_HUMIDITY
+  unit: fraction (0-1)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: AIR_PRES
+  aliases: []
+  label: AIR_PRES
+  unit: kPa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: PET
+  aliases: []
+  label: PET
+  unit: mm/d
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: observed discharge
+  aliases: []
+  label: observed discharge
+  unit: m3/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional; required for Diagnostics metrics (NSE/KGE), else Diagnostics reports -9999. Missing marker is
+    -1.2345.
+  source_kind: forcing
+- name: hydraulic / storage, e.g. HBV_BETA, porosity, max release rate
+  aliases: []
+  label: hydraulic / storage, e.g. HBV_BETA, porosity, max release rate
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Named template stores (PRODUCT_STORE, FAST_RESERVOIR) are aliases for SOIL[i]; sentinel values (-11111.1
+    AUTO_COMPUTE, -33333.3 NOT_SPECIFIED, -55555.5 USE_TEMPLATE_VALUE) trigger internal estimation rather than being
+    literal data.
+  source_kind: calibrated
+- name: AET_COEFF
+  aliases: []
+  label: Vegetation / land-use class parameters
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Terrain class parameters
+  aliases: []
+  label: Terrain class parameters
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: GR4J
+  aliases: []
+  label: Global / emulation-template parameters
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'v4.1 requires correct routing: GR4J X2/X3 as SoilParameterList, X4 as LandUseParameterList, X1 encoded
+    via soil_thickness*porosity, not all as :GlobalParameter.'
+  source_kind: calibrated
+- name: HRU
+  aliases: []
+  label: area, elevation, lat/lon, slope, aspect, class assignments
+  unit: km2 / m / deg
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Sum of HRU areas must equal SubBasin area; class names must match .rvp exactly (case-sensitive).
+  source_kind: dataset_lookup
+- name: SOIL[i]
+  aliases: []
+  label: SOIL[i]
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: First 1-2 years should be discarded as spinup.
+  source_kind: user_provided
+- name: SNOW
+  aliases:
+  - SNOW_LIQ
+  - COLD_CONTENT
+  label: Initial snow water equivalent and snow state
+  unit: mm / energy
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Initial canopy / groundwater storage
+  aliases: []
+  label: Initial canopy / groundwater storage
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: cold start
+  aliases: []
+  label: cold start
+  unit: n/a
+  role: input
+  group: initial_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: model structure
+  aliases: []
+  label: model structure
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Determines which emulation structure is realized; ORDERED_SERIES solver applies processes strictly in listed
+    order (order-dependent results).
+  source_kind: user_provided
+- name: PET
+  aliases: []
+  label: PET method selector
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Method choice sets required forcing; unmet requirements cause silent fallback to internal generators.
+  source_kind: user_provided
+- name: Solver / numerical method
+  aliases: []
+  label: Solver / numerical method
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: in-channel and in-catchment
+  aliases: []
+  label: in-channel and in-catchment
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Channel and in-catchment routing are independent selections; can be disabled to avoid double-counting with
+    external routing.
+  source_kind: user_provided
+- name: start/end dates, :TimeStep, output options
+  aliases: []
+  label: start/end dates, :TimeStep, output options
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: :TimeStep must match the .rvt :Data interval or forcing is misread.
+  source_kind: user_provided
+- name: extractions, diversions
+  aliases: []
+  label: extractions, diversions
+  unit: various
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: STREAMFLOW
+  aliases: []
+  label: discharge
+  unit: m3/s
+  role: output
+  file: Hydrographs.csv
+  metric: nse
+  rank: 1
+- name: SOIL[i]
+  aliases: []
+  label: SOIL[i]
+  unit: mm
+  role: output
+  file: WatershedStorage.csv
+  metric: nse
+  rank: 4
+- name: SNOW
+  aliases:
+  - TOTAL_SWE
+  label: Snow water equivalent
+  unit: mm
+  role: output
+  file: WatershedStorage.csv
+  metric: nse
+  rank: 3
+- name: AET
+  aliases: []
+  label: Actual evapotranspiration
+  unit: mm/d
+  role: output
+  file: ForcingFunctions.csv / CustomOutput
+  metric: nse
+  rank: 2
+- name: NSE
+  aliases:
+  - KGE
+  - PBIAS
+  - RMSE
+  label: Performance diagnostics
+  unit: dimensionless / m3/s
+  role: output
+  file: Diagnostics.csv
+  metric: nse
+  rank: 5
+decision_handles:
+  UNIT_SYSTEM:
+  - GR4J
+  - PRECIP
+  - SW_RADIA
+  FORCING_SOURCE:
+  - AIR_PRES
+  - LW_INCOMING
+  - PET
+  - PRECIP
+  - REL_HUMIDITY
+  - SW_RADIA
+  - TEMP_AVE
+  - TEMP_MAX
+  - TEMP_MIN
+  - WIND_VEL
+  - observed discharge
+  PARAMETER_SELECTION:
+  - AET_COEFF
+  - GR4J
+  - HRU
+  - Terrain class parameters
+  - hydraulic / storage, e.g. HBV_BETA, porosity, max release rate
+  BOUNDARY_CONDITIONS:
+  - COLD_CONTENT
+  - Initial canopy / groundwater storage
+  - SNOW
+  - SNOW_LIQ
+  - SOIL[i]
+  - extractions, diversions
+  - model structure
+  TEMPORAL_CONFIG:
+  - cold start
+  PHYSICS_OPTIONS:
+  - PET
+  - Solver / numerical method
+  - in-channel and in-catchment
+  - start/end dates, :TimeStep, output options
+dependencies: {}
+failure_patterns:
+- id: dt_rav_001
+  stage: s3
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_rav_002
+  stage: s3
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_rav_003
+  stage: s3
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_rav_004
+  stage: s3
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_rav_005
+  stage: s3
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_rav_006
+  stage: s1
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: HRU area.*does not equal
+  severity: fatal
+- id: dt_rav_007
+  stage: s2
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Soil profile.*not found
+  severity: fatal
+- id: dt_rav_008
+  stage: s2
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Land use class.*not found|Vegetation class.*not found
+  severity: fatal
+- id: dt_rav_009
+  stage: s3
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Bad data|Insufficient data|cannot read
+  severity: fatal
+- id: dt_rav_010
+  stage: s3
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_rav_011
+  stage: s7
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: '-9999'
+  severity: silent
+- id: dt_rav_012
+  stage: s0
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_rav_013
+  stage: s4
+  failure_domain: dependency_mismatch
+  root_cause: IO_FORMAT
+  regex: Incompatible|State variable.*not found
+  severity: fatal
+- id: dt_rav_014
+  stage: s4
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+- id: dt_rav_015
+  stage: s9
+  failure_domain: calibration
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_rav_016
+  stage: s9
+  failure_domain: calibration
+  root_cause: OUTPUT
+  regex: null
+  severity: degraded
+- id: dt_rav_017
+  stage: s6
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: Mass balance.*error|water balance
+  severity: fatal
+- id: dt_rav_018
+  stage: s6
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: Segmentation fault|SIGSEGV
+  severity: fatal
+- id: dt_rav_019
+  stage: s10
+  failure_domain: coupling
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_rav_020
+  stage: s10
+  failure_domain: coupling
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_rav_021
+  stage: installation
+  failure_domain: compilation
+  root_cause: BUILD
+  regex: undefined reference to.*nc_|netcdf
+  severity: fatal
+- id: dt_rav_022
+  stage: s6
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: Permission denied
+  severity: fatal
+- id: dt_rav_023
+  stage: s5
+  failure_domain: silent_error
+  root_cause: INITIALIZATION
+  regex: null
+  severity: degraded
+- id: dt_rav_024
+  stage: s8
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_rav_025
+  stage: s3
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_rav_028
+  stage: s0
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: 'CGlobalParams::SetGlobalProperty: Unrecognized/invalid global parameter name (GR4J_X1)'
+  severity: fatal
+- id: dt_rav_029
+  stage: s2
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: required soil property HBV_BETA
+  severity: fatal
+- id: dt_rav_030
+  stage: s6
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Cannot find or read .rvc
+  severity: fatal
+- id: dt_rav_031
+  stage: s2
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: WETLAND,
+  severity: fatal
+- id: dt_rav_032
+  stage: s2
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: '[NONE]'
+  severity: fatal
+- id: dt_rav_033
+  stage: s0
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Unrecognized|unrecognized
+  severity: fatal
+- id: dt_rav_034
+  stage: s7
+  failure_domain: output_convention
+  root_cause: PARAMETER
+  regex: '[NONE]'
+  severity: major
+- id: dt_rav_035
+  stage: s7
+  failure_domain: water_balance
+  root_cause: UNIT
+  regex: residual_pct|FAIL
+  severity: major
+- id: dt_rav_036
+  stage: s8
+  failure_domain: experiment_design
+  root_cause: OTHER
+  regex: '[NONE]'
+  severity: major
+- id: dt_rav_037
+  stage: s6
+  failure_domain: output_parsing
+  root_cause: IO_FORMAT
+  regex: '[NONE]'
+  severity: fatal
+- id: dt_rav_038
+  stage: s9
+  failure_domain: calibration
+  root_cause: PARAMETER
+  regex: No calibration parameters defined for template
+  severity: fatal
+- id: dt_rav_039
+  stage: s0
+  failure_domain: process_selection
+  root_cause: OTHER
+  regex: '[NONE]'
+  severity: fatal
+- id: dt_rav_040
+  stage: s0
+  failure_domain: forcing_distribution
+  root_cause: OTHER
+  regex: '[NONE]'
+  severity: fatal
+- id: dt_rav_041
+  stage: s0
+  failure_domain: forcing
+  root_cause: OTHER
+  regex: will not be used due to choice of forcing generation algorithm
+  severity: major
+- id: dt_rav_043
+  stage: s9
+  failure_domain: calibration
+  root_cause: PARAMETER
+  regex: '[NONE]'
+  severity: major
+- id: dt_rav_044
+  stage: all
+  failure_domain: ki_integrity
+  root_cause: PARAMETER
+  regex: 'unrecognized arguments: --pet_method|--cal_start|cannot import name ''load_discharge_series'''
+  severity: fatal
+- id: dt_rav_046
+  stage: s3
+  failure_domain: ki_integrity
+  root_cause: BUILD
+  regex: 'unrecognized arguments: --grid_nc|give where to read the forcing, exactly one of'
+  severity: major
+- id: dt_rav_047
+  stage: s3
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: 'NetCDF: HDF error'
+  severity: silent
+- id: dt_rav_048
+  stage: s3
+  failure_domain: silent_error
+  root_cause: PARAMETER
+  regex: null
+  severity: major
+- id: dt_rav_049
+  stage: s3
+  failure_domain: ki_integrity
+  root_cause: OTHER
+  regex: 'unrecognized arguments: --points_csv|has no attribute .write_obs_rvt'
+  severity: fatal
+- id: dt_rav_050
+  stage: s3
+  failure_domain: protocol_gap
+  root_cause: OTHER
+  regex: null
+  severity: major
+calibration:
+  params:
+  - hydraulic / storage, e.g. HBV_BETA, porosity, max release rate
+  - AET_COEFF
+  - Terrain class parameters
+  - GR4J
+  targets:
+  - STREAMFLOW
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

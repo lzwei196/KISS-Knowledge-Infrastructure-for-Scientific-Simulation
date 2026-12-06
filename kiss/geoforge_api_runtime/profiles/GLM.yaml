@@ -1,0 +1,818 @@
+schema: kimem-profile-0.1
+model: GLM
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_lake_identification
+- s2_met_forcing
+- s3_inflow
+- s4_outflow
+- s5_init_profiles
+- s6_namelist
+- s7_aed_config
+- s8_execution
+- s9_output_analysis
+- s10_coupling
+operators:
+- path: tools/s10_coupling/glm_to_cama_outflow.py
+  stage: s10_coupling
+  function: spatial_processing
+- path: tools/s1_lake_identification/build_morphometry.py
+  stage: s1_lake_identification
+  function: parameter_estimation
+- path: tools/s1_lake_identification/lookup_hydrolakes.py
+  stage: s1_lake_identification
+  function: spatial_processing
+- path: tools/s2_met_forcing/convert_met_to_glm.py
+  stage: s2_met_forcing
+  function: forcing_prep
+- path: tools/s3_inflow/convert_inflow_to_glm.py
+  stage: s3_inflow
+  function: output_processing
+- path: tools/s4_outflow/configure_outflow.py
+  stage: s4_outflow
+  function: config_generation
+- path: tools/s5_init_profiles/build_init_profiles.py
+  stage: s5_init_profiles
+  function: forcing_prep
+- path: tools/s6_namelist/generate_glm_nml.py
+  stage: s6_namelist
+  function: config_generation
+- path: tools/s7_aed_config/configure_inflow_wq.py
+  stage: s7_aed_config
+  function: unit_conversion
+- path: tools/s7_aed_config/generate_aed_config.py
+  stage: s7_aed_config
+  function: config_generation
+- path: tools/s8_execution/run_glm.py
+  stage: s8_execution
+  function: config_generation
+- path: tools/s9_output_analysis/calibrate_glm.py
+  stage: s9_output_analysis
+  function: validation
+- path: tools/s9_output_analysis/load_ismn_obs.py
+  stage: s9_output_analysis
+  function: validation
+- path: tools/s9_output_analysis/load_ntl_lter_obs.py
+  stage: s9_output_analysis
+  function: output_processing
+- path: tools/s9_output_analysis/parse_aed_output.py
+  stage: s9_output_analysis
+  function: output_processing
+- path: tools/s9_output_analysis/parse_glm_output.py
+  stage: s9_output_analysis
+  function: output_processing
+- path: tools/s9_output_analysis/plot_glm_results.py
+  stage: s9_output_analysis
+  function: output_processing
+tracked_vars:
+- name: incoming shortwave radiation
+  aliases: []
+  label: incoming shortwave radiation
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Must be clipped to >= 0; un-clipped night-time negatives after interpolation can drive NaN temperatures.
+    Daily values internally disaggregated to an idealized diurnal cycle.
+  source_kind: forcing
+- name: incoming longwave radiation
+  aliases: []
+  label: incoming longwave radiation
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: 'lw_type selects handling: LW_IN reads this column, LW_CC computes longwave from cloud cover. Mismatch double-counts
+    longwave and warms summer surface by 3-5 degC.'
+  source_kind: forcing
+- name: cloud cover fraction
+  aliases: []
+  label: cloud cover fraction
+  unit: fraction (0-1)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: air temperature at ~10 m
+  aliases: []
+  label: air temperature at ~10 m
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: relative humidity at ~10 m
+  aliases: []
+  label: relative humidity at ~10 m
+  unit: '% (0-100)'
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Must be percent (0-100), NOT fraction (0-1); a fractional value is read literally (0.7 -> 0.7% RH) and produces
+    runaway evaporation.
+  source_kind: forcing
+- name: at ~10 m
+  aliases: []
+  label: at ~10 m
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Outliers (>30 m/s) can destabilize the mixing solver and yield NaN temperatures.
+  source_kind: forcing
+- name: rainfall depth
+  aliases: []
+  label: rainfall depth
+  unit: m/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Native unit is m/day, NOT mm/day; an mm/day value is 1000x too large and causes continuous overflow. Rain
+    partitioned to snow below snow_threshold.
+  source_kind: forcing
+- name: snowfall depth
+  aliases: []
+  label: snowfall depth
+  unit: m/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: riverine inflow rate
+  aliases: []
+  label: riverine inflow rate
+  unit: ML/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Inflow inserted at neutral-buoyancy depth set by its density relative to the column.
+  source_kind: forcing
+- name: inflow water temperature
+  aliases: []
+  label: inflow water temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Required; a missing/zero TEMP inserts 0 degC water forming an artificial cold density current that disrupts
+    thermal structure.
+  source_kind: forcing
+- name: inflow salinity
+  aliases: []
+  label: inflow salinity
+  unit: mg/L
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Must be 0 for freshwater lakes; non-zero salinity raises inflow density and inserts the inflow too deep.
+  source_kind: forcing
+- name: AED2
+  aliases: []
+  label: inflow WQ constituents
+  unit: mmol/m3
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Absent nutrient columns give zero external loading; AED2 phytoplankton then collapse to near-zero biomass.
+  source_kind: forcing
+- name: withdrawal/release rate
+  aliases: []
+  label: withdrawal/release rate
+  unit: ML/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: light extinction coefficient
+  aliases: []
+  label: light extinction coefficient
+  unit: 1/m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Controls thermocline depth and light penetration; Kw ~ 1.7/Secchi_depth_m. Too high (>3) suppresses stratification;
+    too low (<0.1) gives unrealistic deep heating.
+  source_kind: calibrated
+- name: wind stirring coefficient
+  aliases: []
+  label: wind stirring coefficient
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Sets surface mixed-layer depth; too high prevents stratification in small sheltered lakes.
+  source_kind: calibrated
+- name: hypolimnetic/deep mixing coefficient
+  aliases: []
+  label: hypolimnetic/deep mixing coefficient
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: convective mixing coefficient
+  aliases: []
+  label: convective mixing coefficient
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: bulk transfer coefficients for latent, sensible, momentum flux
+  aliases: []
+  label: bulk transfer coefficients for latent, sensible, momentum flux
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: forcing scaling factors
+  aliases: []
+  label: forcing scaling factors
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Multiplicative scalings applied to met forcing variables; wind_factor and sw_factor are dominant temperature
+    calibration levers.
+  source_kind: calibrated
+- name: depth-area, optionally volume
+  aliases: []
+  label: depth-area, optionally volume
+  unit: m / m2
+  role: input
+  group: parameters
+  decision_category: PHYSICS_OPTIONS
+  trap: H[] and A[] must be monotonically ascending bottom-to-top with A[0]~0 and crest_elev=max(H); >=10-15 points
+    recommended for realistic volume.
+  source_kind: dataset_lookup
+- name: h_min / h_max
+  aliases: []
+  label: h_min / h_max
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Bound the adaptive Lagrangian layer thickness; max_layer_thick too small triggers layer-merge errors/hangs.
+  source_kind: calibrated
+- name: strm_hf_angle, strmbd_slope, strmbd_drag, submerged
+  aliases: []
+  label: strm_hf_angle, strmbd_slope, strmbd_drag, submerged
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: outl_elevs, bsn_len_outl, bsn_wid_outl, seepage_rate
+  aliases: []
+  label: outl_elevs, bsn_len_outl, bsn_wid_outl, seepage_rate
+  unit: m / m / m / m/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: max phytoplankton growth rate
+  aliases: []
+  label: max phytoplankton growth rate
+  unit: 1/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Sets total phytoplankton biomass level.
+  source_kind: calibrated
+- name: I_S
+  aliases: []
+  label: light saturation
+  unit: W/m2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: phytoplankton sedimentation velocity
+  aliases: []
+  label: phytoplankton sedimentation velocity
+  unit: m/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Negative sinks, positive floats.
+  source_kind: calibrated
+- name: sediment P release / internal loading
+  aliases: []
+  label: sediment P release / internal loading
+  unit: mmol/m2/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: sediment oxygen demand
+  aliases: []
+  label: sediment oxygen demand
+  unit: mmol/m2/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: initial temperature/salinity depth profiles
+  aliases: []
+  label: initial temperature/salinity depth profiles
+  unit: degC / mg/L
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: lake_depth must not exceed morphometry max depth (max(H)-min(H)).
+  source_kind: user_provided
+- name: initial AED2 WQ depth profiles
+  aliases: []
+  label: initial AED2 WQ depth profiles
+  unit: mmol/m3 (AED2 vars)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: radiation mode selector
+  aliases: []
+  label: radiation mode selector
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects required shortwave/longwave/cloud combination; the supplied met columns must be consistent with
+    it.
+  source_kind: user_provided
+- name: 'longwave handling: LW_IN vs LW_CC'
+  aliases: []
+  label: 'longwave handling: LW_IN vs LW_CC'
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: sub-daily forcing switch
+  aliases: []
+  label: sub-daily forcing switch
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: subdaily=.true. with 3-hourly forcing produces flat/unrealistic temperatures; use daily forcing with subdaily=.false.
+    unless forcing is hourly.
+  source_kind: user_provided
+- name: simulation time configuration
+  aliases: []
+  label: simulation time configuration
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: timefmt=2 for datetime strings, timefmt=3 for integer seconds; mismatch crashes the namelist read.
+  source_kind: user_provided
+- name: ice model enablement
+  aliases: []
+  label: ice model enablement
+  unit: days / m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Both must be set to enable the ice model; otherwise ice is silently disabled and surface temperature floors
+    near 0.002 degC. For deep reservoirs (>50 m) dt_iceon_avg <= 0.04.
+  source_kind: user_provided
+- name: natural overflow / constant / scheduled / balance
+  aliases: []
+  label: natural overflow / constant / scheduled / balance
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: inflow & outlet counts
+  aliases: []
+  label: inflow & outlet counts
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: num_inflows must match the number of inflow files; a count of 0 with files listed silently ignores all inflow.
+  source_kind: user_provided
+- name: AED2
+  aliases: []
+  label: '&aed_models'
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Phytoplankton requires oxygen, nitrogen, phosphorus and organic_matter modules (silica for diatoms) listed
+    before it; missing dependencies crash at init.
+  source_kind: user_provided
+- name: temp
+  aliases: []
+  label: temp
+  unit: degC
+  role: output
+  file: output.nc
+  metric: nse
+  rank: 2
+- name: surface_temp
+  aliases: []
+  label: surface_temp
+  unit: degC
+  role: output
+  file: lake.csv
+  metric: nse
+  rank: 3
+- name: bottom_temp
+  aliases: []
+  label: bottom_temp
+  unit: degC
+  role: output
+  file: lake.csv
+  metric: nse
+  rank: 4
+- name: lake_level
+  aliases: []
+  label: lake_level
+  unit: m
+  role: output
+  file: lake.csv
+  metric: nse
+  rank: 1
+- name: lake_volume
+  aliases: []
+  label: lake_volume
+  unit: m3
+  role: output
+  file: lake.csv
+  metric: nse
+  rank: 5
+- name: ice_thickness
+  aliases: []
+  label: ice_thickness
+  unit: m
+  role: output
+  file: output.nc / lake.csv
+  metric: pbias
+  rank: 6
+- name: evaporation
+  aliases: []
+  label: evaporation
+  unit: ML/day
+  role: output
+  file: lake.csv
+  metric: nse
+  rank: 7
+- name: thermocline_depth
+  aliases: []
+  label: thermocline_depth
+  unit: m
+  role: output
+  file: derived
+  metric: nse
+  rank: 8
+- name: schmidt_stability
+  aliases: []
+  label: schmidt_stability
+  unit: J/m2
+  role: output
+  file: derived
+  metric: nse
+  rank: 9
+- name: PHY_tchla
+  aliases: []
+  label: PHY_tchla
+  unit: ug/L
+  role: output
+  file: output.nc (AED2 enabled)
+  metric: nse
+  rank: 10
+- name: OXY_oxy
+  aliases: []
+  label: OXY_oxy
+  unit: mmol O2/m3
+  role: output
+  file: output.nc (AED2 enabled)
+  metric: nse
+  rank: 11
+- name: NIT_nit, NIT_amm, PHS_frp
+  aliases: []
+  label: NIT_nit, NIT_amm, PHS_frp
+  unit: mmol/m3
+  role: output
+  file: output.nc (AED2 enabled)
+  metric: nse
+  rank: 12
+decision_handles:
+  FORCING_SOURCE:
+  - AED2
+  - air temperature at ~10 m
+  - at ~10 m
+  - cloud cover fraction
+  - incoming longwave radiation
+  - incoming shortwave radiation
+  - inflow salinity
+  - inflow water temperature
+  - rainfall depth
+  - relative humidity at ~10 m
+  - riverine inflow rate
+  - snowfall depth
+  - withdrawal/release rate
+  UNIT_SYSTEM:
+  - rainfall depth
+  PARAMETER_SELECTION:
+  - I_S
+  - bulk transfer coefficients for latent, sensible, momentum flux
+  - convective mixing coefficient
+  - forcing scaling factors
+  - h_min / h_max
+  - hypolimnetic/deep mixing coefficient
+  - light extinction coefficient
+  - max phytoplankton growth rate
+  - outl_elevs, bsn_len_outl, bsn_wid_outl, seepage_rate
+  - phytoplankton sedimentation velocity
+  - sediment P release / internal loading
+  - sediment oxygen demand
+  - strm_hf_angle, strmbd_slope, strmbd_drag, submerged
+  - wind stirring coefficient
+  PHYSICS_OPTIONS:
+  - depth-area, optionally volume
+  - sub-daily forcing switch
+  BOUNDARY_CONDITIONS:
+  - AED2
+  - ice model enablement
+  - inflow & outlet counts
+  - initial AED2 WQ depth profiles
+  - initial temperature/salinity depth profiles
+  - natural overflow / constant / scheduled / balance
+  - radiation mode selector
+  SPATIAL_DOMAIN:
+  - 'longwave handling: LW_IN vs LW_CC'
+  TEMPORAL_CONFIG:
+  - simulation time configuration
+dependencies:
+  CKH: []
+failure_patterns:
+- id: dt_001
+  stage: s2_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: overflow
+  severity: silent
+- id: dt_002
+  stage: s2_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_003
+  stage: s2_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: NaN
+  severity: silent
+- id: dt_004
+  stage: s3_inflow
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: degraded
+- id: dt_005
+  stage: s6_namelist
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: error reading namelist
+  severity: fatal
+- id: dt_006
+  stage: s1_lake_identification
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: layer thickness
+  severity: fatal
+- id: dt_007
+  stage: s1_lake_identification
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: degraded
+- id: dt_008
+  stage: s6_namelist
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: bsn_vals
+  severity: fatal
+- id: dt_009
+  stage: s5_init_profiles
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: lake_depth
+  severity: fatal
+- id: dt_010
+  stage: s6_namelist
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_011
+  stage: s8_execution
+  failure_domain: path_resolution
+  root_cause: RUNTIME
+  regex: Unable to open
+  severity: fatal
+- id: dt_012
+  stage: s8_execution
+  failure_domain: path_resolution
+  root_cause: OTHER
+  regex: Unable to open
+  severity: fatal
+- id: dt_013
+  stage: s8_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: NaN
+  severity: fatal
+- id: dt_014
+  stage: s8_execution
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: ''
+  severity: degraded
+- id: dt_015
+  stage: s8_execution
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: layer
+  severity: fatal
+- id: dt_016
+  stage: s3_inflow
+  failure_domain: dependency_mismatch
+  root_cause: PARAMETER
+  regex: ''
+  severity: silent
+- id: dt_017
+  stage: s10_coupling
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: ''
+  severity: silent
+- id: dt_018
+  stage: s9_output_analysis
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: ''
+  severity: degraded
+- id: dt_019
+  stage: s6_namelist
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_020
+  stage: s2_met_forcing
+  failure_domain: silent_error
+  root_cause: COUPLING
+  regex: ''
+  severity: silent
+- id: dt_021
+  stage: s6_namelist
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_022
+  stage: s3_inflow
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_023
+  stage: s8_execution
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_024
+  stage: s2_met_forcing
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_025
+  stage: s6_namelist
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: error reading
+  severity: fatal
+- id: dt_026
+  stage: s2_met_forcing
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_027
+  stage: s6_namelist
+  failure_domain: silent_error
+  root_cause: RUNTIME
+  regex: ''
+  severity: silent
+- id: dt_028
+  stage: s7_aed_config
+  failure_domain: aed2_config
+  root_cause: BUILD
+  regex: Error initializing module|Missing variable|aed_phytoplankton
+  severity: fatal
+- id: dt_029
+  stage: s7_aed_config
+  failure_domain: aed2_config
+  root_cause: OUTPUT
+  regex: PHY_tchla.*0\.0|PHY_diatom.*0\.0
+  severity: silent
+- id: dt_030
+  stage: s6_namelist
+  failure_domain: aed2_config
+  root_cause: INITIALIZATION
+  regex: wq_init_vals|num_wq_vars|init_profiles
+  severity: fatal
+- id: dt_031
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_032
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_033
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: dt_034
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_036
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_037
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dth
+  stage: s4_outflow
+  failure_domain: outflow_geometry
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_iceon_avg
+  stage: s6_namelist
+  failure_domain: snowice_config
+  root_cause: CONFIGURATION
+  regex: ''
+  severity: silent
+- id: dt_035
+  stage: s9_output_analysis
+  failure_domain: observation_support
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+calibration:
+  params:
+  - light extinction coefficient
+  - wind stirring coefficient
+  - hypolimnetic/deep mixing coefficient
+  - convective mixing coefficient
+  - bulk transfer coefficients for latent, sensible, momentum flux
+  - forcing scaling factors
+  - h_min / h_max
+  - strm_hf_angle, strmbd_slope, strmbd_drag, submerged
+  - outl_elevs, bsn_len_outl, bsn_wid_outl, seepage_rate
+  - max phytoplankton growth rate
+  - I_S
+  - phytoplankton sedimentation velocity
+  - sediment P release / internal loading
+  - sediment oxygen demand
+  targets:
+  - lake_level
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

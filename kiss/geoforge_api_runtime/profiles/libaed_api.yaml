@@ -1,0 +1,553 @@
+schema: kimem-profile-0.1
+model: libaed_api
+ki_dir: <server-root>
+stages:
+- s1_preflight
+- s2_module_selection
+- s3_compose_configs
+- s4_execute
+- s5_parse
+- s6_validate
+operators:
+- path: tools/build_driver.py
+  stage: null
+  function: output_processing
+- path: tools/list_modules.py
+  stage: null
+  function: unit_conversion
+- path: tools/oxygen_saturation_benchmark.py
+  stage: null
+  function: config_generation
+- path: tools/parse_column_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_column_simulation.py
+  stage: null
+  function: config_generation
+- path: tools/write_aed_nml.py
+  stage: null
+  function: config_generation
+- path: tools/write_driver_config.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: timestep
+  aliases: []
+  label: timestep
+  unit: s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: yearday
+  aliases: []
+  label: yearday
+  unit: day-of-year (1.0-366.99)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: I_0
+  aliases: []
+  label: surface shortwave
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: library splits PAR 0.43 / NIR 0.52 / UVA 0.048 / UVB 0.002; host-supplied non-PAR bands are overwritten
+    by these fixed ratios
+  source_kind: forcing
+- name: downwelling
+  aliases: []
+  label: downwelling
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: air_temp
+  aliases: []
+  label: air_temp
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: degC, NOT Kelvin
+  source_kind: forcing
+- name: air_pres
+  aliases: []
+  label: air_pres
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: ~101325 at sea level; Pa not kPa/hPa
+  source_kind: forcing
+- name: humidity
+  aliases: []
+  label: humidity
+  unit: relative-humidity fraction 0-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: fraction, NOT percent
+  source_kind: forcing
+- name: U10
+  aliases: []
+  label: wind
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: 10 m wind; gas-exchange piston velocity ~ U10^2
+  source_kind: forcing
+- name: rain
+  aliases: []
+  label: rain
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: m/s, NOT mm/day
+  source_kind: forcing
+- name: evap
+  aliases: []
+  label: evap
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: water
+  aliases: []
+  label: water
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: drives Arrhenius theta^(T-20) rate scaling
+  source_kind: forcing
+- name: salt
+  aliases: []
+  label: salt
+  unit: g/kg (~PSU)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: freshwater=0, seawater~35
+  source_kind: forcing
+- name: density
+  aliases: []
+  label: density
+  unit: kg/m3
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: pres
+  aliases: []
+  label: pres
+  unit: dbar
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: required only by geochemistry
+  source_kind: forcing
+- name: current speed
+  aliases: []
+  label: current speed
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: required by oxy_piston_model >= 4 (k600 formulations)
+  source_kind: forcing
+- name: tss
+  aliases: []
+  label: tss
+  unit: g/m3
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: bottom shear stress
+  aliases: []
+  label: bottom shear stress
+  unit: N/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: needed for noncohesive resuspension; requires link_bottom_drag
+  source_kind: forcing
+- name: col_depth / col_area / height / depth / area / dz
+  aliases: []
+  label: col_depth / col_area / height / depth / area / dz
+  unit: m, m2 (per-layer)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: host-supplied layer geometry; may change each step
+  source_kind: forcing
+- name: Arrhenius multipliers
+  aliases: []
+  label: Arrhenius multipliers
+  unit: dimensionless theta^(T-20)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 1.0 disables T-dependence; typical 1.04-1.12
+  source_kind: calibrated
+- name: Rnitrif / Rdenit
+  aliases: []
+  label: Rnitrif / Rdenit
+  unit: /day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: internally divided by secs_per_day=86400
+  source_kind: calibrated
+- name: Knitrif / Kdenit / Ksed_* / K*
+  aliases: []
+  label: Knitrif / Kdenit / Ksed_* / K*
+  unit: mmol element/m3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: sediment fluxes
+  aliases: []
+  label: sediment fluxes
+  unit: mmol element/m2/day (g/m2/day for Fsed_ss)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: library divides by 86400; NEGATIVE=sink/consumption, POSITIVE=release
+  source_kind: calibrated
+- name: altitude
+  aliases: []
+  label: altitude
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: intended for O2 saturation; pressure correction f_pres is hardwired to 1.0 so this key has no effect
+  source_kind: calibrated
+- name: dbase=
+  aliases: []
+  label: dbase=
+  unit: per-group coefficients
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: geochemistry equilibrium database
+  aliases: []
+  label: geochemistry equilibrium database
+  unit: speciation/equilibrium constants
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: NOT shipped with libaed-water; required by aed_geochemistry
+  source_kind: dataset_lookup
+- name: e.g. oxy_initial, amm, nit, frp, dic, ...
+  aliases: []
+  label: e.g. oxy_initial, amm, nit, frp, dic, ...
+  unit: mmol element/m3 (g/m3 for sediment)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: default oxy_initial=300 mmol/m3 when key omitted
+  source_kind: user_provided
+- name: '&aed_models models=...'
+  aliases: []
+  label: '&aed_models models=...'
+  unit: module-name list
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: determines which state variables and processes exist
+  source_kind: user_provided
+- name: oxy_piston_model
+  aliases: []
+  label: oxy_piston_model
+  unit: selector 1-5
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: selects atmospheric gas-exchange piston-velocity formulation; >=4 requires env%cvel
+  source_kind: user_provided
+- name: repair_state, mobility_off, bioshade_feedback, link_ext_par, link_bottom_drag, glm_style_zones, do_particle_bgc,
+    split_factor, benthic_mode
+  aliases: []
+  label: repair_state, mobility_off, bioshade_feedback, link_ext_par, link_bottom_drag, glm_style_zones, do_particle_bgc,
+    split_factor, benthic_mode
+  unit: logical/int flags
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: defaults benthic_mode=1, repair_state=.TRUE., bioshade_feedback=.TRUE., mobility_off=.TRUE.
+  source_kind: user_provided
+- name: oxy
+  aliases: []
+  label: oxy
+  unit: mmol O2/m3
+  role: output
+  file: cc pelagic state array (queried via aed_var_index/aed_get_var; written by host)
+  metric: nse
+  rank: 3
+- name: amm
+  aliases: []
+  label: amm
+  unit: mmol N/m3
+  role: output
+  file: cc pelagic state array
+  metric: nse
+  rank: 5
+- name: nit
+  aliases: []
+  label: nit
+  unit: mmol N/m3
+  role: output
+  file: cc pelagic state array
+  metric: nse
+  rank: 1
+- name: frp
+  aliases: []
+  label: frp
+  unit: mmol P/m3
+  role: output
+  file: cc pelagic state array
+  metric: nse
+  rank: 2
+- name: dic / pH
+  aliases: []
+  label: dic / pH
+  unit: mmol C/m3 ; pH units
+  role: output
+  file: cc / cc_diag arrays
+  metric: nse
+  rank: 6
+- name: chlorophyll-a via Xcc ratio
+  aliases: []
+  label: chlorophyll-a via Xcc ratio
+  unit: mmol C/m3 (chl-a in mg/m3 via Xcc)
+  role: output
+  file: cc / cc_diag arrays
+  metric: nse
+  rank: 7
+- name: TN
+  aliases:
+  - TKN
+  - TP
+  - TOC
+  - TSS
+  label: tot_*
+  unit: derived sums (mmol element/m3 or mg/L-equivalent)
+  role: output
+  file: cc_diag array (aed_totals)
+  metric: pbias
+  rank: 4
+decision_handles:
+  FORCING_SOURCE:
+  - I_0
+  - U10
+  - air_pres
+  - air_temp
+  - bottom shear stress
+  - col_depth / col_area / height / depth / area / dz
+  - current speed
+  - density
+  - downwelling
+  - evap
+  - humidity
+  - pres
+  - rain
+  - salt
+  - timestep
+  - tss
+  - water
+  - yearday
+  PARAMETER_SELECTION:
+  - Arrhenius multipliers
+  - Knitrif / Kdenit / Ksed_* / K*
+  - Rnitrif / Rdenit
+  - altitude
+  - dbase=
+  - geochemistry equilibrium database
+  - sediment fluxes
+  BOUNDARY_CONDITIONS:
+  - '&aed_models models=...'
+  - e.g. oxy_initial, amm, nit, frp, dic, ...
+  - repair_state, mobility_off, bioshade_feedback, link_ext_par, link_bottom_drag, glm_style_zones, do_particle_bgc,
+    split_factor, benthic_mode
+  PHYSICS_OPTIONS:
+  - oxy_piston_model
+dependencies: {}
+failure_patterns:
+- id: libapi-archive-missing
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: libwater-archive-missing
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: gfortran-missing
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: models-empty-eof
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: unknown-namelist-key
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: undefined-variable-stop
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: phyto-dbase-missing
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: zoop-dbase-missing
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pathogen-dbase-missing
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: fsed-zero-no-bottom-sink
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: do-far-below-sat-wind-zero
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: piston-model-needs-cell-vel
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: temp-out-of-range-frozen
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: salinity-too-high
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: humidity-out-of-range
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: wind-zero-no-exchange
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: extc-too-large-dark-column
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: sedflux-needed-but-not-loaded
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: zone-mode-needs-glm-style
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: mobility-needs-host-routine
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: outputs-empty-step-mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: csv-shape-mismatch
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: cannot-open-config
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: undefined-reference-pgi-link
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+calibration:
+  params:
+  - Arrhenius multipliers
+  - Rnitrif / Rdenit
+  - Knitrif / Kdenit / Ksed_* / K*
+  - sediment fluxes
+  - altitude
+  targets:
+  - nit
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

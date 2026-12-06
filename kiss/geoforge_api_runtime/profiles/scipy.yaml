@@ -1,0 +1,160 @@
+schema: kimem-profile-0.1
+model: scipy
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/benchmark_newton_krylov.py
+  stage: null
+  function: validation
+- path: tools/parse_results.py
+  stage: null
+  function: other
+- path: tools/run_fft.py
+  stage: null
+  function: other
+- path: tools/run_integrate_ode.py
+  stage: null
+  function: output_processing
+- path: tools/run_interp_2d.py
+  stage: null
+  function: spatial_processing
+- path: tools/run_interpolate.py
+  stage: null
+  function: validation
+- path: tools/run_linalg.py
+  stage: null
+  function: other
+- path: tools/run_ndimage.py
+  stage: null
+  function: spatial_processing
+- path: tools/run_optimize.py
+  stage: null
+  function: output_processing
+- path: tools/run_signal.py
+  stage: null
+  function: output_processing
+- path: tools/run_sparse.py
+  stage: null
+  function: spatial_processing
+- path: tools/run_spatial.py
+  stage: null
+  function: spatial_processing
+- path: tools/run_special.py
+  stage: null
+  function: validation
+- path: tools/run_stats.py
+  stage: null
+  function: other
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: spilu_csc_conversion_warning
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: bfgs_ignores_bounds
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: solve_ivp_stiff_stalls
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: butter_high_order_unstable
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: fft_amplitude_off_by_N
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: interp1d_deprecation
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ttest_unequal_var
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: brentq_no_sign_change
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: matrix_singular_no_error
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: matplotlib_show_in_headless
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: curve_fit_stderr_confusion
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: sparse_efficiency_warning_csr_assignment
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: kdtree_cKDTree_deprecation
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: stats_fit_returns_shape_first
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: solve_ivp_event_not_firing
+  stage: null
+  failure_domain: null
+  root_cause: CONFIGURATION
+  regex: null
+  severity: null
+- id: ndimage_label_dtype
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

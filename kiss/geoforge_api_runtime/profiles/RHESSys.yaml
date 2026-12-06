@@ -1,0 +1,666 @@
+schema: kimem-profile-0.1
+model: RHESSys
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/convert_forcing.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_soil_params.py
+  stage: null
+  function: unit_conversion
+- path: tools/gen_rain_duration.py
+  stage: null
+  function: forcing_prep
+- path: tools/init_carbon_pools.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_output.py
+  stage: null
+  function: unit_conversion
+- path: tools/run_rhessys.py
+  stage: null
+  function: parameter_estimation
+- path: tools/split_kdown.py
+  stage: null
+  function: other
+tracked_vars:
+- name: precipitation, rain+snow
+  aliases: []
+  label: precipitation, rain+snow
+  unit: m/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: MUST be m/day, not mm/day; mm/day silently inflates all water fluxes ~1000x (dt_001).
+  source_kind: forcing
+- name: daily maximum temperature
+  aliases: []
+  label: daily maximum temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Celsius, not Kelvin (dt_003). Day-to-day tmax-tmin range drives MTCLIM/Bristow-Campbell cloud correction;
+    a constant range disables it (dt_020).
+  source_kind: forcing
+- name: daily minimum temperature
+  aliases: []
+  label: daily minimum temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: relative_humidity
+  aliases: []
+  label: relative_humidity
+  unit: fraction (0-1)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Fraction not percent; % input must be divided by 100.
+  source_kind: forcing
+- name: wind
+  aliases: []
+  label: wind
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: Kdown_direct
+  aliases: []
+  label: Kdown_direct
+  unit: W/m^2 (direct-beam shortwave)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Must be supplied together with Kdown_diffuse; supplying only one makes RHESSys zero both and recompute clear-sky
+    radiation, causing vegetation collapse in humid climates (dt_019).
+  source_kind: forcing
+- name: Kdown_diffuse
+  aliases: []
+  label: Kdown_diffuse
+  unit: W/m^2 (diffuse shortwave)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: daytime_rain_duration
+  aliases: []
+  label: daytime_rain_duration
+  unit: hours (internally x3600 to seconds)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: If absent, rain_duration defaults to 86400 s (all day) for any precip, zeroing transpiration on every rainy
+    day (dt_022).
+  source_kind: forcing
+- name: CO2
+  aliases: []
+  label: NO3, NH4
+  unit: varies (ppm; kgN/m^2; fraction)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional atmospheric drivers when corresponding climate sequences are provided.
+  source_kind: forcing
+- name: surface saturated hydraulic conductivity
+  aliases: []
+  label: surface saturated hydraulic conductivity
+  unit: m/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Range 0.001-100; cm/hr input must be x0.24 (dt_005). Very-high calibration sensitivity.
+  source_kind: calibrated
+- name: transmissivity decay parameter
+  aliases: []
+  label: transmissivity decay parameter
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Range 0.01-20; controls exponential decay of transmissivity with depth (TOPMODEL).
+  source_kind: calibrated
+- name: porosity_0
+  aliases: []
+  label: porosity_0
+  unit: m^3/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Range 0.2-0.7; >1.0 (percent) crashes the model (dt_006).
+  source_kind: calibrated
+- name: porosity_decay
+  aliases: []
+  label: porosity_decay
+  unit: 1/m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Brooks-Corey
+  aliases: []
+  label: Brooks-Corey
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Range 0.1-0.8.
+  source_kind: calibrated
+- name: air-entry pressure
+  aliases: []
+  label: air-entry pressure
+  unit: m head
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Range 0.01-3.0; kPa input must be /9.81 (dt_010).
+  source_kind: calibrated
+- name: soil_depth
+  aliases: []
+  label: soil_depth
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Range 0.5-5.0; cm input gives unrealistically deep soil (dt_004).
+  source_kind: calibrated
+- name: epc.max_lai
+  aliases: []
+  label: epc.max_lai
+  unit: m^2/m^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Range 1-12; maximum leaf area index.
+  source_kind: calibrated
+- name: specific leaf area
+  aliases: []
+  label: specific leaf area
+  unit: m^2/kgC
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: epc.leaf_turnover
+  aliases: []
+  label: epc.leaf_turnover
+  unit: 1/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Range 0.0001-0.01.
+  source_kind: calibrated
+- name: epc.livewood_turnover
+  aliases: []
+  label: epc.livewood_turnover
+  unit: 1/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: epc.height_to_stem_coef
+  aliases: []
+  label: epc.height_to_stem_coef
+  unit: m/(kgC/m^2)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: epc.allocation_flag
+  aliases: []
+  label: epc.allocation_flag
+  unit: integer 1-3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Carbon allocation strategy selector.
+  source_kind: calibrated
+- name: epc.veg_type
+  aliases: []
+  label: epc.veg_type
+  unit: integer (1=tree,2=grass)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: gw1, saturation-to-groundwater fraction
+  aliases: []
+  label: gw1, saturation-to-groundwater fraction
+  unit: fraction 0-0.5
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: gw2, groundwater recession
+  aliases: []
+  label: gw2, groundwater recession
+  unit: fraction 0-0.5
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: lapse_rate / atm_trans_lapse_rate / dewpoint_lapse_rate
+  aliases: []
+  label: lapse_rate / atm_trans_lapse_rate / dewpoint_lapse_rate
+  unit: C/m (temperature); dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Temperature/transmissivity lapse rates for topographic downscaling.
+  source_kind: calibrated
+- name: impervious_fraction / irrigation / fertilizer_NO3 / fertilizer_NH4
+  aliases: []
+  label: impervious_fraction / irrigation / fertilizer_NO3 / fertilizer_NH4
+  unit: 0-1; m/day; kgN/m^2/yr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Land-use management parameters; fertilizer/irrigation only when landuse layer active.
+  source_kind: dataset_lookup
+- name: sat_deficit / unsat_storage / rz_storage / detention_store
+  aliases: []
+  label: sat_deficit / unsat_storage / rz_storage / detention_store
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Hydrologic stores reach equilibrium quickly relative to BGC.
+  source_kind: user_provided
+- name: snowpack.water_equivalent_depth
+  aliases: []
+  label: snowpack.water_equivalent_depth
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: soil_cs.*, litter_cs.*, cs.leafc, cs.frootc, leafn, frootn
+  aliases: []
+  label: soil_cs.*, litter_cs.*, cs.leafc, cs.frootc, leafn, frootn
+  unit: kgC/m^2 or kgN/m^2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: g/m^2 instead of kg/m^2 causes 1000x runaway growth (dt_009). BGC pools require 200-500 yr spin-up to steady
+    state (dt_012).
+  source_kind: user_provided
+- name: leaf expansion budgets
+  aliases: []
+  label: leaf expansion budgets
+  unit: kgC/m^2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: For deciduous dormant-season start, cs.leafc_transfer (=max_lai/proj_sla) must be set, not only leafc_store,
+    else Year 1 has no leaves.
+  source_kind: user_provided
+- name: .world
+  aliases: []
+  label: .world
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Whitespace/ordering-sensitive; misalignment causes silent misassignment or segfault (dt_011). Fixed per-level
+    variable counts (17/18/22/47/71 for basin/hillslope/zone/patch/stratum).
+  source_kind: user_provided
+- name: .hdr
+  aliases: []
+  label: .hdr
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Every base-station filename used must be listed here.
+  source_kind: user_provided
+- name: .flow
+  aliases: []
+  label: .flow
+  unit: gamma fraction; edge length m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Every worldfile patch must appear; ID mismatch segfaults during routing init (dt_015).
+  source_kind: user_provided
+- name: TEC
+  aliases: []
+  label: temporal event control
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Events scheduled before -st start date are ignored, producing empty output (dt_014).
+  source_kind: user_provided
+- name: base station file
+  aliases: []
+  label: base station file
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Defines which optional daily climate sequences are present.
+  source_kind: user_provided
+- name: -r explicit routing, -g C/N cycling, -gw groundwater, -b basin output, -p patch output, -DLIU_NETCDF_READER
+    compile-time NetCDF
+  aliases: []
+  label: -r explicit routing, -g C/N cycling, -gw groundwater, -b basin output, -p patch output, -DLIU_NETCDF_READER
+    compile-time NetCDF
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Without -g only hydrology runs and vegetation is static; without -r TOPMODEL hillslope redistribution is
+    used; NetCDF forcing requires the compile-time reader flag (dt_016).
+  source_kind: user_provided
+- name: -s m_mult Ksat_mult, -sv vertical, -svalt pore_size/psi_air_entry
+  aliases: []
+  label: -s m_mult Ksat_mult, -sv vertical, -svalt pore_size/psi_air_entry
+  unit: dimensionless scalars
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Never set to 0 (zeros Ksat or m -> division-by-zero / infinite loop, dt_013).
+  source_kind: user_provided
+- name: streamflow
+  aliases: []
+  label: streamflow
+  unit: m/day (depth per unit basin area)
+  role: output
+  file: basin daily output
+  metric: nse
+  rank: 1
+- name: evaporation
+  aliases: []
+  label: evaporation
+  unit: m/day
+  role: output
+  file: basin/patch daily output
+  metric: nse
+  rank: 3
+- name: sat + unsat zone
+  aliases: []
+  label: sat + unsat zone
+  unit: m/day
+  role: output
+  file: basin/patch daily output
+  metric: nse
+  rank: 5
+- name: snowpack.water_equivalent_depth
+  aliases: []
+  label: snowpack.water_equivalent_depth
+  unit: m
+  role: output
+  file: patch daily output
+  metric: nse
+  rank: 4
+- name: proj_lai / effective_lai
+  aliases: []
+  label: proj_lai / effective_lai
+  unit: m^2/m^2
+  role: output
+  file: stratum/patch daily output
+  metric: nse
+  rank: 6
+- name: NPP
+  aliases: []
+  label: cs.net_psn
+  unit: kgC/m^2/day
+  role: output
+  file: stratum daily growth output
+  metric: nse
+  rank: 7
+- name: streamflow_NO3 / streamflow_DON
+  aliases: []
+  label: streamflow_NO3 / streamflow_DON
+  unit: kgN/m^2/day
+  role: output
+  file: basin daily output
+  metric: nse
+  rank: 2
+- name: soil_cs.totalc / litter_cs.totalc
+  aliases: []
+  label: soil_cs.totalc / litter_cs.totalc
+  unit: kgC/m^2
+  role: output
+  file: patch daily/yearly output
+  metric: pbias
+  rank: 8
+- name: soil moisture
+  aliases: []
+  label: soil moisture
+  unit: m (storage) or dimensionless (relative saturation)
+  role: output
+  file: patch daily output
+  metric: nse
+  rank: 9
+decision_handles:
+  FORCING_SOURCE:
+  - CO2
+  - Kdown_diffuse
+  - Kdown_direct
+  - daily maximum temperature
+  - daily minimum temperature
+  - daytime_rain_duration
+  - precipitation, rain+snow
+  - relative_humidity
+  - wind
+  UNIT_SYSTEM:
+  - surface saturated hydraulic conductivity
+  PARAMETER_SELECTION:
+  - Brooks-Corey
+  - air-entry pressure
+  - epc.allocation_flag
+  - epc.height_to_stem_coef
+  - epc.leaf_turnover
+  - epc.livewood_turnover
+  - epc.max_lai
+  - epc.veg_type
+  - gw1, saturation-to-groundwater fraction
+  - gw2, groundwater recession
+  - impervious_fraction / irrigation / fertilizer_NO3 / fertilizer_NH4
+  - lapse_rate / atm_trans_lapse_rate / dewpoint_lapse_rate
+  - porosity_0
+  - porosity_decay
+  - soil_depth
+  - specific leaf area
+  - surface saturated hydraulic conductivity
+  - transmissivity decay parameter
+  BOUNDARY_CONDITIONS:
+  - -s m_mult Ksat_mult, -sv vertical, -svalt pore_size/psi_air_entry
+  - .flow
+  - TEC
+  - leaf expansion budgets
+  - sat_deficit / unsat_storage / rz_storage / detention_store
+  - snowpack.water_equivalent_depth
+  - soil_cs.*, litter_cs.*, cs.leafc, cs.frootc, leafn, frootn
+  SPATIAL_DOMAIN:
+  - -r explicit routing, -g C/N cycling, -gw groundwater, -b basin output, -p patch output, -DLIU_NETCDF_READER
+    compile-time NetCDF
+  - .hdr
+  - .world
+  - base station file
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s2_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: streamflow > 0.1 m/day/m^2 for humid watersheds
+  severity: silent
+- id: dt_002
+  stage: s7_output_parsing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: streamflow comparison off by orders of magnitude
+  severity: silent
+- id: dt_003
+  stage: s2_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: tmax > 200 or tmin > 200
+  severity: silent
+- id: dt_004
+  stage: s3_soil_params
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: soil_depth > 50 m in .def file
+  severity: silent
+- id: dt_005
+  stage: s3_soil_params
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Ksat_0 > 200 m/day in .def file
+  severity: silent
+- id: dt_006
+  stage: s3_soil_params
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: porosity_0 > 1.0
+  severity: fatal
+- id: dt_007
+  stage: s1_domain
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: slope or aspect values < 6.28 in worldfile
+  severity: silent
+- id: dt_008
+  stage: s1_domain
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: patch area values very small in worldfile
+  severity: silent
+- id: dt_009
+  stage: s5_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: initial carbon pools > 10 kg/m^2 in worldfile
+  severity: silent
+- id: dt_010
+  stage: s3_soil_params
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: psi_air_entry very large or very small in .def file
+  severity: silent
+- id: dt_011
+  stage: s1_domain
+  failure_domain: format_error
+  root_cause: IO_FORMAT
+  regex: Segfault or wrong values in construct_*.c
+  severity: fatal
+- id: dt_012
+  stage: s6_execution
+  failure_domain: initialization
+  root_cause: INITIALIZATION
+  regex: leafc drops to 0 or psn is always 0 with -g flag
+  severity: silent
+- id: dt_013
+  stage: s6_execution
+  failure_domain: parameter_error
+  root_cause: RUNTIME
+  regex: floating point exception or infinite loop
+  severity: fatal
+- id: dt_014
+  stage: s6_execution
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: output file size = 0 or no output files created
+  severity: silent
+- id: dt_015
+  stage: s6_execution
+  failure_domain: format_error
+  root_cause: RUNTIME
+  regex: Segmentation fault (core dumped)
+  severity: fatal
+- id: dt_016
+  stage: s6_execution
+  failure_domain: build_error
+  root_cause: BUILD
+  regex: undefined reference to nc_open
+  severity: fatal
+- id: dt_017
+  stage: s5_parameters
+  failure_domain: parameter_error
+  root_cause: OUTPUT
+  regex: sum of cover_fraction > 1.0 for strata in a patch
+  severity: silent
+- id: dt_018
+  stage: s6_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: NaN or negative sat_deficit in output
+  severity: fatal
+- id: dt_019
+  stage: s3_climate_forcing
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: Kdown constant in 7-8d blocks; 'drought stress mortality' in log
+  severity: critical
+- id: dt_020
+  stage: s3_climate_forcing
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: Kdown constant daily; tmax-tmin = constant in climate files
+  severity: moderate
+- id: dt_021
+  stage: s4_vegetation
+  failure_domain: source_code_bug
+  root_cause: OTHER
+  regex: trans≈0 whenever precip>0; trans normal when precip=0
+  severity: critical
+- id: dt_022
+  stage: s4_vegetation
+  failure_domain: missing_climate_input
+  root_cause: OTHER
+  regex: trans=0 when precip>0; occurs 84%+ of days in humid basins
+  severity: critical
+- id: dt_023
+  stage: s7_output_parsing
+  failure_domain: obs_file_encoding
+  root_cause: IO_FORMAT
+  regex: 'UnicodeDecodeError: ''utf-8'' codec can''t decode byte 0xb0'
+  severity: critical
+- id: dt_024
+  stage: s7_output_parsing
+  failure_domain: obs_date_parsing
+  root_cause: IO_FORMAT
+  regex: obs_days ≈ 65 per year; obs Q 10x below expected
+  severity: silent
+calibration:
+  params:
+  - surface saturated hydraulic conductivity
+  - transmissivity decay parameter
+  - porosity_0
+  - porosity_decay
+  - Brooks-Corey
+  - air-entry pressure
+  - soil_depth
+  - epc.max_lai
+  - specific leaf area
+  - epc.leaf_turnover
+  - epc.livewood_turnover
+  - epc.height_to_stem_coef
+  - epc.allocation_flag
+  - epc.veg_type
+  - gw1, saturation-to-groundwater fraction
+  - gw2, groundwater recession
+  - lapse_rate / atm_trans_lapse_rate / dewpoint_lapse_rate
+  targets:
+  - streamflow
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

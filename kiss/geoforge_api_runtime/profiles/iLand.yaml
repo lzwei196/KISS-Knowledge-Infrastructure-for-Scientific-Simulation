@@ -1,0 +1,572 @@
+schema: kimem-profile-0.1
+model: iLand
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/_paths.py
+  stage: null
+  function: forcing_prep
+- path: tools/build_tree_init.py
+  stage: null
+  function: output_processing
+- path: tools/check_ru_climate_tables.py
+  stage: null
+  function: forcing_prep
+- path: tools/configure_disturbance.py
+  stage: null
+  function: parameter_estimation
+- path: tools/configure_management.py
+  stage: null
+  function: config_generation
+- path: tools/convert_climate_to_iland.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_soil_to_iland.py
+  stage: null
+  function: parameter_estimation
+- path: tools/download_demo.py
+  stage: null
+  function: forcing_prep
+- path: tools/inspect_climate_db.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_iland_output.py
+  stage: null
+  function: output_processing
+- path: tools/prepare_project_xml.py
+  stage: null
+  function: config_generation
+- path: tools/run_iland.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_pipeline.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: min_temp
+  aliases: []
+  label: min_temp
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: daily Tmin; Kelvin input read as ~250-300 degC and kills trees
+  source_kind: forcing
+- name: max_temp
+  aliases: []
+  label: max_temp
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: daily Tmax; older v0.7 format used average daytime temperature, current format requires Tmin+Tmax
+  source_kind: forcing
+- name: prec
+  aliases: []
+  label: prec
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: total daily precipitation; kg m-2 s-1 / mm s-1 inputs (not x86400) yield ~3.15e7 or near-zero P
+  source_kind: forcing
+- name: rad
+  aliases: []
+  label: rad
+  unit: MJ m-2 day-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: global shortwave daily sum; W m-2 (x0.0864) confusion drives NPP near-zero or implausibly high
+  source_kind: forcing
+- name: vpd
+  aliases: []
+  label: vpd
+  unit: kPa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: mean daytime vapour-pressure deficit; Pa-vs-kPa error causes false drought stress; may be approximated from
+    Tmin/Tmax with 10-30% error when source lacks RH
+  source_kind: forcing
+- name: atmospheric_CO2
+  aliases: []
+  label: atmospheric_CO2
+  unit: ppm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: CO2 fertilization/productivity response under climate-change pathways
+  source_kind: forcing
+- name: species_physiological_parameters
+  aliases: []
+  label: species_physiological_parameters
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: ~150 species globally; activated individually via the 'active' column or <species.enabledSpecies>
+  source_kind: dataset_lookup
+- name: lip_stamps
+  aliases: []
+  label: lip_stamps
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: precomputed offline from species crown geometry; missing/mismatched file fails LIP load for that species
+  source_kind: dataset_lookup
+- name: availableNitrogen
+  aliases: []
+  label: availableNitrogen
+  unit: kg N ha-1 yr-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: plant-available N, 50-200 typical; g N m-2 yr-1 source needs x10
+  source_kind: user_provided
+- name: soilDepth
+  aliases: []
+  label: soilDepth
+  unit: cm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: root-accessible depth; metres source needs x100
+  source_kind: user_provided
+- name: soil_texture
+  aliases: []
+  label: soil_texture
+  unit: '%'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: drives van-Genuchten / Cosby (1984) pedotransfer retention parameters and water-holding capacity
+  source_kind: user_provided
+- name: soil_decomposition_rates
+  aliases: []
+  label: soil_decomposition_rates
+  unit: yr-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: ICBM/2N first-order decomposition rates; day-1 source needs x365; default k(SOM)=0.02 if absent
+  source_kind: calibrated
+- name: soilHumificationRate
+  aliases: []
+  label: soilHumificationRate
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: ICBM/2N humification fraction (fraction of decomposed C routed to SOM); default h=0.3 if absent
+  source_kind: calibrated
+- name: lightExtinctionCoefficient
+  aliases: []
+  label: lightExtinctionCoefficient
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Beer-Lambert canopy light extinction k; XML-overridable
+  source_kind: default
+- name: epsilon_LUE
+  aliases: []
+  label: epsilon_LUE
+  unit: gC MJ-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: max radiation/light-use efficiency alpha_c scaling 3-PG GPP; default routed into every species response,
+    not always in docs
+  source_kind: default
+- name: tree_initialization
+  aliases: []
+  label: tree_initialization
+  unit: mixed
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: density is within-RU clumping [0..1], 0=random/1=clumped
+  source_kind: user_provided
+- name: initial_soil_CN_pools
+  aliases: []
+  label: initial_soil_CN_pools
+  unit: kg ha-1
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: initial ICBM/2N litter, downed-wood and SOM pools; t/ha source needs x1000
+  source_kind: user_provided
+- name: stand_grid
+  aliases: []
+  label: stand_grid
+  unit: integer cell IDs
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: CRS must match the DEM; iLand does no reprojection
+  source_kind: user_provided
+- name: resource_unit_environment
+  aliases: []
+  label: resource_unit_environment
+  unit: mixed
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: commas in rows break the parser; each model.climate.tableName must exist in the climate DB or the RU silently
+    runs all-zero climate
+  source_kind: user_provided
+- name: dem
+  aliases: []
+  label: dem
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: drives slope/aspect radiation correction and wind topographic factor
+  source_kind: user_provided
+- name: simulation_world_geometry
+  aliases: []
+  label: simulation_world_geometry
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: cellSize other than 2 m is hard-coded in many places; do not change
+  source_kind: user_provided
+- name: climate_batch_window
+  aliases: []
+  label: climate_batch_window
+  unit: years
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: batchYears > rows in climate table silently pads/cycles the tail year; sampling index >= batchYears aborts
+  source_kind: user_provided
+- name: management_regime
+  aliases: []
+  label: management_regime
+  unit: mixed
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: thinning/clearcut/planting schedule; mutually exclusive classic-vs-ABE path
+  source_kind: user_provided
+- name: disturbance_module_settings
+  aliases: []
+  label: disturbance_module_settings
+  unit: mixed
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: disturbance modules need multi-year runs; mis-set referenceClimate/KBDI/wind.speed yield silent zero activity
+  source_kind: user_provided
+- name: time_events
+  aliases: []
+  label: time_events
+  unit: mixed
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: year-keyed parameter overrides applied during the run
+  source_kind: user_provided
+- name: NPP
+  aliases: []
+  label: NPP
+  unit: kg / ha / yr (per-species landscape aggregate)
+  role: output
+  file: landscape / stand / production_month tables in output.sqlite
+  metric: nse
+  rank: 1
+- name: GPP
+  aliases: []
+  label: GPP
+  unit: kg / m2 (monthly per species)
+  role: output
+  file: production_month table
+  metric: nse
+  rank: 2
+- name: basal_area
+  aliases: []
+  label: basal_area
+  unit: m2 / ha
+  role: output
+  file: landscape / stand tables
+  metric: nse
+  rank: 4
+- name: volume
+  aliases: []
+  label: volume
+  unit: m3 / ha
+  role: output
+  file: landscape / stand tables
+  metric: nse
+  rank: 5
+- name: total_carbon
+  aliases: []
+  label: total_carbon
+  unit: kg C / ha (pools); NEP / NPP / Rh kg C / ha / yr (fluxes)
+  role: output
+  file: carbon / carbonflow tables
+  metric: pbias
+  rank: 6
+- name: annual_et
+  aliases: []
+  label: annual_et
+  unit: mm / yr
+  role: output
+  file: water table
+  metric: nse
+  rank: 3
+- name: annual_runoff
+  aliases: []
+  label: annual_runoff
+  unit: mm / yr
+  role: output
+  file: water table
+  metric: nse
+  rank: 7
+- name: disturbed_area
+  aliases: []
+  label: disturbed_area
+  unit: ha
+  role: output
+  file: wind / barkbeetle / fire / landscape_removed tables
+  metric: csi
+  rank: 8
+- name: stem_count
+  aliases: []
+  label: stem_count
+  unit: trees / ha
+  role: output
+  file: landscape / stand tables
+  metric: nse
+  rank: 9
+decision_handles:
+  FORCING_SOURCE:
+  - atmospheric_CO2
+  - max_temp
+  - min_temp
+  - prec
+  - rad
+  - vpd
+  UNIT_SYSTEM:
+  - availableNitrogen
+  - initial_soil_CN_pools
+  - prec
+  - rad
+  - soilDepth
+  - soil_decomposition_rates
+  PARAMETER_SELECTION:
+  - availableNitrogen
+  - epsilon_LUE
+  - lightExtinctionCoefficient
+  - lip_stamps
+  - soilDepth
+  - soilHumificationRate
+  - soil_decomposition_rates
+  - soil_texture
+  - species_physiological_parameters
+  BOUNDARY_CONDITIONS:
+  - climate_batch_window
+  - disturbance_module_settings
+  - initial_soil_CN_pools
+  - management_regime
+  - simulation_world_geometry
+  - time_events
+  - tree_initialization
+  SPATIAL_DOMAIN:
+  - dem
+  - resource_unit_environment
+  - stand_grid
+dependencies:
+  LRI: []
+failure_patterns:
+- id: iland_qt6_compile
+  stage: null
+  failure_domain: build_failure
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: iland_libqt6_missing
+  stage: null
+  failure_domain: runtime_environment
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: iland_qpa_offscreen
+  stage: null
+  failure_domain: runtime_environment
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: iland_invalid_xml
+  stage: null
+  failure_domain: config_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: iland_path_resolution
+  stage: null
+  failure_domain: config_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: iland_qsql_db_not_open
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: null
+- id: iland_precip_unit
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: iland_radiation_unit
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: iland_vpd_unit
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: iland_temperature_unit
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: iland_climate_table_too_short
+  stage: null
+  failure_domain: data_error
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: iland_random_sampling_index
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: null
+- id: iland_lip_missing
+  stage: null
+  failure_domain: data_error
+  root_cause: PLATFORM
+  regex: null
+  severity: null
+- id: iland_species_not_active
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: null
+- id: iland_barkbeetle_no_outbreak
+  stage: null
+  failure_domain: behavioral
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: iland_wind_no_damage
+  stage: null
+  failure_domain: behavioral
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: iland_fire_module_silent
+  stage: null
+  failure_domain: behavioral
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: iland_output_overwrite
+  stage: null
+  failure_domain: workflow
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: iland_huge_tree_table
+  stage: null
+  failure_domain: io_performance
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: iland_water_balance_residual
+  stage: null
+  failure_domain: data_quality
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: iland_demo_environment_collapsed_to_one_climate
+  stage: null
+  failure_domain: data_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: iland_fatal_error_but_exit_zero
+  stage: null
+  failure_domain: silent_failure
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: iland_carbonflow_ru_rows_every_tenth_year
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: null
+- id: iland_disturbance_switch_hits_output_table
+  stage: null
+  failure_domain: silent_failure
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: iland_npp_per_stockable_ha
+  stage: null
+  failure_domain: unit_error
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: iland_areal_mean_scored_as_point_series
+  stage: null
+  failure_domain: validation
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: iland_single_realisation_stochastic_temporal_score
+  stage: null
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: iland_regional_aggregate_trend_match_unreported
+  stage: null
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration:
+  params:
+  - soil_decomposition_rates
+  - soilHumificationRate
+  targets:
+  - NPP
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

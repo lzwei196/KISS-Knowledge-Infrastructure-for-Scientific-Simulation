@@ -1,0 +1,584 @@
+schema: kimem-profile-0.1
+model: PISCES
+ki_dir: <server-root>
+stages:
+- s0_overview
+- s1_namelist
+- s2_run_and_outputs
+- s3_traps_and_units
+- s4_diagnostics
+- s5_pisces_vs_other_bgc
+operators:
+- path: tools/check_pisces_carbonate_balance.py
+  stage: null
+  function: output_processing
+- path: tools/inspect_pisces_diagnostics.py
+  stage: null
+  function: output_processing
+- path: tools/setup_pisces_namelist.py
+  stage: null
+  function: forcing_prep
+- path: tools/validate_pisces_run.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: u, v, w
+  aliases: []
+  label: u, v, w
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Used by TOP to transport PISCES tracers; PISCES itself does not advect.
+  source_kind: forcing
+- name: temperature T
+  aliases: []
+  label: temperature T
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Sets temperature-dependent max growth rate mu = a*b^(cT) and Q10 ~1.9 grazing/respiration; precomputed in
+    p4zint.
+  source_kind: forcing
+- name: salinity S
+  aliases: []
+  label: salinity S
+  unit: 1e-3
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Enters carbonate-system equilibrium constants in p4zche.
+  source_kind: forcing
+- name: shortwave radiation qsr
+  aliases: []
+  label: shortwave radiation qsr
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Converted to PAR via parlux fraction and attenuated in 3 RGB wavebands (p4zopt).
+  source_kind: forcing
+- name: atcco2 / ln_co2int
+  aliases: []
+  label: atcco2 / ln_co2int
+  unit: uatm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives air-sea CO2 flux; uatm, NOT ppm (unit confusion breaks p4zche carbonate chemistry).
+  source_kind: forcing
+- name: ln_dust / sn_dust
+  aliases: []
+  label: ln_dust / sn_dust
+  unit: kg/m2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: External Fe source; default off.
+  source_kind: forcing
+- name: DOC
+  aliases:
+  - DIN
+  - DIP
+  label: ln_river
+  unit: concentration loads
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Coastal nutrient/alkalinity source; default off; recommended for multi-decadal closure.
+  source_kind: forcing
+- name: ln_ndepo
+  aliases: []
+  label: ln_ndepo
+  unit: mol-N/m2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: External fixed-N source; default off.
+  source_kind: forcing
+- name: concnno3
+  aliases: []
+  label: concnno3
+  unit: mol-N/L
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Nitrate half-saturation, nano-phytoplankton (default 1e-6).
+  source_kind: calibrated
+- name: concdno3
+  aliases: []
+  label: concdno3
+  unit: mol-N/L
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Nitrate half-saturation, diatoms (default 3e-6).
+  source_kind: calibrated
+- name: concnfer
+  aliases: []
+  label: concnfer
+  unit: mol-Fe/L
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Iron half-saturation, nano-phytoplankton (default 1.5e-9); raise in HNLC regimes.
+  source_kind: calibrated
+- name: concdfer
+  aliases: []
+  label: concdfer
+  unit: mol-Fe/L
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Iron half-saturation, diatoms (default 4.5e-9).
+  source_kind: calibrated
+- name: xksi1
+  aliases: []
+  label: xksi1
+  unit: mol-Si/L
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Silicate half-saturation for diatom growth (default 8e-6).
+  source_kind: calibrated
+- name: caco3r
+  aliases: []
+  label: caco3r
+  unit: '1'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Mean CaCO3:POC rain ratio (default 0.12; regional 0.05-0.20).
+  source_kind: calibrated
+- name: wsbio
+  aliases: []
+  label: wsbio
+  unit: m/d
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Small POC sinking speed (default 2).
+  source_kind: calibrated
+- name: wsbio2
+  aliases: []
+  label: wsbio2
+  unit: m/d
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Big POC/GOC sinking speed (default 50); sets vertical CFL with TOP; m/d NOT m/s.
+  source_kind: calibrated
+- name: pislopen / pisloped
+  aliases: []
+  label: pislopen / pisloped
+  unit: (W/m2)^-1 d^-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: P-I slope for nano / diatom photosynthesis (default 2).
+  source_kind: calibrated
+- name: chlcnm / chlcdm
+  aliases: []
+  label: chlcnm / chlcdm
+  unit: mg-Chl/mg-C
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Maximum Chl:C ratio for nano / diatoms (default 0.033 / 0.05).
+  source_kind: calibrated
+- name: parlux
+  aliases: []
+  label: parlux
+  unit: 1 (fraction 0.30-0.55)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: PAR fraction of shortwave (default 0.43); dimensionless fraction, NEVER a percent.
+  source_kind: calibrated
+- name: nitrfix
+  aliases: []
+  label: nitrfix
+  unit: mol-N/L/d
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: N2 fixation rate (default 1.3e-11).
+  source_kind: calibrated
+- name: kdca / nca
+  aliases: []
+  label: kdca / nca
+  unit: '1'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: CaCO3 dissolution rate constant / Henry exponent on omega (default 6 / 1).
+  source_kind: calibrated
+- name: xremik
+  aliases: []
+  label: xremik
+  unit: 1/d
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: DOC remineralization rate (default ~0.3); too low -> unbounded DOC growth.
+  source_kind: calibrated
+- name: xkdoc
+  aliases: []
+  label: xkdoc
+  unit: mol-C/L
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Half-saturation for DOC remineralization (default 417e-6).
+  source_kind: calibrated
+- name: initial 24-tracer field
+  aliases: []
+  label: initial 24-tracer field
+  unit: mol-C/L (eq/L Alkalini)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Cold start typically from interior carbon/nutrient climatology; concentrations are mol-C/L, NOT mol/m3.
+  source_kind: dataset_lookup
+- name: hi
+  aliases: []
+  label: hi
+  unit: mol/L
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Newton solver seed for the carbonate system.
+  source_kind: dataset_lookup
+- name: variant selector ln_p4z
+  aliases: []
+  label: variant selector ln_p4z
+  unit: logical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Exactly one of ln_p2z/ln_p4z/ln_p6z must be .true.; this dag describes ln_p4z (24-tracer standard).
+  source_kind: user_provided
+- name: TOP
+  aliases: []
+  label: TOP activation gate ln_pisces
+  unit: logical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Must be .true. in addition to the variant gate; both required or biology silently never runs.
+  source_kind: user_provided
+- name: climatological damping ln_pisdmp / nn_pisdmp
+  aliases: []
+  label: climatological damping ln_pisdmp / nn_pisdmp
+  unit: logical / time-steps
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Newtonian relaxation toward global-mean restoring targets; needed to bound DIC/Alk drift on long runs.
+  source_kind: user_provided
+- name: diurnal PAR cycle ln_p4z_dcyc
+  aliases: []
+  label: diurnal PAR cycle ln_p4z_dcyc
+  unit: logical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Recommended for tropical/subtropical studies to resolve diurnal chlorophyll.
+  source_kind: user_provided
+- name: sea-ice tracer rejection nn_ice_tr
+  aliases: []
+  label: sea-ice tracer rejection nn_ice_tr
+  unit: integer
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Set to 1 (with prescribed ice tracer values) when SI3 is active, else brine rejection is ignored.
+  source_kind: user_provided
+- name: ligand activation ln_ligand
+  aliases: []
+  label: ligand activation ln_ligand
+  unit: logical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Activates prognostic Fe ligand tracer; aborts if block missing/inconsistent.
+  source_kind: user_provided
+- name: sediment activation ln_sediment
+  aliases: []
+  label: sediment activation ln_sediment
+  unit: logical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Activates the SED early-diagenesis sub-package with bottom-flux coupling.
+  source_kind: user_provided
+- name: CHL
+  aliases: []
+  label: CHL
+  unit: mg-Chl/m3
+  role: output
+  file: '*_diad_T.nc / *_ptrc_T.nc (XIOS)'
+  metric: csi
+  rank: 1
+- name: NO3
+  aliases: []
+  label: NO3
+  unit: mol-N/L
+  role: output
+  file: '*_ptrc_T.nc (XIOS)'
+  metric: pbias
+  rank: 3
+- name: O2
+  aliases: []
+  label: O2
+  unit: mol-O2/L
+  role: output
+  file: '*_ptrc_T.nc (XIOS)'
+  metric: csi
+  rank: 4
+- name: DIC
+  aliases: []
+  label: DIC
+  unit: mol-C/L
+  role: output
+  file: '*_ptrc_T.nc (XIOS)'
+  metric: csi
+  rank: 5
+- name: Alkalini
+  aliases: []
+  label: Alkalini
+  unit: eq/L
+  role: output
+  file: '*_ptrc_T.nc (XIOS)'
+  metric: csi
+  rank: 6
+- name: Cflx
+  aliases: []
+  label: Cflx
+  unit: mol-C/m2/s
+  role: output
+  file: '*_diad_T.nc (XIOS)'
+  metric: csi
+  rank: 7
+- name: INTPP
+  aliases: []
+  label: INTPP
+  unit: mol-C/m2/s
+  role: output
+  file: '*_diad_T.nc (XIOS)'
+  metric: csi
+  rank: 2
+- name: EPC100
+  aliases: []
+  label: EPC100
+  unit: mol-C/m2/s
+  role: output
+  file: '*_diad_T.nc (XIOS)'
+  metric: nse
+  rank: 8
+- name: OmegaA
+  aliases: []
+  label: OmegaA
+  unit: '1'
+  role: output
+  file: '*_diad_T.nc (XIOS)'
+  metric: csi
+  rank: 9
+decision_handles:
+  FORCING_SOURCE:
+  - DIN
+  - DIP
+  - DOC
+  - atcco2 / ln_co2int
+  - ln_dust / sn_dust
+  - ln_ndepo
+  - salinity S
+  - shortwave radiation qsr
+  - temperature T
+  - u, v, w
+  UNIT_SYSTEM:
+  - atcco2 / ln_co2int
+  - shortwave radiation qsr
+  PARAMETER_SELECTION:
+  - caco3r
+  - chlcnm / chlcdm
+  - concdfer
+  - concdno3
+  - concnfer
+  - concnno3
+  - kdca / nca
+  - nitrfix
+  - parlux
+  - pislopen / pisloped
+  - wsbio
+  - wsbio2
+  - xkdoc
+  - xksi1
+  - xremik
+  BOUNDARY_CONDITIONS:
+  - TOP
+  - climatological damping ln_pisdmp / nn_pisdmp
+  - diurnal PAR cycle ln_p4z_dcyc
+  - hi
+  - initial 24-tracer field
+  - sea-ice tracer rejection nn_ice_tr
+  - variant selector ln_p4z
+  PHYSICS_OPTIONS:
+  - ligand activation ln_ligand
+  - sediment activation ln_sediment
+dependencies:
+  POC: []
+  GOC: []
+failure_patterns:
+- id: dt_001
+  stage: s1_namelist
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s2_run_and_outputs
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: null
+  severity: silent
+- id: dt_003
+  stage: s2_run_and_outputs
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_004
+  stage: s1_namelist
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_005
+  stage: s1_namelist
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_006
+  stage: s1_namelist
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_007
+  stage: s1_namelist
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s1_namelist
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s1_namelist
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_010
+  stage: s1_namelist
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s2_run_and_outputs
+  failure_domain: grid_coupling
+  root_cause: NUMERICAL
+  regex: null
+  severity: fatal
+- id: dt_012
+  stage: s4_diagnostics
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s4_diagnostics
+  failure_domain: validation
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s4_diagnostics
+  failure_domain: configuration
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s4_diagnostics
+  failure_domain: validation
+  root_cause: PARAMETER
+  regex: null
+  severity: silent
+- id: dt_016
+  stage: s2_run_and_outputs
+  failure_domain: grid_coupling
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: s4_diagnostics
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_018
+  stage: s2_run_and_outputs
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: fatal
+- id: dt_019
+  stage: s4_diagnostics
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: warning
+- id: dt_020
+  stage: s1_namelist
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: null
+  severity: warning
+calibration:
+  params:
+  - concnno3
+  - concdno3
+  - concnfer
+  - concdfer
+  - xksi1
+  - caco3r
+  - wsbio
+  - wsbio2
+  - pislopen / pisloped
+  - chlcnm / chlcdm
+  - parlux
+  - nitrfix
+  - kdca / nca
+  - xremik
+  - xkdoc
+  targets:
+  - CHL
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

@@ -1,0 +1,432 @@
+schema: kimem-profile-0.1
+model: ForeFire
+ki_dir: <server-root>
+stages:
+- s1_landscape_data
+- s2_fuel_parameters
+- s3_simulation_scripting
+- s4_execution
+- s5_output_parsing
+operators:
+- path: tools/convert_fuel_params.py
+  stage: null
+  function: unit_conversion
+- path: tools/convert_landscape_to_nc.py
+  stage: null
+  function: spatial_processing
+- path: tools/parse_forefire_output.py
+  stage: null
+  function: spatial_processing
+- path: tools/prepare_fire_case.py
+  stage: null
+  function: spatial_processing
+- path: tools/run_forefire.py
+  stage: null
+  function: forcing_prep
+- path: tools/validate_spread.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: windU eastward, windV northward
+  aliases: []
+  label: windU eastward, windV northward
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Primary driver of wind-driven spread; enters the ROS wind factor. Must be m/s; time-varying wind triggers
+    use absolute time from domain start.
+  source_kind: forcing
+- name: dead Md / live Ml, optional moisture layer
+  aliases: []
+  label: dead Md / live Ml, optional moisture layer
+  unit: fraction
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Raises ignition energy and lowers ROS; spread stops above the moisture of extinction.
+  source_kind: forcing
+- name: air temperature
+  aliases: []
+  label: air temperature
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Used in the Balbi ignition-energy balance; Kelvin required (Celsius gives negative ignition energy).
+  source_kind: forcing
+- name: altitude
+  aliases: []
+  label: altitude
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Topography; internal slope (and aspect) are derived from altitude and drive slope-driven spread. A flat
+    layer yields slope factor = 0.
+  source_kind: dataset_lookup
+- name: fuel index
+  aliases: []
+  label: fuel index
+  unit: integer index
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Index 0 should be non-burnable (e=0). Max index in the raster must be < number of fuel rows or an out-of-bounds
+    read occurs.
+  source_kind: dataset_lookup
+- name: Rothermel/Balbi SI set
+  aliases: []
+  label: Rothermel/Balbi SI set
+  unit: mixed SI (kg/m3, 1/m, m, kg/m2, J/kg, K)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Rothermel/Balbi require SI in the CSV and convert internally to Imperial; do NOT pre-convert. me is a fraction
+    here. Applies to Rothermel and Balbi propagation models.
+  source_kind: calibrated
+- name: RothermelAndrews2018 Imperial set
+  aliases: []
+  label: RothermelAndrews2018 Imperial set
+  unit: imperial (tons/acre, ft, 1/ft, lb/ft3, BTU/lb, %)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: RothermelAndrews2018 consumes Imperial fuel parameters directly (no internal conversion of fuel params).
+    Dme_pc is a percentage. Applies to the RothermelAndrews2018 model only.
+  source_kind: calibrated
+- name: ignition points / initial fire front
+  aliases: []
+  label: ignition points / initial fire front
+  unit: UTM m (or lon/lat degrees), time s
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Seeds the initial front(s); multiple and delayed ignitions are supported. Must lie within the loaded domain
+    bounds and on burnable fuel.
+  source_kind: user_provided
+- name: loaded landscape state / domain extent
+  aliases: []
+  label: loaded landscape state / domain extent
+  unit: UTM m
+  role: input
+  group: initial_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Establishes the domain SW/NE corners and the t=0 landscape fields before ignition.
+  source_kind: dataset_lookup
+- name: propagationModel
+  aliases: []
+  label: propagationModel
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects the rate-of-spread model; MUST match the fuels-table unit system. Engine default is Iso (isotropic),
+    not Rothermel/Balbi — omitting it gives trivial constant spread.
+  source_kind: user_provided
+- name: spatialIncrement
+  aliases: []
+  label: spatialIncrement
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Lagrangian space step used in dt = ds/speed; controls integration accuracy/CFL. Sub-1 m values over large
+    domains create millions of nodes and can hang.
+  source_kind: user_provided
+- name: perimeterResolution
+  aliases: []
+  label: perimeterResolution
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Target spacing between fire-front nodes (re-meshing resolution).
+  source_kind: user_provided
+- name: ROS
+  aliases: []
+  label: relax
+  unit: dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Temporal relaxation of node speed: speed = (1-relax)*speed + relax*newSpeed.'
+  source_kind: user_provided
+- name: windReductionFactor
+  aliases: []
+  label: windReductionFactor
+  unit: dimensionless (0-1)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Midflame wind reduction for canopy effects. When < 1.0 Rothermel also switches to the Andrews/Cruz/Rothermel
+    (2013) wind-cap formula Uf=96.81*Ir^(1/3) - an undocumented coupling. Set 0 suppresses wind entirely.
+  source_kind: user_provided
+- name: propagationSpeedAdjustmentFactor
+  aliases: []
+  label: propagationSpeedAdjustmentFactor
+  unit: dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Global multiplier on computed ROS.
+  source_kind: user_provided
+- name: minSpeed / minimalPropagativeFrontDepth
+  aliases: []
+  label: minSpeed / minimalPropagativeFrontDepth
+  unit: m/s, m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Stop thresholds: minimum propagation speed and minimum front depth for continued propagation.'
+  source_kind: user_provided
+- name: time advancement command
+  aliases: []
+  label: time advancement command
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Without a step/goTo the simulation stays at t=0 and produces no advancement.
+  source_kind: user_provided
+- name: dumpMode / output format
+  aliases: []
+  label: dumpMode / output format
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects serialization format for emitted fronts.
+  source_kind: user_provided
+- name: arrival_time_of_front
+  aliases: []
+  label: arrival_time_of_front
+  unit: s (seconds from domain start; 0 = never burned)
+  role: output
+  file: ForeFire.0.nc (NetCDF), via save[]
+  metric: csi
+  rank: 2
+- name: fire_front_perimeter
+  aliases: []
+  label: fire_front_perimeter
+  unit: UTM m (polygon geometry)
+  role: output
+  file: GeoJSON / KML via print[...], dumpMode geojson|kml
+  metric: csi
+  rank: 3
+- name: burned_area
+  aliases: []
+  label: burned_area
+  unit: ha
+  role: output
+  file: post-processing of the burning map / perimeters
+  metric: pbias
+  rank: 1
+- name: rate_of_spread
+  aliases: []
+  label: rate_of_spread
+  unit: m/s
+  role: output
+  file: speed field in the NetCDF output path; per-node .ff records
+  metric: nse
+  rank: 4
+- name: fire_line_intensity
+  aliases: []
+  label: fire_line_intensity
+  unit: kW/m
+  role: output
+  file: post-processing of ROS, fuel load and heat of combustion
+  metric: pbias
+  rank: 5
+decision_handles:
+  FORCING_SOURCE:
+  - air temperature
+  - dead Md / live Ml, optional moisture layer
+  - windU eastward, windV northward
+  PARAMETER_SELECTION:
+  - Rothermel/Balbi SI set
+  - RothermelAndrews2018 Imperial set
+  - altitude
+  - fuel index
+  UNIT_SYSTEM:
+  - Rothermel/Balbi SI set
+  - RothermelAndrews2018 Imperial set
+  - propagationModel
+  BOUNDARY_CONDITIONS:
+  - ROS
+  - dumpMode / output format
+  - ignition points / initial fire front
+  - minSpeed / minimalPropagativeFrontDepth
+  - perimeterResolution
+  - propagationModel
+  - propagationSpeedAdjustmentFactor
+  - spatialIncrement
+  - time advancement command
+  - windReductionFactor
+  SPATIAL_DOMAIN:
+  - loaded landscape state / domain extent
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s1_landscape_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_002
+  stage: s1_landscape_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_003
+  stage: s2_fuel_params
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_004
+  stage: s2_fuel_params
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_005
+  stage: s2_fuel_params
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_006
+  stage: s2_fuel_params
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_007
+  stage: s1_landscape_data
+  failure_domain: data_format
+  root_cause: IO_FORMAT
+  regex: 'NetCDF: Unknown file format'
+  severity: fatal
+- id: dt_008
+  stage: s2_fuel_params
+  failure_domain: data_format
+  root_cause: IO_FORMAT
+  regex: segfault
+  severity: fatal
+- id: dt_009
+  stage: s1_landscape_data
+  failure_domain: data_format
+  root_cause: IO_FORMAT
+  regex: segfault
+  severity: fatal
+- id: dt_010
+  stage: s3_simulation_script
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_011
+  stage: s3_simulation_script
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_012
+  stage: s3_simulation_script
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_013
+  stage: s4_execution
+  failure_domain: build
+  root_cause: BUILD
+  regex: libnetcdf_c++4.so
+  severity: fatal
+- id: dt_014
+  stage: s4_execution
+  failure_domain: build
+  root_cause: IO_FORMAT
+  regex: fatal error.*netcdf
+  severity: fatal
+- id: dt_015
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: ''
+  severity: silent
+- id: dt_016
+  stage: s3_simulation_script
+  failure_domain: model_physics
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_017
+  stage: s3_simulation_script
+  failure_domain: model_physics
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_018
+  stage: s2_fuel_params
+  failure_domain: model_physics
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_019
+  stage: s1_landscape_data
+  failure_domain: data_format
+  root_cause: IO_FORMAT
+  regex: Domain variable not found|Skipping variable
+  severity: fatal
+- id: dt_020
+  stage: s1_landscape_data
+  failure_domain: data_format
+  root_cause: IO_FORMAT
+  regex: Numeric conversion not representable
+  severity: fatal
+- id: dt_021
+  stage: s4_execution
+  failure_domain: model_physics
+  root_cause: RUNTIME
+  regex: segfault|Segmentation fault
+  severity: fatal
+- id: dt_022
+  stage: s3_simulation_script
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_023
+  stage: s6_validation
+  failure_domain: data_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_024
+  stage: s4_execution
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: doesn't exist or no longer available
+  severity: fatal
+calibration:
+  params:
+  - Rothermel/Balbi SI set
+  - RothermelAndrews2018 Imperial set
+  targets:
+  - burned_area
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

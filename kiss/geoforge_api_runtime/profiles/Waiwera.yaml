@@ -1,0 +1,393 @@
+schema: kimem-profile-0.1
+model: Waiwera
+ki_dir: <server-root>
+stages:
+- s1_overview
+- s2_eos_and_thermodynamics
+- s5_mesh
+- s6_rock
+- s7_boundary_initial
+- s8_sources
+- s9_output
+operators:
+- path: tools/build_input_json.py
+  stage: null
+  function: validation
+- path: tools/build_mesh_radial.py
+  stage: null
+  function: validation
+- path: tools/build_rock_from_hwsd.py
+  stage: null
+  function: unit_conversion
+- path: tools/parse_h5_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_waiwera.py
+  stage: null
+  function: spatial_processing
+- path: tools/validate_mics_problem1.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: injection/production
+  aliases: []
+  label: injection/production
+  unit: kg/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Time-varying rates supplied through interpolation_tables; deliverability gives pressure-dependent production
+    q = -alpha*sum_p(kr_p*rho_p/mu_p)*(P-P0).
+  source_kind: user_provided
+- name: Injection enthalpy
+  aliases: []
+  label: Injection enthalpy
+  unit: J/kg
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Required for injection (rate>0); if omitted the model silently uses ambient cell enthalpy (default ~83.9
+    kJ/kg ~20 C water).
+  source_kind: user_provided
+- name: anisotropic kx,ky,kz
+  aliases: []
+  label: anisotropic kx,ky,kz
+  unit: m^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: mD must be converted to m^2 (x9.869e-16); harmonic-averaged at faces.
+  source_kind: calibrated
+- name: Porosity
+  aliases: []
+  label: Porosity
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Must be a fraction, not a percent.
+  source_kind: calibrated
+- name: rock
+  aliases: []
+  label: rock
+  unit: kg/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: Rock specific heat
+  aliases: []
+  label: Rock specific heat
+  unit: J/(kg.K)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: Wet / dry thermal conductivity
+  aliases: []
+  label: Wet / dry thermal conductivity
+  unit: W/(m.K)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Effective conductivity interpolated between wet and dry by liquid saturation internally.
+  source_kind: dataset_lookup
+- name: Relative permeability curve
+  aliases: []
+  label: Relative permeability curve
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: Capillary pressure curve
+  aliases: []
+  label: Capillary pressure curve
+  unit: Pa
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: Reservoir mesh geometry
+  aliases: []
+  label: Reservoir mesh geometry
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Cell indices in JSON are 0-based; radial/axisymmetric meshes require mesh.radial=true.
+  source_kind: user_provided
+- name: Initial primary-variable state
+  aliases: []
+  label: Initial primary-variable state
+  unit: Pa, degC, dimensionless
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: One global initial state for all cells unless restarted; region code (1 liquid, 2 vapour, 4 two-phase) selects
+    which primaries are interpreted. Default 1e5 Pa / 20 C if primary omitted — a cold near-surface state.
+  source_kind: user_provided
+- name: Equation of state
+  aliases: []
+  label: Equation of state
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Water thermodynamic formulation
+  aliases: []
+  label: Water thermodynamic formulation
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Dirichlet
+  aliases: []
+  label: Dirichlet
+  unit: Pa, degC / dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Source component / network configuration
+  aliases: []
+  label: Source component / network configuration
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Gravity vector
+  aliases: []
+  label: Gravity vector
+  unit: m/s^2
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Time-stepping control
+  aliases: []
+  label: Time-stepping control
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Defaults are short/unrealistic (stop 1 s, size 0.1 s, max 100 steps, beuler) and will silently under-run
+    a real model if omitted.
+  source_kind: user_provided
+- name: MINC
+  aliases: []
+  label: MINC dual-porosity configuration
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Tracer transport configuration
+  aliases: []
+  label: Tracer transport configuration
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: fluid_temperature
+  aliases: []
+  label: fluid_temperature
+  unit: degC
+  role: output
+  file: HDF5 cell_fields/fluid_temperature
+  metric: nse
+  rank: 1
+- name: fluid_pressure
+  aliases: []
+  label: fluid_pressure
+  unit: Pa
+  role: output
+  file: HDF5 cell_fields/fluid_pressure
+  metric: nse
+  rank: 2
+- name: fluid_vapour_saturation
+  aliases: []
+  label: fluid_vapour_saturation
+  unit: dimensionless
+  role: output
+  file: HDF5 cell_fields/fluid_vapour_saturation
+  metric: nse
+  rank: 3
+- name: source_rate
+  aliases: []
+  label: source_rate
+  unit: kg/s
+  role: output
+  file: HDF5 source_fields/source_rate
+  metric: nse
+  rank: 4
+- name: source_enthalpy
+  aliases: []
+  label: source_enthalpy
+  unit: J/kg
+  role: output
+  file: HDF5 source_fields/source_enthalpy
+  metric: nse
+  rank: 5
+- name: flux_water
+  aliases: []
+  label: flux_water
+  unit: kg/s
+  role: output
+  file: HDF5 face_fields/flux_water
+  metric: nse
+  rank: 6
+- name: flux_energy
+  aliases: []
+  label: flux_energy
+  unit: W
+  role: output
+  file: HDF5 face_fields/flux_energy
+  metric: nse
+  rank: 7
+decision_handles:
+  FORCING_SOURCE:
+  - Injection enthalpy
+  - injection/production
+  UNIT_SYSTEM:
+  - anisotropic kx,ky,kz
+  PARAMETER_SELECTION:
+  - Capillary pressure curve
+  - Porosity
+  - Relative permeability curve
+  - Reservoir mesh geometry
+  - Rock specific heat
+  - Wet / dry thermal conductivity
+  - anisotropic kx,ky,kz
+  - rock
+  BOUNDARY_CONDITIONS:
+  - Dirichlet
+  - Equation of state
+  - Gravity vector
+  - Initial primary-variable state
+  - MINC
+  - Source component / network configuration
+  - Time-stepping control
+  - Tracer transport configuration
+  - Water thermodynamic formulation
+dependencies: {}
+failure_patterns:
+- id: WAIWERA_001
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: WAIWERA_002
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: WAIWERA_003
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: WAIWERA_004
+  stage: null
+  failure_domain: config_error
+  root_cause: NUMERICAL
+  regex: null
+  severity: major
+- id: WAIWERA_005
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: major
+- id: WAIWERA_006
+  stage: null
+  failure_domain: format_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: critical
+- id: WAIWERA_007
+  stage: null
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: WAIWERA_008
+  stage: null
+  failure_domain: runtime_error
+  root_cause: NUMERICAL
+  regex: null
+  severity: major
+- id: WAIWERA_009
+  stage: null
+  failure_domain: format_error
+  root_cause: OTHER
+  regex: null
+  severity: minor
+- id: WAIWERA_010
+  stage: null
+  failure_domain: data_error
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: WAIWERA_011
+  stage: null
+  failure_domain: coupling_error
+  root_cause: COUPLING
+  regex: null
+  severity: major
+- id: WAIWERA_012
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: major
+- id: WAIWERA_013
+  stage: null
+  failure_domain: runtime_error
+  root_cause: SPATIAL
+  regex: null
+  severity: minor
+- id: WAIWERA_014
+  stage: null
+  failure_domain: build_error
+  root_cause: BUILD
+  regex: null
+  severity: critical
+- id: WAIWERA_015
+  stage: null
+  failure_domain: path_error
+  root_cause: OTHER
+  regex: null
+  severity: minor
+- id: WAIWERA_016
+  stage: null
+  failure_domain: silent_error
+  root_cause: COUPLING
+  regex: null
+  severity: major
+calibration:
+  params:
+  - anisotropic kx,ky,kz
+  - Porosity
+  targets:
+  - fluid_temperature
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

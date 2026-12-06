@@ -1,0 +1,237 @@
+schema: kimem-profile-0.1
+model: pyogrio
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/_pyogrio_env.py
+  stage: null
+  function: other
+- path: tools/arrow_io.py
+  stage: null
+  function: other
+- path: tools/convert_format.py
+  stage: null
+  function: forcing_prep
+- path: tools/gdal_config.py
+  stage: null
+  function: spatial_processing
+- path: tools/inspect_source.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_outputs.py
+  stage: null
+  function: output_processing
+- path: tools/query_sql.py
+  stage: null
+  function: parameter_estimation
+- path: tools/read_vector.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_demo.py
+  stage: null
+  function: spatial_processing
+- path: tools/spatial_filter.py
+  stage: null
+  function: spatial_processing
+- path: tools/vsi_filesystem.py
+  stage: null
+  function: spatial_processing
+- path: tools/write_vector.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: path_or_buffer
+  aliases: []
+  label: path_or_buffer
+  unit: null
+  role: input
+  group: data_sources
+  decision_category: PARAMETER_SELECTION
+  trap: May be a local path, zip archive, S3/HTTP URI, or /vsimem/ path.
+- name: df
+  aliases: []
+  label: df
+  unit: null
+  role: input
+  group: data_sources
+  decision_category: PARAMETER_SELECTION
+  trap: At most one geometry column; CRS taken from the GeoSeries.
+- name: arrow_obj
+  aliases: []
+  label: arrow_obj
+  unit: null
+  role: input
+  group: data_sources
+  decision_category: PARAMETER_SELECTION
+decision_handles:
+  PARAMETER_SELECTION:
+  - arrow_obj
+  - df
+  - path_or_buffer
+dependencies: {}
+failure_patterns:
+- id: T01_import_fails_no_gdal
+  stage: null
+  failure_domain: environment
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T02_proj_gdal_data_missing
+  stage: null
+  failure_domain: environment
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: T03_geopandas_missing
+  stage: null
+  failure_domain: environment
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T04_pyarrow_missing
+  stage: null
+  failure_domain: environment
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: T05_driver_not_inferred
+  stage: null
+  failure_domain: driver
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T06_driver_no_write
+  stage: null
+  failure_domain: driver
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T07_no_crs_warning
+  stage: null
+  failure_domain: crs
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: T08_multiple_geometry_columns
+  stage: null
+  failure_domain: geometry
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T09_mixed_single_multi
+  stage: null
+  failure_domain: geometry
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T10_mixed_dimensions_fgb
+  stage: null
+  failure_domain: geometry
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T11_shapefile_field_truncation
+  stage: null
+  failure_domain: data_fidelity
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T12_shapefile_encoding
+  stage: null
+  failure_domain: data_fidelity
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T13_datetime_precision_loss
+  stage: null
+  failure_domain: data_fidelity
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T14_mixed_timezone_offsets
+  stage: null
+  failure_domain: data_fidelity
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T15_ogrsql_no_group_by
+  stage: null
+  failure_domain: sql
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T16_bbox_and_mask
+  stage: null
+  failure_domain: filter
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T17_filter_crs_mismatch
+  stage: null
+  failure_domain: filter
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: T18_mask_requires_shapely2
+  stage: null
+  failure_domain: filter
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T19_fids_combination
+  stage: null
+  failure_domain: filter
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T20_skip_features_slow
+  stage: null
+  failure_domain: performance
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: T21_bytesio_write_needs_driver
+  stage: null
+  failure_domain: in_memory
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: T22_append_schema_mismatch
+  stage: null
+  failure_domain: write
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T23_osm_interleaved_reading
+  stage: null
+  failure_domain: driver
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T24_invalid_wkb_geometry
+  stage: null
+  failure_domain: geometry
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T25_vsimem_not_released
+  stage: null
+  failure_domain: in_memory
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'inputs: from the manifest (no dag.yaml inputs)'
+- 'outputs: from the manifest (no dag.yaml outputs; no units)'
+- 'dependencies: no influence edges; stage order only'

@@ -1,0 +1,421 @@
+schema: kimem-profile-0.1
+model: WaTEM/SEDEM
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/build_k_factor.py
+  stage: null
+  function: spatial_processing
+- path: tools/build_r_factor.py
+  stage: null
+  function: forcing_prep
+- path: tools/build_raster_inputs.py
+  stage: null
+  function: spatial_processing
+- path: tools/calibrate_ktc.py
+  stage: null
+  function: validation
+- path: tools/configure_run.py
+  stage: null
+  function: config_generation
+- path: tools/idrisi_io.py
+  stage: null
+  function: spatial_processing
+- path: tools/parse_outputs.py
+  stage: null
+  function: spatial_processing
+- path: tools/run_model.py
+  stage: null
+  function: config_generation
+- path: tools/validate_molenbeek.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: rainfall erosivity, scalar
+  aliases: []
+  label: rainfall erosivity, scalar
+  unit: MJ·mm·ha⁻¹·h⁻¹·yr⁻¹
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Required unless Curve Number extension is enabled (then derived from per-event rainfall + CN). SI per-m²
+    atlas values must be ×1e4 to reach the per-ha range the .ini expects.
+  source_kind: forcing
+- name: per-event rainfall series
+  aliases: []
+  label: per-event rainfall series
+  unit: mm per event
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Only consumed by the CN-WS event extension (Curve Number=1); replaces the scalar R-factor in that mode.
+  source_kind: forcing
+- name: soil erodibility
+  aliases: []
+  label: soil erodibility
+  unit: kg·h·MJ⁻¹·mm⁻¹ (stored as int16 × 1000, divided by 1000 internally)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: MUST be authored as int16 = round(K_metric × 1000); a raw float K (~0.3) read as int16 collapses to 0 and
+    gives ~1000× too little erosion.
+  source_kind: dataset_lookup
+- name: cover-management
+  aliases: []
+  label: cover-management
+  unit: dimensionless 0..1 (1 = bare soil, ~0.001 = forest)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Must lie in 0..1; Corine-derived 0..100 rasters need ÷100. River pixels should carry C=0.
+  source_kind: dataset_lookup
+- name: support-practice
+  aliases: []
+  label: support-practice
+  unit: dimensionless 0..1 (default 1.0)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Docs note the P-factor has not been thoroughly tested within WaTEM/SEDEM.
+  source_kind: dataset_lookup
+- name: LS-factor correction
+  aliases: []
+  label: LS-factor correction
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Multiplicative correction on the computed LS factor. UNIQUE silent-default behavior: if omitted from the
+    .ini it silently defaults to 1 (no error), whereas every other scalar [Parameters] key raises EInputException
+    when missing (readinparameters.pas:810). A typo''d key name therefore silently disable'
+  source_kind: default
+- name: transport capacity coefficient
+  aliases: []
+  label: transport capacity coefficient
+  unit: 'm (recent versions: float)'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Spatialised from ktc low / ktc high split at the ktc-limit C-threshold; the primary calibration field.
+  source_kind: calibrated
+- name: tillage transport capacity coefficient
+  aliases: []
+  label: tillage transport capacity coefficient
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: ktc low / ktc high / ktc limit
+  aliases: []
+  label: ktc low / ktc high / ktc limit
+  unit: m / m / C-factor threshold
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: ktc-low∈[1,20] m, ktc-high∈[5,40] m for Belgian humid-temperate; ktc-low/ktc-high ratio ~0.25-0.35 typical;
+    the only freely calibrated parameters.
+  source_kind: calibrated
+- name: cropland / forest / grass strips
+  aliases: []
+  label: cropland / forest / grass strips
+  unit: percent (0-100)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Reduces upstream contributing area at parcel/land-use boundaries; docs note its effect has not been evaluated
+    in depth.
+  source_kind: calibrated
+- name: PTEF
+  aliases: []
+  label: cropland / pasture / forest
+  unit: percent (0-100)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: BD
+  aliases: []
+  label: bulk density
+  unit: kg/m³
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Used to convert routed sediment volume (m³) to mass (kg).
+  source_kind: user_provided
+- name: 5-day antecedent rainfall
+  aliases: []
+  label: 5-day antecedent rainfall
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Sets antecedent moisture for CN-WS multi-year sequences; core mean-annual mode needs no spin-up (single
+    representative-year answer).
+  source_kind: user_provided
+- name: land-cover / field-id
+  aliases: []
+  label: land-cover / field-id
+  unit: categorical encoding
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Defines the modelled domain, connectivity classes and trapping classes; int16 caps unique field ids at ~32757.
+  source_kind: user_provided
+- name: DTM
+  aliases: []
+  label: digital terrain model
+  unit: m above datum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: No nodata permitted inside the domain — the binary reads sentinel values (e.g. -9999) as real elevation,
+    producing artificial cliffs.
+  source_kind: user_provided
+- name: sewers / buffers / ditches / dams rasters
+  aliases: []
+  label: sewers / buffers / ditches / dams rasters
+  unit: fraction or id / direction code
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: outlet raster
+  aliases: []
+  label: outlet raster
+  unit: outlet id (>=1)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: river segment, river-route rasters and topology tables
+  aliases: []
+  label: river segment, river-route rasters and topology tables
+  unit: segment / routing ids
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: CN
+  aliases: []
+  label: CN raster
+  unit: CN 0-100
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: tillage direction / roughness rasters
+  aliases: []
+  label: tillage direction / roughness rasters
+  unit: degrees from N / dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: L-model / S-model / TC-model selectors
+  aliases: []
+  label: L-model / S-model / TC-model selectors
+  unit: controlled vocabulary
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Strings must match exactly; an unrecognised value silently falls back to a default.
+  source_kind: user_provided
+- name: sediment leaving via river
+  aliases: []
+  label: sediment leaving via river
+  unit: kg/yr
+  role: output
+  file: Total sediment.txt
+  metric: pbias
+  rank: 1
+- name: per-river-segment sediment delivery
+  aliases: []
+  label: per-river-segment sediment delivery
+  unit: kg/yr
+  role: output
+  file: Total sediment segments.txt / Cumulative sediment segments.txt
+  metric: pbias
+  rank: 2
+- name: RUSLE
+  aliases: []
+  label: RUSLE potential gross erosion
+  unit: kg/m²/yr
+  role: output
+  file: RUSLE.rst
+  metric: csi
+  rank: 3
+- name: WATEREROS
+  aliases: []
+  label: net water erosion / deposition
+  unit: kg/yr per cell (also mm/yr)
+  role: output
+  file: WATEREROS (kg per gridcel).rst / WATEREROS (mm per gridcel).rst
+  metric: csi
+  rank: 4
+- name: TILEROS
+  aliases: []
+  label: tillage erosion
+  unit: kg/yr per cell (also mm/yr)
+  role: output
+  file: TILEROS (kg per gridcel).rst / TILEROS (mm per gridcel).rst
+  metric: csi
+  rank: 5
+decision_handles:
+  UNIT_SYSTEM:
+  - BD
+  - rainfall erosivity, scalar
+  - soil erodibility
+  FORCING_SOURCE:
+  - per-event rainfall series
+  - rainfall erosivity, scalar
+  PARAMETER_SELECTION:
+  - BD
+  - LS-factor correction
+  - PTEF
+  - cover-management
+  - cropland / forest / grass strips
+  - ktc low / ktc high / ktc limit
+  - soil erodibility
+  - support-practice
+  - tillage transport capacity coefficient
+  - transport capacity coefficient
+  BOUNDARY_CONDITIONS:
+  - 5-day antecedent rainfall
+  - CN
+  - DTM
+  - outlet raster
+  - river segment, river-route rasters and topology tables
+  - sewers / buffers / ditches / dams rasters
+  - tillage direction / roughness rasters
+  SPATIAL_DOMAIN:
+  - land-cover / field-id
+  PHYSICS_OPTIONS:
+  - L-model / S-model / TC-model selectors
+dependencies:
+  PTEF: []
+failure_patterns:
+- id: WATEMSEDEM_001
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: WATEMSEDEM_002
+  stage: null
+  failure_domain: format_error
+  root_cause: RUNTIME
+  regex: null
+  severity: critical
+- id: WATEMSEDEM_003
+  stage: null
+  failure_domain: data_error
+  root_cause: OUTPUT
+  regex: null
+  severity: critical
+- id: WATEMSEDEM_004
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: major
+- id: WATEMSEDEM_005
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: major
+- id: WATEMSEDEM_006
+  stage: null
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: null
+  severity: major
+- id: WATEMSEDEM_007
+  stage: null
+  failure_domain: silent_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: major
+- id: WATEMSEDEM_008
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: major
+- id: WATEMSEDEM_009
+  stage: null
+  failure_domain: silent_error
+  root_cause: PARAMETER
+  regex: null
+  severity: minor
+- id: WATEMSEDEM_010
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: major
+- id: WATEMSEDEM_011
+  stage: null
+  failure_domain: data_error
+  root_cause: RUNTIME
+  regex: null
+  severity: critical
+- id: WATEMSEDEM_012
+  stage: null
+  failure_domain: format_error
+  root_cause: PARAMETER
+  regex: null
+  severity: major
+- id: WATEMSEDEM_013
+  stage: null
+  failure_domain: config_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: major
+- id: WATEMSEDEM_014
+  stage: null
+  failure_domain: build_error
+  root_cause: BUILD
+  regex: null
+  severity: major
+- id: WATEMSEDEM_015
+  stage: null
+  failure_domain: data_error
+  root_cause: RUNTIME
+  regex: null
+  severity: minor
+- id: WATEMSEDEM_016
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: minor
+- id: WATEMSEDEM_017
+  stage: null
+  failure_domain: coupling_error
+  root_cause: COUPLING
+  regex: null
+  severity: major
+calibration:
+  params:
+  - transport capacity coefficient
+  - tillage transport capacity coefficient
+  - ktc low / ktc high / ktc limit
+  - cropland / forest / grass strips
+  - PTEF
+  targets:
+  - sediment leaving via river
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

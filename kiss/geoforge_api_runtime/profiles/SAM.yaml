@@ -1,0 +1,550 @@
+schema: kimem-profile-0.1
+model: SAM
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/convert_forcing_to_sam.py
+  stage: null
+  function: forcing_prep
+- path: tools/lookup_module_inverter.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_outputs.py
+  stage: null
+  function: output_processing
+- path: tools/prepare_battery.py
+  stage: null
+  function: config_generation
+- path: tools/prepare_csp.py
+  stage: null
+  function: config_generation
+- path: tools/prepare_financial.py
+  stage: null
+  function: unit_conversion
+- path: tools/prepare_geothermal.py
+  stage: null
+  function: forcing_prep
+- path: tools/prepare_hybrid.py
+  stage: null
+  function: forcing_prep
+- path: tools/prepare_mhk.py
+  stage: null
+  function: config_generation
+- path: tools/prepare_pvsam.py
+  stage: null
+  function: forcing_prep
+- path: tools/prepare_pvwatts.py
+  stage: null
+  function: forcing_prep
+- path: tools/prepare_windpower.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_sam.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: DNI
+  aliases:
+  - DHI
+  - GHI
+  label: solar resource time series
+  unit: W/m^2 (irradiance), degC (T), mbar (pressure), fraction (albedo), m/s (wind)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Row-2 units strings are the single source of truth SSC reads; it does not auto-convert. CSP modules require
+    accurate direct-measured DNI.
+  source_kind: forcing
+- name: speed, direction at measurement heights
+  aliases: []
+  label: speed, direction at measurement heights
+  unit: m/s, degrees
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Measurement height is critical; if it differs from hub height SSC extrapolates via power-law shear.
+  source_kind: forcing
+- name: significant wave height, peak period, energy period, direction, water T
+  aliases: []
+  label: significant wave height, peak period, energy period, direction, water T
+  unit: m, s, deg, degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: tidal current speed time series
+  aliases: []
+  label: tidal current speed time series
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: electric load time series
+  aliases: []
+  label: electric load time series
+  unit: kW (kWh per timestep)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Consumed by battery dispatch and utility-rate modules; may instead be synthesized by Belpe.
+  source_kind: user_provided
+- name: PV
+  aliases: []
+  label: Pmp, temperature coefficient, IV curve
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Pvsamv1 only; CEC and Sandia parameter sets use different property names and are not interchangeable.
+  source_kind: dataset_lookup
+- name: inverter performance coefficients
+  aliases: []
+  label: inverter performance coefficients
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: lump-sum DC-side loss, PVWatts
+  aliases: []
+  label: lump-sum DC-side loss, PVWatts
+  unit: percent (0-100)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: inverter efficiency
+  aliases: []
+  label: inverter efficiency
+  unit: percent (0-100)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: ground-coverage ratio
+  aliases: []
+  label: ground-coverage ratio
+  unit: percent / fraction / fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: turbine power curve, wind_resource_shear
+  aliases: []
+  label: turbine power curve, wind_resource_shear
+  unit: kW vs m/s; shear exponent (default 0.14)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Power curve must include 0 at cut-in and cut-out.
+  source_kind: dataset_lookup
+- name: CSP
+  aliases:
+  - HTF
+  label: CSP solar field / receiver / HTF / power-cycle design parameters
+  unit: various (~150 per CSP module)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: resource_temp, resource_depth, plant_type
+  aliases: []
+  label: resource_temp, resource_depth, plant_type
+  unit: degC, m, enum
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: batt_chem, cell capacity/voltage, life model
+  aliases: []
+  label: batt_chem, cell capacity/voltage, life model
+  unit: enum / kWh / V
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'batt_chem: 0=lead-acid, 1=Li-ion.'
+  source_kind: user_provided
+- name: annual DC degradation
+  aliases: []
+  label: annual DC degradation
+  unit: percent/year
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Applied only when system_use_lifetime_output=1.
+  source_kind: user_provided
+- name: initial battery state of charge
+  aliases: []
+  label: initial battery state of charge
+  unit: percent (0-100)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial TES charge state
+  aliases: []
+  label: initial TES charge state
+  unit: fraction / MWht
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: plant nameplate
+  aliases: []
+  label: plant nameplate
+  unit: kW DC (PV) / kW (wind) / MWe (CSP, via P_ref)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Unit differs by technology family (kW DC for PV, kW for wind, MWe for CSP P_ref) -- a recurring ambiguity.
+  source_kind: user_provided
+- name: array orientation
+  aliases: []
+  label: array orientation
+  unit: degrees
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: mounting/tracking enum
+  aliases: []
+  label: mounting/tracking enum
+  unit: integer 0-4 (fixed open rack / fixed roof / 1-axis / 1-axis backtrack / 2-axis)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: module_type
+  aliases: []
+  label: module_type
+  unit: integer 0-2 (Standard / Premium / Thin-film)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: inverter loading
+  aliases: []
+  label: inverter loading
+  unit: dimensionless (default 1.15)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: solarm
+  aliases: []
+  label: solarm
+  unit: dimensionless solar multiple, hours storage
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Coupled CSP field-to-storage sizing; high SM with no TES dumps energy, high TES with low SM never charges.
+  source_kind: user_provided
+- name: module_model / inverter_model selector, wind_farm_wake_model selector, batt_dispatch_choice
+  aliases: []
+  label: module_model / inverter_model selector, wind_farm_wake_model selector, batt_dispatch_choice
+  unit: integer enums
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: 0/1
+  aliases: []
+  label: 0/1
+  unit: flags / years / flag
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: system_use_lifetime_output=1 plus analysis_period sets 8760 x N array lengths across all coupled modules
+    and enables degradation. When use_wf_albedo=0 or the weather file lacks albedo, SSC applies a built-in monthly
+    default albedo (value compiled into libssc.so, not surfaced).
+  source_kind: user_provided
+- name: batt_minimum/maximum_SOC limits
+  aliases: []
+  label: batt_minimum/maximum_SOC limits
+  unit: percent (0-100)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: total_installed_cost, om_fixed, om_capacity, om_production
+  aliases: []
+  label: total_installed_cost, om_fixed, om_capacity, om_production
+  unit: $ (absolute), $/yr, $/kWcap, $/MWh
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: federal/state tax rate, real_discount_rate, debt_fraction, inflation_rate, property_tax_rate
+  aliases: []
+  label: federal/state tax rate, real_discount_rate, debt_fraction, inflation_rate, property_tax_rate
+  unit: fraction 0-1 (tax rates as arrays of length analysis_period)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Single Owner / Cash Loan / Partnership Flip / Merchant Plant / LCOE-FCR
+  aliases: []
+  label: Single Owner / Cash Loan / Partnership Flip / Merchant Plant / LCOE-FCR
+  unit: module selection
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: annual_energy
+  aliases: []
+  label: annual_energy
+  unit: kWh/yr
+  role: output
+  file: performance-module Outputs (e.g., Pvwattsv8.Outputs)
+  metric: pbias
+  rank: 1
+- name: gen
+  aliases: []
+  label: gen
+  unit: kWh per timestep (8760 hourly array)
+  role: output
+  file: performance-module Outputs
+  metric: nse
+  rank: 2
+- name: monthly_energy
+  aliases: []
+  label: monthly_energy
+  unit: kWh/month (12)
+  role: output
+  file: performance-module Outputs
+  metric: nse
+  rank: 3
+- name: capacity_factor
+  aliases: []
+  label: capacity_factor
+  unit: percent (0-100)
+  role: output
+  file: performance-module Outputs
+  metric: pbias
+  rank: 4
+- name: Q_thermal
+  aliases: []
+  label: Q_thermal
+  unit: kW thermal per step (8760)
+  role: output
+  file: CSP-module Outputs (TroughPhysical / TcsmoltenSalt)
+  metric: nse
+  rank: 6
+- name: lcoe_real
+  aliases: []
+  label: lcoe_real
+  unit: cents/kWh
+  role: output
+  file: FinancialModel Outputs
+  metric: pbias
+  rank: 5
+- name: npv
+  aliases: []
+  label: npv
+  unit: $
+  role: output
+  file: FinancialModel Outputs
+  metric: pbias
+  rank: 7
+decision_handles:
+  UNIT_SYSTEM:
+  - DHI
+  - DNI
+  - GHI
+  - plant nameplate
+  FORCING_SOURCE:
+  - DHI
+  - DNI
+  - GHI
+  - electric load time series
+  - significant wave height, peak period, energy period, direction, water T
+  - speed, direction at measurement heights
+  - tidal current speed time series
+  PARAMETER_SELECTION:
+  - CSP
+  - HTF
+  - PV
+  - annual DC degradation
+  - batt_chem, cell capacity/voltage, life model
+  - ground-coverage ratio
+  - inverter efficiency
+  - inverter performance coefficients
+  - lump-sum DC-side loss, PVWatts
+  - resource_temp, resource_depth, plant_type
+  - turbine power curve, wind_resource_shear
+  BOUNDARY_CONDITIONS:
+  - 0/1
+  - Single Owner / Cash Loan / Partnership Flip / Merchant Plant / LCOE-FCR
+  - array orientation
+  - batt_minimum/maximum_SOC limits
+  - federal/state tax rate, real_discount_rate, debt_fraction, inflation_rate, property_tax_rate
+  - initial TES charge state
+  - initial battery state of charge
+  - inverter loading
+  - module_model / inverter_model selector, wind_farm_wake_model selector, batt_dispatch_choice
+  - module_type
+  - mounting/tracking enum
+  - plant nameplate
+  - solarm
+  - total_installed_cost, om_fixed, om_capacity, om_production
+dependencies:
+  POA: []
+  DC: []
+failure_patterns:
+- id: pysam_not_importable
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: weather_csv_wrong_header
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: temperature_unit_kelvin
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pressure_unit_pascal
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: pvwatts_losses_fraction_not_percent
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: array_type_string_input
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: wind_resource_height_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: csp_no_dni
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: financial_tax_rate_percent
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: financial_lcoe_units
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gen_array_units_kwh_not_kw
+  stage: null
+  failure_domain: null
+  root_cause: COUPLING
+  regex: null
+  severity: null
+- id: lifetime_degradation_ignored
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: csv_leap_year_8784
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: hybrid_subsystem_capacity_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: battery_soc_fraction_input
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: cec_module_not_found
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ssc_segfault_threading
+  stage: null
+  failure_domain: null
+  root_cause: PLATFORM
+  regex: null
+  severity: null
+- id: tower_no_convergence
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: wfreader_csv_quote_breakage
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: missing_solar_resource_file
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: pvwatts_capacity_in_watts
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pvsam_string_sizing_warning
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: weather_file_albedo_zero
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration:
+  params:
+  - CSP
+  targets:
+  - annual_energy
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

@@ -1,0 +1,145 @@
+schema: kimem-profile-0.1
+model: hydrocraft-openda-da-framework
+ki_dir: <server-root>
+stages:
+- s1_oda_configuration
+- s2_filters
+- s3_variational_calibration
+- s4_diagnostics
+- s5_plotting
+- s6_validation_protocol
+operators:
+- path: tools/extract_da_diagnostics.py
+  stage: null
+  function: output_processing
+- path: tools/plot_innovations.py
+  stage: null
+  function: output_processing
+- path: tools/run_4dvar.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_enkf.py
+  stage: null
+  function: output_processing
+- path: tools/setup_da_experiment.py
+  stage: null
+  function: config_generation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: dt_openda_001
+  stage: s4_diag
+  failure_domain: filter_divergence
+  root_cause: NUMERICAL
+  regex: null
+  severity: degraded
+- id: dt_openda_002
+  stage: s1_setup
+  failure_domain: path_resolution
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_openda_003
+  stage: s2_filter
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_openda_004
+  stage: s1_setup
+  failure_domain: environment
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_openda_005
+  stage: s2_filter
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_openda_006
+  stage: s2_filter
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_openda_007
+  stage: s4_diag
+  failure_domain: api_change
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_openda_008
+  stage: s2_filter
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_openda_009
+  stage: s1_setup
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+- id: dt_openda_010
+  stage: s2_filter
+  failure_domain: environment
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_openda_011
+  stage: s4_diag
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_openda_012
+  stage: s2_filter
+  failure_domain: filter_divergence
+  root_cause: NUMERICAL
+  regex: null
+  severity: degraded
+- id: dt_openda_013
+  stage: s2_filter
+  failure_domain: filter_divergence
+  root_cause: NUMERICAL
+  regex: null
+  severity: degraded
+- id: dt_openda_014
+  stage: s2_filter
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_openda_015
+  stage: s4_diag
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_openda_016
+  stage: s4_diag
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_openda_017
+  stage: s5_plot
+  failure_domain: environment
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

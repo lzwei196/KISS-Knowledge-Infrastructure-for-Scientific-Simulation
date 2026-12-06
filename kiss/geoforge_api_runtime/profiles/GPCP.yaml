@@ -1,0 +1,73 @@
+schema: kimem-profile-0.1
+model: GPCP
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/gpcp_processor.py
+  stage: null
+  function: forcing_prep
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: gpcp_v2_vs_v3_version_trap
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gpcp_local_tls_proxy_trap
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: gpcp_ncei_subdir_index_html_quirk
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gpcp_lon_convention_0_to_360
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: gpcp_ascending_latitude_axis_trap
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: gpcp_no_explicit_fillvalue
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: gpcp_cell_methods_rate_not_total
+  stage: null
+  failure_domain: null
+  root_cause: COUPLING
+  regex: null
+  severity: null
+- id: gpcp_gpcc_bias_correction_lag
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

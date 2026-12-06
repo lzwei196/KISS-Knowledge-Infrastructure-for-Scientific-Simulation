@@ -1,0 +1,193 @@
+schema: kimem-profile-0.1
+model: PySR
+ki_dir: <server-root>
+stages:
+- s1_dataset_preparation
+- s2_search_configuration
+- s3_execution
+- s4_model_selection
+- s5_export_and_evaluation
+- s6_persistence
+operators:
+- path: tools/_pysrkit.py
+  stage: null
+  function: forcing_prep
+- path: tools/configure_search.py
+  stage: null
+  function: config_generation
+- path: tools/dimensional_search.py
+  stage: null
+  function: unit_conversion
+- path: tools/evaluate_equation.py
+  stage: null
+  function: validation
+- path: tools/export_equation.py
+  stage: null
+  function: parameter_estimation
+- path: tools/list_operators.py
+  stage: null
+  function: validation
+- path: tools/load_saved_model.py
+  stage: null
+  function: output_processing
+- path: tools/parse_equations.py
+  stage: null
+  function: output_processing
+- path: tools/prepare_dataset.py
+  stage: null
+  function: validation
+- path: tools/run_pysr.py
+  stage: null
+  function: config_generation
+- path: tools/template_search.py
+  stage: null
+  function: validation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: TRIPLET-001
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-002
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: TRIPLET-003
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: TRIPLET-004
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: TRIPLET-005
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-006
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-007
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-008
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-009
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-010
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: TRIPLET-011
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-012
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: TRIPLET-013
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: TRIPLET-014
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-015
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: TRIPLET-016
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-017
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: TRIPLET-018
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: TRIPLET-019
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-020
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-021
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-022
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

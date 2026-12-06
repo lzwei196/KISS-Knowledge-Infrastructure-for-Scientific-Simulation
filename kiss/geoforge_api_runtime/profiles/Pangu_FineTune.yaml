@@ -1,0 +1,272 @@
+schema: kimem-profile-0.1
+model: Pangu_FineTune
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/compute_metrics.py
+  stage: null
+  function: validation
+- path: tools/convert_era5_to_npy.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_grib_to_npy.py
+  stage: null
+  function: forcing_prep
+- path: tools/download_weights.py
+  stage: null
+  function: forcing_prep
+- path: tools/extract_point_timeseries.py
+  stage: null
+  function: output_processing
+- path: tools/parse_output_npy.py
+  stage: null
+  function: forcing_prep
+- path: tools/prepare_constant_masks.py
+  stage: null
+  function: other
+- path: tools/run_inference.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_iterative_forecast.py
+  stage: null
+  function: forcing_prep
+- path: tools/validate_input.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: 'four lead-time models: 1/3/6/24 h'
+  aliases: []
+  label: 'four lead-time models: 1/3/6/24 h'
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Trained on 39 years of ERA5 (1979-2017). Fine-tuned variant updates these parameter values while keeping
+    the 3DEST architecture. These ARE the model; not a user-tunable input.
+  source_kind: calibrated
+- name: land-sea mask, soil type, surface topography/elevation
+  aliases: []
+  label: land-sea mask, soil type, surface topography/elevation
+  unit: land_mask dimensionless (1=land,0=ocean); soil_type categorical index; topography surface geopotential/elevation
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Baked into training; static geography is silently fused into every forecast. Must NOT be modified. The 4-surface-variable
+    spec hides this internal channel expansion.
+  source_kind: default
+- name: per-variable mean/std for input normalization and output denormalization
+  aliases: []
+  label: per-variable mean/std for input normalization and output denormalization
+  unit: same as the field each stat normalizes
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Whether the shipped ONNX graphs bake normalization in or expect externally normalized I/O is undocumented
+    and unresolved (see safety.assumptions); the illustrative pseudocode denormalizes explicitly while the ONNX
+    inference path does not.
+  source_kind: calibrated
+- name: MSLP
+  aliases:
+  - U10
+  - V10
+  - T2M
+  label: MSLP, U10, V10, T2M
+  unit: Pa (MSLP); m/s (U10, V10); K (T2M)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Snapshot valid at a single instant; ERA5 reanalysis is the preferred source (also the training distribution).
+    Do NOT substitute surface pressure (sp) for MSLP.
+  source_kind: user_provided
+- name: Z, Q, T, U, V at 13 pressure levels
+  aliases: []
+  label: Z, Q, T, U, V at 13 pressure levels
+  unit: m2/s2 (Z geopotential); kg/kg (Q); K (T); m/s (U, V)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Z is geopotential (m2/s2); if the source provides geopotential HEIGHT (gh, m), multiply by g=9.80665. Q
+    must be kg/kg (divide g/kg sources by 1000).
+  source_kind: user_provided
+- name: 1 / 3 / 6 / 24 h
+  aliases: []
+  label: 1 / 3 / 6 / 24 h
+  unit: hours
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Only 1/3/6/24 h models exist; a non-native lead time (e.g. 30 h) MUST be built by iterative rollout, not
+    by relabeling a 24 h call.
+  source_kind: user_provided
+- name: multi-step
+  aliases: []
+  label: multi-step
+  unit: hours
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Cadence choice controls accumulated error; coarser strides (24 h) are preferred over many 1 h iterations
+    to minimize error growth.
+  source_kind: user_provided
+- name: ERA5
+  aliases: []
+  label: initialization data source
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: ERA5 (training distribution) is preferred; operational analysis initialization incurs a reanalysis-vs-analysis
+    mismatch that lowers accuracy until corrected by fine-tuning.
+  source_kind: user_provided
+- name: surface_atmospheric_state
+  aliases: []
+  label: surface_atmospheric_state
+  unit: Pa (MSLP); m/s (U10, V10); K (T2M)
+  role: output
+  file: output_surface.npy
+  metric: null
+  rank: 2
+- name: upper_air_atmospheric_state
+  aliases: []
+  label: upper_air_atmospheric_state
+  unit: m2/s2 (Z); kg/kg (Q); K (T); m/s (U, V)
+  role: output
+  file: output_upper.npy
+  metric: null
+  rank: 1
+decision_handles:
+  PARAMETER_SELECTION:
+  - 'four lead-time models: 1/3/6/24 h'
+  - land-sea mask, soil type, surface topography/elevation
+  - per-variable mean/std for input normalization and output denormalization
+  BOUNDARY_CONDITIONS:
+  - 1 / 3 / 6 / 24 h
+  - ERA5
+  - MSLP
+  - T2M
+  - U10
+  - V10
+  - Z, Q, T, U, V at 13 pressure levels
+  - multi-step
+dependencies:
+  MSLP: []
+  U10: []
+  V10: []
+  T2M: []
+  ERA5: []
+failure_patterns:
+- id: PANGU_001
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: PANGU_002
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: PANGU_003
+  stage: null
+  failure_domain: format_error
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: PANGU_004
+  stage: null
+  failure_domain: format_error
+  root_cause: SPATIAL
+  regex: null
+  severity: major
+- id: PANGU_005
+  stage: null
+  failure_domain: format_error
+  root_cause: OTHER
+  regex: null
+  severity: critical
+- id: PANGU_006
+  stage: null
+  failure_domain: format_error
+  root_cause: SPATIAL
+  regex: null
+  severity: major
+- id: PANGU_007
+  stage: null
+  failure_domain: runtime_error
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: PANGU_008
+  stage: null
+  failure_domain: build_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: major
+- id: PANGU_009
+  stage: null
+  failure_domain: data_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: critical
+- id: PANGU_010
+  stage: null
+  failure_domain: data_error
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: PANGU_011
+  stage: null
+  failure_domain: runtime_error
+  root_cause: OTHER
+  regex: null
+  severity: minor
+- id: PANGU_012
+  stage: null
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: critical
+- id: PANGU_013
+  stage: null
+  failure_domain: coupling_error
+  root_cause: COUPLING
+  regex: null
+  severity: major
+- id: PANGU_014
+  stage: null
+  failure_domain: data_error
+  root_cause: OTHER
+  regex: null
+  severity: critical
+- id: PANGU_015
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: major
+- id: PANGU_016
+  stage: null
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: null
+  severity: critical
+calibration:
+  params:
+  - 'four lead-time models: 1/3/6/24 h'
+  - per-variable mean/std for input normalization and output denormalization
+  targets:
+  - upper_air_atmospheric_state
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

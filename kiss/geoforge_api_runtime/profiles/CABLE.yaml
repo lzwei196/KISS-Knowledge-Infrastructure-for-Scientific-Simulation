@@ -1,0 +1,513 @@
+schema: kimem-profile-0.1
+model: CABLE
+ki_dir: <server-root>
+stages:
+- s1_forcing_conversion
+- s2_soil_parameters
+- s3_run_execution
+- s4_output_parsing
+- s5_casacnp_coupling
+- s6_spinup
+operators:
+- path: tools/_append_active.py
+  stage: null
+  function: validation
+- path: tools/_register_db.py
+  stage: null
+  function: validation
+- path: tools/configure_casacnp.py
+  stage: null
+  function: config_generation
+- path: tools/configure_spinup.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_forcing_to_cable.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_soil_to_cable.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_cable_output.py
+  stage: null
+  function: unit_conversion
+- path: tools/run_cable.py
+  stage: null
+  function: config_generation
+- path: tools/verify_au_tum_le.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: SWdown
+  aliases: []
+  label: SWdown
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Downward shortwave; required; >= 0
+  source_kind: forcing
+- name: Tair
+  aliases: []
+  label: Tair
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Near-surface air temperature; required; Kelvin (saturation vapour pressure & longwave emission assume K)
+  source_kind: forcing
+- name: Qair
+  aliases: []
+  label: Qair
+  unit: kg/kg
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Specific humidity (NOT RH or mixing ratio); required
+  source_kind: forcing
+- name: Rainf
+  aliases: []
+  label: Rainf
+  unit: kg/m2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Rainfall rate; required; units string must read 'kg/m^2/s' (numerically identical to mm/s but CABLE refuses
+    to scale on a mismatched units attribute)
+  source_kind: forcing
+- name: Wind
+  aliases: []
+  label: Wind
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Scalar wind (or Wind_E/Wind_N components); required; floored internally at umin=0.1 m/s
+  source_kind: forcing
+- name: LWdown
+  aliases: []
+  label: LWdown
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional; synthesized from Tair (Brutsaert/Prata) if absent. Literal 0 is a missing-sentinel, never pass
+    through 0
+  source_kind: forcing
+- name: PSurf
+  aliases: []
+  label: PSurf
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional surface pressure; converted Pa->mb internally; if absent estimated from elevation
+  source_kind: forcing
+- name: Snowf
+  aliases: []
+  label: Snowf
+  unit: kg/m2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional snowfall rate; folded into Rainf if absent
+  source_kind: forcing
+- name: CO2air
+  aliases: []
+  label: CO2air
+  unit: ppmv
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional near-surface CO2; falls back to namelist fixedCO2 if absent
+  source_kind: forcing
+- name: PFT
+  aliases: []
+  label: 'iveg-indexed: vcmax, ejmax, root fractions, canopy height, ...'
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Per plant functional type; vegparmnew=.TRUE. selects new format
+  source_kind: dataset_lookup
+- name: 'isoil-indexed: bch, hyds, ssat, swilt, sfc, sucs, css, rhosoil'
+  aliases: []
+  label: 'isoil-indexed: bch, hyds, ssat, swilt, sfc, sucs, css, rhosoil'
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Per soil texture class; soilparmnew=.TRUE. selects new format
+  source_kind: dataset_lookup
+- name: CASA-CNP biome parameters
+  aliases: []
+  label: CASA-CNP biome parameters
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Used only when CASA-CNP active (icycle>=1)
+  source_kind: dataset_lookup
+- name: Soil layer depths
+  aliases: []
+  label: Soil layer depths
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 6 layers, total 4.6 m; array dimension fixed at compile time
+  source_kind: default
+- name: Site elevation
+  aliases: []
+  label: Site elevation
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Used to estimate PSurf when PSurf forcing absent
+  source_kind: user_provided
+- name: fixedCO2
+  aliases: []
+  label: fixedCO2
+  unit: ppmv
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: CO2 used when CO2air not present in the met file
+  source_kind: default
+- name: 6 layers
+  aliases: []
+  label: 6 layers
+  unit: m3/m3, K
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Cold defaults drift 1-5 yr; spinup or warm-start restart recommended
+  source_kind: default
+- name: SWE
+  aliases: []
+  label: Initial snowpack state
+  unit: kg/m2, m, K, kg/m3, -
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: Initial CASA-CNP C/N/P pool sizes
+  aliases: []
+  label: Initial CASA-CNP C/N/P pool sizes
+  unit: gC/m2 (and N,P)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Require decades-long spincasa to equilibrate; arbitrary defaults cause multi-year NEE drift
+  source_kind: user_provided
+- name: icycle
+  aliases: []
+  label: icycle
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects CASA-CNP biogeochemistry level; 0 leaves carbon path decoupled
+  source_kind: user_provided
+- name: l_casacnp
+  aliases: []
+  label: l_casacnp
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Enables CASA-CNP coupling
+  source_kind: user_provided
+- name: GS_SWITCH
+  aliases: []
+  label: GS_SWITCH
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Stomatal conductance scheme (Leuning 1995 Ball-Berry vs Medlyn 2011)
+  source_kind: user_provided
+- name: FWSOIL_SWITCH
+  aliases: []
+  label: FWSOIL_SWITCH
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Soil-moisture stress (beta) function selector
+  source_kind: user_provided
+- name: vcmax formulation
+  aliases: []
+  label: vcmax formulation
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: soil_struc
+  aliases: []
+  label: soil_struc
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Soil scheme selector (see hazard: cbm hardwires ''default'' per timestep)'
+  source_kind: user_provided
+- name: gw_model
+  aliases: []
+  label: gw_model
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Enables unconfined-aquifer groundwater hydrology
+  source_kind: user_provided
+- name: l_laiFeedbk / l_vcmaxFeedbk
+  aliases: []
+  label: l_laiFeedbk / l_vcmaxFeedbk
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Prognostic LAI from CASA leaf C (needs CASA-CNP); prognostic Vcmax from leaf N (needs icycle>=2)
+  source_kind: user_provided
+- name: POPLUC
+  aliases: []
+  label: call_pop / POPLUC
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Enables POP demography and POP-LUC land-use change
+  source_kind: user_provided
+- name: spinup / spincasa / delsoilM / delsoilT / max_spins
+  aliases: []
+  label: spinup / spincasa / delsoilM / delsoilT / max_spins
+  unit: -, m3/m3, K, -
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Soil and CASA-CNP equilibration convergence controls
+  source_kind: user_provided
+- name: Qle
+  aliases: []
+  label: Qle
+  unit: W/m2
+  role: output
+  file: out_cable.nc
+  metric: nse
+  rank: 2
+- name: Qh
+  aliases: []
+  label: Qh
+  unit: W/m2
+  role: output
+  file: out_cable.nc
+  metric: nse
+  rank: 6
+- name: Rnet
+  aliases: []
+  label: Rnet
+  unit: W/m2
+  role: output
+  file: out_cable.nc
+  metric: nse
+  rank: 7
+- name: GPP
+  aliases: []
+  label: GPP
+  unit: umol/m2/s (or gC/m2/day)
+  role: output
+  file: out_cable.nc
+  metric: nse
+  rank: 3
+- name: NEE
+  aliases: []
+  label: NEE
+  unit: umol/m2/s (or gC/m2/day)
+  role: output
+  file: out_cable.nc
+  metric: nse
+  rank: 8
+- name: Qs + Qsb
+  aliases: []
+  label: Qs + Qsb
+  unit: kg/m2/s
+  role: output
+  file: out_cable.nc
+  metric: nse
+  rank: 1
+- name: SoilMoist
+  aliases: []
+  label: SoilMoist
+  unit: m3/m3
+  role: output
+  file: out_cable.nc
+  metric: nse
+  rank: 4
+- name: SWE
+  aliases: []
+  label: SWE
+  unit: kg/m2
+  role: output
+  file: out_cable.nc
+  metric: nse
+  rank: 5
+decision_handles:
+  FORCING_SOURCE:
+  - CO2air
+  - LWdown
+  - PSurf
+  - Qair
+  - Rainf
+  - SWdown
+  - Snowf
+  - Tair
+  - Wind
+  UNIT_SYSTEM:
+  - PSurf
+  - Rainf
+  PARAMETER_SELECTION:
+  - CASA-CNP biome parameters
+  - PFT
+  - Site elevation
+  - Soil layer depths
+  - fixedCO2
+  - 'isoil-indexed: bch, hyds, ssat, swilt, sfc, sucs, css, rhosoil'
+  BOUNDARY_CONDITIONS:
+  - 6 layers
+  - FWSOIL_SWITCH
+  - GS_SWITCH
+  - Initial CASA-CNP C/N/P pool sizes
+  - POPLUC
+  - SWE
+  - gw_model
+  - icycle
+  - l_casacnp
+  - l_laiFeedbk / l_vcmaxFeedbk
+  - soil_struc
+  - vcmax formulation
+  TEMPORAL_CONFIG:
+  - spinup / spincasa / delsoilM / delsoilT / max_spins
+dependencies:
+  LAI:
+  - GPP
+failure_patterns:
+- id: build_no_netcdf_fortran
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: build_trac_unreachable
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: forcing_units_kg_vs_mm
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: forcing_qair_mixing_ratio
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: forcing_lwdown_blank
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: nml_casacnp_default_off
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: nml_no_spinup_short_run
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: verify_le_obs_ebr_closure
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: verify_qle_sign_convention
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: run_segfault_gridinfo_missing
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: forcing_tair_celsius_not_kelvin
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: forcing_psurf_hpa_not_pa
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: forcing_swdown_mj_per_day
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: nml_wrong_key_silent
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: output_soil_dimension_missing
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: casacnp_pools_not_equilibrated
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: verify_water_balance_drift
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: run_mpi_binary_on_serial_config
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks: []

@@ -1,0 +1,748 @@
+schema: kimem-profile-0.1
+model: SHAW
+ki_dir: <server-root>
+stages:
+- s1_site_setup
+- s2_weather_prep
+- s3_plant_config
+- s4_initial_conditions
+- s5_snow_residue_config
+- s6_execution
+- s7_vic_coupling
+operators:
+- path: s1_site_setup/tools/create_site_file.py
+  stage: null
+  function: parameter_estimation
+- path: s2_weather_prep/tools/convert_forcing_to_shaw.py
+  stage: null
+  function: forcing_prep
+- path: s3_plant_config/tools/create_plant_file.py
+  stage: null
+  function: parameter_estimation
+- path: s4_initial_conditions/tools/set_initial_conditions.py
+  stage: null
+  function: forcing_prep
+- path: s5_snow_residue_config/tools/configure_residue.py
+  stage: null
+  function: config_generation
+- path: s5_snow_residue_config/tools/configure_snow_params.py
+  stage: null
+  function: config_generation
+- path: s6_execution/tools/parse_shaw_output.py
+  stage: null
+  function: output_processing
+- path: s6_execution/tools/plot_shaw_profiles.py
+  stage: null
+  function: output_processing
+- path: s6_execution/tools/run_shaw.py
+  stage: null
+  function: forcing_prep
+- path: s6_execution/tools/shaw_frost_analysis.py
+  stage: null
+  function: output_processing
+- path: s6_execution/tools/validate_shaw_inputs.py
+  stage: null
+  function: forcing_prep
+- path: tools/s1_site_setup/setup_shaw_from_template.py
+  stage: s1_site_setup
+  function: config_generation
+tracked_vars:
+- name: air_temperature
+  aliases: []
+  label: air_temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Valid range approx -60 to 55 degC; hourly when MTSTEP=0, daily extremes when MTSTEP=1
+  source_kind: forcing
+- name: wind_speed
+  aliases: []
+  label: wind_speed
+  unit: m/s (IFLAGSI=1)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: IFLAGSI=0 expects mph (hourly) or miles/day (daily); IFLAGSI=1 expects m/s in both
+  source_kind: forcing
+- name: relative_humidity
+  aliases: []
+  label: relative_humidity
+  unit: percent
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Hourly format only
+  source_kind: forcing
+- name: dewpoint_temperature
+  aliases: []
+  label: dewpoint_temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Daily format only
+  source_kind: forcing
+- name: precipitation
+  aliases: []
+  label: precipitation
+  unit: mm (IFLAGSI=1)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: IFLAGSI=0 expects inches
+  source_kind: forcing
+- name: solar_radiation
+  aliases: []
+  label: solar_radiation
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Same unit regardless of IFLAGSI; daily mode expects average daily W/m2
+  source_kind: forcing
+- name: new_snow_density
+  aliases: []
+  label: new_snow_density
+  unit: g/cm3
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: 0 = model auto-computes new-snow density from air temperature
+  source_kind: forcing
+- name: OM
+  aliases: []
+  label: soil_texture
+  unit: percent
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: SATCON
+  aliases: []
+  label: saturated_hydraulic_conductivity
+  unit: cm/hr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Always cm/hr regardless of IFLAGSI; valid approx 1e-4 to 100
+  source_kind: calibrated
+- name: bulk_density
+  aliases: []
+  label: bulk_density
+  unit: kg/m3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: ZS
+  aliases: []
+  label: soil_node_depth
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: First node ZS(1)=0.0 (surface); always meters regardless of IFLAGSI
+  source_kind: user_provided
+- name: BCAP
+  aliases: []
+  label: air_entry_potential
+  unit: m (negative)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: QUARTZ
+  aliases: []
+  label: quartz_fraction
+  unit: fraction 0-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Johansen 1975 thermal parameter; quartz fraction of mineral particles
+  source_kind: dataset_lookup
+- name: BPAR
+  aliases: []
+  label: pore_size_distribution_index
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Rawls et al. 1982; controls water retention curve AND the unfrozen-water-vs-temperature relation critical
+    to freeze-thaw; physically ~2-12
+  source_kind: calibrated
+- name: lat/lon/slope/aspect/elevation
+  aliases: []
+  label: lat/lon/slope/aspect/elevation
+  unit: deg / m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Elevation drives elevation-adjusted air pressure used in psychrometric calculations
+  source_kind: user_provided
+- name: RESTKB
+  aliases: []
+  label: residue thermal/vapor coefficient
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Wind influence on residue heat/vapor transfer; ~4.0 lying residue, ~8.5 standing residue
+  source_kind: calibrated
+- name: LAI
+  aliases: []
+  label: canopy/vegetation parameters
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: snow parameters
+  aliases: []
+  label: snow parameters
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: ASALT
+  aliases:
+  - DISPER
+  label: solute transport parameters
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: soil_moisture_profile
+  aliases: []
+  label: soil_moisture_profile
+  unit: volumetric fraction or matric potential
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: '>=2 profiles bracketing the simulation period required for interpolation; last profile must be at or after
+    JEND'
+  source_kind: user_provided
+- name: soil_temperature_profile
+  aliases: []
+  label: soil_temperature_profile
+  unit: degC
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 99999 sentinel = no measurement (model interpolates); some nodes per profile must carry valid values; last
+    profile must be at or after JEND
+  source_kind: user_provided
+- name: initial_snow_depth_and_density
+  aliases: []
+  label: initial_snow_depth_and_density
+  unit: m / kg/m3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: MTSTEP
+  aliases: []
+  label: weather timestep selector
+  unit: code 0/1/2
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: 0=hourly (9 col), 1=daily (8 col), 2=custom; must match weather column count
+  source_kind: user_provided
+- name: IFLAGSI
+  aliases: []
+  label: unit system selector
+  unit: code 0/1
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 0=English, 1=SI; must match forcing units
+  source_kind: user_provided
+- name: MCANFLG
+  aliases: []
+  label: plant canopy flag
+  unit: code 0-3
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 1 or 3 requires plant growth file
+  source_kind: user_provided
+- name: NSALT
+  aliases: []
+  label: number of solute species
+  unit: count 0-10
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: IWRC
+  aliases: []
+  label: water retention curve selector
+  unit: code 1-3
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 1=Campbell, 2=Brooks-Corey, 3=van Genuchten; with IWRC=3 set psi_e=0
+  source_kind: user_provided
+- name: ITMPBC
+  aliases: []
+  label: lower temperature boundary method
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: ITMPBC=1 uses a Hirota damping-depth dynamic bottom-node temperature rather than a fixed boundary
+  source_kind: user_provided
+- name: JSTART
+  aliases:
+  - JEND
+  label: simulation start/end Julian day
+  unit: DOY
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: JSTART must be first weather DOY + 1 (DAY2HR needs previous-day data)
+  source_kind: user_provided
+- name: HRNOON
+  aliases: []
+  label: solar noon hour
+  unit: decimal hour
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Compute from longitude: 12.0 + (std_meridian - lon)/15; placeholder values mis-time the diurnal cycle and
+    precipitation assignment'
+  source_kind: user_provided
+- name: HEIGHT
+  aliases: []
+  label: measurement reference height
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Must exceed maximum canopy height
+  source_kind: user_provided
+- name: NS
+  aliases: []
+  label: number of soil nodes
+  unit: count up to 50
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: '>=11 with fine near-surface spacing recommended to resolve frost penetration'
+  source_kind: user_provided
+- name: TOLER
+  aliases: []
+  label: Newton-Raphson convergence tolerance
+  unit: dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 0.001-0.01 recommended; 0.001 for freeze-thaw
+  source_kind: user_provided
+- name: PONDMX
+  aliases: []
+  label: max ponding depth
+  unit: cm
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 0 forces immediate runoff of excess water
+  source_kind: user_provided
+- name: NRCHANG
+  aliases: []
+  label: changing-residue file flag
+  unit: code 0/1
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: MWATRXT
+  aliases: []
+  label: external soil source/sink flag
+  unit: code 0/1
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 1 = external water injection/extraction file required
+  source_kind: user_provided
+- name: LVLOUT
+  aliases: []
+  label: LVLOUT output-level selectors
+  unit: codes
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Select which of up to ~16 output files are written
+  source_kind: user_provided
+- name: soil_temperature_profile
+  aliases: []
+  label: soil_temperature_profile
+  unit: degC
+  role: output
+  file: temp.out
+  metric: nse
+  rank: 1
+- name: total_water_content_profile
+  aliases: []
+  label: total_water_content_profile
+  unit: m3/m3
+  role: output
+  file: water.out
+  metric: nse
+  rank: 2
+- name: liquid_water_content_profile
+  aliases: []
+  label: liquid_water_content_profile
+  unit: m3/m3
+  role: output
+  file: liquid.out
+  metric: nse
+  rank: 3
+- name: matric_potential_profile
+  aliases: []
+  label: matric_potential_profile
+  unit: m
+  role: output
+  file: matric.out
+  metric: nse
+  rank: 4
+- name: frost_thaw_snow_depth
+  aliases: []
+  label: frost_thaw_snow_depth
+  unit: m (depth), mm (SWE)
+  role: output
+  file: frost.out
+  metric: nse
+  rank: 5
+- name: surface_energy_balance
+  aliases: []
+  label: surface_energy_balance
+  unit: W/m2
+  role: output
+  file: energy.out
+  metric: nse
+  rank: 6
+- name: water_balance_summary
+  aliases: []
+  label: water_balance_summary
+  unit: mm
+  role: output
+  file: water.out (balance summary)
+  metric: nse
+  rank: 7
+- name: vertical_water_flux
+  aliases: []
+  label: vertical_water_flux
+  unit: m
+  role: output
+  file: out.out (flux)
+  metric: nse
+  rank: 8
+- name: snow_layer_temperature
+  aliases: []
+  label: snow_layer_temperature
+  unit: degC
+  role: output
+  file: snowtemp.out
+  metric: nse
+  rank: 9
+- name: canopy_air_and_leaf_temperature
+  aliases: []
+  label: canopy_air_and_leaf_temperature
+  unit: degC
+  role: output
+  file: canopytem.out
+  metric: nse
+  rank: 10
+- name: solute_concentration_profile
+  aliases: []
+  label: solute_concentration_profile
+  unit: eq/kg or mol (per species)
+  role: output
+  file: salts.out / solute.out
+  metric: nse
+  rank: 11
+decision_handles:
+  FORCING_SOURCE:
+  - air_temperature
+  - dewpoint_temperature
+  - new_snow_density
+  - precipitation
+  - relative_humidity
+  - solar_radiation
+  - wind_speed
+  UNIT_SYSTEM:
+  - IFLAGSI
+  - solar_radiation
+  PARAMETER_SELECTION:
+  - ASALT
+  - BCAP
+  - BPAR
+  - DISPER
+  - LAI
+  - OM
+  - QUARTZ
+  - RESTKB
+  - SATCON
+  - ZS
+  - bulk_density
+  - lat/lon/slope/aspect/elevation
+  - snow parameters
+  BOUNDARY_CONDITIONS:
+  - HEIGHT
+  - HRNOON
+  - IFLAGSI
+  - IWRC
+  - LVLOUT
+  - MCANFLG
+  - MWATRXT
+  - NRCHANG
+  - NS
+  - NSALT
+  - PONDMX
+  - TOLER
+  - initial_snow_depth_and_density
+  - soil_moisture_profile
+  - soil_temperature_profile
+  TEMPORAL_CONFIG:
+  - JEND
+  - JSTART
+  - MTSTEP
+  PHYSICS_OPTIONS:
+  - ITMPBC
+dependencies: {}
+failure_patterns:
+- id: shaw_001
+  stage: null
+  failure_domain: execution
+  root_cause: RUNTIME
+  regex: null
+  severity: high
+- id: shaw_002
+  stage: null
+  failure_domain: fortran_trap
+  root_cause: IO_FORMAT
+  regex: null
+  severity: critical
+- id: shaw_003
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: shaw_004
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: shaw_005
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: high
+- id: shaw_006
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: shaw_009
+  stage: null
+  failure_domain: discretization
+  root_cause: RUNTIME
+  regex: null
+  severity: high
+- id: shaw_010
+  stage: null
+  failure_domain: input_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: high
+- id: shaw_011
+  stage: null
+  failure_domain: input_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: high
+- id: shaw_012
+  stage: null
+  failure_domain: input_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: medium
+- id: shaw_013
+  stage: null
+  failure_domain: input_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: high
+- id: shaw_014
+  stage: null
+  failure_domain: parameterization
+  root_cause: OTHER
+  regex: null
+  severity: info
+- id: shaw_015
+  stage: null
+  failure_domain: convergence
+  root_cause: RUNTIME
+  regex: null
+  severity: medium
+- id: shaw_016
+  stage: null
+  failure_domain: parameterization
+  root_cause: OTHER
+  regex: null
+  severity: medium
+- id: shaw_017
+  stage: null
+  failure_domain: parameterization
+  root_cause: OTHER
+  regex: null
+  severity: high
+- id: shaw_018
+  stage: null
+  failure_domain: fortran_trap
+  root_cause: NUMERICAL
+  regex: null
+  severity: high
+- id: shaw_019
+  stage: null
+  failure_domain: initialization
+  root_cause: INITIALIZATION
+  regex: null
+  severity: medium
+- id: shaw_020
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: medium
+- id: shaw_021
+  stage: null
+  failure_domain: parameterization
+  root_cause: OTHER
+  regex: null
+  severity: medium
+- id: shaw_022
+  stage: null
+  failure_domain: parameterization
+  root_cause: OTHER
+  regex: null
+  severity: high
+- id: shaw_023
+  stage: null
+  failure_domain: platform_trap
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: shaw_024
+  stage: null
+  failure_domain: execution
+  root_cause: RUNTIME
+  regex: null
+  severity: high
+- id: shaw_025
+  stage: null
+  failure_domain: input_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: info
+- id: shaw_026
+  stage: null
+  failure_domain: input_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: critical
+- id: shaw_027
+  stage: null
+  failure_domain: input_format
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: shaw_028
+  stage: null
+  failure_domain: parameterization
+  root_cause: PARAMETER
+  regex: null
+  severity: critical
+- id: shaw_029
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: shaw_030
+  stage: null
+  failure_domain: input_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: high
+- id: shaw_032
+  stage: null
+  failure_domain: input_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: critical
+- id: shaw_033
+  stage: null
+  failure_domain: input_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: high
+- id: shaw_031
+  stage: null
+  failure_domain: methodology
+  root_cause: IO_FORMAT
+  regex: null
+  severity: high
+- id: shaw_034
+  stage: null
+  failure_domain: methodology
+  root_cause: IO_FORMAT
+  regex: null
+  severity: high
+- id: shaw_035
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: shaw_036
+  stage: null
+  failure_domain: input_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: high
+- id: shaw_037
+  stage: null
+  failure_domain: platform_trap
+  root_cause: OTHER
+  regex: null
+  severity: high
+calibration:
+  params:
+  - SATCON
+  - BCAP
+  - BPAR
+  - RESTKB
+  targets:
+  - soil_temperature_profile
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

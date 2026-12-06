@@ -1,0 +1,341 @@
+schema: kimem-profile-0.1
+model: ClimaX
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/_climax_env.py
+  stage: null
+  function: forcing_prep
+- path: tools/_make_validation_figure.py
+  stage: null
+  function: validation
+- path: tools/build_region_info.py
+  stage: null
+  function: spatial_processing
+- path: tools/compute_metrics.py
+  stage: null
+  function: validation
+- path: tools/convert_cmip6_to_climax.py
+  stage: null
+  function: forcing_prep
+- path: tools/download_checkpoint.py
+  stage: null
+  function: forcing_prep
+- path: tools/finetune_climate_projection.py
+  stage: null
+  function: forcing_prep
+- path: tools/finetune_global.py
+  stage: null
+  function: forcing_prep
+- path: tools/finetune_regional.py
+  stage: null
+  function: config_generation
+- path: tools/parse_outputs.py
+  stage: null
+  function: output_processing
+- path: tools/prepare_npz_from_era5.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_inference.py
+  stage: null
+  function: forcing_prep
+- path: tools/synth_npz_grid.py
+  stage: null
+  function: forcing_prep
+- path: tools/validate_inputs.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: 2m_temperature t2m; 10m wind u10/v10; mean_sea_level_pressure msl; surface_pressure sp; toa_incident_solar_radiation
+    tisr; total_precipitation tp
+  aliases: []
+  label: 2m_temperature t2m; 10m wind u10/v10; mean_sea_level_pressure msl; surface_pressure sp; toa_incident_solar_radiation
+    tisr; total_precipitation tp
+  unit: ERA5/WeatherBench convention (K; m s^-1; Pa; J m^-2; m)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: For forecasting these fields ARE the atmospheric state at t0 that the emulator propagates; for ClimateBench
+    projection the driver inputs are anthropogenic emission forcings instead.
+  source_kind: forcing
+- name: geopotential z; wind u/v; temperature t; relative_humidity r; specific_humidity q
+  aliases: []
+  label: geopotential z; wind u/v; temperature t; relative_humidity r; specific_humidity q
+  unit: ERA5/WeatherBench convention (m^2 s^-2; m s^-1; K; %; kg kg^-1); levels in hPa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: DEFAULT_PRESSURE_LEVELS = [50,100,150,200,250,300,400,500,600,700,850,925,1000] hPa; each (var, level) is
+    a distinct entry in the variable vocabulary.
+  source_kind: forcing
+- name: forecast horizon
+  aliases: []
+  label: forecast horizon
+  unit: hours
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Conditions the forward map on prediction horizon; the model cannot extrapolate beyond the lead-time range
+    seen in training.
+  source_kind: user_provided
+- name: img_size, patch_size, embed_dim, depth, num_heads, mlp_ratio, decoder_depth
+  aliases: []
+  label: img_size, patch_size, embed_dim, depth, num_heads, mlp_ratio, decoder_depth
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Built-in defaults: img_size [32,64], patch_size 2, embed_dim 1024, depth 8, num_heads 16, mlp_ratio 4.0,
+    decoder_depth 2. patch_size sets num_patches and head output dim = n_vars*patch_size**2.'
+  source_kind: default
+- name: token embeddings, var/pos/lead-time embeddings, ViT backbone, head
+  aliases: []
+  label: token embeddings, var/pos/lead-time embeddings, ViT backbone, head
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: The learned weights are the calibrated 'coefficients' of this emulator; forecast finetuning renames legacy
+    'channel'->'var' keys, ClimateBench loading re-initializes token_embeds and head from scratch.
+  source_kind: calibrated
+- name: denormalization transform
+  aliases: []
+  label: denormalization transform
+  unit: per-variable physical units
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Required (with climatology) before RMSE/ACC/NRMSE can be computed in physical units.
+  source_kind: dataset_lookup
+- name: land_sea_mask, orography, latitude
+  aliases: []
+  label: land_sea_mask, orography, latitude
+  unit: dimensionless / m / degrees
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: global_forecast | regional_forecast | climate_projection | pretrain
+  aliases: []
+  label: global_forecast | regional_forecast | climate_projection | pretrain
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: RegionalClimaX and ClimaXClimateBench are subclasses of the shared arch that change token selection / aggregation
+    / head.
+  source_kind: user_provided
+- name: 5.625 deg = 32x64 default, or 1.40625 deg
+  aliases: []
+  label: 5.625 deg = 32x64 default, or 1.40625 deg
+  unit: degrees
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: e.g. z_500, t_850, t2m for forecasting; tas for projection
+  aliases: []
+  label: e.g. z_500, t_850, t2m for forecasting; tas for projection
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: 'BOUNDARIES: NorthAmerica, Europe, EastAsia, ...'
+  aliases: []
+  label: 'BOUNDARIES: NorthAmerica, Europe, EastAsia, ...'
+  unit: lat/lon ranges
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: default_vars
+  aliases: []
+  label: default_vars
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Ordering must match between training and inference (see safety hazard var_map_ordering_coupling).
+  source_kind: user_provided
+- name: z_500
+  aliases: []
+  label: z_500
+  unit: m^2 s^-2
+  role: output
+  file: predicted field tensor (out_variables); scored as w_rmse / acc in Lightning metrics
+  metric: ACC
+  rank: 1
+- name: t_850
+  aliases: []
+  label: t_850
+  unit: K
+  role: output
+  file: predicted field tensor (out_variables)
+  metric: ACC
+  rank: 2
+- name: t2m
+  aliases: []
+  label: t2m
+  unit: K
+  role: output
+  file: predicted field tensor (out_variables)
+  metric: ACC
+  rank: 3
+- name: tas
+  aliases: []
+  label: tas
+  unit: K
+  role: output
+  file: predicted field tensor (out_variable tas); scored as w_nrmse (spatial + global)
+  metric: NRMSE
+  rank: 4
+decision_handles:
+  FORCING_SOURCE:
+  - 2m_temperature t2m; 10m wind u10/v10; mean_sea_level_pressure msl; surface_pressure sp; toa_incident_solar_radiation
+    tisr; total_precipitation tp
+  - forecast horizon
+  - geopotential z; wind u/v; temperature t; relative_humidity r; specific_humidity q
+  PARAMETER_SELECTION:
+  - denormalization transform
+  - img_size, patch_size, embed_dim, depth, num_heads, mlp_ratio, decoder_depth
+  - land_sea_mask, orography, latitude
+  - token embeddings, var/pos/lead-time embeddings, ViT backbone, head
+  UNIT_SYSTEM:
+  - denormalization transform
+  BOUNDARY_CONDITIONS:
+  - 'BOUNDARIES: NorthAmerica, Europe, EastAsia, ...'
+  - default_vars
+  - e.g. z_500, t_850, t2m for forecasting; tas for projection
+  - global_forecast | regional_forecast | climate_projection | pretrain
+  SPATIAL_DOMAIN:
+  - 5.625 deg = 32x64 default, or 1.40625 deg
+dependencies: {}
+failure_patterns:
+- id: ClimaX_001
+  stage: null
+  failure_domain: build_error
+  root_cause: BUILD
+  regex: null
+  severity: critical
+- id: ClimaX_002
+  stage: null
+  failure_domain: build_error
+  root_cause: BUILD
+  regex: null
+  severity: critical
+- id: ClimaX_003
+  stage: null
+  failure_domain: build_error
+  root_cause: BUILD
+  regex: null
+  severity: major
+- id: ClimaX_004
+  stage: null
+  failure_domain: data_error
+  root_cause: OTHER
+  regex: null
+  severity: critical
+- id: ClimaX_005
+  stage: null
+  failure_domain: data_error
+  root_cause: OTHER
+  regex: null
+  severity: critical
+- id: ClimaX_006
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: ClimaX_007
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: major
+- id: ClimaX_008
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: major
+- id: ClimaX_009
+  stage: null
+  failure_domain: format_error
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: ClimaX_010
+  stage: null
+  failure_domain: config_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: major
+- id: ClimaX_011
+  stage: null
+  failure_domain: runtime_error
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: ClimaX_012
+  stage: null
+  failure_domain: runtime_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: minor
+- id: ClimaX_013
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: critical
+- id: ClimaX_014
+  stage: null
+  failure_domain: silent_error
+  root_cause: NUMERICAL
+  regex: null
+  severity: critical
+- id: ClimaX_015
+  stage: null
+  failure_domain: coupling_error
+  root_cause: COUPLING
+  regex: null
+  severity: major
+- id: ClimaX_016
+  stage: null
+  failure_domain: silent_error
+  root_cause: PARAMETER
+  regex: null
+  severity: major
+- id: ClimaX_017
+  stage: null
+  failure_domain: path_error
+  root_cause: OTHER
+  regex: null
+  severity: minor
+- id: ClimaX_018
+  stage: null
+  failure_domain: config_error
+  root_cause: NUMERICAL
+  regex: null
+  severity: minor
+calibration:
+  params:
+  - token embeddings, var/pos/lead-time embeddings, ViT backbone, head
+  targets:
+  - z_500
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

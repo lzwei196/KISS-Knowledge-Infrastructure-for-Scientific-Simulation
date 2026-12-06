@@ -1,0 +1,169 @@
+schema: kimem-profile-0.1
+model: rosetta_soil
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/benchmark_test_vectors.py
+  stage: null
+  function: validation
+- path: tools/compute_vg_curve.py
+  stage: null
+  function: parameter_estimation
+- path: tools/load_soil_inputs.py
+  stage: null
+  function: unit_conversion
+- path: tools/lookup_hwsd_soil.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_outputs.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_bootstrap_ensemble.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_model.py
+  stage: null
+  function: output_processing
+- path: tools/run_rosesoil.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_rosetta.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_unsatk.py
+  stage: null
+  function: parameter_estimation
+- path: tools/validate_soil_inputs.py
+  stage: null
+  function: validation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: estimate_type_log_units
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: alpha_cm_vs_m
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: ksat_units_cmday_vs_ms
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: code_minus1_validation_fail
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: code_drop_bd_out_of_range
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: th1500_not_less_than_th33
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: rosetta_class_shape_error
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: unsatk_input_log_vs_linear
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: hwsd_off_coverage_fallback
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: hwsd_rasterio_missing
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: nan_pretty_repr_artifact
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pip_install_no_module_rosetta
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pip_install_typing_self_old_python
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: numpy_2_4_incompat
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: bundled_pytest_failure
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: sand_plus_silt_plus_clay_normalization
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: theta_s_smaller_than_theta_r
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: vg_curve_negative_K
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: estimate_type_geo_vs_arith
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

@@ -1,0 +1,351 @@
+schema: kimem-profile-0.1
+model: RAPID
+ki_dir: <server-root>
+stages:
+- s1_connectivity
+- s2_lateral_inflow
+- s3_parameters
+- s4_namelist
+- s5_execution
+- s6_output_analysis
+operators:
+- path: tools/build_connectivity.py
+  stage: null
+  function: spatial_processing
+- path: tools/convert_lsm_to_vlat.py
+  stage: null
+  function: unit_conversion
+- path: tools/generate_muskingum_params.py
+  stage: null
+  function: parameter_estimation
+- path: tools/generate_namelist.py
+  stage: null
+  function: config_generation
+- path: tools/parse_rapid_output.py
+  stage: null
+  function: validation
+- path: tools/run_rapid.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: Vlat
+  aliases: []
+  label: Vlat
+  unit: m3 (accumulated volume over ZS_TauR, NOT a rate)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Surface+subsurface runoff volume entering each reach per routing period. RAPID internally computes Qlat
+    = Vlat / ZS_TauR; supplying m3/s instead of m3 makes discharge ~ZS_TauR x (e.g. ~10800x) too small (silent).
+    RAPID reads Vlat by position, so the rivid dimension order must match riv_bas_id orderi
+  source_kind: forcing
+- name: k
+  aliases: []
+  label: k
+  unit: seconds
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Muskingum wave travel time (k = length / celerity), typical hundreds to tens of thousands of s (range ~900-360000).
+    Must be seconds not hours; too small relative to dtR drives unstable C1/C2/C3 and KSP divergence.
+  source_kind: calibrated
+- name: x
+  aliases: []
+  label: x
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Muskingum attenuation weighting factor in [0, 0.5] (typical 0.1-0.3). x=0 maximizes attenuation; x=0.5 is
+    pure translation. x>0.5 or x as percentage causes negative C3 and oscillating negative discharge.
+  source_kind: calibrated
+- name: kfac / xfac
+  aliases: []
+  label: kfac / xfac
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Multipliers applied to k and x during calibration (kfac ~0.1-10, xfac ~0.1-5, default 1.0).
+  source_kind: calibrated
+- name: rapid_connect
+  aliases: []
+  label: rapid_connect
+  unit: dimensionless (reach IDs / indices)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Defines the sparse network connectivity matrix Net (1 where reach j flows into reach i). IS_max_up must
+    equal the actual max upstream count; undersizing overruns array bounds. Circular references cause water to recirculate.
+  source_kind: dataset_lookup
+- name: riv_bas_id
+  aliases: []
+  label: riv_bas_id
+  unit: dimensionless (reach IDs)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Ordered list of reaches in the simulated subbasin; fixes the PETSc vector row order for ALL state vectors
+    and must match the Vlat rivid order. IDs must all exist in rapid_connect exactly once or PETSc matrix assembly
+    segfaults.
+  source_kind: dataset_lookup
+- name: Qinit
+  aliases: []
+  label: Qinit
+  unit: m3/s
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial reach discharge for restart. If absent the model cold-starts all reaches at zero flow (ZS_Qout0=0),
+    requiring days-to-weeks spinup; best practice seeds Qinit from a prior warmup Qfinal. Initial volume defaults
+    to a hardcoded ZS_V0=10000 m3 per reach when no Qinit supplied.
+  source_kind: user_provided
+- name: IS_opt_run
+  aliases: []
+  label: IS_opt_run
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects standard routing vs TAO k/x calibration vs Kalman-filter assimilation phases.
+  source_kind: user_provided
+- name: IS_opt_routing
+  aliases: []
+  label: IS_opt_routing
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Operator mode (4) prunes small matrix entries via ZS_threshold and gives results that differ from the KSP
+    solve (1) by an approximation that is not documented as accuracy-affecting.
+  source_kind: user_provided
+- name: ZS_TauM / ZS_dtM / ZS_TauR / ZS_dtR
+  aliases: []
+  label: ZS_TauM / ZS_dtM / ZS_TauR / ZS_dtR
+  unit: seconds
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Total duration / output step / routing period (=Vlat step) / routing sub-step. Must satisfy divisibility
+    (TauM mod dtM, TauR mod dtR, TauM mod TauR all 0) and TauM/TauR must equal the Vlat time-step count, or runs
+    read past EOF or produce wrong step counts. dtR must satisfy the Courant/Muskingum sta
+  source_kind: user_provided
+- name: + obs_tot_id / obs_use_id
+  aliases: []
+  label: + obs_tot_id / obs_use_id
+  unit: m3/s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Observed gage discharge driving TAO calibration of k,x and the Kalman-filter correction. Must be m3/s (cfs
+    mismatch gives +/-100% PBIAS).
+  source_kind: user_provided
+- name: Qfor / dam IDs
+  aliases: []
+  label: Qfor / dam IDs
+  unit: m3/s (Qfor); dimensionless IDs (dam)
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Optional forced flow at specified reaches and dam-reach lists for the optional non-data-driven reservoir
+    submodel; both off by default.
+  source_kind: user_provided
+- name: BS_opt_V / BS_opt_Qfinal / BS_opt_Qinit / BS_opt_influence
+  aliases: []
+  label: BS_opt_V / BS_opt_Qfinal / BS_opt_Qinit / BS_opt_influence
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Switch optional outputs (volume V, restart Qfinal, influence diagnostics) and restart read (Qinit) on/off.
+  source_kind: user_provided
+- name: Qout
+  aliases: []
+  label: Qout
+  unit: m3/s
+  role: output
+  file: Qout_file (NetCDF, variable Qout(time, rivid))
+  metric: nse
+  rank: 1
+- name: V
+  aliases: []
+  label: V
+  unit: m3
+  role: output
+  file: V_file (NetCDF, variable V(time, rivid))
+  metric: nse
+  rank: 2
+- name: Qfinal
+  aliases: []
+  label: Qfinal
+  unit: m3/s
+  role: output
+  file: Qfinal_file (NetCDF, variable Qout(time=1, rivid))
+  metric: null
+  rank: null
+decision_handles:
+  FORCING_SOURCE:
+  - Vlat
+  PARAMETER_SELECTION:
+  - k
+  - kfac / xfac
+  - rapid_connect
+  - riv_bas_id
+  - x
+  BOUNDARY_CONDITIONS:
+  - + obs_tot_id / obs_use_id
+  - BS_opt_V / BS_opt_Qfinal / BS_opt_Qinit / BS_opt_influence
+  - IS_opt_routing
+  - IS_opt_run
+  - Qinit
+  - ZS_TauM / ZS_dtM / ZS_TauR / ZS_dtR
+  PHYSICS_OPTIONS:
+  - Qfor / dam IDs
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s2_lateral_inflow
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Qout max < 0.01 m³/s for a basin that should produce 10–1000 m³/s
+  severity: silent
+- id: dt_002
+  stage: s3_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: NaN|Inf|KSP_DIVERGED
+  severity: fatal
+- id: dt_003
+  stage: s3_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Qout contains negative values
+  severity: degraded
+- id: dt_006
+  stage: s2_lateral_inflow
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Qout max > 1e6 m³/s for a normal basin
+  severity: silent
+- id: dt_004
+  stage: s1_connectivity
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Segmentation fault|SIGBUS|signal 11
+  severity: fatal
+- id: dt_007
+  stage: s1_connectivity
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: Unexpected zero-discharge reaches in output
+  severity: silent
+- id: dt_005
+  stage: s4_namelist
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: namelist|IOSTAT|read error|fort.88
+  severity: fatal
+- id: dt_009
+  stage: s4_namelist
+  failure_domain: dependency_mismatch
+  root_cause: SPATIAL
+  regex: 'NetCDF: Index exceeds dimension bound|wrong time step count'
+  severity: degraded
+- id: dt_008
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: KSP_DIVERGED|diverged
+  severity: fatal
+- id: dt_011
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: MPI_Init|PetscInitialize|No such file
+  severity: fatal
+- id: dt_012
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: OUTPUT
+  regex: time = 0|empty file
+  severity: degraded
+- id: dt_010
+  stage: s2_lateral_inflow
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: Q coefficient of variation < 0.1
+  severity: silent
+- id: dt_013
+  stage: s6_output_analysis
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: NSE < -5
+  severity: silent
+- id: dt_014
+  stage: s5_execution
+  failure_domain: silent_error
+  root_cause: INITIALIZATION
+  regex: Leading zeros in Qout time series
+  severity: silent
+- id: dt_015
+  stage: s3_parameters
+  failure_domain: silent_error
+  root_cause: PARAMETER
+  regex: Cross-correlation peak at lag != 0
+  severity: silent
+- id: dt_016
+  stage: s2_lateral_inflow
+  failure_domain: dependency_mismatch
+  root_cause: SPATIAL
+  regex: High-frequency oscillation in Qout
+  severity: degraded
+- id: dt_017
+  stage: s1_connectivity
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: Correct total but wrong spatial distribution
+  severity: silent
+- id: dt_018
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: Out of memory|killed|slow runtime
+  severity: degraded
+- id: dt_019
+  stage: s5_execution
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: Headwater Q = Vlat/TauR for all time steps
+  severity: silent
+- id: dt_020
+  stage: s6_output_analysis
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: PBIAS = ±100%
+  severity: silent
+- id: dt_021_s1_derived_table_delimiter
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+calibration:
+  params:
+  - k
+  - x
+  - kfac / xfac
+  targets:
+  - Qout
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

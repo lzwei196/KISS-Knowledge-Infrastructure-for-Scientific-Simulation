@@ -1,0 +1,97 @@
+schema: kimem-profile-0.1
+model: movingpandas
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/_common.py
+  stage: null
+  function: unit_conversion
+- path: tools/add_metrics.py
+  stage: null
+  function: unit_conversion
+- path: tools/aggregate_trajectories.py
+  stage: null
+  function: unit_conversion
+- path: tools/build_trajectory.py
+  stage: null
+  function: unit_conversion
+- path: tools/clean_trajectories.py
+  stage: null
+  function: unit_conversion
+- path: tools/cluster_points.py
+  stage: null
+  function: unit_conversion
+- path: tools/detect_stops.py
+  stage: null
+  function: unit_conversion
+- path: tools/generalize_trajectories.py
+  stage: null
+  function: spatial_processing
+- path: tools/interpolate_position.py
+  stage: null
+  function: output_processing
+- path: tools/load_data.py
+  stage: null
+  function: spatial_processing
+- path: tools/parse_outputs.py
+  stage: null
+  function: output_processing
+- path: tools/run_pipeline.py
+  stage: null
+  function: unit_conversion
+- path: tools/smooth_trajectories.py
+  stage: null
+  function: output_processing
+- path: tools/spatial_ops.py
+  stage: null
+  function: spatial_processing
+- path: tools/split_trajectories.py
+  stage: null
+  function: unit_conversion
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: movingpandas_missing_crs
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: movingpandas_timestamps_not_parsed
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: movingpandas_single_point_trajectory
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: movingpandas_stop_diameter_wrong_unit
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: movingpandas_optional_kalman_dependency_missing
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: false
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

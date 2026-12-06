@@ -1,0 +1,179 @@
+schema: kimem-profile-0.1
+model: hvplot
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/explorer_app.py
+  stage: null
+  function: config_generation
+- path: tools/geographic_plot.py
+  stage: null
+  function: spatial_processing
+- path: tools/gridded_plot.py
+  stage: null
+  function: spatial_processing
+- path: tools/ingest_data.py
+  stage: null
+  function: output_processing
+- path: tools/interactive_pipeline.py
+  stage: null
+  function: output_processing
+- path: tools/networkx_plot.py
+  stage: null
+  function: output_processing
+- path: tools/parse_plot_output.py
+  stage: null
+  function: output_processing
+- path: tools/plot_help.py
+  stage: null
+  function: spatial_processing
+- path: tools/prepare_plot_spec.py
+  stage: null
+  function: spatial_processing
+- path: tools/render_plot.py
+  stage: null
+  function: config_generation
+- path: tools/sample_data.py
+  stage: null
+  function: forcing_prep
+- path: tools/save_plot.py
+  stage: null
+  function: output_processing
+- path: tools/select_backend.py
+  stage: null
+  function: output_processing
+- path: tools/statistical_plots.py
+  stage: null
+  function: output_processing
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: hvplot_001
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: major
+- id: hvplot_002
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: minor
+- id: hvplot_003
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: hvplot_004
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: hvplot_005
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: hvplot_006
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: major
+- id: hvplot_007
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: hvplot_008
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: hvplot_009
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: hvplot_010
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: major
+- id: hvplot_011
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: critical
+- id: hvplot_012
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: major
+- id: hvplot_013
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: minor
+- id: hvplot_014
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: hvplot_015
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: minor
+- id: hvplot_016
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: major
+- id: hvplot_017
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: minor
+- id: hvplot_018
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: minor
+- id: hvplot_019
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: minor
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'inputs: from the manifest (no dag.yaml inputs)'
+- 'dependencies: no influence edges; stage order only'

@@ -1,0 +1,619 @@
+schema: kimem-profile-0.1
+model: PyTOPKAPI
+ki_dir: <server-root>
+stages:
+- s1_parameter_files
+- s2_forcing
+- s3_configuration
+- s4_execution
+- s5_output_analysis
+- s6_validation
+operators:
+- path: tools/_pytopkapi_common.py
+  stage: null
+  function: forcing_prep
+- path: tools/calibrate_factors.py
+  stage: null
+  function: output_processing
+- path: tools/check_forcing_adequacy.py
+  stage: null
+  function: forcing_prep
+- path: tools/check_outlet_closure.py
+  stage: null
+  function: spatial_processing
+- path: tools/check_water_balance.py
+  stage: null
+  function: output_processing
+- path: tools/configure_run.py
+  stage: null
+  function: config_generation
+- path: tools/convert_forcing.py
+  stage: null
+  function: forcing_prep
+- path: tools/modify_parameters.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_outputs.py
+  stage: null
+  function: output_processing
+- path: tools/plot_results.py
+  stage: null
+  function: validation
+- path: tools/prepare_cell_param.py
+  stage: null
+  function: spatial_processing
+- path: tools/prepare_external_flow.py
+  stage: null
+  function: spatial_processing
+- path: tools/prepare_global_param.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_model.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: rainfall
+  aliases: []
+  label: rainfall
+  unit: mm per model timestep
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Depth accumulated over one model timestep Dt, NOT mm/day; columns are cells, rows are timesteps. Cell columns
+    are indexed by label, so extra columns beyond nb_cell are tolerated but a shortfall raises IndexError.
+  source_kind: forcing
+- name: ETr
+  aliases: []
+  label: ETr
+  unit: mm per model timestep
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Reference crop evapotranspiration removed from the soil and overland stores; per-timestep depth, not mm/day.
+  source_kind: forcing
+- name: ETo
+  aliases: []
+  label: ETo
+  unit: mm per model timestep
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Open-water reference evaporation removed from the channel store; both ETr and ETo are required.
+  source_kind: forcing
+- name: Q_external
+  aliases: []
+  label: Q_external
+  unit: m3/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional inter-basin transfer / tunnel inflow injected at the nearest channel cell to the configured injection
+    point; date columns are ignored.
+  source_kind: forcing
+- name: X
+  aliases: []
+  label: X
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Lateral grid-cell side; valid 10-100000 m; applied to every cell.
+  source_kind: user_provided
+- name: Alpha_s
+  aliases: []
+  label: Alpha_s
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Brooks-Corey soil pore-size distribution exponent controlling the soil non-linear reservoir; valid 1.0-6.0.
+  source_kind: calibrated
+- name: Alpha_o
+  aliases: []
+  label: Alpha_o
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Manning overland power coefficient, physically 5/3 (default 1.6667).
+  source_kind: default
+- name: Alpha_c
+  aliases: []
+  label: Alpha_c
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Manning channel power coefficient, physically 5/3 (default 1.6667).
+  source_kind: default
+- name: A_thres
+  aliases: []
+  label: A_thres
+  unit: m2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Upstream contributing area threshold to initiate a channel cell.
+  source_kind: user_provided
+- name: W_min / W_max
+  aliases: []
+  label: W_min / W_max
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Minimum and maximum channel width bounding the derived per-cell width W.
+  source_kind: user_provided
+- name: L
+  aliases: []
+  label: L
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Soil-store depth (valid 0.01-10 m); sets saturated soil volume Vsm = (theta_s - theta_r) * L * X^2.
+  source_kind: dataset_lookup
+- name: Ks
+  aliases: []
+  label: Ks
+  unit: mm/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Saturated hydraulic conductivity in mm/s (NOT cm/day, mm/h, m/s, or m/day). Typical 1e-5..1e-2 mm/s.
+  source_kind: dataset_lookup
+- name: theta_r
+  aliases: []
+  label: theta_r
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Residual soil moisture content (valid 0.0-0.2); theta_r < theta_s must hold.
+  source_kind: dataset_lookup
+- name: theta_s
+  aliases: []
+  label: theta_s
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Saturated soil moisture content (valid 0.2-0.7).
+  source_kind: dataset_lookup
+- name: n_o
+  aliases: []
+  label: n_o
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Manning overland roughness.
+  source_kind: calibrated
+- name: n_c
+  aliases: []
+  label: n_c
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Manning channel roughness.
+  source_kind: calibrated
+- name: tan_beta
+  aliases: []
+  label: tan_beta
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Tangent of ground slope (dimensionless, NOT degrees); valid 1e-5..2.0; zero breaks the storage ODE.
+  source_kind: dataset_lookup
+- name: tan_beta_channel
+  aliases: []
+  label: tan_beta_channel
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Tangent of channel slope (dimensionless).
+  source_kind: dataset_lookup
+- name: Xc
+  aliases: []
+  label: Xc
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Channel length within the cell (X, or sqrt(2)*X for diagonal connections).
+  source_kind: dataset_lookup
+- name: Kc
+  aliases: []
+  label: Kc
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Crop coefficient scaling reference ET to actual ET demand.
+  source_kind: dataset_lookup
+- name: psi_b
+  aliases: []
+  label: psi_b
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Brooks-Corey bubbling pressure for Green-Ampt suction (mm, NOT cm or m); sand ~73 mm .. clay ~373 mm. Column
+    added in the 21-column format.
+  source_kind: dataset_lookup
+- name: lamda
+  aliases: []
+  label: lamda
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Brooks-Corey pore-size index for Green-Ampt suction psi = psi_b/eff_sat^(1/lamda). Column added in the 21-column
+    format.
+  source_kind: dataset_lookup
+- name: fac_L / fac_Ks / fac_n_o / fac_n_c
+  aliases: []
+  label: fac_L / fac_Ks / fac_n_o / fac_n_c
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Multiplicative calibration scalars applied at run time to cell_param columns L, Ks, n_o, n_c.
+  source_kind: calibrated
+- name: pVs_t0
+  aliases: []
+  label: pVs_t0
+  unit: percent
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial soil-store saturation as a PERCENT 0-100 (not fraction); converts to Vs_t0 = (pVs_t0/100) * Vsm.
+  source_kind: user_provided
+- name: Vo_t0
+  aliases: []
+  label: Vo_t0
+  unit: m3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial overland-store volume.
+  source_kind: user_provided
+- name: Qc_t0
+  aliases: []
+  label: Qc_t0
+  unit: m3/s
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial channel discharge, used to seed the channel-store volume.
+  source_kind: user_provided
+- name: Dt
+  aliases: []
+  label: Dt
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Model timestep in SECONDS (valid 60-86400 s); sets the unit basis for all per-timestep forcing depths.
+  source_kind: user_provided
+- name: cell_down
+  aliases: []
+  label: cell_down
+  unit: int
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Downstream cell label defining the routing DAG; the outlet cell has cell_down < 0. Must form an acyclic
+    tree with exactly one outlet.
+  source_kind: user_provided
+- name: channel indicator
+  aliases: []
+  label: channel indicator
+  unit: 0/1
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 1 marks a channel cell; selects whether the channel non-linear reservoir is active for the cell.
+  source_kind: user_provided
+- name: solve_s / solve_o / solve_c
+  aliases: []
+  label: solve_s / solve_o / solve_c
+  unit: 0/1
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Per-store solver selector: 1 = Todini quasi-analytical + RKF hybrid, 0 = pure Runge-Kutta-Fehlberg.'
+  source_kind: user_provided
+- name: group_name
+  aliases: []
+  label: group_name
+  unit: string
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Must equal the HDF5 group inside rainfields.h5/ET.h5; the model builds the path /<group_name>/rainfall.
+  source_kind: user_provided
+- name: append_output
+  aliases: []
+  label: append_output
+  unit: bool
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: When True, restarts the run from the final state of an existing output file (warm restart).
+  source_kind: user_provided
+- name: external_flow + Xexternal_flow / Yexternal_flow
+  aliases: []
+  label: external_flow + Xexternal_flow / Yexternal_flow
+  unit: bool / m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Enables external inflow and gives its injection coordinates in the catchment's projected metres; snapped
+    to the nearest channel cell within 3*X.
+  source_kind: user_provided
+- name: Qc_out
+  aliases: []
+  label: Qc_out
+  unit: m3/s
+  role: output
+  file: HDF5 /Channel/Qc_out
+  metric: nse
+  rank: 1
+- name: Q_down
+  aliases: []
+  label: Q_down
+  unit: m3/s
+  role: output
+  file: HDF5 /Q_down
+  metric: nse
+  rank: 4
+- name: V_s
+  aliases: []
+  label: V_s
+  unit: m3
+  role: output
+  file: HDF5 /Soil/V_s
+  metric: nse
+  rank: 5
+- name: Qs_out
+  aliases: []
+  label: Qs_out
+  unit: m3/s
+  role: output
+  file: HDF5 /Soil/Qs_out
+  metric: nse
+  rank: 2
+- name: V_o
+  aliases: []
+  label: V_o
+  unit: m3
+  role: output
+  file: HDF5 /Overland/V_o
+  metric: csi
+  rank: 6
+- name: Qo_out
+  aliases: []
+  label: Qo_out
+  unit: m3/s
+  role: output
+  file: HDF5 /Overland/Qo_out
+  metric: nse
+  rank: 7
+- name: V_c
+  aliases: []
+  label: V_c
+  unit: m3
+  role: output
+  file: HDF5 /Channel/V_c
+  metric: nse
+  rank: 8
+- name: Ec_out
+  aliases: []
+  label: Ec_out
+  unit: m3
+  role: output
+  file: HDF5 /Channel/Ec_out
+  metric: nse
+  rank: 9
+- name: ET_out
+  aliases: []
+  label: ET_out
+  unit: mm
+  role: output
+  file: HDF5 /ET_out
+  metric: csi
+  rank: 3
+decision_handles:
+  FORCING_SOURCE:
+  - ETo
+  - ETr
+  - Q_external
+  - rainfall
+  PARAMETER_SELECTION:
+  - A_thres
+  - Alpha_c
+  - Alpha_o
+  - Alpha_s
+  - Kc
+  - Ks
+  - L
+  - W_min / W_max
+  - X
+  - Xc
+  - fac_L / fac_Ks / fac_n_o / fac_n_c
+  - lamda
+  - n_c
+  - n_o
+  - psi_b
+  - tan_beta
+  - tan_beta_channel
+  - theta_r
+  - theta_s
+  UNIT_SYSTEM:
+  - Dt
+  - pVs_t0
+  BOUNDARY_CONDITIONS:
+  - Qc_t0
+  - Vo_t0
+  - append_output
+  - cell_down
+  - channel indicator
+  - external_flow + Xexternal_flow / Yexternal_flow
+  - group_name
+  - pVs_t0
+  - solve_s / solve_o / solve_c
+  TEMPORAL_CONFIG:
+  - Dt
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s4_execution
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: AttributeError|ImportError|SafeConfigParser|has no attribute
+  severity: fatal
+- id: dt_002
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: OUTPUT
+  regex: continuity error|water.balance|non-deterministic
+  severity: silent
+- id: dt_003
+  stage: s2_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: runoff too high|PBIAS|over-predict
+  severity: silent
+- id: dt_004
+  stage: s6_validation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: continuity error.*%|FAIL
+  severity: silent
+- id: dt_005
+  stage: s1_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: no runoff|no infiltration|Ks
+  severity: silent
+- id: dt_006
+  stage: s1_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: pVs_t0|initial saturation
+  severity: silent
+- id: dt_007
+  stage: s1_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: slope|tan_beta|velocity
+  severity: degraded
+- id: dt_008
+  stage: s1_parameters
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: nan|RuntimeWarning|ODE|divide
+  severity: fatal
+- id: dt_009
+  stage: s2_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: psi_b|suction|Green-Ampt
+  severity: degraded
+- id: dt_010
+  stage: s1_parameters
+  failure_domain: parameter_format
+  root_cause: UNIT
+  regex: IndexError|index .* out of bounds|tab_read
+  severity: fatal
+- id: dt_011
+  stage: s1_parameters
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: could not convert string to float|global_param
+  severity: fatal
+- id: dt_012
+  stage: s3_configuration
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: NoSectionError|NoOptionError|No section|No option
+  severity: fatal
+- id: dt_013
+  stage: s4_execution
+  failure_domain: path_resolution
+  root_cause: OTHER
+  regex: FileNotFoundError|No such file|Unable to .*open file
+  severity: fatal
+- id: dt_014
+  stage: s2_forcing
+  failure_domain: path_resolution
+  root_cause: OTHER
+  regex: KeyError|object .* doesn't exist|Unable to .*open object
+  severity: fatal
+- id: dt_015
+  stage: s2_forcing
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: IndexError|index .* out of bounds
+  severity: fatal
+- id: dt_016
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: OUTPUT
+  regex: Wrong coordinates|external
+  severity: fatal
+- id: dt_017
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: cycle|NetworkXUnfeasible|topological
+  severity: fatal
+- id: dt_018
+  stage: s5_output_analysis
+  failure_domain: silent_error
+  root_cause: NUMERICAL
+  regex: nan|NaN
+  severity: degraded
+- id: dt_019
+  stage: s5_output_analysis
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: outlet|wrong cell
+  severity: silent
+- id: dt_020
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: no display|TclError|Could not connect|DISPLAY
+  severity: degraded
+- id: dt_021
+  stage: s3_configuration
+  failure_domain: methodology
+  root_cause: PARAMETER
+  regex: best config = fac_L1_Ks1_no1_nc1|cal NSE ~ r\^2
+  severity: silent
+calibration:
+  params:
+  - Alpha_s
+  - n_o
+  - n_c
+  - fac_L / fac_Ks / fac_n_o / fac_n_c
+  targets:
+  - Qc_out
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

@@ -1,0 +1,487 @@
+schema: kimem-profile-0.1
+model: AquaCrop_OSPy_v3
+ki_dir: <server-root>
+stages:
+- s1_weather_preparation
+- s2_soil_profile
+- s3_crop_and_management
+- s4_execution
+- s5_output_and_validation
+operators:
+- path: tools/build_soil.py
+  stage: null
+  function: parameter_estimation
+- path: tools/configure_co2.py
+  stage: null
+  function: forcing_prep
+- path: tools/configure_field_management.py
+  stage: null
+  function: unit_conversion
+- path: tools/configure_groundwater.py
+  stage: null
+  function: config_generation
+- path: tools/configure_initial_water.py
+  stage: null
+  function: config_generation
+- path: tools/configure_irrigation.py
+  stage: null
+  function: config_generation
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/prepare_weather.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_model.py
+  stage: null
+  function: forcing_prep
+- path: tools/select_crop.py
+  stage: null
+  function: unit_conversion
+tracked_vars:
+- name: MinTemp
+  aliases: []
+  label: MinTemp
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: MaxTemp
+  aliases: []
+  label: MaxTemp
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Tmax/Tmin drive growing-degree-day phenology
+  source_kind: forcing
+- name: Precipitation
+  aliases: []
+  label: Precipitation
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: ET0
+  aliases: []
+  label: ReferenceET
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Must be FAO-56 PM (Hargreaves-Samani only when radiation/wind missing); the package clips ET0 to a >=0.1
+    mm/day floor to avoid divide-by-zero in transpiration/evaporation ratios
+  source_kind: forcing
+- name: CO2
+  aliases: []
+  label: CO2 concentration
+  unit: ppm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Elevated CO2 raises biomass normalized water productivity via the Steduto/FACE adjustment; reference concentration
+    default 369.41 ppm
+  source_kind: dataset_lookup
+- name: per layer
+  aliases: []
+  label: per layer
+  unit: m3/m3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Must satisfy thWP < thFC < thS; an inverted layer silently breaks the water balance
+  source_kind: dataset_lookup
+- name: Ksat
+  aliases: []
+  label: Ksat
+  unit: mm/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: Penetrability
+  aliases: []
+  label: Penetrability
+  unit: '%'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: cn
+  aliases: []
+  label: cn
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: REW
+  aliases: []
+  label: REW
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: compartment discretization
+  aliases: []
+  label: compartment discretization
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: maximum canopy cover
+  aliases: []
+  label: maximum canopy cover
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: CGC
+  aliases:
+  - CDC
+  label: canopy growth / decline coefficients
+  unit: 1/GDD or 1/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: normalized water productivity
+  aliases: []
+  label: normalized water productivity
+  unit: g/m2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: HI0
+  aliases: []
+  label: reference harvest index
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: maximum rooting depth
+  aliases: []
+  label: maximum rooting depth
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: crop transpiration coefficient
+  aliases: []
+  label: crop transpiration coefficient
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Tbase / Tupp
+  aliases: []
+  label: Tbase / Tupp
+  unit: degC
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: c_name
+  aliases: []
+  label: c_name
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: InitialWaterContent
+  aliases: []
+  label: InitialWaterContent
+  unit: m3/m3 or %TAW
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Default is field capacity; initializing at saturation silently inflates yield by removing early water stress
+  source_kind: user_provided
+- name: planting_date / harvest_date
+  aliases: []
+  label: planting_date / harvest_date
+  unit: MM/DD
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: IrrigationManagement
+  aliases: []
+  label: IrrigationManagement
+  unit: varies
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Default method 0 (rainfed); method 1 requires exactly 4 SMT growth-stage entries
+  source_kind: user_provided
+- name: FieldMngt
+  aliases: []
+  label: FieldMngt
+  unit: varies
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: z_bund is specified in metres (multiplied by 1000 internally); paddy rice requires bunds + ponded water
+  source_kind: user_provided
+- name: GroundWater
+  aliases: []
+  label: GroundWater
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: A shallow water table enables capillary rise (CR) and groundwater inflow (GwIn) and rewrites compartment
+    field capacity
+  source_kind: user_provided
+- name: Dry yield
+  aliases: []
+  label: Dry yield
+  unit: tonne/ha
+  role: output
+  file: final_stats.csv
+  metric: pbias
+  rank: 1
+- name: Yield potential
+  aliases: []
+  label: Yield potential
+  unit: tonne/ha
+  role: output
+  file: final_stats.csv
+  metric: pbias
+  rank: 2
+- name: biomass
+  aliases: []
+  label: biomass
+  unit: g/m2
+  role: output
+  file: crop_growth.csv
+  metric: pbias
+  rank: 3
+- name: canopy_cover
+  aliases: []
+  label: canopy_cover
+  unit: '-'
+  role: output
+  file: crop_growth.csv
+  metric: nse
+  rank: 5
+- name: transpiration
+  aliases: []
+  label: transpiration
+  unit: mm/day
+  role: output
+  file: water_flux.csv
+  metric: nse
+  rank: 6
+- name: soil_water_content
+  aliases: []
+  label: soil_water_content
+  unit: m3/m3
+  role: output
+  file: water_storage.csv
+  metric: r
+  rank: 4
+- name: Seasonal irrigation
+  aliases: []
+  label: Seasonal irrigation
+  unit: mm
+  role: output
+  file: final_stats.csv
+  metric: pbias
+  rank: 7
+decision_handles:
+  FORCING_SOURCE:
+  - CO2
+  - ET0
+  - MaxTemp
+  - MinTemp
+  - Precipitation
+  PARAMETER_SELECTION:
+  - CDC
+  - CGC
+  - HI0
+  - Ksat
+  - Penetrability
+  - REW
+  - Tbase / Tupp
+  - c_name
+  - cn
+  - compartment discretization
+  - crop transpiration coefficient
+  - maximum canopy cover
+  - maximum rooting depth
+  - normalized water productivity
+  - per layer
+  BOUNDARY_CONDITIONS:
+  - FieldMngt
+  - GroundWater
+  - InitialWaterContent
+  - IrrigationManagement
+  - planting_date / harvest_date
+dependencies:
+  CGC: []
+  CDC: []
+  FC: []
+  GDD: []
+failure_patterns:
+- id: t01_import_fail
+  stage: null
+  failure_domain: null
+  root_cause: PLATFORM
+  regex: null
+  severity: null
+- id: t02_weather_columns
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: t03_missing_et0
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: t04_keyerror_forcing
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: t05_sim_date_format
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: t06_zero_seasons
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t07_inverted_soil
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t08_wb_not_closing_multiseason
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t09_zero_sentinel_storage
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: t10_bund_units
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: t11_smt_length
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t12_crop_not_found
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: t13_high_yield_no_stress
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: t14_precip_24x
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: t15_humidity_as_rh
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: t16_srad_conversion
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: t17_ssl_nasa_power
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t18_paddy_water
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t19_cmfd_daily_store
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t21_nasa_power_422_hourly_endpoint
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t20_faostat_national_vs_field
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+calibration:
+  params:
+  - cn
+  - REW
+  - maximum canopy cover
+  - CGC
+  - normalized water productivity
+  - HI0
+  - maximum rooting depth
+  - crop transpiration coefficient
+  - Tbase / Tupp
+  targets:
+  - Dry yield
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

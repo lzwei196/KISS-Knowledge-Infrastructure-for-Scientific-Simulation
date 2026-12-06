@@ -1,0 +1,351 @@
+schema: kimem-profile-0.1
+model: mizuRoute
+ki_dir: <server-root>
+stages:
+- s0_config
+- s1_network
+- s2_remap
+- s3_runoff
+- s4_control
+- s5_execution
+- s6_comparison
+operators:
+- path: tools/s1_network/build_network_topology.py
+  stage: s1_network
+  function: spatial_processing
+- path: tools/s2_remap/create_remap_weights.py
+  stage: s2_remap
+  function: spatial_processing
+- path: tools/s3_runoff/convert_vic_runoff.py
+  stage: s3_runoff
+  function: spatial_processing
+- path: tools/s4_control/generate_control_file.py
+  stage: s4_control
+  function: config_generation
+- path: tools/s5_execution/run_mizuroute.py
+  stage: s5_execution
+  function: output_processing
+- path: tools/s6_postprocess/compare_routing_methods.py
+  stage: s6_comparison
+  function: output_processing
+- path: tools/s6_postprocess/extract_discharge.py
+  stage: s6_comparison
+  function: output_processing
+tracked_vars:
+- name: surface RUNOFF + subsurface BASEFLOW
+  aliases: []
+  label: surface RUNOFF + subsurface BASEFLOW
+  unit: mm/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: mizuRoute expects a runoff RATE in mm/s. Surface runoff and baseflow must be summed before routing (omitting
+    baseflow loses roughly 30-70% of total flow). Driving land-surface models (VIC OUT_RUNOFF+OUT_BASEFLOW, WRF-Hydro
+    SFCRNOFF+UGDRNOFF, mHM) report mm/timestep, so a divide-by-timestep conversio
+  source_kind: forcing
+- name: seg_id, tosegment, seg_length, seg_slope, hru_id, hru_seg_id, hru_area, hru_lat, hru_lon
+  aliases: []
+  label: seg_id, tosegment, seg_length, seg_slope, hru_id, hru_seg_id, hru_area, hru_lat, hru_lon
+  unit: mixed (m for length, m/m for slope, m2 for area)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Defines every reach and its contributing catchment (HRU). tosegment==0 marks an outlet. Topology must be
+    a single connected tree with valid downstream references.
+  source_kind: dataset_lookup
+- name: R_SLOPE
+  aliases:
+  - R_MAN_N
+  - R_WIDTH
+  - R_DEPTH
+  - RLENGTH
+  - R_STORAGE
+  - SIDE_SLOPE
+  label: reach hydraulic/geometry parameters
+  unit: mixed (m/m slope, s/m^(1/3) Manning n, m width/depth, m3 storage)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Channel width may be estimated by a Leopold-Maddock power law W=a*A^b; default temperate coefficients are
+    wrong for arid/tropical zones. Minimum reach slope clamped (model floor min_slope=1e-6; operational guidance
+    applies max(slope,1e-4)).
+  source_kind: dataset_lookup
+- name: KWT
+  aliases: []
+  label: routing-method parameters
+  unit: velo m/s; diff m2/s; UH shape dimensionless; UH timescale s
+  role: input
+  group: parameters
+  decision_category: PHYSICS_OPTIONS
+  trap: 'IRF prescribed celerity+diffusivity; KWT/MC/DW celerity derived from Manning n and channel geometry. Several
+    solver constants are hardcoded and not user-tunable: Muskingum weighting Y=0.5; KW/DW finite-difference nodes
+    per reach=20; MC nodes=2; KWT particle cap MAXQPAR=20.'
+  source_kind: calibrated
+- name: HYPE
+  aliases: []
+  label: lake/reservoir attributes and operation parameters
+  unit: mixed (m2 area, m3 storage, m/m2 height-area derivative)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Read only when lake routing enabled (is_lake_sim=.True.). lake_model_type selects level-pool/Doll(1), Hanasaki(2),
+    or HYPE(3).
+  source_kind: dataset_lookup
+- name: per-reach discharge, channel volume, wave/particle states, future-runoff queues
+  aliases: []
+  label: per-reach discharge, channel volume, wave/particle states, future-runoff queues
+  unit: mixed (m3/s discharge, m3 volume)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Optional; initializes reach states for a continued run. Absent for a cold start.
+  source_kind: user_provided
+- name: route_opt / routeMethods
+  aliases: []
+  label: route_opt / routeMethods
+  unit: enumerated
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Multiple methods may be active simultaneously; each emits its own routed-discharge variable.
+  source_kind: user_provided
+- name: doesBasinRoute
+  aliases: []
+  label: doesBasinRoute
+  unit: 0/1
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: doesBasinRoute=1 applies the gamma-UH hillslope delay before reach routing; set 0 to avoid double-counting
+    against a driver that already includes hillslope delay (e.g. Lohmann).
+  source_kind: user_provided
+- name: sim_start, sim_end, dt, calendar
+  aliases: []
+  label: sim_start, sim_end, dt, calendar
+  unit: datetime; dt in seconds
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: dt must satisfy CFL (dt < dx/c) for the conditionally stable KW-Euler and DW methods.
+  source_kind: user_provided
+- name: is_remap
+  aliases: []
+  label: is_remap
+  unit: boolean + dimensionless weights
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Required unless runoff units align 1:1 with routing basins. Per-HRU weight sum should be ~1.0; grid and
+    HRU-polygon CRS must match.
+  source_kind: user_provided
+- name: is_lake_sim, lake_model_type
+  aliases: []
+  label: is_lake_sim, lake_model_type
+  unit: boolean + enumerated
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Enabling without proper network lake flags causes lake routing to silently fail.
+  source_kind: user_provided
+- name: qmodOption
+  aliases: []
+  label: qmodOption
+  unit: enumerated; flux m3/s, volume m3
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Optional. Direct-insert DA injects gauge observations into reach state before channel routing; water-management
+    abstraction/target volume coupled into the flux structure read by every routing scheme.
+  source_kind: user_provided
+- name: routed_discharge
+  aliases: []
+  label: routed_discharge
+  unit: m3/s
+  role: output
+  file: history NetCDF <fname_output>.mizuroute.h.YYYY-MM-DD-SSSSS.nc
+  metric: nse
+  rank: 1
+- name: basRunoff
+  aliases: []
+  label: basRunoff
+  unit: m3/s
+  role: output
+  file: history NetCDF (output var set selected by control file)
+  metric: nse
+  rank: 2
+- name: REACH_VOL
+  aliases: []
+  label: REACH_VOL
+  unit: m3
+  role: output
+  file: history / restart NetCDF
+  metric: nse
+  rank: 3
+- name: lake_outflow_storage
+  aliases: []
+  label: lake_outflow_storage
+  unit: m3/s outflow; m3 storage
+  role: output
+  file: history NetCDF (when is_lake_sim)
+  metric: nse
+  rank: 4
+decision_handles:
+  UNIT_SYSTEM:
+  - is_remap
+  - surface RUNOFF + subsurface BASEFLOW
+  FORCING_SOURCE:
+  - surface RUNOFF + subsurface BASEFLOW
+  PARAMETER_SELECTION:
+  - HYPE
+  - RLENGTH
+  - R_DEPTH
+  - R_MAN_N
+  - R_SLOPE
+  - R_STORAGE
+  - R_WIDTH
+  - SIDE_SLOPE
+  - seg_id, tosegment, seg_length, seg_slope, hru_id, hru_seg_id, hru_area, hru_lat, hru_lon
+  PHYSICS_OPTIONS:
+  - KWT
+  - doesBasinRoute
+  - route_opt / routeMethods
+  BOUNDARY_CONDITIONS:
+  - is_lake_sim, lake_model_type
+  - is_remap
+  - per-reach discharge, channel volume, wave/particle states, future-runoff queues
+  - qmodOption
+  - sim_start, sim_end, dt, calendar
+dependencies:
+  R_MAN_N: []
+failure_patterns:
+- id: dt_m001
+  stage: build
+  failure_domain: compilation
+  root_cause: BUILD
+  regex: undefined reference to `__netcdf_
+  severity: fatal
+- id: dt_m002
+  stage: s5_execution
+  failure_domain: path_resolution
+  root_cause: IO_FORMAT
+  regex: Cannot open file|Error opening|OPEN failure
+  severity: fatal
+- id: dt_m003
+  stage: s3_runoff
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_m004
+  stage: s4_control
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: not found in file|variable not found
+  severity: fatal
+- id: dt_m005
+  stage: s2_remap
+  failure_domain: dependency_mismatch
+  root_cause: SPATIAL
+  regex: null
+  severity: silent
+- id: dt_m006
+  stage: s1_network
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: topology|infinite loop|segment not found
+  severity: fatal
+- id: dt_m007
+  stage: s1_network
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_m008
+  stage: s3_runoff
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_m009
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: CFL|Courant|dt too large|unstable
+  severity: fatal
+- id: dt_m010
+  stage: s2_remap
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: dt_m011
+  stage: s1_network
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_m012
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: MPI_ABORT|domain_decomposition|disconnected
+  severity: fatal
+- id: dt_m013
+  stage: s3_runoff
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_m014
+  stage: s4_control
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: warning
+- id: dt_m015
+  stage: s1_network
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_m016
+  stage: s6_postprocess
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+- id: dt_m017
+  stage: s5_execution
+  failure_domain: path_resolution
+  root_cause: IO_FORMAT
+  regex: Cannot open|file not found
+  severity: fatal
+- id: dt_m018
+  stage: s1_network
+  failure_domain: silent_error
+  root_cause: PARAMETER
+  regex: null
+  severity: silent
+- id: dt_m019
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: silent
+calibration:
+  params:
+  - KWT
+  targets:
+  - routed_discharge
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

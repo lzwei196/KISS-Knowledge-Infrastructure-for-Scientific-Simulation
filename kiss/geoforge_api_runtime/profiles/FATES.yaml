@@ -1,0 +1,531 @@
+schema: kimem-profile-0.1
+model: FATES
+ki_dir: <server-root>
+stages:
+- s1_parameter_setup
+- s2_surface_data
+- s3_forcing_data
+- s4_case_creation
+- s5_output_analysis
+operators:
+- path: tools/convert_fates_params.py
+  stage: null
+  function: unit_conversion
+- path: tools/convert_forcing_data.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_surface_data.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_fates_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_fates_case.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: TBOT
+  aliases: []
+  label: air temperature
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Kelvin, not degC; values of 20-30 interpreted as ~-250 degC and kill all plant processes (dt_005).
+  source_kind: forcing
+- name: precipitation
+  aliases: []
+  label: precipitation
+  unit: mm/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: mm/s, not mm/day; passing mm/day delivers 86,400x too much water (dt_006).
+  source_kind: forcing
+- name: FSDS
+  aliases: []
+  label: downwelling shortwave radiation
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: W/m2, not MJ/m2/day (dt_007).
+  source_kind: forcing
+- name: FLDS
+  aliases: []
+  label: downwelling longwave radiation
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: QBOT
+  aliases: []
+  label: specific humidity
+  unit: kg/kg
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Specific humidity, not relative humidity or g/kg.
+  source_kind: forcing
+- name: WIND
+  aliases: []
+  label: scalar wind speed
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: PSRF
+  aliases: []
+  label: surface pressure
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Pa, not hPa/mbar.
+  source_kind: forcing
+- name: CO2
+  aliases: []
+  label: CO2 concentration
+  unit: ppmv
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: ppmv, not mol/mol; 0.0004 mol/mol must be 400 ppmv or CO2 fertilization is absent (dt_012).
+  source_kind: forcing
+- name: max carboxylation rate at 25C
+  aliases: []
+  label: max carboxylation rate at 25C
+  unit: umol/m2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: specific leaf area at canopy top
+  aliases: []
+  label: specific leaf area at canopy top
+  unit: m2/gC
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: DBH-to-height coefficients
+  aliases: []
+  label: DBH-to-height coefficients
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: DBH-to-leaf-biomass coefficient
+  aliases: []
+  label: DBH-to-leaf-biomass coefficient
+  unit: kgC
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: fates_wood_density
+  aliases: []
+  label: fates_wood_density
+  unit: g/cm3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: leaf longevity
+  aliases: []
+  label: leaf longevity
+  unit: yr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: carbon-starvation mortality scalar
+  aliases: []
+  label: carbon-starvation mortality scalar
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: background mortality rate
+  aliases: []
+  label: background mortality rate
+  unit: 1/yr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: hydraulic-failure mortality scalar
+  aliases: []
+  label: hydraulic-failure mortality scalar
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Only active when plant hydraulics is enabled.
+  source_kind: calibrated
+- name: lightning ignition density
+  aliases: []
+  label: lightning ignition density
+  unit: 1/km2/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Only active when SPITFIRE is enabled.
+  source_kind: calibrated
+- name: drought phenology threshold
+  aliases: []
+  label: drought phenology threshold
+  unit: MPa
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: external seed-rain supplement
+  aliases: []
+  label: external seed-rain supplement
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Must be > 0 to recruit from bare ground.
+  source_kind: calibrated
+- name: clay / sand / organic fraction per layer
+  aliases: []
+  label: clay / sand / organic fraction per layer
+  unit: '%'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: PFT
+  aliases: []
+  label: PFT fractional coverage
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: bare ground or inventory cohorts
+  aliases: []
+  label: bare ground or inventory cohorts
+  unit: DBH cm, density stems/m2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Bare-ground default needs 50-100 yr spinup; inventory DBH must be in cm (dt_008), heights in m (dt_009).
+  source_kind: user_provided
+- name: all prognostic cohort/patch pools
+  aliases: []
+  label: all prognostic cohort/patch pools
+  unit: varies
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Restart files are not backward-compatible across major FATES versions; upgrading requires a fresh cold start
+    (dt_018).
+  source_kind: user_provided
+- name: use_fates
+  aliases: []
+  label: use_fates
+  unit: logical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: fire module selector, 0-4
+  aliases: []
+  label: fire module selector, 0-4
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Default 0 yields zero fire disturbance regardless of weather (dt_016).
+  source_kind: user_provided
+- name: plant hydraulics toggle
+  aliases: []
+  label: plant hydraulics toggle
+  unit: logical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Experimental; may be unreliable or crash (dt_017).
+  source_kind: user_provided
+- name: allocation hypothesis selector
+  aliases: []
+  label: allocation hypothesis selector
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: satellite-phenology / prescribed-vegetation mode
+  aliases: []
+  label: satellite-phenology / prescribed-vegetation mode
+  unit: logical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: compset selection
+  aliases: []
+  label: compset selection
+  unit: label
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Default compsets have fire, logging, hydraulics and CNP OFF.
+  source_kind: user_provided
+- name: LUH2
+  aliases: []
+  label: land-use transitions
+  unit: fraction/yr
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: logging / timber-harvest rates
+  aliases: []
+  label: logging / timber-harvest rates
+  unit: fraction/yr
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: FATES_VEGC
+  aliases: []
+  label: FATES_VEGC
+  unit: kgC/m2
+  role: output
+  file: host history stream (*.clm2.h0.*.nc)
+  metric: pbias
+  rank: 3
+- name: FATES_GPP
+  aliases: []
+  label: FATES_GPP
+  unit: kgC/m2/s
+  role: output
+  file: host history stream (*.clm2.h0.*.nc)
+  metric: nse
+  rank: 1
+- name: FATES_NPP
+  aliases: []
+  label: FATES_NPP
+  unit: kgC/m2/s
+  role: output
+  file: host history stream (*.clm2.h0.*.nc)
+  metric: nse
+  rank: 2
+- name: FATES_LAI
+  aliases: []
+  label: FATES_LAI
+  unit: m2/m2
+  role: output
+  file: host history stream (*.clm2.h0.*.nc)
+  metric: nse
+  rank: 4
+- name: FATES_NPLANT
+  aliases: []
+  label: FATES_NPLANT
+  unit: stems/m2
+  role: output
+  file: host history stream (*.clm2.h0.*.nc)
+  metric: pbias
+  rank: 5
+- name: FATES_MORTALITY
+  aliases: []
+  label: FATES_MORTALITY
+  unit: stems/m2/yr
+  role: output
+  file: host history stream (*.clm2.h0.*.nc)
+  metric: nse
+  rank: 6
+- name: FATES_DISTURBANCE_RATE_FIRE
+  aliases: []
+  label: FATES_DISTURBANCE_RATE_FIRE
+  unit: fraction/yr
+  role: output
+  file: host history stream (*.clm2.h0.*.nc)
+  metric: nse
+  rank: 7
+decision_handles:
+  FORCING_SOURCE:
+  - CO2
+  - FLDS
+  - FSDS
+  - PSRF
+  - QBOT
+  - TBOT
+  - WIND
+  - precipitation
+  PARAMETER_SELECTION:
+  - DBH-to-height coefficients
+  - DBH-to-leaf-biomass coefficient
+  - PFT
+  - background mortality rate
+  - carbon-starvation mortality scalar
+  - clay / sand / organic fraction per layer
+  - drought phenology threshold
+  - external seed-rain supplement
+  - fates_wood_density
+  - hydraulic-failure mortality scalar
+  - leaf longevity
+  - lightning ignition density
+  - max carboxylation rate at 25C
+  - specific leaf area at canopy top
+  UNIT_SYSTEM:
+  - bare ground or inventory cohorts
+  BOUNDARY_CONDITIONS:
+  - LUH2
+  - all prognostic cohort/patch pools
+  - allocation hypothesis selector
+  - bare ground or inventory cohorts
+  - compset selection
+  - fire module selector, 0-4
+  - logging / timber-harvest rates
+  - satellite-phenology / prescribed-vegetation mode
+  - use_fates
+  PHYSICS_OPTIONS:
+  - plant hydraulics toggle
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s5_output_analysis
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: VEGC.*[0-9]{4,}
+  severity: silent
+- id: dt_002
+  stage: s2_surface_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: NPLANT.*[0-9]{5,}
+  severity: silent
+- id: dt_003
+  stage: s2_surface_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_004
+  stage: s5_output_analysis
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: GPP.*0\.00[0-9]
+  severity: silent
+- id: dt_005
+  stage: s3_forcing_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: temp.*below.*absolute
+  severity: silent
+- id: dt_006
+  stage: s3_forcing_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: water.*balance|precip.*exceed
+  severity: silent
+- id: dt_007
+  stage: s3_forcing_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: radiation|FSDS
+  severity: silent
+- id: dt_008
+  stage: s1_parameter_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: allom.*height|dbh.*exceed
+  severity: silent
+- id: dt_009
+  stage: s1_parameter_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: height.*mismatch
+  severity: silent
+- id: dt_010
+  stage: s5_output_analysis
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: crown.*area.*exceed|canopy.*fraction
+  severity: silent
+- id: dt_011
+  stage: s2_surface_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: btran|soil.*stress
+  severity: silent
+- id: dt_012
+  stage: s3_forcing_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: co2.*ppmv|co2_type
+  severity: silent
+- id: dt_013
+  stage: s1_parameter_setup
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: json.*parse|parameter.*not found|CDL
+  severity: degraded
+- id: dt_014
+  stage: s1_parameter_setup
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_015
+  stage: s1_parameter_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: prt.*mass|allocation.*fail
+  severity: silent
+- id: dt_016
+  stage: s4_case_creation
+  failure_domain: configuration
+  root_cause: CONFIGURATION
+  regex: FIRE_INTENSITY.*0\.0|AREA_BURNT.*0\.0
+  severity: degraded
+- id: dt_017
+  stage: s4_case_creation
+  failure_domain: configuration
+  root_cause: NUMERICAL
+  regex: hydro.*fail|water.*potential|planthydro
+  severity: degraded
+- id: dt_018
+  stage: s4_case_creation
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: restart.*dimension|restart.*variable.*not found|NetCDF.*error
+  severity: fatal
+calibration:
+  params:
+  - max carboxylation rate at 25C
+  - specific leaf area at canopy top
+  - DBH-to-height coefficients
+  - DBH-to-leaf-biomass coefficient
+  - fates_wood_density
+  - leaf longevity
+  - carbon-starvation mortality scalar
+  - background mortality rate
+  - hydraulic-failure mortality scalar
+  - lightning ignition density
+  - drought phenology threshold
+  - external seed-rain supplement
+  targets:
+  - FATES_GPP
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

@@ -1,0 +1,376 @@
+schema: kimem-profile-0.1
+model: GeoClaw
+ki_dir: <server-root>
+stages:
+- s1_bathymetry_preparation
+- s2_earthquake_source
+- s3_configuration
+- s5_execution
+- s6_output_analysis
+operators:
+- path: tools/convert_bathymetry.py
+  stage: null
+  function: spatial_processing
+- path: tools/generate_setrun.py
+  stage: null
+  function: unit_conversion
+- path: tools/parse_geoclaw_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_geoclaw.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: x,y
+  aliases: []
+  label: x,y
+  unit: m relative to datum (ocean depth negative, land positive)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Read into topowork and written to aux(1) per cell; bed slope is consumed directly inside the well-balanced
+    Riemann solver. Files must cover the whole domain or gaps default to zero elevation.
+  source_kind: dataset_lookup
+- name: dtopo
+  aliases: []
+  label: dtopo
+  unit: displacement m; time s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Time-dependent seafloor deformation applied to aux(1) mid-run (topo0+dtopo); the tsunami-generation driver,
+    typically produced by the Okada model from fault slip.
+  source_kind: derived
+- name: surge mode
+  aliases: []
+  label: surge mode
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Wind stress applied to momentum in the source step (surge runs only).
+  source_kind: forcing
+- name: surge mode
+  aliases: []
+  label: surge mode
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Pressure-gradient forcing is folded into the Riemann/flux step, not the src2 source term.
+  source_kind: forcing
+- name: manning_coefficient / manning_break
+  aliases: []
+  label: manning_coefficient / manning_break
+  unit: dimensionless (n); break depths in m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical natural-channel range 0.01-0.06; default 0.025. >0.1 stalls flow; can be spatially variable or topo-region
+    selected via manning_break.
+  source_kind: calibrated
+- name: Gravity
+  aliases: []
+  label: Gravity
+  unit: m/s^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 9.81 m/s^2; controls wave celerity sqrt(gh).
+  source_kind: default
+- name: Earth radius
+  aliases: []
+  label: Earth radius
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: GeoClaw convention 6367500.0 m (not 6371000); used for lat-lon metric terms when coordinate_system=2.
+  source_kind: default
+- name: dry_tolerance
+  aliases: []
+  label: dry_tolerance
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Depth below which a cell is treated as dry at wet/dry fronts.
+  source_kind: default
+- name: speed_limit
+  aliases: []
+  label: speed_limit
+  unit: m/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Caps unrealistic velocities; version-dependent default.
+  source_kind: default
+- name: friction_depth
+  aliases: []
+  label: friction_depth
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Maximum water depth at which Manning friction is applied.
+  source_kind: default
+- name: sea_level
+  aliases: []
+  label: sea_level
+  unit: m relative to datum
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Reference still-water surface elevation; must share the bathymetry datum.
+  source_kind: user_provided
+- name: qinit
+  aliases: []
+  label: qinit
+  unit: m (eta) or m^2/s (momentum)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Sets initial h/hu/hv or surface perturbation; force_dry_list marks dry land below sea level.
+  source_kind: user_provided
+- name: Coordinate system
+  aliases: []
+  label: Coordinate system
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: All spatial inputs (topo, domain bounds, gauges, regions) must share this system.
+  source_kind: user_provided
+- name: Computational domain bounds and resolution
+  aliases: []
+  label: Computational domain bounds and resolution
+  unit: m or deg; cell counts
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: Per-edge boundary conditions
+  aliases: []
+  label: Per-edge boundary conditions
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: AMR
+  aliases: []
+  label: AMR levels and refinement ratios
+  unit: integer
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Refinement ratios must be positive integers of length amr_levels_max-1.
+  source_kind: user_provided
+- name: AMR
+  aliases: []
+  label: AMR flagging tolerances
+  unit: 'wave: m; speed: m/s'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: CFL
+  aliases: []
+  label: CFL targets
+  unit: dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: friction_forcing switch
+  aliases: []
+  label: friction_forcing switch
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Enables/disables the Manning friction source term.
+  source_kind: user_provided
+- name: h
+  aliases: []
+  label: h
+  unit: m
+  role: output
+  file: fort.qNNNN
+  metric: nse
+  rank: 1
+- name: eta
+  aliases: []
+  label: eta
+  unit: m
+  role: output
+  file: fort.gauge / gaugeNNNNN.txt; fort.qNNNN (appended column)
+  metric: nse
+  rank: 2
+- name: speed
+  aliases: []
+  label: speed
+  unit: m/s
+  role: output
+  file: derived in post-processing; fgmax (max speed)
+  metric: nse
+  rank: 3
+- name: max_depth_max_speed_arrival_time
+  aliases: []
+  label: max_depth_max_speed_arrival_time
+  unit: m; m/s; s
+  role: output
+  file: fgmaxNNNN.txt
+  metric: csi
+  rank: 4
+decision_handles:
+  FORCING_SOURCE:
+  - dtopo
+  - surge mode
+  - x,y
+  PARAMETER_SELECTION:
+  - Earth radius
+  - Gravity
+  - dry_tolerance
+  - friction_depth
+  - manning_coefficient / manning_break
+  - speed_limit
+  BOUNDARY_CONDITIONS:
+  - AMR
+  - CFL
+  - Coordinate system
+  - Per-edge boundary conditions
+  - qinit
+  - sea_level
+  SPATIAL_DOMAIN:
+  - Computational domain bounds and resolution
+  PHYSICS_OPTIONS:
+  - friction_forcing switch
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s1_bathymetry
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_002
+  stage: s1_bathymetry
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_003
+  stage: s3_configuration
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s3_configuration
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_005
+  stage: s3_configuration
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: s3_configuration
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: s3_configuration
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s3_configuration
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s3_configuration
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s2_earthquake_source
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: Courant number too large|NaN|forrtl
+  severity: fatal
+- id: dt_012
+  stage: s5_execution
+  failure_domain: silent
+  root_cause: NUMERICAL
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s3_configuration
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: 'forrtl: severe|Segmentation fault|SIGSEGV'
+  severity: fatal
+- id: dt_014
+  stage: s1_bathymetry
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: OUTPUT
+  regex: No space left on device|IOError
+  severity: fatal
+- id: dt_016
+  stage: s3_configuration
+  failure_domain: silent
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: s5_execution
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: command not found|No rule to make target
+  severity: fatal
+- id: dt_018
+  stage: s5_execution
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: ImportError|ModuleNotFoundError|No module named
+  severity: fatal
+calibration:
+  params:
+  - manning_coefficient / manning_break
+  targets:
+  - h
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

@@ -1,0 +1,504 @@
+schema: kimem-profile-0.1
+model: Veros
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/build_forcing.py
+  stage: null
+  function: forcing_prep
+- path: tools/build_topography.py
+  stage: null
+  function: spatial_processing
+- path: tools/configure_diagnostics.py
+  stage: null
+  function: config_generation
+- path: tools/configure_settings.py
+  stage: null
+  function: config_generation
+- path: tools/copy_setup.py
+  stage: null
+  function: output_processing
+- path: tools/parse_monitor.py
+  stage: null
+  function: output_processing
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/resubmit_chain.py
+  stage: null
+  function: output_processing
+- path: tools/run_veros.py
+  stage: null
+  function: forcing_prep
+- path: tools/validate_run.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: surface_taux, surface_tauy
+  aliases: []
+  label: surface_taux, surface_tauy
+  unit: N/m2 (Pa)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Sign convention eastward/northward positive (oceanographer's convention); tropical trade belt should show
+    taux<0.
+  source_kind: forcing
+- name: qnet
+  aliases: []
+  label: qnet
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Positive into ocean. Internal W/m2 -> K m/s conversion happens in set_forcing; downstream consumers must
+    not double-convert.
+  source_kind: forcing
+- name: qnec
+  aliases: []
+  label: qnec
+  unit: W/m2/K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Newtonian-damping dQ/dT term for SST restoring; optionally approximable from qnet via a bulk formula (rho*cp*Ce*|U|).
+  source_kind: forcing
+- name: forc_salt_surface
+  aliases: []
+  label: forc_salt_surface
+  unit: g/kg m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Salt-flux equivalent of the freshwater forcing applied to the salinity tracer at the surface.
+  source_kind: forcing
+- name: SST
+  aliases:
+  - SSS
+  label: sst_clim, sss_clim
+  unit: deg C / g/kg
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Used for surface relaxation in realistic setups; sst_clim must be deg C (not Kelvin), sss_clim g/kg (~35,
+    not kg/kg).
+  source_kind: forcing
+- name: Boussinesq reference density
+  aliases: []
+  label: Boussinesq reference density
+  unit: kg/m3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: gravity
+  aliases: []
+  label: gravity
+  unit: m/s2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: Earth radius
+  aliases: []
+  label: Earth radius
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: Earth rotation rate
+  aliases: []
+  label: Earth rotation rate
+  unit: 1/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: lateral viscosity
+  aliases: []
+  label: lateral viscosity
+  unit: m2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: lateral diffusivity
+  aliases: []
+  label: lateral diffusivity
+  unit: m2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: isopycnal diffusivity
+  aliases: []
+  label: isopycnal diffusivity
+  unit: m2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Falls back to this fixed value when the EKE closure is off.
+  source_kind: calibrated
+- name: Gent-McWilliams coefficient
+  aliases: []
+  label: Gent-McWilliams coefficient
+  unit: m2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Falls back to this fixed value when the EKE closure is off.
+  source_kind: calibrated
+- name: linear bottom drag
+  aliases: []
+  label: linear bottom drag
+  unit: 1/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Rayleigh damping
+  aliases: []
+  label: Rayleigh damping
+  unit: 1/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: temp
+  aliases: []
+  label: temp
+  unit: deg C
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: deg C internally, never Kelvin.
+  source_kind: user_provided
+- name: salt
+  aliases: []
+  label: salt
+  unit: g/kg
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: u, v
+  aliases: []
+  label: u, v
+  unit: m/s
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: restart state
+  aliases: []
+  label: restart state
+  unit: various
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Used to chain run segments via resubmit.
+  source_kind: user_provided
+- name: nx, ny, nz
+  aliases: []
+  label: nx, ny, nz
+  unit: count
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: dt_mom, dt_tracer
+  aliases: []
+  label: dt_mom, dt_tracer
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: dt_tracer must be an integer multiple of dt_mom for conservative sub-cycling.
+  source_kind: user_provided
+- name: runlen
+  aliases: []
+  label: runlen
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: coord_degree
+  aliases: []
+  label: coord_degree
+  unit: bool
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: enable_cyclic_x
+  aliases: []
+  label: enable_cyclic_x
+  unit: bool
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: eq_of_state_type
+  aliases: []
+  label: eq_of_state_type
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Method switch selecting which density algorithm runs; type 5 (TEOS-10) dispatches a different density module
+    requiring gsw_xarray. Default 1 (linear).
+  source_kind: user_provided
+- name: kbot
+  aliases: []
+  label: kbot
+  unit: level index (1..nz)
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: kbot is a vertical LEVEL INDEX, not a depth in metres; derived from bathymetry via np.searchsorted(zw, -depth).
+  source_kind: dataset_lookup
+- name: enable_tke, enable_eke, enable_idemix, enable_neutral_diffusion, enable_skew_diffusion, enable_streamfunction,
+    enable_hor_friction, enable_hor_diffusion, enable_bottom_friction, enable_ray_friction, enable_implicit_vert_friction
+  aliases: []
+  label: enable_tke, enable_eke, enable_idemix, enable_neutral_diffusion, enable_skew_diffusion, enable_streamfunction,
+    enable_hor_friction, enable_hor_diffusion, enable_bottom_friction, enable_ray_friction, enable_implicit_vert_friction
+  unit: bool
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Select active closures and the barotropic solver method; most optional closures are off by default.
+  source_kind: user_provided
+- name: temp
+  aliases: []
+  label: temp
+  unit: deg C
+  role: output
+  file: '{id}.snapshot.nc / {id}.averages.nc'
+  metric: csi
+  rank: 2
+- name: salt
+  aliases: []
+  label: salt
+  unit: g/kg
+  role: output
+  file: '{id}.snapshot.nc / {id}.averages.nc'
+  metric: csi
+  rank: 1
+- name: u
+  aliases: []
+  label: u
+  unit: m/s
+  role: output
+  file: '{id}.snapshot.nc'
+  metric: nse
+  rank: 3
+- name: psi
+  aliases: []
+  label: psi
+  unit: m3/s
+  role: output
+  file: '{id}.snapshot.nc'
+  metric: pbias
+  rank: 4
+- name: overturning_streamfunction
+  aliases: []
+  label: overturning_streamfunction
+  unit: m3/s
+  role: output
+  file: '{id}.overturning.nc'
+  metric: nse
+  rank: 5
+- name: rho
+  aliases: []
+  label: rho
+  unit: kg/m3
+  role: output
+  file: '{id}.snapshot.nc'
+  metric: csi
+  rank: 6
+decision_handles:
+  FORCING_SOURCE:
+  - SSS
+  - SST
+  - forc_salt_surface
+  - qnec
+  - qnet
+  - surface_taux, surface_tauy
+  UNIT_SYSTEM:
+  - qnet
+  PARAMETER_SELECTION:
+  - Boussinesq reference density
+  - Earth radius
+  - Earth rotation rate
+  - Gent-McWilliams coefficient
+  - Rayleigh damping
+  - gravity
+  - isopycnal diffusivity
+  - lateral diffusivity
+  - lateral viscosity
+  - linear bottom drag
+  BOUNDARY_CONDITIONS:
+  - coord_degree
+  - enable_cyclic_x
+  - eq_of_state_type
+  - restart state
+  - runlen
+  - salt
+  - temp
+  - u, v
+  SPATIAL_DOMAIN:
+  - kbot
+  - nx, ny, nz
+  TEMPORAL_CONFIG:
+  - dt_mom, dt_tracer
+  PHYSICS_OPTIONS:
+  - enable_tke, enable_eke, enable_idemix, enable_neutral_diffusion, enable_skew_diffusion, enable_streamfunction,
+    enable_hor_friction, enable_hor_diffusion, enable_bottom_friction, enable_ray_friction, enable_implicit_vert_friction
+dependencies:
+  TKE: []
+failure_patterns:
+- id: T-001
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-002
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-003
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T-004
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: T-005
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-006
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-007
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-008
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T-009
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-010
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: T-011
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T-012
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-013
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-014
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-015
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-016
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-017
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T-018
+  stage: null
+  failure_domain: null
+  root_cause: CONFIGURATION
+  regex: null
+  severity: null
+- id: T-019
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-020
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+calibration:
+  params:
+  - lateral viscosity
+  - lateral diffusivity
+  - isopycnal diffusivity
+  - Gent-McWilliams coefficient
+  - linear bottom drag
+  - Rayleigh damping
+  targets:
+  - salt
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

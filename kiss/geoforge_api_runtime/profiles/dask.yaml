@@ -1,0 +1,151 @@
+schema: kimem-profile-0.1
+model: hydrocraft-dask-parallel-compute
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/build_array.py
+  stage: null
+  function: output_processing
+- path: tools/build_bag.py
+  stage: null
+  function: validation
+- path: tools/build_dataframe.py
+  stage: null
+  function: output_processing
+- path: tools/build_delayed.py
+  stage: null
+  function: config_generation
+- path: tools/cli_invoke.py
+  stage: null
+  function: output_processing
+- path: tools/config_inspect.py
+  stage: null
+  function: config_generation
+- path: tools/parse_results.py
+  stage: null
+  function: output_processing
+- path: tools/preflight_env.py
+  stage: null
+  function: config_generation
+- path: tools/profile_run.py
+  stage: null
+  function: config_generation
+- path: tools/run_compute.py
+  stage: null
+  function: other
+- path: tools/visualize_graph.py
+  stage: null
+  function: output_processing
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: bag_processes_pool
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: chunks_tuple_of_tuples
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: oom_on_compute
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: npartitions_zero
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: threads_on_python_bound
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: numpy2_int_removed
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: read_csv_tiny_file
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: groupby_apply_falls_back
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: graphviz_missing
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: config_typo_silent
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: recompute_doubles_work
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pickling_error_in_processes
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: distributed_not_installed
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: compute_inside_delayed
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: env_var_double_underscore
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: visualize_returns_image
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

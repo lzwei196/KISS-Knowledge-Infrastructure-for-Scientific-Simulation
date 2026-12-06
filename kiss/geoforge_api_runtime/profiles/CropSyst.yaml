@@ -1,0 +1,562 @@
+schema: kimem-profile-0.1
+model: CropSyst
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s2_weather
+- s3_soil_crop
+- s4_control_file
+- s6_execution
+- s7_output_analysis
+operators:
+- path: tools/check_source.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_forcing_to_cropsyst.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_cropsyst_output.py
+  stage: null
+  function: validation
+- path: tools/run_cropsyst.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: Tmax
+  aliases: []
+  label: Tmax
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Tmax must be >= Tmin; source often in Kelvin (T_C = T_K - 273.15).
+  source_kind: forcing
+- name: Tmin
+  aliases: []
+  label: Tmin
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: Pr
+  aliases: []
+  label: Pr
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Non-negative; source often kg/m2/s (mm = kg_m2_s * 86400). Column-order swap with SRAD is a known failure
+    mode.
+  source_kind: forcing
+- name: SRAD
+  aliases: []
+  label: solar radiation
+  unit: MJ/m2/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Valid range 0..45, clipped at 45; source often W/m2 (MJ = W_m2 * 0.0864). Leaving SRAD in W/m2 drives all
+    yields to 0.
+  source_kind: forcing
+- name: RHmax/RHmin
+  aliases: []
+  label: RHmax/RHmin
+  unit: '%'
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Required for the Penman-Monteith ET path; source sometimes fraction (pct = frac*100).
+  source_kind: forcing
+- name: Wind
+  aliases: []
+  label: Wind
+  unit: m/s at 2 m
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Required for Penman-Monteith; source often 10 m (u2 = u10 * 0.748, FAO-56 log-wind profile).
+  source_kind: forcing
+- name: atmospheric CO2 concentration
+  aliases: []
+  label: atmospheric CO2 concentration
+  unit: ppm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Modulates RUE (linear to ~550 ppm then saturating) and transpiration efficiency; stale values (~360) under-predict
+    modern yields.
+  source_kind: forcing
+- name: layered soil hydraulic and chemical profile
+  aliases: []
+  label: layered soil hydraulic and chemical profile
+  unit: mixed (g/cm3 BD, vol% FC/WP, %, kg/ha)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'FC must exceed WP in every layer or the run aborts. Permanent wilting point/field capacity are used only
+    by the cascade water model; the finite-difference (Richards) model instead uses saturation, air-entry potential
+    and Campbell B. Total profile thickness must be >= crop max rooting depth or roots '
+  source_kind: dataset_lookup
+- name: crop/cultivar growth and phenology coefficients
+  aliases: []
+  label: crop/cultivar growth and phenology coefficients
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Region-matched .cro required; an out-of-zone high-input cultivar (e.g. RUE 3.5) over-predicts yield in low-input
+    regions.
+  source_kind: calibrated
+- name: ClimGen daily-weather statistics
+  aliases: []
+  label: ClimGen daily-weather statistics
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Only needed when observed daily weather is unavailable (ClimGen replicate generation).
+  source_kind: dataset_lookup
+- name: initial soil water content by layer
+  aliases: []
+  label: initial soil water content by layer
+  unit: volumetric / mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Re-initialised at each .sim Start_Year_Day; SH2O above saturation is clamped.
+  source_kind: user_provided
+- name: NO3
+  aliases:
+  - NH4
+  label: initial soil nitrogen pools
+  unit: kg/ha
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Non-negative; re-initialised at each Start_Year_Day.
+  source_kind: user_provided
+- name: initial surface residue / previous-crop legacy
+  aliases: []
+  label: initial surface residue / previous-crop legacy
+  unit: kg/ha
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Carried between seasons within a rotation run; feeds N credits and surface cover for erosion.
+  source_kind: user_provided
+- name: crop rotation sequence
+  aliases: []
+  label: crop rotation sequence
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Crop names must match .cro filenames or the season is silently treated as fallow (yield=0); a single entry
+    over a multi-year horizon leaves years 2..N fallow.
+  source_kind: user_provided
+- name: planting, irrigation, fertilization, tillage, residue management
+  aliases: []
+  label: planting, irrigation, fertilization, tillage, residue management
+  unit: mixed
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Irrigation convention (rainfed vs full) must match the observation product's convention to avoid PBIAS artefacts.
+  source_kind: user_provided
+- name: ET_method
+  aliases: []
+  label: ET_method
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Penman-Monteith needs valid RH+wind; auto-selection can switch method by year with available data, affecting
+    cross-year comparability.
+  source_kind: user_provided
+- name: Water_Budget
+  aliases: []
+  label: Water_Budget
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: nitrogen / erosion module toggles
+  aliases: []
+  label: nitrogen / erosion module toggles
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: N_Budget=0 runs ~30% faster but disables N_leached output; Erosion=1 used when slope>2% and sediment is
+    a target.
+  source_kind: user_provided
+- name: simulation horizon and clock
+  aliases: []
+  label: simulation horizon and clock
+  unit: year, DOY
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Time_Zone must be 0/UTC; Output_Seasonal must be on for yield validation.
+  source_kind: user_provided
+- name: yield
+  aliases: []
+  label: yield
+  unit: kg/ha (v4+; t/ha in v3 — version-dependent column)
+  role: output
+  file: <Project>_seasonal.csv
+  metric: pbias
+  rank: 1
+- name: aboveground_biomass
+  aliases: []
+  label: aboveground_biomass
+  unit: kg/ha
+  role: output
+  file: <Project>_daily.csv / <Project>_seasonal.csv
+  metric: pbias
+  rank: 2
+- name: evapotranspiration
+  aliases: []
+  label: evapotranspiration
+  unit: mm
+  role: output
+  file: <Project>_daily.csv / <Project>_seasonal.csv
+  metric: nse
+  rank: 3
+- name: soil_water_content
+  aliases: []
+  label: soil_water_content
+  unit: mm / volumetric
+  role: output
+  file: <Project>_daily.csv
+  metric: r
+  rank: 4
+- name: nitrogen_leached
+  aliases: []
+  label: nitrogen_leached
+  unit: kg N/ha
+  role: output
+  file: <Project>_seasonal.csv
+  metric: nse
+  rank: 5
+- name: soil_erosion
+  aliases: []
+  label: soil_erosion
+  unit: t/ha
+  role: output
+  file: <Project>_seasonal.csv / <Project>_yearly.csv
+  metric: nse
+  rank: 6
+decision_handles:
+  FORCING_SOURCE:
+  - Pr
+  - RHmax/RHmin
+  - SRAD
+  - Tmax
+  - Tmin
+  - Wind
+  - atmospheric CO2 concentration
+  PARAMETER_SELECTION:
+  - ClimGen daily-weather statistics
+  - crop/cultivar growth and phenology coefficients
+  - layered soil hydraulic and chemical profile
+  BOUNDARY_CONDITIONS:
+  - NH4
+  - NO3
+  - crop rotation sequence
+  - initial soil water content by layer
+  - initial surface residue / previous-crop legacy
+  - planting, irrigation, fertilization, tillage, residue management
+  - simulation horizon and clock
+  PHYSICS_OPTIONS:
+  - ET_method
+  - Water_Budget
+  - nitrogen / erosion module toggles
+dependencies:
+  BTR: []
+  LAI: []
+failure_patterns:
+- id: dt_001
+  stage: s0_configuration
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s0_configuration
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s2_weather
+  failure_domain: dependency
+  root_cause: PARAMETER
+  regex: null
+  severity: fatal
+- id: dt_004
+  stage: s2_weather
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_005
+  stage: s2_weather
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: s2_weather
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: s2_weather
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: degraded
+- id: dt_008
+  stage: s2_weather
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: degraded
+- id: dt_009
+  stage: s2_weather
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_010
+  stage: s2_weather
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s3_soil_crop
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_012
+  stage: s3_soil_crop
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s3_soil_crop
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s4_control_file
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s4_control_file
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_016
+  stage: s4_control_file
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_017
+  stage: s4_control_file
+  failure_domain: configuration
+  root_cause: COUPLING
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: s7_output
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_019
+  stage: s4_control_file
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_020
+  stage: s6_execution
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_021
+  stage: s6_execution
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_022
+  stage: s6_execution
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: silent
+- id: dt_023
+  stage: s7_output
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_024
+  stage: s7_output
+  failure_domain: validation
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_025
+  stage: s7_output
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_026
+  stage: s6_execution
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_027
+  stage: s4_control_file
+  failure_domain: configuration
+  root_cause: UNIT
+  regex: null
+  severity: degraded
+- id: dt_028
+  stage: s2_weather
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: warning
+- id: dt_029
+  stage: s4_control_file
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_030
+  stage: s3_soil_crop
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: T-001
+  stage: s0_configuration
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: T-002
+  stage: s2_weather
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: T-003
+  stage: s2_weather
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: T-004
+  stage: s3_soil_crop
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: silent
+- id: T-005
+  stage: s3_soil_crop
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: T-006
+  stage: s4_control_file
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: T-007
+  stage: s3_soil_crop
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: T-008
+  stage: s0_configuration
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: T-009
+  stage: s0_configuration
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: T-010
+  stage: s6_execution
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: T-011
+  stage: s6_execution
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: T-012
+  stage: s7_output
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: T-013
+  stage: s7_output
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: T-014
+  stage: s7_output
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: silent
+calibration:
+  params:
+  - crop/cultivar growth and phenology coefficients
+  targets:
+  - yield
+  case_id: null
+  dup_tol: 0.01
+open_choices:
+- crop/cultivar growth and phenology coefficients
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

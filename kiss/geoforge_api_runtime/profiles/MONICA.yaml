@@ -1,0 +1,700 @@
+schema: kimem-profile-0.1
+model: MONICA
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/convert_climate_to_monica.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_soil_to_monica.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_monica_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_monica.py
+  stage: null
+  function: forcing_prep
+- path: tools/site_photoperiod.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: tavg
+  aliases: []
+  label: tavg
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: tmin
+  aliases: []
+  label: tmin
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: tmax
+  aliases: []
+  label: tmax
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: globrad
+  aliases: []
+  label: globrad
+  unit: MJ m-2 d-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives photosynthesis directly; the model reads the value as-is, so non-MJ units (J cm-2, W m-2) silently
+    inflate yield. netRadiation = globrad*(1-albedo).
+  source_kind: forcing
+- name: wind
+  aliases: []
+  label: wind
+  unit: m s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Enters FAO Penman-Monteith ET0; a hardcoded minimum windspeed of 0.5 m/s is enforced internally.
+  source_kind: forcing
+- name: precip
+  aliases: []
+  label: precip
+  unit: mm d-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: relhumid
+  aliases: []
+  label: relhumid
+  unit: '% (0-100)'
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Passed to the moisture module as relhumid/100; if absent the orchestrator substitutes a -1.0 sentinel the
+    module must interpret.
+  source_kind: forcing
+- name: sunhours
+  aliases: []
+  label: sunhours
+  unit: h
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Used when globrad is unavailable.
+  source_kind: forcing
+- name: vappd
+  aliases: []
+  label: vappd
+  unit: kPa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: atmospheric CO2 concentration
+  aliases: []
+  label: atmospheric CO2 concentration
+  unit: ppm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives photosynthesis; when not supplied it is generated from a hardcoded per-RCP logistic+seasonal-sine
+    fit (default RCP8.5).
+  source_kind: forcing
+- name: atmospheric O3 concentration
+  aliases: []
+  label: atmospheric O3 concentration
+  unit: ppb
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: crop species parameters
+  aliases: []
+  label: crop species parameters
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Includes pc_MaxAssimilationRate (15-60 µmol m-2 s-1), pc_StageTemperatureSum[] (degC d), base/heat-stress
+    phase temperature sums, specificLeafArea, assimilate-partitioning fractions, N-concentration thresholds.
+  source_kind: dataset_lookup
+- name: crop cultivar parameters
+  aliases: []
+  label: crop cultivar parameters
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Cultivar-specific traits (e.g. vernalisation requirement, LT50 frost tolerance, rooting depth 0.5-2.0 m)
+    merged over the species defaults.
+  source_kind: dataset_lookup
+- name: residueParams
+  aliases: []
+  label: residueParams
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: Kc factor per development stage
+  aliases: []
+  label: Kc factor per development stage
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Crop coefficient relating actual crop ET to reference ET0; range ~0.3-1.3.
+  source_kind: calibrated
+- name: field capacity, wilting point, saturation
+  aliases: []
+  label: field capacity, wilting point, saturation
+  unit: m3 m-3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Field capacity 0.10-0.45, wilting point 0.04-0.20.
+  source_kind: derived
+- name: sand/clay fractions or KA5 class
+  aliases: []
+  label: sand/clay fractions or KA5 class
+  unit: fraction 0-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Drives PTF-derived hydraulics; expected as fractions, not percent.
+  source_kind: dataset_lookup
+- name: SoilRawDensity
+  aliases: []
+  label: SoilRawDensity
+  unit: kg m-3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Plausible range 500-2000 kg m-3.
+  source_kind: dataset_lookup
+- name: initial SOC per layer
+  aliases: []
+  label: initial SOC per layer
+  unit: '% (mass)'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: soil pH per layer
+  aliases: []
+  label: soil pH per layer
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: layer thickness
+  aliases: []
+  label: layer thickness
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 20 layers × 0.1 m to 2 m; supplied in metres.
+  source_kind: user_provided
+- name: ps_MicrobialUtilizationEfficiency
+  aliases: []
+  label: ps_MicrobialUtilizationEfficiency
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default 0.5, range 0.3-0.7.
+  source_kind: calibrated
+- name: snowRetainedWaterToSnowRatio
+  aliases: []
+  label: snowRetainedWaterToSnowRatio
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Range 0.0-0.5.
+  source_kind: calibrated
+- name: site latitude
+  aliases: []
+  label: site latitude
+  unit: decimal degrees
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: HeightNN
+  aliases: []
+  label: HeightNN
+  unit: m/m, m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: albedo
+  aliases: []
+  label: albedo
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Applied inline as netRadiation = globrad*(1 - albedo).
+  source_kind: default
+- name: initial soil water content per layer
+  aliases: []
+  label: initial soil water content per layer
+  unit: m3 m-3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: NO3
+  aliases:
+  - NH4
+  label: initial soil mineral N
+  unit: kg N m-3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial soil organic matter pools per layer
+  aliases: []
+  label: initial soil organic matter pools per layer
+  unit: kg C / kg N m-3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: derived
+- name: initial soil temperature per layer
+  aliases: []
+  label: initial soil temperature per layer
+  unit: degC
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: groundwater depth / table
+  aliases: []
+  label: groundwater depth / table
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Lower boundary; negative computed sinusoidal depths are clamped to a hardcoded 20.0 m (effectively no groundwater).
+  source_kind: user_provided
+- name: NDeposition
+  aliases: []
+  label: NDeposition
+  unit: kg N ha-1 yr-1
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: sowing workstep
+  aliases: []
+  label: sowing workstep
+  unit: date
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: mineral fertilisation workstep
+  aliases: []
+  label: mineral fertilisation workstep
+  unit: kg N ha-1
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: organic fertilisation workstep
+  aliases: []
+  label: organic fertilisation workstep
+  unit: kg FM ha-1
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: irrigation workstep
+  aliases: []
+  label: irrigation workstep
+  unit: mm
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: tillage workstep
+  aliases: []
+  label: tillage workstep
+  unit: m (depth)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: harvest workstep
+  aliases: []
+  label: harvest workstep
+  unit: date / trigger
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: model option switches
+  aliases: []
+  label: model option switches
+  unit: boolean / mode
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Structural switches selecting which stress responses and management automations are active.
+  source_kind: user_provided
+- name: Yield
+  aliases: []
+  label: Yield
+  unit: kg DM ha-1
+  role: output
+  file: MONICA output CSV (crop/harvest events)
+  metric: pbias
+  rank: 1
+- name: LAI
+  aliases: []
+  label: LAI
+  unit: m2 m-2
+  role: output
+  file: MONICA output CSV (daily/crop events)
+  metric: nse
+  rank: 2
+- name: Stage
+  aliases: []
+  label: Stage
+  unit: 0-7
+  role: output
+  file: MONICA output CSV (daily)
+  metric: nse
+  rank: 5
+- name: Act_ET
+  aliases: []
+  label: Act_ET
+  unit: mm
+  role: output
+  file: MONICA output CSV (daily)
+  metric: nse
+  rank: 3
+- name: Mois
+  aliases: []
+  label: Mois
+  unit: m3 m-3
+  role: output
+  file: MONICA output CSV (daily, per layer 1-20)
+  metric: nse
+  rank: 6
+- name: NLeach
+  aliases: []
+  label: NLeach
+  unit: kg N ha-1
+  role: output
+  file: MONICA output CSV (daily/yearly)
+  metric: nse
+  rank: 7
+- name: N2O
+  aliases: []
+  label: N2O
+  unit: kg N ha-1
+  role: output
+  file: MONICA output CSV (daily)
+  metric: nse
+  rank: 8
+- name: SOC
+  aliases: []
+  label: SOC
+  unit: '% (kg C kg-1)'
+  role: output
+  file: MONICA output CSV (per layer 1-6)
+  metric: pbias
+  rank: 4
+- name: SumNUp
+  aliases: []
+  label: SumNUp
+  unit: kg N ha-1
+  role: output
+  file: MONICA output CSV (crop/harvest events)
+  metric: pbias
+  rank: 9
+- name: GPP
+  aliases: []
+  label: GPP
+  unit: kg C ha-1
+  role: output
+  file: MONICA output CSV (daily)
+  metric: nse
+  rank: 10
+decision_handles:
+  FORCING_SOURCE:
+  - atmospheric CO2 concentration
+  - atmospheric O3 concentration
+  - globrad
+  - precip
+  - relhumid
+  - sunhours
+  - tavg
+  - tmax
+  - tmin
+  - vappd
+  - wind
+  UNIT_SYSTEM:
+  - globrad
+  - layer thickness
+  PARAMETER_SELECTION:
+  - HeightNN
+  - Kc factor per development stage
+  - SoilRawDensity
+  - albedo
+  - crop cultivar parameters
+  - crop species parameters
+  - field capacity, wilting point, saturation
+  - initial SOC per layer
+  - layer thickness
+  - ps_MicrobialUtilizationEfficiency
+  - residueParams
+  - sand/clay fractions or KA5 class
+  - site latitude
+  - snowRetainedWaterToSnowRatio
+  - soil pH per layer
+  BOUNDARY_CONDITIONS:
+  - NDeposition
+  - NH4
+  - NO3
+  - groundwater depth / table
+  - harvest workstep
+  - initial soil organic matter pools per layer
+  - initial soil temperature per layer
+  - initial soil water content per layer
+  - irrigation workstep
+  - mineral fertilisation workstep
+  - organic fertilisation workstep
+  - sowing workstep
+  - tillage workstep
+  PHYSICS_OPTIONS:
+  - model option switches
+dependencies: {}
+failure_patterns:
+- id: dt_01
+  stage: climate_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_02
+  stage: climate_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_03
+  stage: climate_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_04
+  stage: climate_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_05
+  stage: soil_parameterisation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_06
+  stage: soil_parameterisation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_07
+  stage: soil_parameterisation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_08
+  stage: soil_parameterisation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_09
+  stage: crop_rotation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_10
+  stage: soil_parameterisation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_11
+  stage: execution
+  failure_domain: path_resolution
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: dt_12
+  stage: execution
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_13
+  stage: execution
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_14
+  stage: execution
+  failure_domain: dependency_mismatch
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_15
+  stage: execution
+  failure_domain: runtime
+  root_cause: OUTPUT
+  regex: null
+  severity: degraded
+- id: dt_16
+  stage: crop_rotation
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_17
+  stage: output_analysis
+  failure_domain: silent_error
+  root_cause: PARAMETER
+  regex: null
+  severity: degraded
+- id: dt_18
+  stage: soil_setup
+  failure_domain: tool_bug
+  root_cause: OUTPUT
+  regex: null
+  severity: fatal
+- id: dt_19
+  stage: climate_forcing
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_20
+  stage: soil_setup
+  failure_domain: input_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_21
+  stage: validation
+  failure_domain: systematic_bias
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_22
+  stage: climate_forcing
+  failure_domain: forcing_choice
+  root_cause: PARAMETER
+  regex: null
+  severity: degraded
+- id: dt_23
+  stage: soil_setup
+  failure_domain: data_quality
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_24
+  stage: output_comparison
+  failure_domain: scale_mismatch
+  root_cause: UNIT
+  regex: null
+  severity: structural
+- id: dt_25
+  stage: output_comparison
+  failure_domain: scale_mismatch
+  root_cause: RUNTIME
+  regex: null
+  severity: structural
+- id: dt_26
+  stage: output_comparison
+  failure_domain: tooling
+  root_cause: UNIT
+  regex: null
+  severity: degraded
+- id: dt_27
+  stage: output_parsing
+  failure_domain: tooling
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_28
+  stage: soil_parameterisation
+  failure_domain: tooling
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_29
+  stage: crop_rotation
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: null
+  severity: silent
+- id: dt_30
+  stage: execution
+  failure_domain: configuration
+  root_cause: CONFIGURATION
+  regex: null
+  severity: silent
+- id: dt_31
+  stage: output_comparison
+  failure_domain: units
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_32
+  stage: output_comparison
+  failure_domain: scale_mismatch
+  root_cause: IO_FORMAT
+  regex: null
+  severity: structural
+calibration:
+  params:
+  - Kc factor per development stage
+  - ps_MicrobialUtilizationEfficiency
+  - snowRetainedWaterToSnowRatio
+  targets:
+  - Yield
+  case_id: null
+  dup_tol: 0.01
+open_choices:
+- crop cultivar parameters
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

@@ -1,0 +1,466 @@
+schema: kimem-profile-0.1
+model: GEOS-Chem
+ki_dir: <server-root>
+stages:
+- s1_setup_run_directory
+- s2_edit_configurations
+- s3_extdata_layout
+- s4_run_geoschem
+- s5_parse_outputs
+- s6_simulation_types
+- s7_dryrun_validation
+operators:
+- path: tools/build_hemco_extdata_layout.py
+  stage: null
+  function: config_generation
+- path: tools/convert_forcing_to_geoschem.py
+  stage: null
+  function: forcing_prep
+- path: tools/edit_geoschem_config.py
+  stage: null
+  function: config_generation
+- path: tools/edit_hemco_config.py
+  stage: null
+  function: config_generation
+- path: tools/edit_history_rc.py
+  stage: null
+  function: config_generation
+- path: tools/parse_geoschem_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_geoschem.py
+  stage: null
+  function: config_generation
+- path: tools/setup_run_directory.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: OMEGA
+  aliases: []
+  label: 3-D meteorological fields
+  unit: SI (m s-1, K, kg kg-1, Pa)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: From NASA GEOS family (MERRA-2 / GEOS-FP / GEOS-IT) or GISS ModelE2 (GCAP2). T2M expected in K, PS in Pa,
+    QV2M in kg kg-1; custom-met conversions are a common silent-error source.
+  source_kind: forcing
+- name: CMFMC
+  aliases:
+  - DTRAIN
+  - PFICU
+  - PFLCU
+  - PFILSAN
+  - PFLLSAN
+  - REEVAPCN
+  - REEVAPLS
+  label: convective & large-scale moist fluxes
+  unit: kg m-2 s-1 (mass flux), kg m-2 s-1 (precip flux)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Convection scheme embedded in the archived met source differs (RAS vs Grell-Freitas); GEOS-FP switched RAS->Grell-Freitas
+    on 2020-06-01.
+  source_kind: forcing
+- name: PRECTOT
+  aliases:
+  - PRECCON
+  - PRECLSC
+  - PRECANV
+  label: precipitation rates
+  unit: kg m-2 s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Expected in kg m-2 s-1; mm day-1 custom inputs must be divided by 86400.
+  source_kind: forcing
+- name: USTAR
+  aliases:
+  - Z0
+  - HFLUX
+  - EFLUX
+  - SWGDN
+  - PARDR
+  - PARDF
+  - SUNCOS
+  - LAI
+  - XLAI
+  label: surface / radiation drivers
+  unit: mixed (m s-1, W m-2, dimensionless)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drive dry-deposition resistances, photolysis, and biogenic/soil emissions.
+  source_kind: forcing
+- name: CEDS
+  aliases:
+  - EDGAR
+  - GFED4
+  - FINN
+  - AEIC
+  - MEGAN
+  - GEIA
+  label: emission inventories
+  unit: kg m-2 s-1 (HEMCO converts internally from inventory units e.g. Tg yr-1)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Includes online extensions (DUST, BIOVOC/MEGAN, SEASALT, SOILNOX) that depend on meteorology and prior deposition.
+  source_kind: forcing
+- name: KPP
+  aliases: []
+  label: KPP_AbsTol, KPP_RelTol
+  unit: molec cm-3 (abs), dimensionless (rel)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Govern stiff-chemistry convergence cost/accuracy; not surfaced in user config.
+  source_kind: default
+- name: AIRMW
+  aliases: []
+  label: mean molecular weight of dry air
+  unit: g mol-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Affects all kg <-> v/v concentration unit conversions.
+  source_kind: default
+- name: Re
+  aliases: []
+  label: Re
+  unit: m, m s-2, m, dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Used in grid-area, pressure-thickness, and surface-layer resistance computations.
+  source_kind: default
+- name: K_WASH
+  aliases:
+  - TK_THRESHOLD
+  label: rainout/washout temperature partition thresholds + first-order rate constants
+  unit: K, cm-1, s-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Scavenging physics buried in code, not exposed to config; TK_THRESHOLD differs (240 K) under coupled-GEOS
+    compile branch.
+  source_kind: default
+- name: NDRYDTYPE=11 land types, surface pH HPLUS by surface type
+  aliases: []
+  label: NDRYDTYPE=11 land types, surface pH HPLUS by surface type
+  unit: count, dimensionless (pH)
+  role: input
+  group: parameters
+  decision_category: PHYSICS_OPTIONS
+  trap: Fixed Wesely resistance categories and heterogeneous-uptake surface pH.
+  source_kind: default
+- name: KPP
+  aliases: []
+  label: per-species properties
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Read-only metadata mapping species to each process.
+  source_kind: dataset_lookup
+- name: restart
+  aliases: []
+  label: restart
+  unit: mol mol-1 dry air
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Must match the simulation type (fullchem vs aerosol vs Hg restarts differ); REAL*4 restart on a REAL*8/72L
+    setup needs read_restart_as_real8: true or fields silently read as zero.'
+  source_kind: user_provided
+- name: HEMCO
+  aliases: []
+  label: carried emission/extension state
+  unit: varies by extension
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Carries online-extension state (e.g., soil-NOx pulsing, deposited nitrogen) between runs.
+  source_kind: user_provided
+- name: simulation type selector
+  aliases: []
+  label: simulation type selector
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects active mechanism, species set, and restart compatibility.
+  source_kind: user_provided
+- name: grid, vertical levels, timesteps, transported_species list, start/end dates
+  aliases: []
+  label: grid, vertical levels, timesteps, transported_species list, start/end dates
+  unit: mixed
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Resolution + nested-region choice must match the met source; transported_species entries require leading
+    hyphens and 'NO' quoting.
+  source_kind: user_provided
+- name: RRTMG
+  aliases:
+  - TOMAS
+  - APM
+  label: solver / restart options
+  unit: boolean / categorical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Structural switches that change numerics and active optional modules.
+  source_kind: user_provided
+- name: emission inventory on/off switches + ExtData paths
+  aliases: []
+  label: emission inventory on/off switches + ExtData paths
+  unit: boolean / path
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Toggles inventories and online extensions; missing optional scale files default silently to 1.0.
+  source_kind: user_provided
+- name: diagnostic collections + output frequency/duration
+  aliases: []
+  label: diagnostic collections + output frequency/duration
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects which outputs are written; e.g., RxnRates requires KppDiags also enabled.
+  source_kind: user_provided
+- name: SpeciesBC
+  aliases: []
+  label: SpeciesBC
+  unit: mol mol-1 dry air
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Required and must be consistent with the parent run for nested AS/EU/NA/etc. domains.
+  source_kind: user_provided
+- name: SpeciesConcVV
+  aliases: []
+  label: SpeciesConcVV
+  unit: mol mol-1 dry air
+  role: output
+  file: OutputDir/GEOSChem.SpeciesConc.YYYYMMDD_HHmmz.nc4
+  metric: nse
+  rank: 1
+- name: and AerMass* components
+  aliases: []
+  label: and AerMass* components
+  unit: kg m-3
+  role: output
+  file: OutputDir/GEOSChem.AerosolMass.YYYYMMDD_HHmmz.nc4
+  metric: nse
+  rank: 2
+- name: DryDep_<species>
+  aliases: []
+  label: DryDep_<species>
+  unit: molec cm-2 s-1
+  role: output
+  file: OutputDir/GEOSChem.DryDep.YYYYMMDD_HHmmz.nc4
+  metric: nse
+  rank: 4
+- name: WetLossLS_<species> / WetLossConv_<species>
+  aliases: []
+  label: WetLossLS_<species> / WetLossConv_<species>
+  unit: kg s-1
+  role: output
+  file: OutputDir/GEOSChem.WetLossLS.* / GEOSChem.WetLossConv.*
+  metric: pbias
+  rank: 5
+- name: Jval_<species>
+  aliases: []
+  label: Jval_<species>
+  unit: s-1
+  role: output
+  file: OutputDir/GEOSChem.JValues.YYYYMMDD_HHmmz.nc4
+  metric: nse
+  rank: 6
+- name: global_mean_OH_molec_cm3 / OHwgtByAirMassColumnFull / CH4_loss_to_OH_kg_yr
+  aliases: []
+  label: global_mean_OH_molec_cm3 / OHwgtByAirMassColumnFull / CH4_loss_to_OH_kg_yr
+  unit: molec cm-3 (OH); kg yr-1 (loss)
+  role: output
+  file: OutputDir/GEOSChem.Metrics.*.nc4 (end-of-run)
+  metric: pbias
+  rank: 3
+decision_handles:
+  UNIT_SYSTEM:
+  - AIRMW
+  - OMEGA
+  FORCING_SOURCE:
+  - AEIC
+  - CEDS
+  - CMFMC
+  - DTRAIN
+  - EDGAR
+  - EFLUX
+  - FINN
+  - GEIA
+  - GFED4
+  - HFLUX
+  - LAI
+  - MEGAN
+  - OMEGA
+  - PARDF
+  - PARDR
+  - PFICU
+  - PFILSAN
+  - PFLCU
+  - PFLLSAN
+  - PRECANV
+  - PRECCON
+  - PRECLSC
+  - PRECTOT
+  - REEVAPCN
+  - REEVAPLS
+  - SUNCOS
+  - SWGDN
+  - USTAR
+  - XLAI
+  - Z0
+  PARAMETER_SELECTION:
+  - AIRMW
+  - KPP
+  - K_WASH
+  - Re
+  - TK_THRESHOLD
+  PHYSICS_OPTIONS:
+  - APM
+  - NDRYDTYPE=11 land types, surface pH HPLUS by surface type
+  - RRTMG
+  - TOMAS
+  - emission inventory on/off switches + ExtData paths
+  BOUNDARY_CONDITIONS:
+  - HEMCO
+  - diagnostic collections + output frequency/duration
+  - restart
+  - simulation type selector
+  TEMPORAL_CONFIG:
+  - grid, vertical levels, timesteps, transported_species list, start/end dates
+  SPATIAL_DOMAIN:
+  - SpeciesBC
+dependencies:
+  NO2:
+  - O3
+  NH3: []
+  SOA:
+  - SOA
+  VOC:
+  - SOA
+failure_patterns:
+- id: GEOSCHEM_001
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: critical
+- id: GEOSCHEM_002
+  stage: null
+  failure_domain: build_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: critical
+- id: GEOSCHEM_003
+  stage: null
+  failure_domain: runtime_error
+  root_cause: NUMERICAL
+  regex: null
+  severity: critical
+- id: GEOSCHEM_004
+  stage: null
+  failure_domain: data_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: critical
+- id: GEOSCHEM_005
+  stage: null
+  failure_domain: silent_error
+  root_cause: INITIALIZATION
+  regex: null
+  severity: major
+- id: GEOSCHEM_006
+  stage: null
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: null
+  severity: critical
+- id: GEOSCHEM_007
+  stage: null
+  failure_domain: format_error
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: GEOSCHEM_008
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: major
+- id: GEOSCHEM_009
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: major
+- id: GEOSCHEM_010
+  stage: null
+  failure_domain: silent_error
+  root_cause: PARAMETER
+  regex: null
+  severity: major
+- id: GEOSCHEM_011
+  stage: null
+  failure_domain: format_error
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: GEOSCHEM_012
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: minor
+- id: GEOSCHEM_013
+  stage: null
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: null
+  severity: major
+- id: GEOSCHEM_014
+  stage: null
+  failure_domain: build_error
+  root_cause: BUILD
+  regex: null
+  severity: major
+- id: GEOSCHEM_015
+  stage: null
+  failure_domain: data_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: minor
+- id: GEOSCHEM_016
+  stage: null
+  failure_domain: runtime_error
+  root_cause: BUILD
+  regex: null
+  severity: critical
+- id: GEOSCHEM_017
+  stage: null
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: minor
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks: []

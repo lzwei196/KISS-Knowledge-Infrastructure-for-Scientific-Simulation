@@ -1,0 +1,437 @@
+schema: kimem-profile-0.1
+model: mhw
+ki_dir: <server-root>
+stages:
+- s0_data_ingestion
+- s1_detect
+- s2_block
+- s3_trend_rank
+- s4_categories
+- s5_execution_validation
+operators:
+- path: tools/alternate_climatology.py
+  stage: null
+  function: forcing_prep
+- path: tools/block_average.py
+  stage: null
+  function: other
+- path: tools/categorise_events.py
+  stage: null
+  function: other
+- path: tools/detect_coldspells.py
+  stage: null
+  function: other
+- path: tools/detect_mhw.py
+  stage: null
+  function: output_processing
+- path: tools/load_sst.py
+  stage: null
+  function: output_processing
+- path: tools/mean_trend.py
+  stage: null
+  function: unit_conversion
+- path: tools/pad_missing.py
+  stage: null
+  function: output_processing
+- path: tools/parse_results.py
+  stage: null
+  function: validation
+- path: tools/rank_events.py
+  stage: null
+  function: output_processing
+- path: tools/run_mhw.py
+  stage: null
+  function: output_processing
+- path: tools/smooth_climatology.py
+  stage: null
+  function: output_processing
+- path: tools/validate_benchmark.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: SST
+  aliases: []
+  label: temp
+  unit: deg C
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Must be Celsius for absolute/threshold-relative intensities; Kelvin produces spurious events and clipped
+    categories. Optionally NaN-interpolated up to maxPadLength.
+  source_kind: forcing
+- name: t
+  aliases: []
+  label: t
+  unit: Gregorian ordinal day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: NOT np.datetime64 (raises TypeError) and NOT pandas ns-since-1970 (dates off by 719162 days).
+  source_kind: user_provided
+- name: pctile
+  aliases: []
+  label: pctile
+  unit: '%'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Percentile threshold defining exceedance; 99 for extreme-only definitions.
+  source_kind: default
+- name: windowHalfWidth
+  aliases: []
+  label: windowHalfWidth
+  unit: days
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: smoothPercentileWidth
+  aliases: []
+  label: smoothPercentileWidth
+  unit: days
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: minDuration
+  aliases: []
+  label: minDuration
+  unit: days
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: maxGap
+  aliases: []
+  label: maxGap
+  unit: days
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: climatologyPeriod
+  aliases: []
+  label: climatologyPeriod
+  unit: year range [start, end]
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Recommend >=30 yr for a true Hobday climatology; <~10 yr undersamples the 90th percentile.
+  source_kind: user_provided
+- name: blockLength
+  aliases: []
+  label: blockLength
+  unit: years
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: alpha
+  aliases: []
+  label: alpha
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: smoothPercentile
+  aliases: []
+  label: smoothPercentile
+  unit: bool
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: joinAcrossGaps
+  aliases: []
+  label: joinAcrossGaps
+  unit: bool
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: coldSpells
+  aliases: []
+  label: coldSpells
+  unit: bool
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: Ly
+  aliases: []
+  label: Ly
+  unit: bool
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: alternateClimatology
+  aliases: []
+  label: alternateClimatology
+  unit: '[t_clim, temp_clim] series'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: maxPadLength
+  aliases: []
+  label: maxPadLength
+  unit: days
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: removeMissing
+  aliases: []
+  label: removeMissing
+  unit: bool
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: detrending / fixed-vs-moving baseline
+  aliases: []
+  label: detrending / fixed-vs-moving baseline
+  unit: structural choice
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Not a native detect() flag but the dominant methodological control on MHW trend statistics under warming
+    (Chiswell 2022).
+  source_kind: user_provided
+- name: n_events
+  aliases: []
+  label: n_events
+  unit: count
+  role: output
+  file: mhws dict (detect return)
+  metric: null
+  rank: 1
+- name: intensity_max
+  aliases: []
+  label: intensity_max
+  unit: deg C
+  role: output
+  file: mhws dict (detect return)
+  metric: null
+  rank: 2
+- name: duration
+  aliases: []
+  label: duration
+  unit: days
+  role: output
+  file: mhws dict (detect return)
+  metric: null
+  rank: 3
+- name: category
+  aliases: []
+  label: category
+  unit: ordinal 1-4 (Moderate/Strong/Severe/Extreme)
+  role: output
+  file: mhws dict (detect return)
+  metric: null
+  rank: 4
+- name: thresh
+  aliases: []
+  label: thresh
+  unit: deg C
+  role: output
+  file: clim dict (detect return)
+  metric: null
+  rank: 5
+- name: trend
+  aliases: []
+  label: trend
+  unit: property units per year (e.g. days/yr, deg C/yr)
+  role: output
+  file: meanTrend (mean, trend, dtrend) dicts
+  metric: null
+  rank: 6
+- name: returnPeriod
+  aliases: []
+  label: returnPeriod
+  unit: years
+  role: output
+  file: rank dict
+  metric: null
+  rank: 7
+decision_handles:
+  FORCING_SOURCE:
+  - SST
+  - t
+  PARAMETER_SELECTION:
+  - alpha
+  - blockLength
+  - climatologyPeriod
+  - maxGap
+  - minDuration
+  - pctile
+  - smoothPercentileWidth
+  - windowHalfWidth
+  BOUNDARY_CONDITIONS:
+  - Ly
+  - alternateClimatology
+  - coldSpells
+  - detrending / fixed-vs-moving baseline
+  - joinAcrossGaps
+  - maxPadLength
+  - removeMissing
+  - smoothPercentile
+dependencies: {}
+failure_patterns:
+- id: numpy2_boolean_assignment
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: time_vector_wrong_dtype
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: kelvin_temps
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: nonpcontiguous_time
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: short_climatology
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: missing_clim_for_cats
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: even_smooth_window
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: trend_all_nan
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: return_period_short_record
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: alt_clim_year_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: noisy_threshold_no_smooth
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: leap_day_artifact
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: cold_spell_intensity_sign
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: 360day_calendar_skip
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pad_too_aggressive
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: missing_xarray
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: pandas_timestamp_offset
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: too_few_events_for_block
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: meantrend_constant_input
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: rank_index_dependent
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: smooth_window_too_wide
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: alt_clim_with_coldspells
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ki_tools_common_metrics_missing
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: numpy_int_deprecation
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'

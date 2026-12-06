@@ -1,0 +1,334 @@
+schema: kimem-profile-0.1
+model: hydropy
+ki_dir: <server-root>
+stages:
+- s1_ingestion
+- s2_subsetting
+- s3_events
+- s4_baseflow
+- s5_parse_compare
+operators:
+- path: tools/baseflow_separation.py
+  stage: null
+  function: output_processing
+- path: tools/fetch_usgs.py
+  stage: null
+  function: unit_conversion
+- path: tools/flow_analysis.py
+  stage: null
+  function: parameter_estimation
+- path: tools/load_timeseries.py
+  stage: null
+  function: output_processing
+- path: tools/parse_outputs.py
+  stage: null
+  function: validation
+- path: tools/peak_detection.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_pipeline.py
+  stage: null
+  function: validation
+- path: tools/storm_extraction.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: Q
+  aliases: []
+  label: Q
+  unit: ft3/s (raw USGS NWIS parameterCd 00060) or m3/s (when to_si=True)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Observed streamflow is the primary driver of every analysis path. It is an OBSERVATION the library analyses,
+    not a simulated forcing. Concretely a pandas Series/DataFrame on a DatetimeIndex; recursion indexes by integer
+    position, so a non-monotonic index silently shifts values and a NaN poisons ever
+  source_kind: user_provided
+- name: P
+  aliases: []
+  label: P
+  unit: mm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Required only for storm extraction (locating the dry pre-storm window). Concretely a pandas Series on the
+    same DatetimeIndex/frequency as the flow series; misalignment yields KeyError or NaN peak_flow.
+  source_kind: user_provided
+- name: k / recession_time
+  aliases: []
+  label: k / recession_time
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Governs all three filters via Qb(i) = f(k)*Qb(i-1) + g(k)*Q(i). k->1 makes baseflow approach total flow;
+    k->0 drives baseflow to 0. Empirically k = exp(-dt/Tc), Tc the recession time constant in days; retune toward
+    0.95-0.98 for flashy monsoon/arid/snowmelt catchments.
+  source_kind: default
+- name: C / baseflow_index
+  aliases: []
+  label: C / baseflow_index
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Used by Boughton and IHACRES. Too-small C makes Boughton and IHACRES nearly indistinguishable (pairwise
+    NSE > 0.99).
+  source_kind: default
+- name: IHACRES
+  aliases: []
+  label: alpha
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: IHACRES-only. Represents the previous-timestep quickflow contribution. Positive alpha inverts the physical
+    meaning and can drive BFI > 1; the wrapper raises if alpha >= 0.
+  source_kind: default
+- name: '0'
+  aliases: []
+  label: '0'
+  unit: ft3/s or m3/s
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: All three recursive filters seed Qb(0)=0.0; the first ~10 timesteps are warm-up biased. Drop them before
+    computing total BFI.
+  source_kind: default
+- name: ingestion source + site selection
+  aliases: []
+  label: ingestion source + site selection
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects which observed record is loaded. USGS NWIS path hardcodes parameterCd 00060 (discharge) and format
+    json,1.1; iv ~ 15-min, dv = daily mean.
+  source_kind: user_provided
+- name: baseflow method choice
+  aliases: []
+  label: baseflow method choice
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Cross-method comparison runs all three and reports pairwise agreement metrics.
+  source_kind: user_provided
+- name: drywindow
+  aliases: []
+  label: drywindow
+  unit: timesteps
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: In TIMESTEPS of the rain series, NOT hours/days. daily=1-2, hourly=24, 15-min=96. The source default 96
+    silently assumes a 15-min series; using it on daily data raises 'Decrease drywindow'.
+  source_kind: user_provided
+- name: n_storms / min_period_in_between / search window
+  aliases: []
+  label: n_storms / min_period_in_between / search window
+  unit: count / days
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: selectstorms always returns the requested n_storms, relaxing its search rather than returning fewer (prints
+    'relaxing conditions').
+  source_kind: user_provided
+- name: peak detection window + percentile
+  aliases: []
+  label: peak detection window + percentile
+  unit: timesteps / [0,1]
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Drives scipy.signal.argrelmax/argrelmin local-extremum detection above/below the percentile.
+  source_kind: user_provided
+- name: hemisphere + season_type
+  aliases: []
+  label: hemisphere + season_type
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: meteo seasons start Jun/Sep/Dec/Mar; astro on the 21st. Controls the 'season' label column used by seasonal
+    subsetting.
+  source_kind: default
+- name: baseflow
+  aliases: []
+  label: baseflow
+  unit: ft3/s or m3/s (same as input flow)
+  role: output
+  file: returned series (dict keyed by method) + figures/s8_validation.png + summary JSON
+  metric: nse
+  rank: 1
+- name: BFI
+  aliases: []
+  label: baseflow index
+  unit: dimensionless (0-1)
+  role: output
+  file: summary JSON + figures/s8_validation.png (bar chart)
+  metric: pbias
+  rank: 2
+- name: pairwise inter-method metrics
+  aliases: []
+  label: pairwise inter-method metrics
+  unit: dimensionless (NSE/KGE/r) or % (PBIAS)
+  role: output
+  file: summary JSON
+  metric: nse
+  rank: 5
+- name: storm windows
+  aliases: []
+  label: storm windows
+  unit: list of {startdate, enddate, peak_flow, total_rain, duration}
+  role: output
+  file: returned list[dict] + storm plots (1-6 subplots)
+  metric: csi
+  rank: 3
+- name: peaks
+  aliases: []
+  label: peaks
+  unit: ft3/s or m3/s
+  role: output
+  file: returned DataFrame
+  metric: pbias
+  rank: 4
+decision_handles:
+  FORCING_SOURCE:
+  - P
+  - Q
+  PARAMETER_SELECTION:
+  - C / baseflow_index
+  - IHACRES
+  - k / recession_time
+  BOUNDARY_CONDITIONS:
+  - '0'
+  - drywindow
+  - hemisphere + season_type
+  - ingestion source + site selection
+  - n_storms / min_period_in_between / search window
+  - peak detection window + percentile
+  PHYSICS_OPTIONS:
+  - baseflow method choice
+dependencies: {}
+failure_patterns:
+- id: pickle_legacy_pandas
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: legacy_pandas_api_storm
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: legacy_pandas_api_peaks
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: baseflow_returns_dataframe
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: baseflow_first_row_zero
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: baseflow_alpha_sign
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: baseflow_k_out_of_range
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: baseflow_nan_in_flow
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: usgs_no_data
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: usgs_unit_cfs_not_si
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: storm_drywindow_misinterpreted
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: storm_flow_rain_misaligned
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: hydroanalysis_adds_season_column
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: hydroanalysis_freq_inference_fail
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: requests_proxy_block
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: argrelmax_flat_top_double_counts
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: plotstorms_too_many
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: baseflow_overshoot_clamp
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'dependencies: no influence edges; stage order only'

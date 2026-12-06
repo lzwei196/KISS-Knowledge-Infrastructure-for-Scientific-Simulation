@@ -1,0 +1,472 @@
+schema: kimem-profile-0.1
+model: BFM
+ki_dir: <server-root>
+stages:
+- s1_build
+- s2_workspace_preparation
+- s3_parameterization
+- s4_forcing_conversion
+- s5_initial_conditions
+- s6_execution
+- s7_output_parsing
+- s8_validation
+operators:
+- path: tools/prepare_workspace.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: U, V
+  aliases: []
+  label: U, V
+  unit: N m-2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: WTSURF
+  aliases:
+  - QCORR
+  label: Net surface heat flux
+  unit: W m-2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: 'Sign convention: positive WTSURF = net heat loss to atmosphere; flipping the sign blows up temperature
+    and chlorophyll'
+  source_kind: forcing
+- name: SWRAD
+  aliases: []
+  label: Net solar / shortwave radiation
+  unit: W m-2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: Surface salinity
+  aliases: []
+  label: Surface salinity
+  unit: PSU
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: Vertical temperature climatology
+  aliases: []
+  label: Vertical temperature climatology
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: Vertical salinity climatology
+  aliases: []
+  label: Vertical salinity climatology
+  unit: PSU
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: Mean vertical velocity W and eddy random velocities
+  aliases: []
+  label: Mean vertical velocity W and eddy random velocities
+  unit: m s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: ISM
+  aliases: []
+  label: Inorganic suspended matter
+  unit: g m-3
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: NO3
+  aliases:
+  - NH4
+  - PO4
+  label: Surface nutrients
+  unit: mmol m-3
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: O2
+  aliases:
+  - NO3
+  - PO4
+  - PON
+  label: Bottom nutrients
+  unit: mmol m-3 (PON mmol N m-4)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: Atmospheric CO2 mixing ratio
+  aliases: []
+  label: Atmospheric CO2 mixing ratio
+  unit: uatm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Active only when INCLUDE_PELCO2 is compiled; drives air-sea CO2 flux
+  source_kind: forcing
+- name: PFT
+  aliases: []
+  label: growth, uptake, respiration, lysis, sinking, chlorophyll
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Pelagic chemistry rates and PAR/light parameters
+  aliases: []
+  label: Pelagic chemistry rates and PAR/light parameters
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: K1K2
+  aliases: []
+  label: Carbonate-system constants
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PHYSICS_OPTIONS
+  source_kind: calibrated
+- name: NTP
+  aliases: []
+  label: Jerlov water-type / background light attenuation
+  unit: 1/m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: Initial temperature profile
+  aliases: []
+  label: Initial temperature profile
+  unit: degC
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: NaN / T < -2 degC / S < 0 triggers SIGFPE in dens.F90
+  source_kind: user_provided
+- name: Initial salinity profile
+  aliases: []
+  label: Initial salinity profile
+  unit: PSU
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: code+0, e.g. N1p0, N3n0
+  aliases: []
+  label: code+0, e.g. N1p0, N3n0
+  unit: tracer-specific
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: IO need explicit value; LO need only initial C (others from optimal ratios); NO need only C (others from
+    Redfield ratios)
+  source_kind: user_provided
+- name: H
+  aliases: []
+  label: H
+  unit: m, deg
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: Timestep DTI and run length IDAYS
+  aliases: []
+  label: Timestep DTI and run length IDAYS
+  unit: s, days
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: IDIAGN
+  aliases: []
+  label: Diagnostic/prognostic mode
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: BFM
+  aliases: []
+  label: NBCT, NBCS, NBCBFM
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: bio_setup
+  aliases: []
+  label: bio_setup
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: ChlDynamicsFlag, CalcConservationFlag, CalcBenthicFlag
+  aliases: []
+  label: ChlDynamicsFlag, CalcConservationFlag, CalcBenthicFlag
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: SAVEF
+  aliases: []
+  label: Output controls
+  unit: days
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Chla
+  aliases: []
+  label: Chla
+  unit: mg Chl-a m-3
+  role: output
+  file: bfm17_pom1d.nc / bfm56_pom1d.nc
+  metric: nse
+  rank: 1
+- name: O2o
+  aliases: []
+  label: O2o
+  unit: mmol O2 m-3
+  role: output
+  file: bfm17_pom1d.nc / bfm56_pom1d.nc
+  metric: nse
+  rank: 5
+- name: N3n
+  aliases: []
+  label: N3n
+  unit: mmol N m-3
+  role: output
+  file: bfm17_pom1d.nc / bfm56_pom1d.nc
+  metric: nse
+  rank: 4
+- name: N1p
+  aliases: []
+  label: N1p
+  unit: mmol P m-3
+  role: output
+  file: bfm17_pom1d.nc / bfm56_pom1d.nc
+  metric: nse
+  rank: 6
+- name: phytoplankton_carbon
+  aliases: []
+  label: phytoplankton_carbon
+  unit: mg C m-3
+  role: output
+  file: bfm17_pom1d.nc / bfm56_pom1d.nc
+  metric: nse
+  rank: 2
+- name: ruPPYc
+  aliases: []
+  label: ruPPYc
+  unit: mg C m-3 day-1
+  role: output
+  file: bfm17_pom1d.nc / bfm56_pom1d.nc (D3DIAGNOS)
+  metric: nse
+  rank: 3
+- name: pCO2
+  aliases: []
+  label: pCO2
+  unit: uatm
+  role: output
+  file: bfm56_pom1d.nc (INCLUDE_PELCO2)
+  metric: nse
+  rank: 7
+- name: pH
+  aliases: []
+  label: pH
+  unit: '-'
+  role: output
+  file: bfm56_pom1d.nc (INCLUDE_PELCO2)
+  metric: nse
+  rank: 8
+decision_handles:
+  FORCING_SOURCE:
+  - Atmospheric CO2 mixing ratio
+  - ISM
+  - Mean vertical velocity W and eddy random velocities
+  - NH4
+  - NO3
+  - O2
+  - PO4
+  - PON
+  - QCORR
+  - SWRAD
+  - Surface salinity
+  - U, V
+  - Vertical salinity climatology
+  - Vertical temperature climatology
+  - WTSURF
+  PARAMETER_SELECTION:
+  - NTP
+  - PFT
+  - Pelagic chemistry rates and PAR/light parameters
+  PHYSICS_OPTIONS:
+  - BFM
+  - K1K2
+  - bio_setup
+  BOUNDARY_CONDITIONS:
+  - ChlDynamicsFlag, CalcConservationFlag, CalcBenthicFlag
+  - IDIAGN
+  - Initial salinity profile
+  - Initial temperature profile
+  - SAVEF
+  - code+0, e.g. N1p0, N3n0
+  SPATIAL_DOMAIN:
+  - H
+  TEMPORAL_CONFIG:
+  - Timestep DTI and run length IDAYS
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s4_forcing_conversion
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s4_forcing_conversion
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_003
+  stage: s4_forcing_conversion
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s4_forcing_conversion
+  failure_domain: grid_coupling
+  root_cause: NUMERICAL
+  regex: null
+  severity: fatal
+- id: dt_005
+  stage: s5_initial_conditions
+  failure_domain: initial_conditions
+  root_cause: NUMERICAL
+  regex: null
+  severity: fatal
+- id: dt_006
+  stage: s4_forcing_conversion
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: s5_initial_conditions
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_009
+  stage: s2_workspace_preparation
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_010
+  stage: s1_build
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_011
+  stage: s1_build
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_012
+  stage: s7_output_parsing
+  failure_domain: validation
+  root_cause: BUILD
+  regex: null
+  severity: warning
+- id: dt_013
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+- id: dt_014
+  stage: s6_execution
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: null
+  severity: warning
+- id: dt_015
+  stage: s6_execution
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_016
+  stage: s6_execution
+  failure_domain: initial_conditions
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_017
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: s7_output_parsing
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: warning
+- id: dt_019
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: null
+  severity: silent
+- id: dt_020
+  stage: s4_forcing_conversion
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+calibration:
+  params:
+  - PFT
+  - Pelagic chemistry rates and PAR/light parameters
+  - K1K2
+  targets:
+  - Chla
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

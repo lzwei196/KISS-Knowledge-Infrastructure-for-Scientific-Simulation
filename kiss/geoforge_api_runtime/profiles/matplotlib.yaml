@@ -1,0 +1,203 @@
+schema: kimem-profile-0.1
+model: matplotlib
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/animate.py
+  stage: null
+  function: output_processing
+- path: tools/apply_style.py
+  stage: null
+  function: parameter_estimation
+- path: tools/export_figure.py
+  stage: null
+  function: output_processing
+- path: tools/figure_layout.py
+  stage: null
+  function: spatial_processing
+- path: tools/plot_3d.py
+  stage: null
+  function: spatial_processing
+- path: tools/plot_basic.py
+  stage: null
+  function: output_processing
+- path: tools/plot_field2d.py
+  stage: null
+  function: spatial_processing
+- path: tools/plot_statistical.py
+  stage: null
+  function: output_processing
+- path: tools/run_matplotlib.py
+  stage: null
+  function: output_processing
+- path: tools/validate_figure.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: y_array
+  aliases: []
+  label: y_array
+  unit: null
+  role: input
+  group: data_inputs
+  decision_category: PARAMETER_SELECTION
+- name: samples
+  aliases: []
+  label: samples
+  unit: null
+  role: input
+  group: data_inputs
+  decision_category: PARAMETER_SELECTION
+- name: Z_field
+  aliases: []
+  label: Z_field
+  unit: null
+  role: input
+  group: data_inputs
+  decision_category: PARAMETER_SELECTION
+- name: X_Y_Z_mesh
+  aliases: []
+  label: X_Y_Z_mesh
+  unit: null
+  role: input
+  group: data_inputs
+  decision_category: PARAMETER_SELECTION
+- name: frame_iterable_or_callable
+  aliases: []
+  label: frame_iterable_or_callable
+  unit: null
+  role: input
+  group: data_inputs
+  decision_category: PARAMETER_SELECTION
+decision_handles:
+  PARAMETER_SELECTION:
+  - X_Y_Z_mesh
+  - Z_field
+  - frame_iterable_or_callable
+  - samples
+  - y_array
+dependencies: {}
+failure_patterns:
+- id: T01
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T02
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T03
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T04
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T05
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: T06
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: T07
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T08
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: T09
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T10
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T11
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T12
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T13
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T14
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T15
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T16
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: T17
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T18
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'inputs: from the manifest (no dag.yaml inputs)'
+- 'outputs: from the manifest (no dag.yaml outputs; no units)'
+- 'dependencies: no influence edges; stage order only'

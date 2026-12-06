@@ -1,0 +1,175 @@
+schema: kimem-profile-0.1
+model: xstac
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/add_kerchunk.py
+  stage: null
+  function: config_generation
+- path: tools/build_collection.py
+  stage: null
+  function: spatial_processing
+- path: tools/build_from_path.py
+  stage: null
+  function: spatial_processing
+- path: tools/build_item.py
+  stage: null
+  function: config_generation
+- path: tools/fix_attrs.py
+  stage: null
+  function: other
+- path: tools/infer_reference_system.py
+  stage: null
+  function: spatial_processing
+- path: tools/inspect_dataset.py
+  stage: null
+  function: spatial_processing
+- path: tools/parse_stac_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_xstac_cli.py
+  stage: null
+  function: config_generation
+- path: tools/stac_to_kerchunk.py
+  stage: null
+  function: output_processing
+- path: tools/validate_stac.py
+  stage: null
+  function: spatial_processing
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: tx-import-fail
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: tx-pandas-A-JUL-removed
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: tx-numpy-binary-incompat
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: tx-cf-axis-missing
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: tx-no-crs-inferable
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: tx-too-many-crs
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: tx-vertical-dim-nyi
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: tx-fix-attrs-needed
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: tx-bbox-not-rewritten
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: tx-temporal-extent-not-set
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: tx-cli-asset-missing
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: tx-cli-engine-warning
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: tx-cli-remote-unreachable
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: tx-kerchunk-import-h5py
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: tx-kerchunk-version-drift
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: tx-validate-offline
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: tx-zarr-not-consolidated
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: tx-pystac-collection-no-href
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: tx-attrs-unit-missing
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: tx-non-uniform-step
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: false
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

@@ -1,0 +1,486 @@
+schema: kimem-profile-0.1
+model: ELMFIRE
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/convert_landscape_to_elmfire.py
+  stage: null
+  function: unit_conversion
+- path: tools/convert_weather_to_elmfire.py
+  stage: null
+  function: spatial_processing
+- path: tools/parse_elmfire_output.py
+  stage: null
+  function: validation
+- path: tools/run_elmfire.py
+  stage: null
+  function: spatial_processing
+tracked_vars:
+- name: 20-ft
+  aliases: []
+  label: 20-ft
+  unit: mph
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: 20-ft-above-vegetation wind; model expects mph not m/s and 20-ft not 10-m height (silent under-spread if
+    unconverted)
+  source_kind: forcing
+- name: wind direction
+  aliases: []
+  label: wind direction
+  unit: degrees (meteorological FROM)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: compass bearing the wind blows FROM (0=N); math 'TO' convention mirrors the fire
+  source_kind: forcing
+- name: 1-hr dead fuel moisture
+  aliases: []
+  label: 1-hr dead fuel moisture
+  unit: percent
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: stored internally as fraction; percent expected when DEAD_MC_IN_PERCENT=.TRUE.
+  source_kind: forcing
+- name: 10-hr dead fuel moisture
+  aliases: []
+  label: 10-hr dead fuel moisture
+  unit: percent
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: 100-hr dead fuel moisture
+  aliases: []
+  label: 100-hr dead fuel moisture
+  unit: percent
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: DT_METEOROLOGY
+  aliases: []
+  label: DT_METEOROLOGY
+  unit: seconds
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: interval between weather bands; intermediate times linearly interpolated
+  source_kind: user_provided
+- name: DEM
+  aliases: []
+  label: elevation
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: slope
+  aliases: []
+  label: slope
+  unit: degrees (0-90)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: degrees, NOT percent rise; percent rise inflates the Rothermel slope factor
+  source_kind: dataset_lookup
+- name: aspect
+  aliases: []
+  label: aspect
+  unit: degrees (0=N,90=E)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: FBFM40
+  aliases: []
+  label: fuel model
+  unit: FBFM40 code (0-303)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: indexes precomputed Rothermel coefficient table; codes >303 remap to nonburnable, <0 to 99 silently
+  source_kind: dataset_lookup
+- name: canopy cover
+  aliases: []
+  label: canopy cover
+  unit: percent (0-100)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: canopy height
+  aliases: []
+  label: canopy height
+  unit: m (x10 integer when CH_TIMES_10)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: canopy base height
+  aliases: []
+  label: canopy base height
+  unit: m (x10 integer when CBH_TIMES_10)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: drives Van Wagner critical fireline intensity; floored at 0.1 m internally
+  source_kind: dataset_lookup
+- name: canopy bulk density
+  aliases: []
+  label: canopy bulk density
+  unit: kg/m3 (x100 integer when CBD_TIMES_100)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: drives Cruz/Van Wagner active-crown threshold
+  source_kind: dataset_lookup
+- name: live herbaceous moisture
+  aliases: []
+  label: live herbaceous moisture
+  unit: percent (30-300)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: live woody moisture
+  aliases: []
+  label: live woody moisture
+  unit: percent (60-200)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: foliar moisture content
+  aliases: []
+  label: foliar moisture content
+  unit: percent
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: enters Van Wagner critical fireline intensity for crown initiation
+  source_kind: user_provided
+- name: spread-rate adjustment factor
+  aliases: []
+  label: spread-rate adjustment factor
+  unit: dimensionless (default 1.0)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: per-cell multiplier on no-wind ROS; the primary calibration handle; overwritten in-place by per-pyrome lookup
+    when USE_PYROMES
+  source_kind: calibrated
+- name: L/W maximum ellipse ratio
+  aliases: []
+  label: L/W maximum ellipse ratio
+  unit: dimensionless (default 8)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: caps Richards elliptical length-to-width ratio
+  source_kind: default
+- name: phi0
+  aliases: []
+  label: phi0
+  unit: dimensionless
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: optional; defines pre-burned/seed region of the front
+  source_kind: user_provided
+- name: computational domain & CRS
+  aliases: []
+  label: computational domain & CRS
+  unit: UTM meters
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: all rasters must share this UTM zone and cell size and fully cover the domain
+  source_kind: user_provided
+- name: time control
+  aliases: []
+  label: time control
+  unit: seconds
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: ignition specification
+  aliases: []
+  label: ignition specification
+  unit: UTM meters / seconds
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: ignition must fall inside the domain on a burnable fuel pixel
+  source_kind: user_provided
+- name: crown fire options
+  aliases: []
+  label: crown fire options
+  unit: mixed
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: selects whether/how crown fire is modeled
+  source_kind: user_provided
+- name: Monte Carlo ensemble control
+  aliases: []
+  label: Monte Carlo ensemble control
+  unit: mixed
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: defines the perturbation ensemble for burn-probability mode
+  source_kind: user_provided
+- name: diurnal adjustment
+  aliases: []
+  label: diurnal adjustment
+  unit: mixed
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: optional nighttime ROS reduction via sunrise/sunset
+  source_kind: user_provided
+- name: spotting control
+  aliases: []
+  label: spotting control
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: ember-transport submodule may also require a spotting-enabled build
+  source_kind: user_provided
+- name: time_of_arrival
+  aliases: []
+  label: time_of_arrival
+  unit: s
+  role: output
+  file: time_of_arrival_*.tif/.bil
+  metric: csi
+  rank: 2
+- name: spread_rate
+  aliases: []
+  label: spread_rate
+  unit: ft/min
+  role: output
+  file: spread_rate_*.tif/.bil
+  metric: csi
+  rank: 3
+- name: fireline_intensity
+  aliases: []
+  label: fireline_intensity
+  unit: kW/m
+  role: output
+  file: flin_*.tif/.bil
+  metric: pbias
+  rank: 4
+- name: flame_length
+  aliases: []
+  label: flame_length
+  unit: feet
+  role: output
+  file: flame_length_*.tif/.bil
+  metric: pbias
+  rank: 5
+- name: crown_fire
+  aliases: []
+  label: crown_fire
+  unit: class (0/1/2)
+  role: output
+  file: crown_fire_*.tif
+  metric: csi
+  rank: 6
+- name: fire_size
+  aliases: []
+  label: fire_size
+  unit: acres (and hectares)
+  role: output
+  file: fire_size_stats_*.csv
+  metric: nse
+  rank: 1
+- name: burn_probability
+  aliases: []
+  label: burn_probability
+  unit: fraction (0-1)
+  role: output
+  file: burn_probability.tif
+  metric: csi
+  rank: 7
+decision_handles:
+  UNIT_SYSTEM:
+  - 20-ft
+  FORCING_SOURCE:
+  - 1-hr dead fuel moisture
+  - 10-hr dead fuel moisture
+  - 100-hr dead fuel moisture
+  - 20-ft
+  - DT_METEOROLOGY
+  - wind direction
+  PARAMETER_SELECTION:
+  - DEM
+  - FBFM40
+  - L/W maximum ellipse ratio
+  - aspect
+  - canopy base height
+  - canopy bulk density
+  - canopy cover
+  - canopy height
+  - foliar moisture content
+  - live herbaceous moisture
+  - live woody moisture
+  - slope
+  - spread-rate adjustment factor
+  BOUNDARY_CONDITIONS:
+  - ignition specification
+  - phi0
+  - time control
+  SPATIAL_DOMAIN:
+  - computational domain & CRS
+  PHYSICS_OPTIONS:
+  - Monte Carlo ensemble control
+  - crown fire options
+  - diurnal adjustment
+  - spotting control
+dependencies:
+  FBFM: []
+failure_patterns:
+- id: dt_001
+  stage: s2_weather_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Area(acres) remains near 0
+  severity: silent
+- id: dt_002
+  stage: s2_weather_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: time_of_arrival pattern is mirror-image of expected
+  severity: silent
+- id: dt_003
+  stage: s2_weather_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: spread_rate = 0 everywhere
+  severity: silent
+- id: dt_004
+  stage: s2_weather_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: crown_fire = 1 across entire domain
+  severity: silent
+- id: dt_005
+  stage: s1_landscape
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: spread_rate > 1000 ft/min on moderate slopes
+  severity: silent
+- id: dt_006
+  stage: s1_landscape
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: CBD raster max value < 1 or > 100
+  severity: silent
+- id: dt_007
+  stage: s1_landscape
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: crown_fire = 0 everywhere despite high fireline intensity
+  severity: silent
+- id: dt_008
+  stage: s1_landscape
+  failure_domain: spatial
+  root_cause: SPATIAL
+  regex: Domain size is 0.00X degrees or millions of meters
+  severity: error
+- id: dt_009
+  stage: s1_landscape
+  failure_domain: spatial
+  root_cause: SPATIAL
+  regex: 'Warning: ignition point is outside computational domain'
+  severity: error
+- id: dt_010
+  stage: s4_namelist
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: outputs directory is empty after run
+  severity: error
+- id: dt_011
+  stage: s4_namelist
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: Error opening file
+  severity: error
+- id: dt_012
+  stage: s4_namelist
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: fire_size_stats shows 0 acres at all timesteps
+  severity: warning
+- id: dt_013
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: SPATIAL
+  regex: mpirun noticed that process rank 0 exited on signal 11
+  severity: crash
+- id: dt_014
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: No progress for > 10 minutes
+  severity: warning
+- id: dt_015
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: 'bash: elmfire_2025.1002: command not found'
+  severity: error
+- id: dt_016
+  stage: s7_output_analysis
+  failure_domain: output_interpretation
+  root_cause: IO_FORMAT
+  regex: spread_rate > 500 ft/min in grassland
+  severity: silent
+- id: dt_017
+  stage: s7_output_analysis
+  failure_domain: output_interpretation
+  root_cause: OUTPUT
+  regex: flame_length seems too high or too low vs. NWCG thresholds
+  severity: silent
+- id: dt_018
+  stage: s7_output_analysis
+  failure_domain: output_interpretation
+  root_cause: OUTPUT
+  regex: FLIN > 10000 kW/m in moderate fuels
+  severity: silent
+- id: dt_019
+  stage: s1_landscape
+  failure_domain: data_preparation
+  root_cause: OTHER
+  regex: time_of_arrival shows -9999 bands or rectangular gaps
+  severity: warning
+- id: dt_020
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: 'ERROR 1: .bil does not appear to have a corresponding .hdr'
+  severity: error
+calibration:
+  params:
+  - spread-rate adjustment factor
+  targets:
+  - fire_size
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

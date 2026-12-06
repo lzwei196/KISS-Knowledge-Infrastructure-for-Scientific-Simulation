@@ -1,0 +1,477 @@
+schema: kimem-profile-0.1
+model: GEOPHIRES
+ki_dir: <server-root>
+stages:
+- s0_site_characterization
+- s1_reservoir_parameter_conversion
+- s2_economic_parameter_setup
+- s3_input_assembly_and_execution
+- s5_output_parsing
+- s6_validation_and_sensitivity
+operators:
+- path: tools/convert_reservoir_params.py
+  stage: null
+  function: unit_conversion
+- path: tools/convert_site_economics.py
+  stage: null
+  function: forcing_prep
+- path: tools/generate_input_file.py
+  stage: null
+  function: config_generation
+- path: tools/parse_geophires_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_geophires.py
+  stage: null
+  function: parameter_estimation
+- path: tools/validate_geophires_results.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: Gradient 1..N, up to 4 segments
+  aliases: []
+  label: Gradient 1..N, up to 4 segments
+  unit: degC/km
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Stored internally as degC/m (CurrentUnits DEGREESCPERM) though PreferredUnits is degC/km; default 0.05 degC/m
+    = 50 degC/km.
+  source_kind: user_specified
+- name: Reservoir Depth
+  aliases: []
+  label: Reservoir Depth
+  unit: km
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default 3.0 km; Min 0.1, Max 15. Drives bottom-hole temperature and well drilling cost.
+  source_kind: user_specified
+- name: Maximum Temperature
+  aliases: []
+  label: Maximum Temperature
+  unit: degC
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default 400 degC; silently caps bottom-hole temperature (depth capped so Trock <= Tmax).
+  source_kind: user_specified
+- name: Surface Temperature
+  aliases: []
+  label: Surface Temperature
+  unit: degC
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default 15 degC; baseline for bottom-hole T = Tsurf + gradient*depth.
+  source_kind: user_specified
+- name: Reservoir Heat Capacity
+  aliases: []
+  label: Reservoir Heat Capacity
+  unit: J/kg/K
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Sets thermal inertia / drawdown rate; typical 700-1200.
+  source_kind: user_specified
+- name: Reservoir Density
+  aliases: []
+  label: Reservoir Density
+  unit: kg/m3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical 2000-3500.
+  source_kind: user_specified
+- name: Reservoir Thermal Conductivity
+  aliases: []
+  label: Reservoir Thermal Conductivity
+  unit: W/m/K
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical 1.0-5.0.
+  source_kind: user_specified
+- name: Drawdown Parameter
+  aliases: []
+  label: Drawdown Parameter
+  unit: fraction/year
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Used only by Reservoir Model 4 (Percentage Thermal Drawdown); silently ignored otherwise.
+  source_kind: user_specified
+- name: Number of Fractures / Shape / Height / Width
+  aliases: []
+  label: Number of Fractures / Shape / Height / Width
+  unit: -, m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Used only by Reservoir Models 1 (Multiple Parallel Fractures) and 3 (Single Fracture); silently ignored
+    otherwise.
+  source_kind: user_specified
+- name: Reservoir Porosity
+  aliases: []
+  label: Reservoir Porosity
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Used by Model 2 (1-D Linear Heat Sweep).
+  source_kind: user_specified
+- name: Production / Injection Well Diameter
+  aliases: []
+  label: Production / Injection Well Diameter
+  unit: inch
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Standard sizes ~5-12 in; drives pressure-drop calculation.
+  source_kind: user_specified
+- name: Circulation Pump Efficiency
+  aliases: []
+  label: Circulation Pump Efficiency
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical 0.6-0.9.
+  source_kind: user_specified
+- name: Utilization Factor
+  aliases: []
+  label: Utilization Factor
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical 0.8-0.95.
+  source_kind: user_specified
+- name: Discount Rate
+  aliases: []
+  label: Discount Rate
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Standard economic model; default 0.07; typical 0.03-0.15. Express as fraction not percent.
+  source_kind: user_specified
+- name: Fixed Charge Rate
+  aliases: []
+  label: Fixed Charge Rate
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: FCR economic model; typical 0.01-0.20.
+  source_kind: user_specified
+- name: BICYCLE
+  aliases: []
+  label: bond fraction, inflated bond/equity interest, inflation rate, combined income tax rate
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Used only by BICYCLE economic model (3).
+  source_kind: user_specified
+- name: drilling, surface plant CAPEX, O&M
+  aliases: []
+  label: drilling, surface plant CAPEX, O&M
+  unit: MUSD
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Optional overrides of internally correlated costs.
+  source_kind: user_specified
+- name: Reservoir Model
+  aliases: []
+  label: Reservoir Model
+  unit: enum 0-8
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects Cylindrical/MPF(Gringarten)/1-D Linear Heat Sweep/Single Fracture(m/A)/TDP Percentage(default 4=GETEM)/User-Provided/TOUGH2/SUTRA/SBT.
+  source_kind: user_choice
+- name: End-Use Option
+  aliases: []
+  label: End-Use Option
+  unit: enum (1 Electricity, 2 Direct-Use Heat, 31-52 Cogeneration)
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Must be compatible with Power Plant Type or yields zero/negative power.
+  source_kind: user_choice
+- name: Power Plant Type
+  aliases: []
+  label: Power Plant Type
+  unit: enum 1-9
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Subcritical/Supercritical ORC, Single/Double Flash, Absorption Chiller, Heat Pump, District Heating, SUTRA,
+    Industrial Heat (9, default before parameter read).
+  source_kind: user_choice
+- name: Economic Model
+  aliases: []
+  label: Economic Model
+  unit: enum 1-5 (FCR, Standard, BICYCLE, CLGS, SAM PPA)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Default 2 (Standard Levelized Cost).
+  source_kind: user_choice
+- name: Number of Production Wells / Number of Injection Wells
+  aliases: []
+  label: Number of Production Wells / Number of Injection Wells
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Typical 1-20 production wells.
+  source_kind: user_choice
+- name: Production Flow Rate per Well
+  aliases: []
+  label: Production Flow Rate per Well
+  unit: kg/s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Typical 20-150; design lever strongly setting energy output per well.
+  source_kind: user_choice
+- name: Injection Temperature
+  aliases: []
+  label: Injection Temperature
+  unit: degC
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Constant reservoir inlet temperature; typical 40-90. Sets usable deltaT.
+  source_kind: user_choice
+- name: Plant Lifetime
+  aliases: []
+  label: Plant Lifetime
+  unit: years
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Default 30; valid 10-100. Sets simulation horizon and amortization.
+  source_kind: user_choice
+- name: Time steps per year / Construction Years
+  aliases: []
+  label: Time steps per year / Construction Years
+  unit: integer / years
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Default time discretization ~4 steps/yr too coarse for seasonal effects; raise to 12-8760.
+  source_kind: user_choice
+- name: User-provided temperature-vs-time / external simulator files
+  aliases: []
+  label: User-provided temperature-vs-time / external simulator files
+  unit: file
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Model 5 needs temperature-vs-time file; Model 6 TOUGH2 output; Model 7 SUTRA config.
+  source_kind: external_file
+- name: LCOE
+  aliases: []
+  label: LCOE
+  unit: cents/kWh
+  role: output
+  file: HDR.out / HDR.json — Summary of Results
+  metric: pbias
+  rank: 2
+- name: LCOH
+  aliases: []
+  label: LCOH
+  unit: $/MMBTU
+  role: output
+  file: HDR.out / HDR.json — Summary of Results
+  metric: pbias
+  rank: 3
+- name: Average Net Power
+  aliases: []
+  label: Average Net Power
+  unit: MW (MWe or MWth)
+  role: output
+  file: HDR.out — Summary of Results
+  metric: pbias
+  rank: 4
+- name: geofluid_production_temperature
+  aliases: []
+  label: geofluid_production_temperature
+  unit: degC
+  role: output
+  file: HDR.out — Production Profile table
+  metric: nse
+  rank: 1
+- name: total_capex
+  aliases: []
+  label: total_capex
+  unit: MUSD
+  role: output
+  file: HDR.out — Capital Costs
+  metric: pbias
+  rank: 5
+- name: annual_energy_production
+  aliases: []
+  label: annual_energy_production
+  unit: GWh/year
+  role: output
+  file: HDR.out — Energy Profile table
+  metric: nse
+  rank: 6
+decision_handles:
+  PARAMETER_SELECTION:
+  - BICYCLE
+  - Circulation Pump Efficiency
+  - Discount Rate
+  - Drawdown Parameter
+  - Fixed Charge Rate
+  - Gradient 1..N, up to 4 segments
+  - Maximum Temperature
+  - Number of Fractures / Shape / Height / Width
+  - Production / Injection Well Diameter
+  - Reservoir Density
+  - Reservoir Depth
+  - Reservoir Heat Capacity
+  - Reservoir Porosity
+  - Reservoir Thermal Conductivity
+  - Surface Temperature
+  - Utilization Factor
+  - drilling, surface plant CAPEX, O&M
+  BOUNDARY_CONDITIONS:
+  - Economic Model
+  - Injection Temperature
+  - Number of Production Wells / Number of Injection Wells
+  - Plant Lifetime
+  - Power Plant Type
+  - Production Flow Rate per Well
+  - Reservoir Model
+  - User-provided temperature-vs-time / external simulator files
+  PHYSICS_OPTIONS:
+  - End-Use Option
+  TEMPORAL_CONFIG:
+  - Time steps per year / Construction Years
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s1
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Maximum Temperature exceeded
+  severity: silent
+- id: dt_002
+  stage: s1
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Net power output near zero
+  severity: silent
+- id: dt_003
+  stage: s1
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Pump power exceeds generation
+  severity: silent
+- id: dt_004
+  stage: s1
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Pressure drop unrealistically high or low
+  severity: silent
+- id: dt_005
+  stage: s2
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: LCOE > 100 cents/kWh
+  severity: silent
+- id: dt_006
+  stage: s1
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Temperature drops to injection temperature within a few years
+  severity: silent
+- id: dt_007
+  stage: s3
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: FileNotFoundError or ModuleNotFoundError
+  severity: fatal
+- id: dt_008
+  stage: s3
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Output shows unexpected default parameters
+  severity: silent
+- id: dt_009
+  stage: s3
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Mismatch between End-Use Option and Power Plant Type
+  severity: silent
+- id: dt_010
+  stage: s3
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Fracture parameters missing from output despite being in input
+  severity: silent
+- id: dt_011
+  stage: s4
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: Process exceeds timeout
+  severity: fatal
+- id: dt_012
+  stage: s4
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: FileNotFoundError for reservoir temperature data
+  severity: fatal
+- id: dt_013
+  stage: s4
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: Net power < 0.1 MW with seemingly valid inputs
+  severity: silent
+- id: dt_014
+  stage: s4
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: Bottom-hole temperature equals Maximum Temperature exactly
+  severity: silent
+- id: dt_015
+  stage: s5
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: Empty production_profile list after parsing
+  severity: silent
+- id: dt_016
+  stage: s4
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: Constant production temperature despite non-zero drawdown
+  severity: silent
+- id: dt_017
+  stage: s3
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Parameters not appearing in output despite being in input file
+  severity: degraded
+- id: dt_018
+  stage: s4
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: Bottom-hole temperature doesn't match manual calculation
+  severity: silent
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'

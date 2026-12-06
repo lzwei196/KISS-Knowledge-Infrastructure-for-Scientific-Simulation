@@ -1,0 +1,729 @@
+schema: kimem-profile-0.1
+model: wflow
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_hydromt_setup
+- s2_forcing
+- s3_parameters
+- s4_execution
+- s5_output
+- s6_s8_sediment
+- s9_coupling
+- s10_reservoir
+operators:
+- path: tools/run_wflow_full_pipeline.py
+  stage: null
+  function: spatial_processing
+- path: tools/s0_config/setup_wflow_config.py
+  stage: s0_configuration
+  function: forcing_prep
+- path: tools/s10_reservoir/configure_reservoirs.py
+  stage: s10_reservoir
+  function: parameter_estimation
+- path: tools/s10_reservoir/lookup_dams.py
+  stage: s10_reservoir
+  function: parameter_estimation
+- path: tools/s1_hydromt/build_data_catalog.py
+  stage: s1_hydromt_setup
+  function: forcing_prep
+- path: tools/s1_hydromt/derive_landsurface_params.py
+  stage: s1_hydromt_setup
+  function: parameter_estimation
+- path: tools/s1_hydromt/fetch_merit_hydro_tiles.py
+  stage: s1_hydromt_setup
+  function: spatial_processing
+- path: tools/s1_hydromt/run_hydromt_build.py
+  stage: s1_hydromt_setup
+  function: parameter_estimation
+- path: tools/s2_forcing/calculate_pet.py
+  stage: s2_forcing
+  function: forcing_prep
+- path: tools/s2_forcing/convert_forcing_to_wflow.py
+  stage: s2_forcing
+  function: spatial_processing
+- path: tools/s3_parameters/adjust_parameters.py
+  stage: s3_parameters
+  function: parameter_estimation
+- path: tools/s3_parameters/generate_wflow_toml.py
+  stage: s3_parameters
+  function: spatial_processing
+- path: tools/s4_execution/run_wflow.py
+  stage: s4_execution
+  function: forcing_prep
+- path: tools/s5_postprocess/compare_with_vic.py
+  stage: s5_output
+  function: validation
+- path: tools/s5_postprocess/extract_discharge.py
+  stage: s5_output
+  function: output_processing
+- path: tools/s5_postprocess/extract_spatial_output.py
+  stage: s5_output
+  function: output_processing
+- path: tools/s5_postprocess/water_balance.py
+  stage: s5_output
+  function: spatial_processing
+- path: tools/s6_sediment/build_sediment_model.py
+  stage: s6_s8_sediment
+  function: parameter_estimation
+- path: tools/s6_sediment/derive_usle_c.py
+  stage: s6_s8_sediment
+  function: parameter_estimation
+- path: tools/s6_sediment/derive_usle_k.py
+  stage: s6_s8_sediment
+  function: parameter_estimation
+- path: tools/s6_sediment/run_wflow_sediment.py
+  stage: s6_s8_sediment
+  function: output_processing
+- path: tools/s8_sediment_post/analyze_sediment.py
+  stage: s8_sediment_post
+  function: spatial_processing
+- path: tools/s9_coupling/wflow_recharge_to_modflow.py
+  stage: s9_coupling
+  function: unit_conversion
+- path: tools/s9_coupling/wflow_to_cama.py
+  stage: s9_coupling
+  function: spatial_processing
+tracked_vars:
+- name: precipitation
+  aliases: []
+  label: precipitation
+  unit: mm Δt⁻¹
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: MUST be mm/timestep (mm/day at daily Δt), NOT mm/s or mm/3hr; no internal unit check, so a wrong unit silently
+    scales runoff by up to 86400x.
+  source_kind: forcing
+- name: air temperature
+  aliases: []
+  label: air temperature
+  unit: °C
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: MUST be Celsius, NOT Kelvin; drives snow precipitation-phase split (threshold tt) and degree-day melt. Kelvin
+    values silently break the snow module and PET.
+  source_kind: forcing
+- name: reference
+  aliases: []
+  label: reference
+  unit: mm Δt⁻¹
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Required unless wflow computes PET internally (Penman-Monteith / De Bruin) from individual met variables;
+    if missing or zero, all precipitation becomes runoff.
+  source_kind: forcing
+- name: KsatVer
+  aliases: []
+  label: KsatVer
+  unit: mm Δt⁻¹
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical 10-10000 mm/day. Units differ across models (VIC mm/s, MODFLOW m/day); cross-model transfer without
+    conversion makes the soil 86400x too permeable.
+  source_kind: dataset_lookup
+- name: KsatHorFrac
+  aliases: []
+  label: KsatHorFrac
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Sets lateral subsurface saturated conductivity = KsatHorFrac × KsatVer; in practice the primary streamflow
+    calibration parameter.
+  source_kind: calibrated
+- name: f
+  aliases: []
+  label: f
+  unit: m⁻¹ (mm⁻¹ in KI parameter table)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Exponential decline of saturated conductivity with depth; controls baseflow-vs-quickflow partitioning and
+    recession. Too low → flat baseflow-dominated hydrograph.
+  source_kind: calibrated
+- name: SoilThickness
+  aliases: []
+  label: SoilThickness
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical 500-5000 mm; controls total column water storage capacity.
+  source_kind: dataset_lookup
+- name: c
+  aliases: []
+  label: c
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Pore-size index; pore-size lambda derived internally as 2/(c-3). MUST carry a layer dimension or wflow raises
+    a 'type InputEntries has no field' (3D-vs-2D) error.
+  source_kind: dataset_lookup
+- name: θS, θR
+  aliases: []
+  label: θS, θR
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: θS > θR required everywhere.
+  source_kind: dataset_lookup
+- name: InfiltCapSoil
+  aliases: []
+  label: InfiltCapSoil
+  unit: mm Δt⁻¹
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical 50-500 mm/day; limits infiltration and thus saturation/infiltration-excess runoff.
+  source_kind: dataset_lookup
+- name: RootingDepth
+  aliases: []
+  label: RootingDepth
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Controls ET extraction depth and soil-moisture availability.
+  source_kind: dataset_lookup
+- name: LAI
+  aliases: []
+  label: max canopy storage, LAI, light extinction, canopy gap fraction, crop coefficient
+  unit: mm / m² m⁻² / dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Drive Gash/modified-Rutter interception and transpiration.
+  source_kind: dataset_lookup
+- name: degree-day coefficient, snowfall/melt thresholds, liquid water holding capacity
+  aliases: []
+  label: degree-day coefficient, snowfall/melt thresholds, liquid water holding capacity
+  unit: mm °C⁻¹ Δt⁻¹ / °C / fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: HBV temperature-index snow; precipitation phase split at temperature threshold.
+  source_kind: default
+- name: initial ice equivalent, melting threshold, degree-day coefficient, accumulation fraction, glacier area fraction
+  aliases: []
+  label: initial ice equivalent, melting threshold, degree-day coefficient, accumulation fraction, glacier area
+    fraction
+  unit: mm / °C / mm °C⁻¹ Δt⁻¹ / dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Built-in degree-day glacier; GlacierFrac all-zeros silently disables glacier melt.
+  source_kind: default
+- name: N_River
+  aliases: []
+  label: N_River
+  unit: s m⁻¹ᐟ³
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Controls routed flow velocity and flood-peak timing/magnitude.
+  source_kind: calibrated
+- name: slope, river width, bankfull depth, river length
+  aliases: []
+  label: slope, river width, bankfull depth, river length
+  unit: m m⁻¹ / m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Placeholder (non-DEM-derived) geometry gives correct timing but 2-3x magnitude error.
+  source_kind: dataset_lookup
+- name: PathFrac
+  aliases: []
+  label: PathFrac
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical 0-0.3; sets direct-runoff fraction.
+  source_kind: dataset_lookup
+- name: USLE
+  aliases: []
+  label: USLE C cover-management factor
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical 0.01-0.3 (forest ~0.004, cropland ~0.30, bare ~0.90); near-zero everywhere → silent zero erosion.
+    (sediment model only)
+  source_kind: dataset_lookup
+- name: USLE
+  aliases: []
+  label: USLE K soil-erodibility factor
+  unit: t·ha·h·ha⁻¹·MJ⁻¹·mm⁻¹ (SI)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: SI range 0.001-0.1; US-customary values must be ×0.1317 to SI or sediment yield is ~7.6x off. (sediment
+    model only)
+  source_kind: dataset_lookup
+- name: clay/silt/sand/small-agg/large-agg
+  aliases: []
+  label: clay/silt/sand/small-agg/large-agg
+  unit: fraction / mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Five grain classes MUST sum to 1.0 per cell or the sediment budget is unclosed. (sediment model only)
+  source_kind: dataset_lookup
+- name: soil/snow/glacier/interception/surface/river storages
+  aliases: []
+  label: soil/snow/glacier/interception/surface/river storages
+  unit: mm / m / m³ s⁻¹
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: cold_start__flag=true initializes from defaults but the TOML must still declare all 11 state variables under
+    [state.variables].
+  source_kind: user_provided
+- name: waterlevel_reservoir
+  aliases: []
+  label: waterlevel_reservoir
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Active when reservoir__flag is set.
+  source_kind: user_provided
+- name: DEM
+  aliases: []
+  label: wflow_dem
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Ascending y-axis inverts the LDD; wflow internally transposes (y,x) and reverses y.
+  source_kind: dataset_lookup
+- name: wflow_ldd
+  aliases: []
+  label: wflow_ldd
+  unit: dimensionless (D8 code)
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Cycles → 'cycles detected in flow graph' fatal; boundary cells must be pits in both numpy- and wflow-space.
+  source_kind: dataset_lookup
+- name: wflow_subcatch
+  aliases: []
+  label: wflow_subcatch
+  unit: dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Inactive cells set to 0 instead of NaN are treated as active zero-parameter cells; all-zero river mask →
+    zero flow.
+  source_kind: dataset_lookup
+- name: variant sbm/sbm_gwf/sediment, routing method kinematic vs local_inertial, reservoir__flag, lake__flag, glacier
+    toggle, cold_start__flag
+  aliases: []
+  label: variant sbm/sbm_gwf/sediment, routing method kinematic vs local_inertial, reservoir__flag, lake__flag,
+    glacier toggle, cold_start__flag
+  unit: dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Select which process and routing modules are active; structural levers.
+  source_kind: user_provided
+- name: starttime, endtime, timestepsecs
+  aliases: []
+  label: starttime, endtime, timestepsecs
+  unit: datetime / s
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: timestepsecs=86400 for daily.
+  source_kind: user_provided
+- name: lateral/external inflows and abstractions
+  aliases: []
+  label: lateral/external inflows and abstractions
+  unit: m³ s⁻¹ (routing) / mm Δt⁻¹ (land)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Optional prescribed inflows/abstractions; outlet discharge itself is an emergent output, not a prescribed
+    BC.
+  source_kind: user_provided
+- name: ResMaxVolume, reservoir_area, ResDemand, ResMaxRelease, ResTargetFullFrac, ResTargetMinFrac, outflowfunc,
+    storfunc
+  aliases: []
+  label: ResMaxVolume, reservoir_area, ResDemand, ResMaxRelease, ResTargetFullFrac, ResTargetMinFrac, outflowfunc,
+    storfunc
+  unit: m³ / m² / m³ s⁻¹ / dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: ResMaxVolume in MCM instead of m³ (1e6 too small) → immediate overflow with no regulation; reservoir_area
+    in km² instead of m² → negligible evaporation; reservoir not on a river cell is silently ignored. Active when
+    reservoir__flag is set.
+  source_kind: dataset_lookup
+- name: q_river / river_water__volume_flow_rate
+  aliases: []
+  label: q_river / river_water__volume_flow_rate
+  unit: m³ s⁻¹
+  role: output
+  file: output_grid.nc (every cell) and output_scalar.nc (gauge points)
+  metric: nse
+  rank: 1
+- name: runoff
+  aliases: []
+  label: runoff
+  unit: mm Δt⁻¹
+  role: output
+  file: output_grid.nc
+  metric: csi
+  rank: 2
+- name: actevap
+  aliases: []
+  label: actevap
+  unit: mm Δt⁻¹
+  role: output
+  file: output_grid.nc
+  metric: nse
+  rank: 3
+- name: satwaterdepth
+  aliases: []
+  label: satwaterdepth
+  unit: mm
+  role: output
+  file: output_grid.nc
+  metric: nse
+  rank: 4
+- name: SWE
+  aliases: []
+  label: snow water equivalent
+  unit: mm
+  role: output
+  file: output_grid.nc
+  metric: csi
+  rank: 5
+- name: groundwater recharge
+  aliases: []
+  label: groundwater recharge
+  unit: mm Δt⁻¹
+  role: output
+  file: output_grid.nc
+  metric: csi
+  rank: 6
+- name: storage_reservoir / reservoir_water__volume
+  aliases: []
+  label: storage_reservoir / reservoir_water__volume
+  unit: m³
+  role: output
+  file: output_scalar.nc
+  metric: nse
+  rank: 7
+- name: soilloss
+  aliases: []
+  label: soilloss
+  unit: t ha⁻¹ yr⁻¹
+  role: output
+  file: output_grid.nc
+  metric: csi
+  rank: 8
+- name: sediment yield / specific yield at outlet
+  aliases: []
+  label: sediment yield / specific yield at outlet
+  unit: t yr⁻¹ (yield) / t km⁻² yr⁻¹ (specific)
+  role: output
+  file: output_scalar.nc
+  metric: pbias
+  rank: 9
+decision_handles:
+  UNIT_SYSTEM:
+  - KsatVer
+  - USLE
+  - precipitation
+  FORCING_SOURCE:
+  - air temperature
+  - precipitation
+  - reference
+  PARAMETER_SELECTION:
+  - InfiltCapSoil
+  - KsatHorFrac
+  - KsatVer
+  - LAI
+  - N_River
+  - PathFrac
+  - RootingDepth
+  - SoilThickness
+  - USLE
+  - c
+  - clay/silt/sand/small-agg/large-agg
+  - degree-day coefficient, snowfall/melt thresholds, liquid water holding capacity
+  - f
+  - initial ice equivalent, melting threshold, degree-day coefficient, accumulation fraction, glacier area fraction
+  - slope, river width, bankfull depth, river length
+  - θS, θR
+  BOUNDARY_CONDITIONS:
+  - ResMaxVolume, reservoir_area, ResDemand, ResMaxRelease, ResTargetFullFrac, ResTargetMinFrac, outflowfunc, storfunc
+  - lateral/external inflows and abstractions
+  - soil/snow/glacier/interception/surface/river storages
+  - waterlevel_reservoir
+  SPATIAL_DOMAIN:
+  - DEM
+  - wflow_ldd
+  - wflow_subcatch
+  PHYSICS_OPTIONS:
+  - variant sbm/sbm_gwf/sediment, routing method kinematic vs local_inertial, reservoir__flag, lake__flag, glacier
+    toggle, cold_start__flag
+  TEMPORAL_CONFIG:
+  - starttime, endtime, timestepsecs
+dependencies: {}
+failure_patterns:
+- id: dt_w001
+  stage: s2_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_w002
+  stage: s2_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_w003
+  stage: s2_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_w004
+  stage: s2_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_w005
+  stage: s6_sediment
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_w006
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: 'MethodError: no method matching'
+  severity: fatal
+- id: dt_w007
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: OutOfMemoryError
+  severity: fatal
+- id: dt_w008
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: DimensionMismatch
+  severity: fatal
+- id: dt_w009
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: ''
+  severity: degraded
+- id: dt_w010
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: UNIT
+  regex: KeyError|variable not found|Unknown key
+  severity: fatal
+- id: dt_w011
+  stage: s3_parameters
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: TOML Parser Error|expected.*got
+  severity: fatal
+- id: dt_w012
+  stage: s3_parameters
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_w013
+  stage: s1_hydromt
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_w014
+  stage: s1_hydromt
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: BoundsError|cycles detected
+  severity: fatal
+- id: dt_w015
+  stage: s5_postprocess
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_w016
+  stage: s4_execution
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_w017
+  stage: s3_parameters
+  failure_domain: silent_error
+  root_cause: PARAMETER
+  regex: ''
+  severity: silent
+- id: dt_w018
+  stage: s8_sediment_post
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_w019
+  stage: s6_sediment
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_w020
+  stage: s5_postprocess
+  failure_domain: silent_error
+  root_cause: SPATIAL
+  regex: ''
+  severity: silent
+- id: dt_w021
+  stage: s4_execution
+  failure_domain: environment
+  root_cause: BUILD
+  regex: 'Package Wflow .* not found|ERROR: LoadError.*Wflow'
+  severity: fatal
+- id: dt_w022
+  stage: s3_parameters
+  failure_domain: environment
+  root_cause: PLATFORM
+  regex: Unknown key|unexpected key
+  severity: fatal
+- id: dt_w023
+  stage: s4_execution
+  failure_domain: environment
+  root_cause: IO_FORMAT
+  regex: LoadError.*precompil|NetCDF.*error|libnetcdf
+  severity: fatal
+- id: dt_w024
+  stage: s1_hydromt
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: ''
+  severity: degraded
+- id: dt_w025
+  stage: s9_coupling
+  failure_domain: dependency_mismatch
+  root_cause: COUPLING
+  regex: ''
+  severity: silent
+- id: dt_w026
+  stage: s3_parameters
+  failure_domain: dependency_mismatch
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_w027
+  stage: s1_hydromt
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: cycles detected in flow graph
+  severity: fatal
+- id: dt_w031
+  stage: s10_reservoir
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_w029
+  stage: s1_hydromt
+  failure_domain: silent_error
+  root_cause: NUMERICAL
+  regex: ''
+  severity: silent
+- id: dt_w030
+  stage: s3_parameters
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: KeyError|variable not found
+  severity: fatal
+- id: dt_w032
+  stage: s10_reservoir
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_w033
+  stage: s10_reservoir
+  failure_domain: silent_error
+  root_cause: SPATIAL
+  regex: ''
+  severity: silent
+- id: dt_w036
+  stage: s1_hydromt
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_w037
+  stage: s1_hydromt
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_w038
+  stage: s3_parameters
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_w039_gridded_discharge_var_order
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_w040
+  stage: s1_hydromt
+  failure_domain: silent_error
+  root_cause: BUILD
+  regex: DEM sampling failed|using 500m placeholder
+  severity: silent
+- id: dt_w041
+  stage: s1_hydromt
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Pruned \d+ cell\(s\) that do not drain to the outlet
+  severity: fatal
+calibration:
+  params:
+  - KsatHorFrac
+  - f
+  - N_River
+  targets:
+  - q_river / river_water__volume_flow_rate
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

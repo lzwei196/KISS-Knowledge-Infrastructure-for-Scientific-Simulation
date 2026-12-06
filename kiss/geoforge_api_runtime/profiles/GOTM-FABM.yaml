@@ -1,0 +1,526 @@
+schema: kimem-profile-0.1
+model: GOTM-FABM
+ki_dir: <server-root>
+stages:
+- s1_meteo
+operators:
+- path: tools/build_fabm_yaml.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_profiles.py
+  stage: null
+  function: other
+- path: tools/convert_meteo_to_gotm.py
+  stage: null
+  function: forcing_prep
+- path: tools/generate_flux_files.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_gotm_output.py
+  stage: null
+  function: output_processing
+- path: tools/plot_gotm_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_gotm.py
+  stage: null
+  function: output_processing
+- path: tools/update_gotm_yaml.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: 10 m wind components u10, v10
+  aliases: []
+  label: 10 m wind components u10, v10
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Decomposing a wind speed 1/sqrt(2) into u/v imposes a 45-degree directional bias; supply real components
+    when available.
+  source_kind: forcing
+- name: air pressure
+  aliases: []
+  label: air pressure
+  unit: Pa (file commonly hPa with scale_factor 100.0)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: 2 m air temperature
+  aliases: []
+  label: 2 m air temperature
+  unit: Celsius (or Kelvin per type)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: humidity
+  aliases: []
+  label: humidity
+  unit: '% (relative), kg/kg (specific), or deg C (wet-bulb/dew-point) per surface.hum.type'
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: cloud cover
+  aliases: []
+  label: cloud cover
+  unit: fraction 0-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: incoming shortwave radiation I_0
+  aliases: []
+  label: incoming shortwave radiation I_0
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: precipitation
+  aliases: []
+  label: precipitation
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: observed surface T / S / velocity profiles for nudging
+  aliases: []
+  label: observed surface T / S / velocity profiles for nudging
+  unit: Celsius; g/kg or psu; m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Also supplies initial profiles; relaxation/nudging is optional.
+  source_kind: forcing
+- name: turbulence closure selection and model constants
+  aliases: []
+  label: turbulence closure selection and model constants
+  unit: dimensionless / various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: light extinction class / e-folding depths
+  aliases: []
+  label: light extinction class / e-folding depths
+  unit: m (e-folding depth)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: EOS
+  aliases: []
+  label: EOS method
+  unit: switch
+  role: input
+  group: parameters
+  decision_category: PHYSICS_OPTIONS
+  source_kind: default
+- name: latitude, longitude, depth
+  aliases: []
+  label: latitude, longitude, depth
+  unit: deg N, deg E, m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: number of vertical layers nlev
+  aliases: []
+  label: number of vertical layers nlev
+  unit: count
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: bottom roughness h0b
+  aliases: []
+  label: bottom roughness h0b
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: FABM
+  aliases: []
+  label: FABM model selection and biogeochemical parameters
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: FABM concentration parameters are almost always mmol/m^3; confirm against the chosen model's own .F90 source.
+  source_kind: calibrated
+- name: initial temperature profile
+  aliases: []
+  label: initial temperature profile
+  unit: Celsius (conservative or in-situ per temperature.type)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial salinity profile
+  aliases: []
+  label: initial salinity profile
+  unit: g/kg (absolute) or psu (practical) per salinity.type
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: full water-column profile
+  aliases: []
+  label: full water-column profile
+  unit: model state vector
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial FABM tracer concentrations
+  aliases: []
+  label: initial FABM tracer concentrations
+  unit: per-module (e.g. mmol/m^3)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: simulation start/stop and timestep dt
+  aliases: []
+  label: simulation start/stop and timestep dt
+  unit: yyyy-mm-dd HH:MM:SS; seconds
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: surface flux mode switch
+  aliases: []
+  label: surface flux mode switch
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: when fluxes off
+  aliases: []
+  label: when fluxes off
+  unit: Pa (tx, ty)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: forcing
+- name: when fluxes off
+  aliases: []
+  label: when fluxes off
+  unit: W/m^2
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: forcing
+- name: prescribed sea-surface temperature
+  aliases: []
+  label: prescribed sea-surface temperature
+  unit: Celsius
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: forcing
+- name: longwave radiation formulation switch
+  aliases: []
+  label: longwave radiation formulation switch
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: surface albedo formulation switch
+  aliases: []
+  label: surface albedo formulation switch
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: ice model selection
+  aliases: []
+  label: ice model selection
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: mimic_3d external/internal pressure forcing
+  aliases: []
+  label: mimic_3d external/internal pressure forcing
+  unit: tidal amplitudes; horizontal T/S gradients; m (zeta); m/s (w)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: FABM
+  aliases: []
+  label: FABM coupling enable
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: temp
+  aliases: []
+  label: temp
+  unit: Celsius
+  role: output
+  file: NetCDF output (temperature_and_salinity field tree)
+  metric: nse
+  rank: 2
+- name: salt
+  aliases: []
+  label: salt
+  unit: g/kg or psu
+  role: output
+  file: NetCDF output (temperature_and_salinity field tree)
+  metric: nse
+  rank: 3
+- name: u, v
+  aliases: []
+  label: u, v
+  unit: m/s
+  role: output
+  file: NetCDF output (velocities field tree)
+  metric: nse
+  rank: 4
+- name: tke
+  aliases: []
+  label: tke
+  unit: m^2/s^2
+  role: output
+  file: NetCDF output (turbulence field tree)
+  metric: nse
+  rank: 5
+- name: eps
+  aliases: []
+  label: eps
+  unit: m^2/s^3
+  role: output
+  file: NetCDF output (turbulence field tree)
+  metric: nse
+  rank: 6
+- name: num, nuh
+  aliases: []
+  label: num, nuh
+  unit: m^2/s
+  role: output
+  file: NetCDF output (turbulence field tree)
+  metric: nse
+  rank: 7
+- name: mld_surf
+  aliases: []
+  label: mld_surf
+  unit: m
+  role: output
+  file: NetCDF output (column_integrals / surface field tree)
+  metric: nse
+  rank: 8
+- name: I_0
+  aliases: []
+  label: I_0
+  unit: W/m^2
+  role: output
+  file: NetCDF output (surface / light field tree)
+  metric: nse
+  rank: 9
+- name: net surface heat flux
+  aliases: []
+  label: net surface heat flux
+  unit: W/m^2
+  role: output
+  file: NetCDF output (surface field tree)
+  metric: nse
+  rank: 10
+- name: TP
+  aliases:
+  - TN
+  label: FABM tracers
+  unit: per-module (e.g. mmol/m^3, mg/m^3)
+  role: output
+  file: NetCDF output (state field tree; registered dynamically from fabm.yaml)
+  metric: pbias
+  rank: 1
+decision_handles:
+  FORCING_SOURCE:
+  - 10 m wind components u10, v10
+  - 2 m air temperature
+  - air pressure
+  - cloud cover
+  - humidity
+  - incoming shortwave radiation I_0
+  - observed surface T / S / velocity profiles for nudging
+  - precipitation
+  PARAMETER_SELECTION:
+  - FABM
+  - bottom roughness h0b
+  - latitude, longitude, depth
+  - light extinction class / e-folding depths
+  - number of vertical layers nlev
+  - turbulence closure selection and model constants
+  PHYSICS_OPTIONS:
+  - EOS
+  - longwave radiation formulation switch
+  - surface albedo formulation switch
+  - surface flux mode switch
+  BOUNDARY_CONDITIONS:
+  - FABM
+  - full water-column profile
+  - ice model selection
+  - initial FABM tracer concentrations
+  - initial salinity profile
+  - initial temperature profile
+  - mimic_3d external/internal pressure forcing
+  - prescribed sea-surface temperature
+  - when fluxes off
+  TEMPORAL_CONFIG:
+  - simulation start/stop and timestep dt
+  SPATIAL_DOMAIN:
+  - when fluxes off
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s5_gotm_yaml
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_002
+  stage: s1_meteo
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_003
+  stage: s1_meteo
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s1_meteo
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_005
+  stage: s5_gotm_yaml
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: s5_gotm_yaml
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: s2_profiles
+  failure_domain: initial_conditions
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_008
+  stage: s2_profiles
+  failure_domain: initial_conditions
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_009
+  stage: s5_gotm_yaml
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s5_gotm_yaml
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s3_fluxes
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s3_fluxes
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_013
+  stage: s5_gotm_yaml
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s5_gotm_yaml
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s3_fluxes
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_016
+  stage: s3_fluxes
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_017
+  stage: s6_run
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_018
+  stage: s6_run
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_019
+  stage: s5_gotm_yaml
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_020
+  stage: s4_fabm
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: silent
+calibration:
+  params:
+  - turbulence closure selection and model constants
+  - bottom roughness h0b
+  - FABM
+  targets:
+  - TP
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

@@ -1,0 +1,176 @@
+schema: kimem-profile-0.1
+model: Magics_python
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/build_map.py
+  stage: null
+  function: spatial_processing
+- path: tools/define_contour.py
+  stage: null
+  function: output_processing
+- path: tools/define_graph.py
+  stage: null
+  function: spatial_processing
+- path: tools/define_symbol_obs.py
+  stage: null
+  function: forcing_prep
+- path: tools/define_wind.py
+  stage: null
+  function: forcing_prep
+- path: tools/ingest_array.py
+  stage: null
+  function: unit_conversion
+- path: tools/ingest_grib.py
+  stage: null
+  function: validation
+- path: tools/ingest_netcdf.py
+  stage: null
+  function: spatial_processing
+- path: tools/ingest_tabular.py
+  stage: null
+  function: spatial_processing
+- path: tools/inspect_magics.py
+  stage: null
+  function: output_processing
+- path: tools/magics_runtime.py
+  stage: null
+  function: output_processing
+- path: tools/make_meteogram.py
+  stage: null
+  function: output_processing
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/render_plot.py
+  stage: null
+  function: config_generation
+- path: tools/validate_magics.py
+  stage: null
+  function: validation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: magics_001
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: magics_002
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: fatal
+- id: magics_016
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: magics_003
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: major
+- id: magics_004
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: minor
+- id: magics_005
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: major
+- id: magics_006
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: magics_007
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: magics_008
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: major
+- id: magics_009
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: magics_010
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: magics_011
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: magics_012
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: major
+- id: magics_013
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: magics_014
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: major
+- id: magics_015
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: magics_017
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: minor
+- id: magics_018
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: minor
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'inputs: from the manifest (no dag.yaml inputs)'
+- 'dependencies: no influence edges; stage order only'

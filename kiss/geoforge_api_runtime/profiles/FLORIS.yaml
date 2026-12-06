@@ -1,0 +1,520 @@
+schema: kimem-profile-0.1
+model: FLORIS
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/build_layout.py
+  stage: null
+  function: unit_conversion
+- path: tools/build_wind_data.py
+  stage: null
+  function: unit_conversion
+- path: tools/compute_aep.py
+  stage: null
+  function: config_generation
+- path: tools/optimize_layout.py
+  stage: null
+  function: spatial_processing
+- path: tools/optimize_yaw.py
+  stage: null
+  function: output_processing
+- path: tools/parse_outputs.py
+  stage: null
+  function: output_processing
+- path: tools/run_example.py
+  stage: null
+  function: output_processing
+- path: tools/run_floris.py
+  stage: null
+  function: config_generation
+- path: tools/run_uncertain.py
+  stage: null
+  function: config_generation
+- path: tools/sample_flow.py
+  stage: null
+  function: config_generation
+- path: tools/set_turbine.py
+  stage: null
+  function: unit_conversion
+- path: tools/validate_rowpark.py
+  stage: null
+  function: output_processing
+- path: tools/visualize_flow.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: wind_directions
+  aliases: []
+  label: wind_directions
+  unit: degrees (meteorological compass, 'wind FROM'; 0=N, 90=E, 270=westerly toward east)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: 0th array axis throughout is the findex condition axis
+  source_kind: forcing
+- name: wind_speeds
+  aliases: []
+  label: wind_speeds
+  unit: m/s at reference_wind_height
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: valid ~0-60 m/s; turbines apply their own cut-out (~25 m/s)
+  source_kind: forcing
+- name: turbulence_intensities
+  aliases: []
+  label: turbulence_intensities
+  unit: decimal fraction (0.06 = 6%)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: valid 0.0-0.5; sets baseline wake-expansion via ka*TI term
+  source_kind: forcing
+- name: air_density
+  aliases: []
+  label: air_density
+  unit: kg/m^3
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: farm power scales linearly with air density
+  source_kind: default
+- name: wind_shear
+  aliases: []
+  label: wind_shear
+  unit: power-law exponent (dimensionless)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: default
+- name: wind_veer
+  aliases: []
+  label: wind_veer
+  unit: degrees
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: constant directional veer over the rotor disc
+  source_kind: default
+- name: reference_wind_height
+  aliases: []
+  label: reference_wind_height
+  unit: m
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: -1 sentinel = use hub_height, valid only for single turbine type
+  source_kind: user_provided
+- name: layout_x
+  aliases: []
+  label: layout_x
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: layout_y
+  aliases: []
+  label: layout_y
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: turbine_type
+  aliases: []
+  label: turbine_type
+  unit: name or inline dict
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: length 1 OR equal to layout
+  source_kind: dataset_lookup
+- name: rotor_diameter
+  aliases: []
+  label: rotor_diameter
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: hub_height
+  aliases: []
+  label: hub_height
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: power_thrust_table
+  aliases: []
+  label: power_thrust_table
+  unit: wind_speed m/s, power kW, thrust_coefficient unitless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: TSR
+  aliases: []
+  label: TSR / ref_air_density / ref_tilt / cosine_loss_exponent_yaw / cosine_loss_exponent_tilt
+  unit: mixed (TSR unitless, density kg/m^3, tilt deg, exponents unitless)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: gauss.ka
+  aliases: []
+  label: gauss.ka
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: TI-proportional far-wake expansion slope; dominant empirical control on recovery
+  source_kind: calibrated
+- name: gauss.kb
+  aliases: []
+  label: gauss.kb
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: gauss.alpha
+  aliases: []
+  label: gauss.alpha
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: near-to-far wake transition tuning constant
+  source_kind: calibrated
+- name: gauss.beta
+  aliases: []
+  label: gauss.beta
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: gauss deflection ad / bd
+  aliases: []
+  label: gauss deflection ad / bd
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: ad commonly fixed at 0; bd is lateral wake-deflection slope
+  source_kind: calibrated
+- name: jensen.we
+  aliases: []
+  label: jensen.we
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: initial/constant/ai/downstream
+  aliases: []
+  label: initial/constant/ai/downstream
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: model_strings
+  aliases: []
+  label: model_strings
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: string must be exact; turbopark and turboparkgauss are distinct models, not a switch
+  source_kind: user_provided
+- name: model_strings
+  aliases: []
+  label: model_strings
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: model_strings
+  aliases: []
+  label: model_strings
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: model_strings
+  aliases: []
+  label: model_strings
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: wake-superposition choice materially shifts calibrated wake-expansion
+  source_kind: user_provided
+- name: GCH
+  aliases: []
+  label: GCH enable flags
+  unit: bool
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: gauss velocity + secondary_steering + yaw_added_recovery = Gauss-Curl Hybrid (FLORIS default)
+  source_kind: user_provided
+- name: yaw_angles
+  aliases: []
+  label: yaw_angles
+  unit: degrees
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: wake-steering misalignment; positive = counterclockwise looking down (math convention)
+  source_kind: user_provided
+- name: tilt_angles / power_setpoints / awc settings
+  aliases: []
+  label: tilt_angles / power_setpoints / awc settings
+  unit: deg / W / mixed
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: operation_model
+  aliases: []
+  label: operation_model
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: solver type / grid resolution
+  aliases: []
+  label: solver type / grid resolution
+  unit: enum / int
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: turbine_powers
+  aliases: []
+  label: turbine_powers
+  unit: W (Watts)
+  role: output
+  file: FlorisModel.get_turbine_powers
+  metric: nse
+  rank: 1
+- name: farm_power
+  aliases: []
+  label: farm_power
+  unit: W
+  role: output
+  file: FlorisModel.get_farm_power
+  metric: nse
+  rank: 2
+- name: farm_AEP
+  aliases: []
+  label: farm_AEP
+  unit: Wh/year
+  role: output
+  file: FlorisModel.get_farm_AEP
+  metric: pbias
+  rank: 3
+- name: turbine_average_velocities
+  aliases: []
+  label: turbine_average_velocities
+  unit: m/s
+  role: output
+  file: FlorisModel.turbine_average_velocities
+  metric: nse
+  rank: 5
+- name: wake_loss_pct
+  aliases: []
+  label: wake_loss_pct
+  unit: percent
+  role: output
+  file: derived from get_farm_power with and without wakes
+  metric: pbias
+  rank: 4
+- name: flow_field_velocities
+  aliases: []
+  label: flow_field_velocities
+  unit: m/s
+  role: output
+  file: calculate_horizontal_plane / FlowFieldPlanarGrid cut_plane
+  metric: csi
+  rank: 6
+decision_handles:
+  FORCING_SOURCE:
+  - air_density
+  - reference_wind_height
+  - turbulence_intensities
+  - wind_directions
+  - wind_shear
+  - wind_speeds
+  - wind_veer
+  PARAMETER_SELECTION:
+  - TSR
+  - gauss deflection ad / bd
+  - gauss.alpha
+  - gauss.beta
+  - gauss.ka
+  - gauss.kb
+  - hub_height
+  - initial/constant/ai/downstream
+  - jensen.we
+  - layout_x
+  - layout_y
+  - power_thrust_table
+  - rotor_diameter
+  - turbine_type
+  BOUNDARY_CONDITIONS:
+  - GCH
+  - model_strings
+  - operation_model
+  - tilt_angles / power_setpoints / awc settings
+  - yaw_angles
+  SPATIAL_DOMAIN:
+  - solver type / grid resolution
+dependencies: {}
+failure_patterns:
+- id: ti_as_percent
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: import_error_floris
+  stage: null
+  failure_domain: null
+  root_cause: PLATFORM
+  regex: null
+  severity: null
+- id: numpy_version
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pep668_install
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: layout_lat_lon
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: shape_mismatch_wd_ws_ti
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ref_wind_height_negative_multi_type
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: wake_model_string_invalid
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: yaml_missing_keys
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: powers_returned_in_watts
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: findex_smaller_than_expected
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: aep_unrealistic_units
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: wind_direction_convention
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: yaw_optimization_no_uplift
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: matplotlib_no_display
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: rowpark_validation_diverges
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: parallel_pickling_error
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: heterogeneous_inflow_3d_shape
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: floris_model_yaml_v3
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration:
+  params:
+  - gauss.ka
+  - gauss.kb
+  - gauss.alpha
+  - gauss.beta
+  - gauss deflection ad / bd
+  - jensen.we
+  - initial/constant/ai/downstream
+  targets:
+  - turbine_powers
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

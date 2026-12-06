@@ -1,0 +1,353 @@
+schema: kimem-profile-0.1
+model: SimPEG
+ki_dir: <server-root>
+stages:
+- s1_mesh_survey_setup
+- s2_model_parameters
+- s3_forward_modeling
+- s4_inversion_setup
+- s5_output_analysis
+operators:
+- path: tools/build_mesh.py
+  stage: null
+  function: spatial_processing
+- path: tools/initialize_model.py
+  stage: null
+  function: unit_conversion
+- path: tools/parse_results.py
+  stage: null
+  function: output_processing
+- path: tools/run_simpeg.py
+  stage: null
+  function: unit_conversion
+tracked_vars:
+- name: EM
+  aliases: []
+  label: EM source frequencies / time channels / waveform
+  unit: Hz (FDEM) or s (TDEM time gates)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: EM methods only. FDEM expects ordinary frequency f in Hz, NOT angular frequency omega (rad/s); f = omega/(2*pi).
+    Wrong unit corrupts phase/amplitude silently.
+  source_kind: user_provided
+- name: amplitude, inclination, declination
+  aliases: []
+  label: amplitude, inclination, declination
+  unit: nT, degrees
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Magnetics only; total-field anomalies are typically 1-500 nT.
+  source_kind: user_provided
+- name: density / susceptibility / conductivity / resistivity / chargeability / velocity
+  aliases: []
+  label: density / susceptibility / conductivity / resistivity / chargeability / velocity
+  unit: kg/m^3, SI, S/m, Ohm*m, V/V, m/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'SI units are mandatory: density kg/m^3 (not g/cm^3; x1000), susceptibility SI (not CGS; x4*pi), conductivity
+    S/m. Values are in MODEL space AFTER the map (e.g. ln(sigma) under ExpMap), not directly in physical-property
+    space.'
+  source_kind: user_provided
+- name: background physical-property value
+  aliases: []
+  label: background physical-property value
+  unit: model space
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: For a log map the background is ln(sigma), not sigma.
+  source_kind: user_provided
+- name: air / inactive-cell physical-property value
+  aliases: []
+  label: air / inactive-cell physical-property value
+  unit: S/m or Ohm*m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Must be a small nonzero value (1e-8 S/m / 1e8 Ohm*m, or ln(1e-8) under a log map); exactly 0 yields a singular
+    stiffness matrix.
+  source_kind: default
+- name: regularization weights alpha_s / alpha_x,y,z, depth weighting, sensitivity weighting
+  aliases: []
+  label: regularization weights alpha_s / alpha_x,y,z, depth weighting, sensitivity weighting
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: alpha_s (smallness, closeness-to-reference) vs alpha_x/y/z (smoothness); depth weighting counters potential-field
+    kernel decay with depth. Default ratios assume ~uniform cells and need scaling on TreeMesh / stretched TensorMesh.
+  source_kind: calibrated
+- name: starting model m0
+  aliases: []
+  label: starting model m0
+  unit: model space
+  role: input
+  group: initial_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: The Gauss-Newton iteration begins here; an over-large beta can leave the recovered model stuck near m0.
+  source_kind: user_provided
+- name: reference model m_ref
+  aliases: []
+  label: reference model m_ref
+  unit: model space
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Enters the smallness term; biases the recovery toward known geology where data are uninformative.
+  source_kind: user_provided
+- name: cell counts, padding, mesh type
+  aliases: []
+  label: cell counts, padding, mesh type
+  unit: m / cells
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Core region must extend >=2-3x target depth beyond the survey footprint with geometric padding (factor 1.3-1.5);
+    TreeMesh recommended for large 3-D problems.
+  source_kind: user_provided
+- name: survey sources/receivers, locations, and measured component
+  aliases: []
+  label: survey sources/receivers, locations, and measured component
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: z is ELEVATION (positive up), not depth. Receiver component (e.g. bz / tmi / bx) must match the actually
+    measured field, else predicted data are silently wrong.
+  source_kind: user_provided
+- name: topography / active-cell definition
+  aliases: []
+  label: topography / active-cell definition
+  unit: m elevation
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Elevation positive up; passing depth (positive down) inverts air vs active cells.
+  source_kind: user_provided
+- name: dobs
+  aliases: []
+  label: dobs
+  unit: method-specific (mGal, nT, Ohm*m, A/m, V/m^2, T/s, ...)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: std = sqrt(noise_floor^2 + (relative_error*|dobs|)^2); noise_floor must be >0 (about 1-5% of |d|) to avoid
+    overfitting noise. Magnetics in nT not T (Tesla inflates misfit ~1e18).
+  source_kind: user_provided
+- name: geophysical method and model map type
+  aliases: []
+  label: geophysical method and model map type
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: method in {gravity, magnetics, dc, ip, fdem, tdem, mt, seismic, flow}; map in {identity, exp/log, reciprocal}.
+    DC defaults to sigmaMap (conductivity); supplying resistivity needs ReciprocalMap.
+  source_kind: user_provided
+- name: model upper / lower bounds
+  aliases: []
+  label: model upper / lower bounds
+  unit: model space
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Bounds are enforced only by the bounded optimizer (ProjectedGNCG); InexactGaussNewton ignores them.
+  source_kind: user_provided
+- name: beta0_ratio, coolingFactor
+  aliases: []
+  label: beta0_ratio, coolingFactor
+  unit: dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: BetaEstimate_ByEig sets the initial beta; BetaSchedule cools it each outer iteration; target is Phi_d ~=
+    nD (chi-squared criterion).
+  source_kind: calibrated
+- name: recovered_model
+  aliases: []
+  label: recovered_model
+  unit: model space (e.g. ln(S/m); kg/m^3 under identity map)
+  role: output
+  file: BaseInversion.run(m0) return value
+  metric: csi
+  rank: 1
+- name: physical_property
+  aliases: []
+  label: physical_property
+  unit: kg/m^3 (density), S/m (conductivity), SI (susceptibility), Ohm*m (resistivity), V/V (chargeability)
+  role: output
+  file: model-map application to recovered_model
+  metric: csi
+  rank: 2
+- name: predicted_data
+  aliases: []
+  label: predicted_data
+  unit: method-specific (mGal, nT, Ohm*m, A/m, V/m^2, T/s)
+  role: output
+  file: sim.dpred(model)
+  metric: csi
+  rank: 3
+- name: fields
+  aliases: []
+  label: fields
+  unit: mesh-based field values (potentials, E/H fields, pressure head)
+  role: output
+  file: sim.fields(m)
+  metric: csi
+  rank: 4
+decision_handles:
+  UNIT_SYSTEM:
+  - EM
+  - density / susceptibility / conductivity / resistivity / chargeability / velocity
+  FORCING_SOURCE:
+  - EM
+  - amplitude, inclination, declination
+  PARAMETER_SELECTION:
+  - air / inactive-cell physical-property value
+  - background physical-property value
+  - density / susceptibility / conductivity / resistivity / chargeability / velocity
+  - regularization weights alpha_s / alpha_x,y,z, depth weighting, sensitivity weighting
+  TEMPORAL_CONFIG:
+  - starting model m0
+  BOUNDARY_CONDITIONS:
+  - beta0_ratio, coolingFactor
+  - cell counts, padding, mesh type
+  - dobs
+  - model upper / lower bounds
+  - reference model m_ref
+  - survey sources/receivers, locations, and measured component
+  - topography / active-cell definition
+  PHYSICS_OPTIONS:
+  - geophysical method and model map type
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s2_model_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_002
+  stage: s2_model_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_003
+  stage: s2_model_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_004
+  stage: s3_forward_modeling
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_005
+  stage: s1_mesh_survey
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_006
+  stage: s3_forward_modeling
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_007
+  stage: s4_data_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: fatal
+- id: dt_008
+  stage: s5_inversion_setup
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_009
+  stage: s2_model_parameters
+  failure_domain: numerical_stability
+  root_cause: NUMERICAL
+  regex: singular|LinAlgError|nan
+  severity: fatal
+- id: dt_010
+  stage: s4_data_preparation
+  failure_domain: numerical_stability
+  root_cause: OTHER
+  regex: ''
+  severity: degraded
+- id: dt_011
+  stage: s1_mesh_survey
+  failure_domain: numerical_stability
+  root_cause: RUNTIME
+  regex: MemoryError|Killed|OOM
+  severity: fatal
+- id: dt_012
+  stage: s1_mesh_survey
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: degraded
+- id: dt_013
+  stage: s6_inversion_execution
+  failure_domain: convergence
+  root_cause: OTHER
+  regex: ''
+  severity: degraded
+- id: dt_014
+  stage: s6_inversion_execution
+  failure_domain: convergence
+  root_cause: OTHER
+  regex: ''
+  severity: degraded
+- id: dt_015
+  stage: s5_inversion_setup
+  failure_domain: convergence
+  root_cause: OTHER
+  regex: ''
+  severity: degraded
+- id: dt_016
+  stage: s7_output_analysis
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_017
+  stage: s6_inversion_execution
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: ''
+  severity: degraded
+- id: dt_018
+  stage: s3_forward_modeling
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: ImportError|ModuleNotFoundError|No module named
+  severity: fatal
+calibration:
+  params:
+  - regularization weights alpha_s / alpha_x,y,z, depth weighting, sensitivity weighting
+  - beta0_ratio, coolingFactor
+  targets:
+  - recovered_model
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

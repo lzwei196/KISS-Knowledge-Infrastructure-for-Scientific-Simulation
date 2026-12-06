@@ -1,0 +1,178 @@
+schema: kimem-profile-0.1
+model: nctoolkit
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/anomaly.py
+  stage: null
+  function: validation
+- path: tools/assign_arithmetic.py
+  stage: null
+  function: spatial_processing
+- path: tools/cdo_pipeline.py
+  stage: null
+  function: spatial_processing
+- path: tools/ensemble_stats.py
+  stage: null
+  function: spatial_processing
+- path: tools/export_output.py
+  stage: null
+  function: output_processing
+- path: tools/inspect_dataset.py
+  stage: null
+  function: other
+- path: tools/masking_split.py
+  stage: null
+  function: other
+- path: tools/open_dataset.py
+  stage: null
+  function: unit_conversion
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/regrid.py
+  stage: null
+  function: forcing_prep
+- path: tools/rolling_stats.py
+  stage: null
+  function: other
+- path: tools/run_benchmark.py
+  stage: null
+  function: spatial_processing
+- path: tools/spatial_stats.py
+  stage: null
+  function: spatial_processing
+- path: tools/subset_data.py
+  stage: null
+  function: other
+- path: tools/temporal_stats.py
+  stage: null
+  function: other
+- path: tools/vertical_stats.py
+  stage: null
+  function: other
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: T01_import_error_no_cdo
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: T02_cdo_old_version
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T03_file_not_found_relative
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T04_lazy_no_run
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T05_spatial_mean_shape_surprise
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T06_ensemble_no_op_single_file
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T07_grid_mismatch_ensemble
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: T08_unit_conversion_via_assign
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T09_regrid_bilinear_fringe
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T10_non_cf_lat_lon_names
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: T11_calendar_skew_year_mean
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T12_temp_dir_full
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T13_thredds_timeout
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: T14_space_in_path_symlink
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T15_assign_lambda_namespace
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T16_to_dataframe_blows_up
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: T17_negative_test_count
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T18_cdo_command_history_garbled
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: false
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

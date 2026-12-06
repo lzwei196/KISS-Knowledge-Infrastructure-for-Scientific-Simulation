@@ -1,0 +1,433 @@
+schema: kimem-profile-0.1
+model: AWBM
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_forcing
+- s2_config
+- s3_execution
+- s4_output_parsing
+- s5_validation
+- s6_calibration
+- s7_sensitivity
+operators:
+- path: tools/awbm_core.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_awbm_config.py
+  stage: null
+  function: config_generation
+- path: tools/calibrate_awbm.py
+  stage: null
+  function: validation
+- path: tools/convert_forcing_to_awbm.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_awbm_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_awbm.py
+  stage: null
+  function: forcing_prep
+- path: tools/sensitivity_awbm.py
+  stage: null
+  function: parameter_estimation
+- path: tools/validate_awbm.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: P
+  aliases: []
+  label: P
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Daily precipitation total added to each of the three surface stores every timestep. Typical humid-temperate
+    range 0-200 mm/day (mean 1-10).
+  source_kind: forcing
+- name: Ep
+  aliases: []
+  label: Ep
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Potential / reference evapotranspiration; spatially-averaged areal estimate. Drives per-store actual ET
+    (Ea_i = min(S_i, Ep)). Typical humid-temperate range 0-15 mm/day (mean 1-6).
+  source_kind: forcing
+- name: C1
+  aliases: []
+  label: C1
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Smallest surface store capacity. Implementation default 8.0 (Boughton 2004 Wolombi Brook); typical range
+    1-30. Constraint C1<=C2<=C3.
+  source_kind: calibrated
+- name: C2
+  aliases: []
+  label: C2
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Medium surface store capacity. Implementation default 76.5; typical range 20-200.
+  source_kind: calibrated
+- name: C3
+  aliases: []
+  label: C3
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Largest surface store capacity. Implementation default 200.0; typical range 50-500.
+  source_kind: calibrated
+- name: A1
+  aliases: []
+  label: A1
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Partial area (fractional contributing area) for surface store 1. Default 0.134; usually fixed. Constraint
+    A1+A2+A3=1.
+  source_kind: calibrated
+- name: A2
+  aliases: []
+  label: A2
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Partial area for surface store 2. Default 0.433; usually fixed.
+  source_kind: calibrated
+- name: A3
+  aliases: []
+  label: A3
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Partial area for surface store 3. Default 0.433. In the eWater docs A3 is derived as 1-(A1+A2); the Python
+    implementation stores A3 explicitly and validates A1+A2+A3=1 within 1e-6.
+  source_kind: calibrated
+- name: BFI
+  aliases: []
+  label: BFI
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Baseflow index: fraction of catchment runoff routed to the baseflow store; (1-BFI) goes to the surface
+    routing store. Default 0.35; valid in [0,1]. Sets hydrograph shape, not total Q.'
+  source_kind: calibrated
+- name: Kbase
+  aliases: []
+  label: Kbase
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Baseflow recession RETENTION factor per day; released fraction = (1-Kbase). Default 0.95; valid in [0,1)
+    strictly. Higher Kbase = slower recession.
+  source_kind: calibrated
+- name: Ksurf
+  aliases: []
+  label: Ksurf
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Surface routing recession RETENTION factor per day; released fraction = (1-Ksurf). Default 0.35; valid in
+    [0,1) strictly. Lower Ksurf = flashier hydrographs.
+  source_kind: calibrated
+- name: S1
+  aliases: []
+  label: S1
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial water content of surface store 1. Default 0 (empty).
+  source_kind: user_provided
+- name: S2
+  aliases: []
+  label: S2
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial water content of surface store 2. Default 0.
+  source_kind: user_provided
+- name: S3
+  aliases: []
+  label: S3
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial water content of surface store 3. Default 0.
+  source_kind: user_provided
+- name: BS
+  aliases: []
+  label: BS
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial baseflow routing store storage. Default 0.
+  source_kind: user_provided
+- name: SS
+  aliases: []
+  label: SS
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial surface routing store storage. Default 0. Stores start empty by default; spin up at least 1 year
+    (default spinup_days=365) or warm-start by copying final states into a new run's init block.
+  source_kind: user_provided
+- name: spinup_days
+  aliases: []
+  label: spinup_days
+  unit: days
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Warm-up length before scored period; default 365. Empty-store start needs ~1 year to saturate surface stores
+    before generating normal runoff.
+  source_kind: user_provided
+- name: Q
+  aliases: []
+  label: Q
+  unit: mm/day
+  role: output
+  file: AWBM output time series (per-day Q array / output CSV)
+  metric: nse
+  rank: 1
+- name: Qbase
+  aliases: []
+  label: Qbase
+  unit: mm/day
+  role: output
+  file: AWBM output time series
+  metric: nse
+  rank: 4
+- name: Qsurf
+  aliases: []
+  label: Qsurf
+  unit: mm/day
+  role: output
+  file: AWBM output time series
+  metric: nse
+  rank: 2
+- name: R
+  aliases: []
+  label: R
+  unit: mm/day
+  role: output
+  file: AWBM output time series
+  metric: nse
+  rank: 5
+- name: Ea
+  aliases: []
+  label: Ea
+  unit: mm/day
+  role: output
+  file: AWBM output time series
+  metric: nse
+  rank: 3
+- name: S1
+  aliases: []
+  label: S1
+  unit: mm
+  role: output
+  file: AWBM output time series (state)
+  metric: null
+  rank: null
+- name: S2
+  aliases: []
+  label: S2
+  unit: mm
+  role: output
+  file: AWBM output time series (state)
+  metric: null
+  rank: null
+- name: S3
+  aliases: []
+  label: S3
+  unit: mm
+  role: output
+  file: AWBM output time series (state)
+  metric: null
+  rank: null
+- name: BS
+  aliases: []
+  label: BS
+  unit: mm
+  role: output
+  file: AWBM output time series (state)
+  metric: null
+  rank: null
+- name: SS
+  aliases: []
+  label: SS
+  unit: mm
+  role: output
+  file: AWBM output time series (state)
+  metric: null
+  rank: null
+decision_handles:
+  FORCING_SOURCE:
+  - Ep
+  - P
+  PARAMETER_SELECTION:
+  - A1
+  - A2
+  - A3
+  - BFI
+  - C1
+  - C2
+  - C3
+  - Kbase
+  - Ksurf
+  BOUNDARY_CONDITIONS:
+  - BS
+  - S1
+  - S2
+  - S3
+  - SS
+  TEMPORAL_CONFIG:
+  - spinup_days
+dependencies:
+  C1: []
+  C2: []
+  C3: []
+  BFI: []
+  A1: []
+  A2: []
+  A3: []
+failure_patterns:
+- id: awbm_dt_001
+  stage: install
+  failure_domain: missing_dependency
+  root_cause: BUILD
+  regex: 'ModuleNotFoundError: No module named ''awbm'''
+  severity: blocker
+- id: awbm_dt_002
+  stage: install
+  failure_domain: missing_dependency
+  root_cause: BUILD
+  regex: ImportError.*(numpy|pandas)
+  severity: blocker
+- id: awbm_dt_003
+  stage: s2_config
+  failure_domain: config_schema
+  root_cause: OTHER
+  regex: Surface capacities must satisfy C1
+  severity: blocker
+- id: awbm_dt_004
+  stage: s2_config
+  failure_domain: config_schema
+  root_cause: OTHER
+  regex: Partial areas must sum to 1
+  severity: blocker
+- id: awbm_dt_005
+  stage: s2_config
+  failure_domain: parameter_range
+  root_cause: OTHER
+  regex: BFI must be in
+  severity: blocker
+- id: awbm_dt_006
+  stage: s2_config
+  failure_domain: parameter_range
+  root_cause: OTHER
+  regex: Kbase must be in
+  severity: blocker
+- id: awbm_dt_007
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: awbm_dt_008
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: awbm_dt_009
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: awbm_dt_010
+  stage: s5_validate
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: awbm_dt_011
+  stage: s3_execute
+  failure_domain: file_io
+  root_cause: OTHER
+  regex: FileNotFoundError
+  severity: blocker
+- id: awbm_dt_012
+  stage: s3_execute
+  failure_domain: data_format
+  root_cause: IO_FORMAT
+  regex: KeyError.*('P'|'Ep')
+  severity: blocker
+- id: awbm_dt_013
+  stage: s5_validate
+  failure_domain: date_alignment
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: awbm_dt_014
+  stage: s5_validate
+  failure_domain: insufficient_warmup
+  root_cause: INITIALIZATION
+  regex: ''
+  severity: low
+- id: awbm_dt_015
+  stage: s6_calibrate
+  failure_domain: calibration
+  root_cause: OUTPUT
+  regex: ''
+  severity: blocker
+- id: awbm_dt_016
+  stage: s3_execute
+  failure_domain: water_balance
+  root_cause: INITIALIZATION
+  regex: ''
+  severity: blocker
+calibration:
+  params:
+  - C1
+  - C2
+  - C3
+  - A1
+  - A2
+  - A3
+  - BFI
+  - Kbase
+  - Ksurf
+  targets:
+  - Q
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

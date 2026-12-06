@@ -1,0 +1,455 @@
+schema: kimem-profile-0.1
+model: TRIGRS
+ki_dir: <server-root>
+stages:
+- s1_dem_slope_preparation
+- s2_soil_parameters
+- s3_rainfall_forcing
+- s4_execution
+- s5_output_analysis
+- s6_calibration_validation
+operators:
+- path: tools/convert_rainfall_to_trigrs.py
+  stage: null
+  function: unit_conversion
+- path: tools/convert_soil_to_trigrs.py
+  stage: null
+  function: parameter_estimation
+- path: tools/generate_tr_in.py
+  stage: null
+  function: unit_conversion
+- path: tools/parse_trigrs_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_trigrs.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: rainfall_intensity
+  aliases: []
+  label: rainfall_intensity
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Strict m/s; supplied as nper constant-intensity periods. A negative scalar signals that a spatially-variable
+    grid is read. May exceed infiltrability Ks, generating runoff.
+  source_kind: forcing
+- name: steady_background_infiltration_rate
+  aliases: []
+  label: steady_background_infiltration_rate
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Pre-storm steady seepage rate setting the initial pressure-head baseline; should be < Ks. Internally normalized
+    to the background flux ratio rikzero = rizero/Ks, whose sign affects the beta line and upward-seepage path.
+  source_kind: forcing
+- name: cohesion
+  aliases: []
+  label: cohesion
+  unit: Pa
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Pa, NOT kPa. Typical 0-50000 Pa; physical bound 0-100000.
+  source_kind: calibrated
+- name: friction_angle
+  aliases: []
+  label: friction_angle
+  unit: degrees
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical 15-45 degrees.
+  source_kind: calibrated
+- name: total_unit_weight_of_soil
+  aliases: []
+  label: total_unit_weight_of_soil
+  unit: N/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: N/m^3, NOT kN/m^3. Typical 14000-25000 (18000-22000 common).
+  source_kind: calibrated
+- name: saturated_hydraulic_conductivity
+  aliases: []
+  label: saturated_hydraulic_conductivity
+  unit: m/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: m/s, NOT cm/hr. Typical 1e-8 (clay) to 1e-3 (gravel).
+  source_kind: calibrated
+- name: saturated_hydraulic_diffusivity
+  aliases: []
+  label: saturated_hydraulic_diffusivity
+  unit: m^2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical 1e-6 to 1e-2.
+  source_kind: calibrated
+- name: saturated_volumetric_water_content
+  aliases: []
+  label: saturated_volumetric_water_content
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical 0.2-0.7; must exceed theta_r.
+  source_kind: calibrated
+- name: residual_volumetric_water_content
+  aliases: []
+  label: residual_volumetric_water_content
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Must satisfy theta_s > theta_r > 0.
+  source_kind: calibrated
+- name: gardner_alpha
+  aliases: []
+  label: gardner_alpha
+  unit: 1/m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Soil-water characteristic fitting parameter (Gardner 1958). Positive selects the unsaturated model; negative
+    treats the zone as tension-saturated (saturated model). Typical magnitude 0.1-100.
+  source_kind: calibrated
+- name: unit_weight_of_water
+  aliases: []
+  label: unit_weight_of_water
+  unit: N/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typically 9800 N/m^3.
+  source_kind: default
+- name: property_zone_assignment
+  aliases: []
+  label: property_zone_assignment
+  unit: integer zone ID
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: initial_water_table_depth
+  aliases: []
+  label: initial_water_table_depth
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Depth to the steady-state water table. Results are very sensitive to this; poorly estimated values render
+    results hypothetical.
+  source_kind: user_provided
+- name: DEM_elevation
+  aliases: []
+  label: DEM_elevation
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: slope_angle
+  aliases: []
+  label: slope_angle
+  unit: degrees
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Degrees, NOT radians or percent. Not recommended above 60 degrees (1-D infiltration assumption breaks down).
+  source_kind: user_provided
+- name: flow_direction
+  aliases: []
+  label: flow_direction
+  unit: integer D8 code (1-8)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: maximum_soil_depth
+  aliases: []
+  label: maximum_soil_depth
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Depth to the basal boundary / base of potential slide; with the finite-depth model this is the impermeable
+    basal boundary.
+  source_kind: user_provided
+- name: basal_boundary_depth_model
+  aliases: []
+  label: basal_boundary_depth_model
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Structural switch selecting the infiltration basal-boundary form. Negative mmax for shallow soils on bedrock
+    prevents non-physical infinite drainage.
+  source_kind: user_provided
+- name: flow_direction_beta_option
+  aliases: []
+  label: flow_direction_beta_option
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects the beta-line cap on steady pressure head.
+  source_kind: user_provided
+- name: computation_depth_range
+  aliases: []
+  label: computation_depth_range
+  unit: m / integer
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: zmin=0 produces surface artifacts; set zmin>0.
+  source_kind: user_provided
+- name: storm_timing
+  aliases: []
+  label: storm_timing
+  unit: seconds
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Seconds, NOT hours.
+  source_kind: user_provided
+- name: minimum_slope_threshold
+  aliases: []
+  label: minimum_slope_threshold
+  unit: degrees
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: background_flux_option
+  aliases: []
+  label: background_flux_option
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: When off, multi-period runs can drive pore pressure below steady-state during dry periods.
+  source_kind: user_provided
+- name: series_solution_controls
+  aliases: []
+  label: series_solution_controls
+  unit: integer
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: minimum_factor_of_safety
+  aliases: []
+  label: minimum_factor_of_safety
+  unit: dimensionless
+  role: output
+  file: TRfs_min_<suffix>_<step>.asc
+  metric: csi
+  rank: 1
+- name: depth_of_minimum_FS
+  aliases: []
+  label: depth_of_minimum_FS
+  unit: m
+  role: output
+  file: TRz_at_fs_min_<suffix>_<step>.asc
+  metric: pbias
+  rank: 2
+- name: pressure_head_at_min_FS
+  aliases: []
+  label: pressure_head_at_min_FS
+  unit: m
+  role: output
+  file: TRp_at_fs_min_<suffix>_<step>.asc
+  metric: r
+  rank: 3
+- name: water_table_depth
+  aliases: []
+  label: water_table_depth
+  unit: m
+  role: output
+  file: TRwater_depth_<suffix>_<step>.asc / TRwater_eleva_<suffix>_<step>.asc
+  metric: r
+  rank: 4
+- name: actual_infiltration_rate
+  aliases: []
+  label: actual_infiltration_rate
+  unit: m/s
+  role: output
+  file: TRinfilratPer<period>_<suffix>.asc
+  metric: nse
+  rank: 5
+- name: surface_runoff
+  aliases: []
+  label: surface_runoff
+  unit: m/s
+  role: output
+  file: TRrunoffPer<period>_<suffix>.asc
+  metric: csi
+  rank: 6
+decision_handles:
+  FORCING_SOURCE:
+  - rainfall_intensity
+  - steady_background_infiltration_rate
+  PARAMETER_SELECTION:
+  - cohesion
+  - friction_angle
+  - gardner_alpha
+  - property_zone_assignment
+  - residual_volumetric_water_content
+  - saturated_hydraulic_conductivity
+  - saturated_hydraulic_diffusivity
+  - saturated_volumetric_water_content
+  - total_unit_weight_of_soil
+  - unit_weight_of_water
+  BOUNDARY_CONDITIONS:
+  - DEM_elevation
+  - background_flux_option
+  - basal_boundary_depth_model
+  - computation_depth_range
+  - flow_direction
+  - flow_direction_beta_option
+  - initial_water_table_depth
+  - maximum_soil_depth
+  - minimum_slope_threshold
+  - series_solution_controls
+  - slope_angle
+  - storm_timing
+dependencies:
+  D0: []
+failure_patterns:
+- id: dt_001
+  stage: s3_rainfall_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_002
+  stage: s3_rainfall_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_003
+  stage: s3_rainfall_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_004
+  stage: s2_soil_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_005
+  stage: s2_soil_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_006
+  stage: s2_soil_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_007
+  stage: s1_dem_slope_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_008
+  stage: s1_dem_slope_preparation
+  failure_domain: grid_format
+  root_cause: IO_FORMAT
+  regex: SIGSEGV|array bound|segfault
+  severity: fatal
+- id: dt_009
+  stage: s1_dem_slope_preparation
+  failure_domain: grid_format
+  root_cause: IO_FORMAT
+  regex: grid size
+  severity: fatal
+- id: dt_010
+  stage: s3_rainfall_forcing
+  failure_domain: grid_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_011
+  stage: s1_dem_slope_preparation
+  failure_domain: grid_format
+  root_cause: IO_FORMAT
+  regex: '-9999'
+  severity: silent
+- id: dt_012
+  stage: s2_soil_parameters
+  failure_domain: parameter_logic
+  root_cause: PARAMETER
+  regex: ''
+  severity: silent
+- id: dt_013
+  stage: s2_soil_parameters
+  failure_domain: parameter_logic
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_014
+  stage: s3_rainfall_forcing
+  failure_domain: parameter_logic
+  root_cause: INITIALIZATION
+  regex: ''
+  severity: silent
+- id: dt_015
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: non-convergent
+  severity: degraded
+- id: dt_016
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: Killed|MemoryError|cannot allocate
+  severity: fatal
+- id: dt_017
+  stage: s5_output_analysis
+  failure_domain: output_interpretation
+  root_cause: NUMERICAL
+  regex: ''
+  severity: silent
+- id: dt_018
+  stage: s5_output_analysis
+  failure_domain: output_interpretation
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+calibration:
+  params:
+  - cohesion
+  - friction_angle
+  - total_unit_weight_of_soil
+  - saturated_hydraulic_conductivity
+  - saturated_hydraulic_diffusivity
+  - saturated_volumetric_water_content
+  - residual_volumetric_water_content
+  - gardner_alpha
+  targets:
+  - minimum_factor_of_safety
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

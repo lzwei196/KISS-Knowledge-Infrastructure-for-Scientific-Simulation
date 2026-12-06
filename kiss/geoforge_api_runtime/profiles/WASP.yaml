@@ -1,0 +1,516 @@
+schema: kimem-profile-0.1
+model: WASP
+ki_dir: <server-root>
+stages:
+- s1_forcing_preparation
+- s2_parameter_setup
+- s3_model_execution
+- s4_output_parsing
+- s5_calibration
+- s6_tsi_analysis
+operators:
+- path: tools/build_wasp_lake_case.py
+  stage: null
+  function: forcing_prep
+- path: tools/build_wasp_weather_from_source.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_forcing_to_wasp.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_parameters_to_wasp.py
+  stage: null
+  function: unit_conversion
+- path: tools/parse_output_wasp.py
+  stage: null
+  function: validation
+- path: tools/parse_wasp_engine_output.py
+  stage: null
+  function: validation
+- path: tools/prepare_wqp_lake_obs.py
+  stage: null
+  function: validation
+- path: tools/run_wasp.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_wasp_engine.py
+  stage: null
+  function: output_processing
+- path: tools/wasp_wif_api.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: solar_radiation
+  aliases: []
+  label: solar_radiation
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: from load_daily_forcing srad_wm2
+  source_kind: forcing
+- name: air_temperature
+  aliases: []
+  label: air_temperature
+  unit: deg C
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: dew_point_temperature
+  aliases: []
+  label: dew_point_temperature
+  unit: deg C
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Magnus inverse of specific humidity and surface pressure
+  source_kind: derived
+- name: wind_speed
+  aliases: []
+  label: wind_speed
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: cloud_cover
+  aliases: []
+  label: cloud_cover
+  unit: fraction 0-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Kasten-Czeplak inverse of shortwave / FAO-56 clear-sky shortwave
+  source_kind: derived
+- name: segment_depth
+  aliases: []
+  label: segment_depth
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: segment_volume
+  aliases: []
+  label: segment_volume
+  unit: m3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: derived
+- name: elevation
+  aliases: []
+  label: elevation
+  unit: m a.s.l.
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: latitude_longitude
+  aliases: []
+  label: latitude_longitude
+  unit: degrees
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: sediment_oxygen_demand
+  aliases: []
+  label: sediment_oxygen_demand
+  unit: g O2/m2/d
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: cbod_decay_rate
+  aliases: []
+  label: cbod_decay_rate
+  unit: 1/d at 20 C
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: global_reaeration_rate
+  aliases: []
+  label: global_reaeration_rate
+  unit: 1/d at 20 C
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: ice_switch
+  aliases: []
+  label: ice_switch
+  unit: 0/1/2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: initial_concentrations
+  aliases: []
+  label: initial_concentrations
+  unit: system units (mg/L, deg C)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: boundary_concentrations_and_flows
+  aliases: []
+  label: boundary_concentrations_and_flows
+  unit: system units; m3/s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: temperature_timeseries
+  aliases: []
+  label: temperature_timeseries
+  unit: deg C
+  role: output
+  file: <model>.BMD2 'Water Temperature' (deg C) via run_wasp_engine.py --extract; daily means by parse_wasp_engine_output.py
+  metric: nse
+  rank: 4
+- name: do_timeseries
+  aliases: []
+  label: do_timeseries
+  unit: mg/L
+  role: output
+  file: <model>.BMD2 'Dissolved Oxygen' (mg/L) via run_wasp_engine.py --extract; daily means by parse_wasp_engine_output.py
+  metric: nse
+  rank: 1
+- name: temperature_profile
+  aliases: []
+  label: temperature_profile
+  unit: deg C
+  role: output
+  file: NOT produced by the current KI builder (single well-mixed box); needs a layered deck (surface/subsurface
+    segments) or flow option 5 Lake (1D-Vertical)
+  metric: pbias
+  rank: 5
+- name: do_profile
+  aliases: []
+  label: do_profile
+  unit: mg/L
+  role: output
+  file: NOT produced by the current KI builder (single well-mixed box); needs a layered deck or flow option 5 Lake
+    (1D-Vertical)
+  metric: pbias
+  rank: 2
+- name: do_saturation
+  aliases: []
+  label: do_saturation
+  unit: mg/L
+  role: output
+  file: computed by parse_wasp_engine_output.py (APHA 1992 fresh-water equation x standard-atmosphere pressure ratio)
+    from the engine's 'Water Temperature'; the engine's own saturation is not written to the BMD2 by the KI case
+  metric: pbias
+  rank: 3
+- name: TSI
+  aliases: []
+  label: TSI
+  unit: dimensionless
+  role: output
+  file: 'NOT produced: the KI case deck has no phytoplankton/phosphorus systems; would be post-processed from Advanced
+    Eutrophication chlorophyll and TP output'
+  metric: spearman
+  rank: 6
+decision_handles:
+  FORCING_SOURCE:
+  - air_temperature
+  - cloud_cover
+  - dew_point_temperature
+  - solar_radiation
+  - wind_speed
+  PARAMETER_SELECTION:
+  - cbod_decay_rate
+  - elevation
+  - global_reaeration_rate
+  - ice_switch
+  - latitude_longitude
+  - sediment_oxygen_demand
+  - segment_depth
+  - segment_volume
+  BOUNDARY_CONDITIONS:
+  - boundary_concentrations_and_flows
+  - initial_concentrations
+dependencies: {}
+failure_patterns:
+- id: dt_wasp_001
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_wasp_002
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_wasp_003
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_wasp_004
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_wasp_005
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_wasp_006
+  stage: s2_params
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_wasp_007
+  stage: s1_forcing
+  failure_domain: io_format
+  root_cause: UNIT
+  regex: KeyError.*ResultMeasureValue|KeyError.*CharacteristicName
+  severity: fatal
+- id: dt_wasp_008
+  stage: s1_forcing
+  failure_domain: io_format
+  root_cause: IO_FORMAT
+  regex: No records found for.*Temperature|No records found for.*Dissolved oxygen
+  severity: fatal
+- id: dt_wasp_009
+  stage: s2_params
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_wasp_010
+  stage: s2_params
+  failure_domain: parameter
+  root_cause: PARAMETER
+  regex: ''
+  severity: silent
+- id: dt_wasp_011
+  stage: s2_params
+  failure_domain: parameter
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_wasp_012
+  stage: s3_execute
+  failure_domain: numerical
+  root_cause: OTHER
+  regex: DO.*-[0-9]|negative.*concentration
+  severity: degraded
+- id: dt_wasp_013
+  stage: s3_execute
+  failure_domain: numerical
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_wasp_014
+  stage: s2_params
+  failure_domain: configuration
+  root_cause: NUMERICAL
+  regex: ''
+  severity: silent
+- id: dt_wasp_015
+  stage: s2_params
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_wasp_016
+  stage: s3_execute
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: Maximum number of iterations.*reached|OptimizeResult.*success.*False
+  severity: degraded
+- id: dt_wasp_017
+  stage: s4_output
+  failure_domain: output
+  root_cause: NUMERICAL
+  regex: nan|RuntimeWarning.*log.*negative|math domain error
+  severity: fatal
+- id: dt_wasp_018
+  stage: s1_forcing
+  failure_domain: io_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_wasp_019
+  stage: s2_params
+  failure_domain: parameter
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_wasp_020
+  stage: s4_output
+  failure_domain: output
+  root_cause: CONFIGURATION
+  regex: ''
+  severity: silent
+- id: dt_wasp_021
+  stage: s3_execute
+  failure_domain: spatial
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_wasp_022
+  stage: s2_params
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_wasp_023
+  stage: s4_output
+  failure_domain: output
+  root_cause: BUILD
+  regex: ''
+  severity: silent
+- id: dt_wasp_024
+  stage: s3_execute
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: ValueError|objective.*inf|result.*fun.*inf
+  severity: fatal
+- id: dt_wasp_025
+  stage: s2_params
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dth
+  stage: s2_params
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_wasp_027
+  stage: s2_parameter_setup
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_wasp_028
+  stage: s2_parameter_setup
+  failure_domain: configuration
+  root_cause: PARAMETER
+  regex: null
+  severity: silent
+- id: dt_wasp_029
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_wasp_030
+  stage: s2_parameter_setup
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: null
+  severity: silent
+- id: dt_wasp_031
+  stage: s2_parameter_setup
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_wasp_032
+  stage: s3_model_execution
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: null
+  severity: warning
+- id: dt_wasp_033
+  stage: s3_model_execution
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: null
+  severity: fatal
+- id: dt_wasp_034
+  stage: s3_model_execution
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: warning
+- id: dt_wasp_035
+  stage: s4_output_parsing
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_wasp_036
+  stage: s4_output_parsing
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_wasp_037
+  stage: s4_output_parsing
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_wasp_038
+  stage: s2_parameter_setup
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_wasp_039
+  stage: s3_model_execution
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: warning
+- id: dt_wasp_040
+  stage: s3_model_execution
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_wasp_041
+  stage: s4_output_parsing
+  failure_domain: data
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_wasp_042
+  stage: s2_parameter_setup
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+- id: dt_wasp_043
+  stage: s1_forcing_preparation
+  failure_domain: data
+  root_cause: NUMERICAL
+  regex: null
+  severity: warning
+calibration:
+  params:
+  - sediment_oxygen_demand
+  - cbod_decay_rate
+  - global_reaeration_rate
+  targets:
+  - do_timeseries
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

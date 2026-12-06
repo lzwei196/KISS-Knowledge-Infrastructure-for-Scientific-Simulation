@@ -1,0 +1,388 @@
+schema: kimem-profile-0.1
+model: CENTURY
+ki_dir: <server-root>
+stages:
+- s1_site_setup
+- s2_observations
+- s3_fit
+- s4_predict
+- s5_analysis
+operators:
+- path: tools/analyse_century_fit.py
+  stage: null
+  function: validation
+- path: tools/build_century_init.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_century_obs_csv.py
+  stage: null
+  function: other
+- path: tools/predict_century.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_century.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: litter lignin/N ratio
+  aliases: []
+  label: litter lignin/N ratio
+  unit: ratio (0-1)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default 0.33; sets metabolic fraction fs = 0.85 - 0.018*LN. Must be a fraction, not a percent; fs goes negative
+    when LN > 47.
+  source_kind: user_provided
+- name: silt+clay mass fraction
+  aliases: []
+  label: silt+clay mass fraction
+  unit: fraction (0-1)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default 0.33; sets texture protection Ftex = 0.85 - 0.68*FraLA, governing active-pool routing (active->passive
+    vs active->slow) and active-pool respired fraction.
+  source_kind: user_provided
+- name: pool decomposition rate constants
+  aliases: []
+  label: pool decomposition rate constants
+  unit: day-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Normally fitted by GA; may be hand-set. Kminp realistic range 1e-5..1e-4 day-1 (Parton 1987 value 1.9e-5);
+    GA samples U(0,1) and can over-fit it.
+  source_kind: calibrated
+- name: respired flux fractions
+  aliases: []
+  label: respired flux fractions
+  unit: fraction (0-1)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Fraction of each inter-pool transfer respired as CO2 rather than transferred.
+  source_kind: calibrated
+- name: transfer partition fractions
+  aliases: []
+  label: transfer partition fractions
+  unit: fraction (0-1)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Route structural->slow vs ->active, slow->passive vs ->active, active->passive vs ->slow respectively.
+  source_kind: calibrated
+- name: annual aboveground litter input
+  aliases: []
+  label: annual aboveground litter input
+  unit: g C m-2 yr-1
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Dosed once at init and split by fs into structural (ESTo = necromasa*(1-fs)) and metabolic (METo = necromasa*fs)
+    litter; the ODE never sees necromasa directly. No recharge term.
+  source_kind: user_provided
+- name: LENT
+  aliases: []
+  label: leno
+  unit: g C m-2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Must be in g C m-2, not mg C/kg-soil; passive (paso) should not be initialized below slow (leno).
+  source_kind: user_provided
+- name: initial passive/humic pool
+  aliases: []
+  label: initial passive/humic pool
+  unit: g C m-2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial active microbial pool
+  aliases: []
+  label: initial active microbial pool
+  unit: g C m-2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial cumulative respiration
+  aliases: []
+  label: initial cumulative respiration
+  unit: g C m-2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Typically 0.0.
+  source_kind: user_provided
+- name: active C + cumulative respiration vs time
+  aliases: []
+  label: active C + cumulative respiration vs time
+  unit: days; g C m-2
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: GA training data. time_days must be in days (not years/seconds/experiment-index); cumulative_resp must be
+    monotonically non-decreasing.
+  source_kind: user_provided
+- name: GA
+  aliases: []
+  label: GA generations
+  unit: count
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Controls fit thoroughness; ~5 s/100 gen single core.
+  source_kind: user_provided
+- name: days
+  aliases: []
+  label: days
+  unit: days
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Forward-integration horizon.
+  source_kind: user_provided
+- name: ODE
+  aliases: []
+  label: dt
+  unit: days
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: ACT
+  aliases: []
+  label: active microbial pool trajectory
+  unit: g C m-2
+  role: output
+  file: predicted.csv (ACTo column); fitted_predictions.csv at observation timepoints
+  metric: nse
+  rank: 2
+- name: RESP
+  aliases: []
+  label: cumulative respired CO2-C
+  unit: g C m-2
+  role: output
+  file: predicted.csv (RESPo column); fitted_predictions.csv
+  metric: nse
+  rank: 3
+- name: LENT
+  aliases: []
+  label: total SOC
+  unit: g C m-2
+  role: output
+  file: predict step stdout; derivable from predicted.csv
+  metric: pbias
+  rank: 1
+decision_handles:
+  PARAMETER_SELECTION:
+  - litter lignin/N ratio
+  - pool decomposition rate constants
+  - respired flux fractions
+  - silt+clay mass fraction
+  - transfer partition fractions
+  BOUNDARY_CONDITIONS:
+  - GA
+  - LENT
+  - ODE
+  - active C + cumulative respiration vs time
+  - annual aboveground litter input
+  - days
+  - initial active microbial pool
+  - initial cumulative respiration
+  - initial passive/humic pool
+  UNIT_SYSTEM:
+  - LENT
+  - active C + cumulative respiration vs time
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s1_site_setup
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s1_site_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_003
+  stage: s1_site_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s1_site_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_005
+  stage: s2_observations
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: s2_observations
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_007
+  stage: s2_observations
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s2_observations
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s2_observations
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_010
+  stage: s3_fit
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_011
+  stage: s3_fit
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_012
+  stage: s3_fit
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: warning
+- id: dt_013
+  stage: s3_fit
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_014
+  stage: s4_predict
+  failure_domain: validation
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s4_predict
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_016
+  stage: s4_predict
+  failure_domain: runtime
+  root_cause: PARAMETER
+  regex: null
+  severity: warning
+- id: dt_017
+  stage: s4_predict
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+- id: dt_018
+  stage: s5_analysis
+  failure_domain: validation
+  root_cause: NUMERICAL
+  regex: null
+  severity: silent
+- id: dt_019
+  stage: s5_analysis
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_020
+  stage: s1_site_setup
+  failure_domain: grid_coupling
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: '1'
+  stage: s1_site_setup
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: fatal
+- id: '2'
+  stage: s1_site_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: '3'
+  stage: s1_site_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: '4'
+  stage: s2_observations
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: '5'
+  stage: s2_observations
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: '6'
+  stage: s3_fit
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: null
+  severity: degraded
+- id: '7'
+  stage: s3_fit
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: '8'
+  stage: s4_predict
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: silent
+calibration:
+  params:
+  - pool decomposition rate constants
+  - respired flux fractions
+  - transfer partition fractions
+  targets:
+  - LENT
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

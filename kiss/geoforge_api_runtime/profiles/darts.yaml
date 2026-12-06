@@ -1,0 +1,199 @@
+schema: kimem-profile-0.1
+model: darts
+ki_dir: <server-root>
+stages:
+- s1_timeseries_construction
+- s2_preprocessing
+- s3_forecasting
+- s4_backtesting
+- s5_anomaly_detection
+- s8_output_parsing
+operators:
+- path: tools/_dartskit.py
+  stage: null
+  function: forcing_prep
+- path: tools/analyze_series.py
+  stage: null
+  function: unit_conversion
+- path: tools/backtest_forecast.py
+  stage: null
+  function: validation
+- path: tools/build_timeseries.py
+  stage: null
+  function: output_processing
+- path: tools/detect_anomalies.py
+  stage: null
+  function: validation
+- path: tools/ensemble_forecast.py
+  stage: null
+  function: parameter_estimation
+- path: tools/evaluate_forecast.py
+  stage: null
+  function: validation
+- path: tools/explain_forecast.py
+  stage: null
+  function: output_processing
+- path: tools/filter_series.py
+  stage: null
+  function: validation
+- path: tools/list_datasets.py
+  stage: null
+  function: forcing_prep
+- path: tools/prepare_covariates.py
+  stage: null
+  function: unit_conversion
+- path: tools/run_forecast.py
+  stage: null
+  function: output_processing
+- path: tools/transform_series.py
+  stage: null
+  function: validation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: TRIPLET-001
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-002
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-003
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: TRIPLET-004
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-005
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: TRIPLET-006
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-007
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-008
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-009
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-010
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-011
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-012
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-013
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-014
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: TRIPLET-015
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-016
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-017
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-018
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-019
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-020
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: TRIPLET-021
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-022
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

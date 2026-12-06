@@ -1,0 +1,423 @@
+schema: kimem-profile-0.1
+model: Aqueduct40
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/aggregate_grid_to_basin.py
+  stage: null
+  function: spatial_processing
+- path: tools/aggregate_milestone_years.py
+  stage: null
+  function: parameter_estimation
+- path: tools/aggregate_to_admin.py
+  stage: null
+  function: spatial_processing
+- path: tools/bias_correct_future.py
+  stage: null
+  function: forcing_prep
+- path: tools/calc_interannual_variability.py
+  stage: null
+  function: spatial_processing
+- path: tools/calc_seasonal_variability.py
+  stage: null
+  function: spatial_processing
+- path: tools/calc_water_depletion.py
+  stage: null
+  function: output_processing
+- path: tools/calc_water_stress.py
+  stage: null
+  function: spatial_processing
+- path: tools/combine_catchment_timeseries.py
+  stage: null
+  function: output_processing
+- path: tools/composite_water_risk.py
+  stage: null
+  function: spatial_processing
+- path: tools/indicator_thresholds.py
+  stage: null
+  function: validation
+- path: tools/parse_outputs.py
+  stage: null
+  function: output_processing
+- path: tools/run_pipeline.py
+  stage: null
+  function: validation
+- path: tools/score_indicators.py
+  stage: null
+  function: validation
+- path: tools/validate_indicators.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: land_surface_runoff
+  aliases: []
+  label: land_surface_runoff
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Supply component; converted to million m3/month per basin in Step 1.
+  source_kind: forcing
+- name: discharge
+  aliases: []
+  label: discharge
+  unit: m3/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Routed availability; m3/s * days_in_month * 86400 / 1e6 -> million m3/month.
+  source_kind: forcing
+- name: demand_irr
+  aliases: []
+  label: demand_irr
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Irrigation withdrawal demand.
+  source_kind: forcing
+- name: demand_nonirr
+  aliases: []
+  label: demand_nonirr
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Non-irrigation (domestic/industrial/livestock) withdrawal demand.
+  source_kind: forcing
+- name: ARID_THRES
+  aliases: []
+  label: ARID_THRES
+  unit: m/year
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Annual-mean blue water below 0.03 m/yr flags an arid candidate; WRI/Utrecht expert-set, not per-basin tunable.
+  source_kind: calibrated
+- name: LOWUSE_THRES
+  aliases: []
+  label: LOWUSE_THRES
+  unit: m/year
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Annual-mean withdrawal below 0.012 m/yr AND arid -> 'Arid & Low Water Use'.
+  source_kind: calibrated
+- name: indicator score functions
+  aliases: []
+  label: indicator score functions
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: ws=log2(r/0.1)+1 clip[0,5]; wd piecewise (r<0.05->20r, r<0.25->5r+0.75, else min(5,4r+1)); iv=clip(4*CV,0,5);
+    sv=clip(3*CV,0,5). Magic constants reproduced verbatim from the WRI notebook.
+  source_kind: calibrated
+- name: QUANTILE_TABLE
+  aliases: []
+  label: QUANTILE_TABLE
+  unit: percentile->raw->score
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Published quantile breakpoints remap each group composite raw to a 0-5 score by clamped linear interpolation.
+  source_kind: calibrated
+- name: GROUP_WEIGHTS_OVERALL
+  aliases: []
+  label: GROUP_WEIGHTS_OVERALL
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Overall composite = quantity 0.50 / quality 0.25 / regulatory 0.25 (Tech Note Ch.6).
+  source_kind: calibrated
+- name: moving_average_window
+  aliases: []
+  label: moving_average_window
+  unit: months
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Trailing 60-month (5-yr) moving average before Theil-Sen milestone fit; min_periods=max(12, window/2).
+  source_kind: default
+- name: HydroBASIN-6 catchment polygons
+  aliases: []
+  label: HydroBASIN-6 catchment polygons
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Spatial substrate for zonal aggregation; must be reprojected to EPSG:4326 to match the raster.
+  source_kind: dataset_lookup
+- name: GCM
+  aliases: []
+  label: GCM x SSP-RCP selection
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 5 GCMs x 3 scenarios (BAU SSP3-RCP7.0, Optimistic SSP1-RCP2.6, Pessimistic SSP5-RCP8.5); future values are
+    the median across the 5 GCMs.
+  source_kind: user_provided
+- name: milestone year
+  aliases: []
+  label: milestone year
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: 2019 (1979-2019), 2030 (2015-2045), 2050 (2036-2065), 2080 (2066-2095).
+  source_kind: user_provided
+- name: industry weighting scheme
+  aliases: []
+  label: industry weighting scheme
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Default + 9 industries (agr/che/con/elp/fnb/min/ong/smc/tex); only 'def' is reproduced verbatim in source,
+    others must be supplied from Tech Note Table 6.1.
+  source_kind: user_provided
+- name: bias-correction baseline
+  aliases: []
+  label: bias-correction baseline
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: GSWP3-W5E5 historic baseline treated as ground truth for additive future correction.
+  source_kind: user_provided
+- name: carried Aqueduct 3.0 indicator scores
+  aliases: []
+  label: carried Aqueduct 3.0 indicator scores
+  unit: 0-5 score
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 9 of 13 composite indicators (gtd,rfr,cfr,drr,ucw,cep,udw,usa,rri) are NOT recomputed here; supplied externally
+    as inputs to the composite.
+  source_kind: dataset_lookup
+- name: GADM
+  aliases: []
+  label: GADM admin polygons
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Step 5 country/state demand-weighted rollup target.
+  source_kind: dataset_lookup
+- name: ws
+  aliases: []
+  label: ws
+  unit: raw dimensionless ratio; score 0-5; category -1..4
+  role: output
+  file: indicator CSV (per pfaf_id)
+  metric: csi
+  rank: 1
+- name: wd
+  aliases: []
+  label: wd
+  unit: raw dimensionless ratio; score 0-5; category -1..4
+  role: output
+  file: indicator CSV (per pfaf_id)
+  metric: csi
+  rank: 2
+- name: iv
+  aliases: []
+  label: iv
+  unit: raw CV; score 0-5; category -1..4
+  role: output
+  file: indicator CSV (per pfaf_id)
+  metric: csi
+  rank: 3
+- name: sv
+  aliases: []
+  label: sv
+  unit: raw CV; score 0-5; category -1..4
+  role: output
+  file: indicator CSV (per pfaf_id)
+  metric: csi
+  rank: 4
+- name: w_awr
+  aliases: []
+  label: w_awr
+  unit: composite score 0-5; category -1..4; weight_fraction 0-1
+  role: output
+  file: grouped water risk CSV (per industry x pfaf_id)
+  metric: csi
+  rank: 5
+- name: admin_score
+  aliases: []
+  label: admin_score
+  unit: score 0-5 (No-Data -9999)
+  role: output
+  file: admin aggregation CSV (per GADM unit)
+  metric: spearman
+  rank: 6
+decision_handles:
+  UNIT_SYSTEM:
+  - GCM
+  - land_surface_runoff
+  FORCING_SOURCE:
+  - demand_irr
+  - demand_nonirr
+  - discharge
+  - land_surface_runoff
+  PARAMETER_SELECTION:
+  - ARID_THRES
+  - GROUP_WEIGHTS_OVERALL
+  - HydroBASIN-6 catchment polygons
+  - LOWUSE_THRES
+  - QUANTILE_TABLE
+  - indicator score functions
+  - moving_average_window
+  BOUNDARY_CONDITIONS:
+  - GADM
+  - GCM
+  - bias-correction baseline
+  - carried Aqueduct 3.0 indicator scores
+  TEMPORAL_CONFIG:
+  - milestone year
+  PHYSICS_OPTIONS:
+  - industry weighting scheme
+dependencies:
+  CMIP6: []
+  SSP: []
+failure_patterns:
+- id: ws_above_5
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ws_log_of_zero
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: arid_not_overriding
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: monthly_9999_propagating
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pfaf_353020_dupes
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: theilsen_unavailable
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: ws_above_5_log_artifact
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: quantile_remap_outside_table
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: bias_correction_negative_baseline
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: shapefile_crs_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: composite_nan_propagation
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: month_index_off_by_one
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: cat_5_appears
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: country_aggregation_zero_demand
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: future_label_capitalization_diff
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pipeline_no_supply_data
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: synthetic_arid_fires
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: pdftotext_not_installed
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: large_industry_weight_drift
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration:
+  params:
+  - ARID_THRES
+  - LOWUSE_THRES
+  - indicator score functions
+  - QUANTILE_TABLE
+  - GROUP_WEIGHTS_OVERALL
+  targets:
+  - ws
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

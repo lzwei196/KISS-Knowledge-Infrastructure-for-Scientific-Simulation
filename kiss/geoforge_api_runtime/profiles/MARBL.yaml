@@ -1,0 +1,484 @@
+schema: kimem-profile-0.1
+model: MARBL
+ki_dir: <server-root>
+stages:
+- s1_namelist
+- s2_tavg_contents
+- s3_cesm_run
+- s4_npp_diagnostics
+- s5_validation
+operators:
+- path: tools/compare_to_woa.py
+  stage: null
+  function: validation
+- path: tools/compute_npp.py
+  stage: null
+  function: unit_conversion
+- path: tools/extract_marbl_diagnostics.py
+  stage: null
+  function: unit_conversion
+- path: tools/setup_marbl_namelist.py
+  stage: null
+  function: config_generation
+- path: tools/validate_marbl_run.py
+  stage: null
+  function: spatial_processing
+tracked_vars:
+- name: PAR
+  aliases: []
+  label: PAR / shortwave radiation
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: drives photosynthesis light limitation; photosynthesis shut off below PAR_threshold (1e-19); RDOM remineralization
+    is explicitly PAR-driven
+  source_kind: forcing
+- name: SST
+  aliases: []
+  label: sea surface / in-situ temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: must be Celsius; a Kelvin unit error corrupts O2 saturation and can blow up STF_O2
+  source_kind: forcing
+- name: SSS
+  aliases: []
+  label: salinity
+  unit: psu
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: carbonate solver clamps a salinity floor (salt_min=0.1) to keep equilibrium constants valid
+  source_kind: forcing
+- name: pressure
+  aliases: []
+  label: pressure
+  unit: dbar
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: pressure correction applied to interior carbonate equilibrium constants
+  source_kind: forcing
+- name: sea-ice fraction
+  aliases: []
+  label: sea-ice fraction
+  unit: fraction
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: modulates air-sea gas exchange and surface light
+  source_kind: forcing
+- name: atmospheric pCO2
+  aliases: []
+  label: atmospheric pCO2
+  unit: ppmv
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: drives air-sea CO2 flux; prescribed under BGC%BDRD, prognostic (coupled from atmosphere) under BGC%BPRP
+  source_kind: forcing
+- name: NHx + NOy
+  aliases: []
+  label: NHx + NOy
+  unit: kg N/m^2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: dust / iron deposition
+  aliases: []
+  label: dust / iron deposition
+  unit: kg/m^2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: primary atmospheric iron source; a negative or sign-corrupted flux drives Fe negative and collapses the
+    foodweb
+  source_kind: forcing
+- name: river nutrient fluxes
+  aliases: []
+  label: river nutrient fluxes
+  unit: mol/m^2/s (per tracer)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: riverine NO3, PO4, SiO3, DIC, ALK, DOC, DON, DOP, DOFe, Fe; missing river ALK contributes to long-run alkalinity
+    drift
+  source_kind: forcing
+- name: PFT
+  aliases: []
+  label: autotroph/zooplankton/grazing settings
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: autotroph_cnt/zooplankton_cnt/max_grazer_prey_cnt must be internally consistent with the chosen preset
+  source_kind: calibrated
+- name: parm_Fe_bioavail
+  aliases: []
+  label: parm_Fe_bioavail
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: fraction of dissolved Fe that is bioavailable
+  source_kind: calibrated
+- name: parm_Fe_scavenge_rate0
+  aliases: []
+  label: parm_Fe_scavenge_rate0
+  unit: 1/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: iron scavenging rate; strongly modulates global NPP
+  source_kind: calibrated
+- name: Martin-curve length scale
+  aliases: []
+  label: Martin-curve length scale
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: sets depth dependence of particle remineralization
+  source_kind: calibrated
+- name: particulate_flux_ref_depth
+  aliases: []
+  label: particulate_flux_ref_depth
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: reference depth for particulate flux normalization
+  source_kind: calibrated
+- name: NH4
+  aliases:
+  - PO4
+  label: nutrient half-saturation constants
+  unit: mmol/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: N:P stoichiometric ratios
+  aliases: []
+  label: N:P stoichiometric ratios
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Redfield N:P = 16 for most phytoplankton, 50 for diazotrophs
+  source_kind: default
+- name: KFeLig1, KFeLig2
+  aliases: []
+  label: KFeLig1, KFeLig2
+  unit: (L/mol); mmol/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Lig2=0.002 (~2 nM) assumed present everywhere; iron speciation constants are undocumented hardcodes
+  source_kind: default
+- name: xacc=1e-10, maxit=100
+  aliases: []
+  label: xacc=1e-10, maxit=100
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: drtsafe Newton/bisection tolerance and iteration cap for the H+ solver
+  source_kind: default
+- name: initial biogeochemical tracer fields
+  aliases: []
+  label: initial biogeochemical tracer fields
+  unit: mmol/m^3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: all prognostic BGC tracers at simulation start
+  source_kind: user_provided
+- name: restart tracer state
+  aliases: []
+  label: restart tracer state
+  unit: mmol/m^3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: must originate from a MARBL-on run that contains the BGC tracer fields
+  source_kind: user_provided
+- name: BGC
+  aliases: []
+  label: BGC%BDRD diagnostic vs BGC%BPRP prognostic CO2
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: without it MARBL is OFF and no marbl_in / ecosys history is produced; BPRP additionally requires the atmosphere
+    built with prognostic CO2
+  source_kind: user_provided
+- name: PFT_defaults preset
+  aliases: []
+  label: PFT_defaults preset
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: selects predefined PFT configuration and the consistent autotroph/zooplankton counts
+  source_kind: user_provided
+- name: carbon isotopes 13C/14C
+  aliases: []
+  label: carbon isotopes 13C/14C
+  unit: logical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: roughly doubles tracer count and CPU cost
+  source_kind: user_provided
+- name: air-sea gas exchange on/off
+  aliases: []
+  label: air-sea gas exchange on/off
+  unit: logical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: set .false. silently zeroes FG_CO2 / STF_O2
+  source_kind: user_provided
+- name: variable P:C / luxury P uptake
+  aliases: []
+  label: variable P:C / luxury P uptake
+  unit: logical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: off => fixed Redfield P:C
+  source_kind: user_provided
+- name: init_bury_coeff_opt, ladjust_bury_coeff
+  aliases: []
+  label: init_bury_coeff_opt, ladjust_bury_coeff
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: enable ladjust_bury_coeff for long runs (>50 yr) to avoid monotonic alkalinity loss
+  source_kind: user_provided
+- name: spChl_SURF, diatChl_SURF, diazChl_SURF
+  aliases: []
+  label: spChl_SURF, diatChl_SURF, diazChl_SURF
+  unit: mg/m^3
+  role: output
+  file: <case>.pop.h.ecosys.<stream>.nc
+  metric: csi
+  rank: 1
+- name: NO3
+  aliases:
+  - PO4
+  label: dissolved inorganic nutrients
+  unit: mmol/m^3
+  role: output
+  file: <case>.pop.h.ecosys.<stream>.nc
+  metric: pbias
+  rank: 3
+- name: O2
+  aliases: []
+  label: dissolved oxygen
+  unit: mmol/m^3
+  role: output
+  file: <case>.pop.h.ecosys.<stream>.nc
+  metric: csi
+  rank: 4
+- name: DIC
+  aliases:
+  - ALK
+  label: inorganic carbon system
+  unit: mmol/m^3 (DIC); meq/m^3 (ALK)
+  role: output
+  file: <case>.pop.h.ecosys.<stream>.nc
+  metric: csi
+  rank: 5
+- name: photoC_*_zint, vertically integrated
+  aliases: []
+  label: photoC_*_zint, vertically integrated
+  unit: mmol/m^3 cm/s (native, cm-depth-integrated)
+  role: output
+  file: <case>.pop.h.ecosys.<stream>.nc
+  metric: csi
+  rank: 2
+- name: FG_CO2
+  aliases: []
+  label: air-sea CO2 flux
+  unit: nmol/cm^2/s
+  role: output
+  file: <case>.pop.h.ecosys.<stream>.nc
+  metric: csi
+  rank: 6
+- name: POC
+  aliases: []
+  label: POC export production
+  unit: mmol/m^3 cm/s (native)
+  role: output
+  file: <case>.pop.h.ecosys.<stream>.nc
+  metric: csi
+  rank: 7
+decision_handles:
+  FORCING_SOURCE:
+  - NHx + NOy
+  - PAR
+  - SSS
+  - SST
+  - atmospheric pCO2
+  - dust / iron deposition
+  - pressure
+  - river nutrient fluxes
+  - sea-ice fraction
+  UNIT_SYSTEM:
+  - SST
+  PARAMETER_SELECTION:
+  - KFeLig1, KFeLig2
+  - Martin-curve length scale
+  - N:P stoichiometric ratios
+  - NH4
+  - PFT
+  - PO4
+  - parm_Fe_bioavail
+  - parm_Fe_scavenge_rate0
+  - particulate_flux_ref_depth
+  - xacc=1e-10, maxit=100
+  BOUNDARY_CONDITIONS:
+  - BGC
+  - PFT_defaults preset
+  - air-sea gas exchange on/off
+  - carbon isotopes 13C/14C
+  - init_bury_coeff_opt, ladjust_bury_coeff
+  - initial biogeochemical tracer fields
+  - restart tracer state
+  - variable P:C / luxury P uptake
+dependencies:
+  POC:
+  - POC
+  RDOM: []
+  DOM:
+  - DOC
+  - DON
+  PAR: []
+  NO3: []
+  NH4: []
+  PO4: []
+failure_patterns:
+- id: dt_001
+  stage: s1_namelist_preparation
+  failure_domain: compset_namelist
+  root_cause: BUILD
+  regex: no MARBL init lines; missing ecosys history stream
+  severity: fatal
+- id: dt_002
+  stage: s1_namelist_preparation
+  failure_domain: compset_namelist
+  root_cause: RUNTIME
+  regex: autotroph_cnt|PFT_defaults
+  severity: fatal
+- id: dt_003
+  stage: s1_namelist_preparation
+  failure_domain: compset_namelist
+  root_cause: BUILD
+  regex: FG_CO2 == 0 globally
+  severity: silent
+- id: dt_004
+  stage: s2_tavg_contents
+  failure_domain: tavg_output
+  root_cause: OTHER
+  regex: tracer not in history file but exists in marbl_in
+  severity: silent
+- id: dt_005
+  stage: s1_namelist_preparation
+  failure_domain: forcing_inputs
+  root_cause: IO_FORMAT
+  regex: cannot open forcing file|atm_co2|dust_flux
+  severity: fatal
+- id: dt_006
+  stage: s5_npp_diagnostics
+  failure_domain: tracer_pathology
+  root_cause: OTHER
+  regex: Fe < 0 |plankton crash|spC = NaN
+  severity: fatal
+- id: dt_007
+  stage: s5_npp_diagnostics
+  failure_domain: tracer_pathology
+  root_cause: NUMERICAL
+  regex: NaN in spC|diatC|diazC
+  severity: fatal
+- id: dt_008
+  stage: s3_cesm_run
+  failure_domain: coupling
+  root_cause: OTHER
+  regex: drift in DIC, ALK, or NO3 over multi-year integration
+  severity: silent
+- id: dt_009
+  stage: s3_cesm_run
+  failure_domain: restart
+  root_cause: INITIALIZATION
+  regex: tracer not found|init file inconsistent|TRACER_MODULE_NAME
+  severity: fatal
+- id: dt_010
+  stage: s1_namelist_preparation
+  failure_domain: compset_namelist
+  root_cause: RUNTIME
+  regex: no atm-ocn CO2 exchange logged in cpl.log
+  severity: silent
+- id: dt_011
+  stage: s4_tracer_extraction
+  failure_domain: tavg_output
+  root_cause: OTHER
+  regex: no nmonth1 history files
+  severity: silent
+- id: dt_012
+  stage: s7_observational_comparison
+  failure_domain: validation_honesty
+  root_cause: IO_FORMAT
+  regex: scorecard exists with no woa_compare ref
+  severity: silent
+- id: dt_013
+  stage: s5_npp_diagnostics
+  failure_domain: tracer_pathology
+  root_cause: RUNTIME
+  regex: NPP outside [5, 200] PgC/yr
+  severity: silent
+- id: dt_014
+  stage: s4_tracer_extraction
+  failure_domain: coupling
+  root_cause: OTHER
+  regex: ALK monotonic decrease|omega_calc < 1 globally
+  severity: silent
+- id: dt_015
+  stage: s6_run_validation
+  failure_domain: tracer_pathology
+  root_cause: OTHER
+  regex: STF_O2 > 1e-3 in normal cells
+  severity: fatal
+- id: dt_016
+  stage: s7_observational_comparison
+  failure_domain: validation_honesty
+  root_cause: NUMERICAL
+  regex: RMSE = nan for Atlantic|Pacific|Indian|Southern
+  severity: silent
+calibration:
+  params:
+  - PFT
+  - parm_Fe_bioavail
+  - parm_Fe_scavenge_rate0
+  - Martin-curve length scale
+  - particulate_flux_ref_depth
+  - NH4
+  targets:
+  - spChl_SURF, diatChl_SURF, diazChl_SURF
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

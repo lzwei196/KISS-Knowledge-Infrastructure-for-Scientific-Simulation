@@ -1,0 +1,439 @@
+schema: kimem-profile-0.1
+model: GenX
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/build_demand_data.py
+  stage: null
+  function: config_generation
+- path: tools/build_fuels_data.py
+  stage: null
+  function: validation
+- path: tools/build_generators_variability.py
+  stage: null
+  function: output_processing
+- path: tools/build_network.py
+  stage: null
+  function: forcing_prep
+- path: tools/build_resources.py
+  stage: null
+  function: unit_conversion
+- path: tools/configure_policies.py
+  stage: null
+  function: config_generation
+- path: tools/configure_settings.py
+  stage: null
+  function: output_processing
+- path: tools/parse_results.py
+  stage: null
+  function: output_processing
+- path: tools/run_genx.py
+  stage: null
+  function: config_generation
+- path: tools/run_tdr.py
+  stage: null
+  function: forcing_prep
+- path: tools/setup_case_from_template.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: hourly zonal electricity demand
+  aliases: []
+  label: hourly zonal electricity demand
+  unit: MW
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: right-hand side of the hourly zonal power-balance constraint; Time_Index is 1-indexed, off-by-one biases
+    dispatch
+  source_kind: forcing
+- name: incl. hydro inflow as fraction of installed capacity
+  aliases: []
+  label: incl. hydro inflow as fraction of installed capacity
+  unit: fraction [0,1]
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: caps hourly VRE / must-run dispatch; column headers must match a Resource id case-sensitively; thermal/battery
+    typically 1.0
+  source_kind: forcing
+- name: hourly fuel prices
+  aliases: []
+  label: hourly fuel prices
+  unit: USD/MMBtu
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: drives variable fuel cost = price x heat rate; mandatory 'None' fuel column for zero-emission resources
+  source_kind: forcing
+- name: fuel CO2 emission intensity
+  aliases: []
+  label: fuel CO2 emission intensity
+  unit: tonnes CO2/MMBtu
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: must share HHV/LHV basis with heat rates; row-1 zeroing or shifting silently zeroes emissions
+  source_kind: user_provided
+- name: annualised investment, fixed O&M, variable O&M costs
+  aliases: []
+  label: annualised investment, fixed O&M, variable O&M costs
+  unit: 'USD/MW-yr; USD/MW-yr; USD/MWh (storage energy: USD/MWh-yr)'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: annualise overnight capex by CRF, not raw overnight cost
+  source_kind: user_provided
+- name: thermal heat rate, ramp limits, min power, start cost, up/down time
+  aliases: []
+  label: thermal heat rate, ramp limits, min power, start cost, up/down time
+  unit: MMBtu/MWh; fraction/hr; MW; USD/MW; hours
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: heat rate in MMBtu/MWh (1 = 3412 BTU/kWh); authoring in BTU/kWh makes fuel ~1000x too cheap
+  source_kind: user_provided
+- name: one-way charge/discharge efficiency, self-discharge, min/max duration
+  aliases: []
+  label: one-way charge/discharge efficiency, self-discharge, min/max duration
+  unit: fraction; fraction/timestep; hours
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: round-trip efficiency = Eff_Up x Eff_Down (one-way = sqrt of catalogue round-trip); Self_Disch is per-timestep
+    fraction; model-internal default VirtualChargeDischargeCost=1 USD/MWh (src/configure_settings/configure_settings.jl)
+    silently applies a $1/MWh penalty on virtual charge/discharge that pertu
+  source_kind: user_provided
+- name: transmission topology, line max flow, loss model, reactance
+  aliases: []
+  label: transmission topology, line max flow, loss model, reactance
+  unit: MW; fraction; ohms / kV
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: loss as fraction (0.012 = 1.2%); Reactance/Ohms/kV required only when DC_OPF=1
+  source_kind: user_provided
+- name: VOLL
+  aliases: []
+  label: value of lost load
+  unit: USD/MWh (segments as fractions of VOLL / of demand)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: VOLL too low relative to capex causes optimiser to shed load (cNSE>0)
+  source_kind: user_provided
+- name: power and storage energy
+  aliases: []
+  label: power and storage energy
+  unit: MW; MWh
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: starting capacity entering the build/retire decision; carried as vEXISTINGCAP across stages when MultiStage=1
+  source_kind: user_provided
+- name: representative-period structure and sub-period weights
+  aliases: []
+  label: representative-period structure and sub-period weights
+  unit: count; hours
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Sub_Weights must sum to total modelled hours T (e.g. 8760); 8736 vs 8760 shifts every weighted annual figure
+    ~0.3%
+  source_kind: user_provided
+- name: off / integer-clustered / linearised-clustered
+  aliases: []
+  label: off / integer-clustered / linearised-clustered
+  unit: enum 0/1/2
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: structural; UCommit=1 integer MILP can hit TIME_LIMIT, UCommit=2 linearises
+  source_kind: user_provided
+- name: network expansion, transmission loss model, DC-OPF
+  aliases: []
+  label: network expansion, transmission loss model, DC-OPF
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: DC_OPF=1 requires Reactance and a connected zone graph; Trans_Loss_Segments defaults to 1 (single absolute-value
+    loss term) if unset
+  source_kind: user_provided
+- name: representative-period clustering
+  aliases: []
+  label: representative-period clustering
+  unit: enum 0/1
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: lossy; use full 8760 for ramping / rare-event / reliability studies
+  source_kind: user_provided
+- name: internal GW/$M conditioning
+  aliases: []
+  label: internal GW/$M conditioning
+  unit: enum 0/1
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'ParameterScale=1 is numerical conditioning only (ModelScalingFactor=1e3) — inputs and reported capacity
+    stay in MW; MultiStage perfect-foresight DDP scales LP by #stages'
+  source_kind: user_provided
+- name: CO2
+  aliases: []
+  label: mass or rate-based
+  unit: Mtonnes CO2/yr or tonnes/MWh
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: near-zero mass cap with no zero-emission tech causes INFEASIBLE
+  source_kind: user_provided
+- name: RPS
+  aliases:
+  - CES
+  label: energy share requirement
+  unit: fraction of demand; fraction of peak; MW; kt/yr
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: each active policy adds a constraint shaping the least-cost portfolio; over-constraint causes INFEASIBLE
+  source_kind: user_provided
+- name: installed_capacity
+  aliases: []
+  label: installed_capacity
+  unit: MW (storage energy MWh)
+  role: output
+  file: capacity.csv
+  metric: spearman
+  rank: 1
+- name: objective_total_system_cost
+  aliases: []
+  label: objective_total_system_cost
+  unit: USD
+  role: output
+  file: costs.csv / status.csv
+  metric: pbias
+  rank: 3
+- name: hourly_dispatch
+  aliases: []
+  label: hourly_dispatch
+  unit: MW
+  role: output
+  file: power.csv
+  metric: nse
+  rank: 4
+- name: zonal_marginal_price
+  aliases: []
+  label: zonal_marginal_price
+  unit: USD/MWh
+  role: output
+  file: prices.csv
+  metric: pbias
+  rank: 5
+- name: co2_emissions
+  aliases: []
+  label: co2_emissions
+  unit: tonnes CO2 (CO2_price USD/tonne)
+  role: output
+  file: emissions.csv / emissions_plant.csv
+  metric: pbias
+  rank: 6
+- name: storage_state_of_charge
+  aliases: []
+  label: storage_state_of_charge
+  unit: MWh
+  role: output
+  file: storage.csv / storagebal_duals.csv
+  metric: nse
+  rank: 7
+- name: non_served_energy
+  aliases: []
+  label: non_served_energy
+  unit: MW
+  role: output
+  file: nse.csv
+  metric: pbias
+  rank: 2
+decision_handles:
+  FORCING_SOURCE:
+  - hourly fuel prices
+  - hourly zonal electricity demand
+  - incl. hydro inflow as fraction of installed capacity
+  PARAMETER_SELECTION:
+  - VOLL
+  - annualised investment, fixed O&M, variable O&M costs
+  - fuel CO2 emission intensity
+  - one-way charge/discharge efficiency, self-discharge, min/max duration
+  - thermal heat rate, ramp limits, min power, start cost, up/down time
+  - transmission topology, line max flow, loss model, reactance
+  BOUNDARY_CONDITIONS:
+  - CES
+  - CO2
+  - RPS
+  - internal GW/$M conditioning
+  - off / integer-clustered / linearised-clustered
+  - power and storage energy
+  - representative-period structure and sub-period weights
+  PHYSICS_OPTIONS:
+  - network expansion, transmission loss model, DC-OPF
+  SPATIAL_DOMAIN:
+  - representative-period clustering
+dependencies:
+  CO2: []
+  VRE: []
+failure_patterns:
+- id: gx_001
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gx_002
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: gx_003
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gx_004
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gx_005
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gx_006
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: gx_007
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gx_008
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: gx_009
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gx_010
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gx_011
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: gx_012
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gx_013
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gx_014
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gx_015
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: gx_016
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: gx_017
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gx_018
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gx_019
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: gx_020
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gx_021
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gx_022
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gx_023
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gx_024
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'

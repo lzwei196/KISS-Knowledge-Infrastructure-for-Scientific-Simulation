@@ -1,0 +1,385 @@
+schema: kimem-profile-0.1
+model: MAM4
+ki_dir: <server-root>
+stages:
+- s0_modal_scheme
+- s1_emissions
+- s5_validation
+- s6_diagnostics
+- s7_aerosol_cloud_coupling
+operators:
+- path: tools/compare_to_aerocom.py
+  stage: null
+  function: validation
+- path: tools/extract_aerosol_diagnostics.py
+  stage: null
+  function: unit_conversion
+- path: tools/plot_aerosol_burden.py
+  stage: null
+  function: output_processing
+- path: tools/setup_aerosol_emissions.py
+  stage: null
+  function: forcing_prep
+- path: tools/validate_mam4_run.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: BC
+  aliases:
+  - POM
+  - SO2
+  - DMS
+  label: Prescribed primary aerosol + precursor surface emissions
+  unit: 'kg/m2/s (mass), #/m2/s (number)'
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Emission-file grid suffix must match ATM_GRID or init aborts. CYCLICAL repeats one year; SERIAL is transient.
+  source_kind: forcing
+- name: volcanic SO2, aircraft, lightning
+  aliases: []
+  label: volcanic SO2, aircraft, lightning
+  unit: kg/m2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Continuous-volcanic injection files carry an altitude axis in km, not m; mislabeling injects SO2 at the
+    wrong altitude.
+  source_kind: forcing
+- name: Online dust mass + number
+  aliases: []
+  label: Online dust mass + number
+  unit: 'kg/kg, #/kg'
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Active in B/active-land compsets; srf_emis_specifier entries for dust have no effect.
+  source_kind: forcing
+- name: Online sea-salt mass + number
+  aliases: []
+  label: Online sea-salt mass + number
+  unit: 'kg/kg, #/kg'
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Active in B/active-land compsets; srf_emis_specifier entries for sea salt have no effect.
+  source_kind: forcing
+- name: O3
+  aliases:
+  - OH
+  - NO3
+  - HO2
+  label: Prescribed gas-phase oxidant fields
+  unit: mol/mol
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: RH
+  aliases: []
+  label: Host meteorology consumed each timestep
+  unit: K, Pa, fraction, m/s, kg/kg/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Convective transport/removal reads deep+shallow convection mass fluxes owned by the convection schemes;
+    coupling is via pbuf, not an explicit interface.
+  source_kind: forcing
+- name: with lower/upper bounds dgnumlo/dgnumhi
+  aliases: []
+  label: with lower/upper bounds dgnumlo/dgnumhi
+  unit: m, dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Mode INDICES are not size-ordered: 1=accumulation, 2=Aitken, 3=coarse, 4=primary-carbon. Sort by diameter,
+    not index.'
+  source_kind: default
+- name: kappa
+  aliases: []
+  label: kappa
+  unit: kg/m3, dimensionless, complex index
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: extinction, absorption, asymmetry polynomial coefficients
+  aliases: []
+  label: extinction, absorption, asymmetry polynomial coefficients
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: n_so4_monolayers_pcage=8, monolayer thickness 4.76e-10 m
+  aliases: []
+  label: n_so4_monolayers_pcage=8, monolayer thickness 4.76e-10 m
+  unit: monolayers, m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Sets the SO4 coating shell thickness that ages mode-4 aerosol into mode 1.
+  source_kind: default
+- name: H2SO4
+  aliases: []
+  label: qh2so4_cutoff ~4.0e-16 mol/mol
+  unit: mol/mol
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: dust_emis_fact, seasalt_emis_scale
+  aliases: []
+  label: dust_emis_fact, seasalt_emis_scale
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Initial interstitial + cloud-borne mass and number per mode/species
+  aliases: []
+  label: Initial interstitial + cloud-borne mass and number per mode/species
+  unit: 'kg/kg, #/kg'
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Insufficient spinup leaves month-1 climatology unrepresentative; run >=1 year and discard the first month.
+  source_kind: user_provided
+- name: ntot_amode, pp_*_mam4* mechanism
+  aliases: []
+  label: ntot_amode, pp_*_mam4* mechanism
+  unit: selector
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Wrong variant silently changes the species/tracer set.
+  source_kind: user_provided
+- name: use_aero_for_droplet, modal_accum_coarse_exch, convproc_do_deep/shallow/gas, clim_modal_aero_top_press,
+    history_aerosol/history_aero_optics
+  aliases: []
+  label: use_aero_for_droplet, modal_accum_coarse_exch, convproc_do_deep/shallow/gas, clim_modal_aero_top_press,
+    history_aerosol/history_aero_optics
+  unit: logical/real selector
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Disabling activation collapses droplet number to a fixed value while radiation still reads aerosol; history_aerosol=.true.
+    is required to emit BURDEN*/AOD* diagnostics.
+  source_kind: user_provided
+- name: prescribed_strataero_file/type/cycle_yr/use_chemtrop
+  aliases: []
+  label: prescribed_strataero_file/type/cycle_yr/use_chemtrop
+  unit: selector
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: hist_nhtfrq
+  aliases: []
+  label: hist_nhtfrq
+  unit: selector / s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Sub-month runs with the default monthly tape write no h0 file; reducing atm_dt below ~600 s can destabilize
+    the nucleation solver.
+  source_kind: user_provided
+- name: num_a
+  aliases: []
+  label: num_a
+  unit: '#/kg dry air'
+  role: output
+  file: CAM history tape (cam.h0/.h1) and restart
+  metric: nse
+  rank: 1
+- name: '{species}_a{mode} / {species}_c{mode}'
+  aliases: []
+  label: '{species}_a{mode} / {species}_c{mode}'
+  unit: kg/kg dry air
+  role: output
+  file: CAM history tape and restart
+  metric: nse
+  rank: 2
+- name: BURDENBC
+  aliases:
+  - BURDENPOM
+  - BURDENSOA
+  - BURDENSO4
+  - BURDENDUST
+  label: BURDENBC / BURDENPOM / BURDENSOA / BURDENSO4 / BURDENDUST / BURDENSEASALT
+  unit: kg/m2
+  role: output
+  file: CAM history tape h0
+  metric: csi
+  rank: 3
+- name: AODVIS
+  aliases:
+  - AODDUST
+  label: AODVIS / AODDUST
+  unit: dimensionless
+  role: output
+  file: CAM history tape h0
+  metric: csi
+  rank: 4
+- name: Nd, from activation
+  aliases: []
+  label: Nd, from activation
+  unit: '#/kg or #/cm3'
+  role: output
+  file: CAM history tape h0
+  metric: csi
+  rank: 5
+decision_handles:
+  FORCING_SOURCE:
+  - BC
+  - DMS
+  - HO2
+  - NO3
+  - O3
+  - OH
+  - Online dust mass + number
+  - Online sea-salt mass + number
+  - POM
+  - RH
+  - SO2
+  - volcanic SO2, aircraft, lightning
+  PARAMETER_SELECTION:
+  - H2SO4
+  - dust_emis_fact, seasalt_emis_scale
+  - extinction, absorption, asymmetry polynomial coefficients
+  - kappa
+  - n_so4_monolayers_pcage=8, monolayer thickness 4.76e-10 m
+  - with lower/upper bounds dgnumlo/dgnumhi
+  BOUNDARY_CONDITIONS:
+  - Initial interstitial + cloud-borne mass and number per mode/species
+  - hist_nhtfrq
+  - ntot_amode, pp_*_mam4* mechanism
+  - prescribed_strataero_file/type/cycle_yr/use_chemtrop
+  PHYSICS_OPTIONS:
+  - use_aero_for_droplet, modal_accum_coarse_exch, convproc_do_deep/shallow/gas, clim_modal_aero_top_press, history_aerosol/history_aero_optics
+dependencies:
+  POM:
+  - BURDENBC
+  - BURDENPOM
+  BC: []
+  NPF: []
+failure_patterns:
+- id: dt_001
+  stage: s6_diagnostics
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_002
+  stage: s6_diagnostics
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_003
+  stage: s6_diagnostics
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s1_emissions
+  failure_domain: dependency_mismatch
+  root_cause: IO_FORMAT
+  regex: ENDRUN|file.*emis|dimension.*lat|dimension.*lon
+  severity: fatal
+- id: dt_005
+  stage: s8_aerocom
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_006
+  stage: s1_emissions
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: s4_run
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: NaN|Inf.*num_a2|microp_aero.*NaN|nucleat
+  severity: fatal
+- id: dt_008
+  stage: s1_emissions
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s5_validate
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s5_validate
+  failure_domain: runtime
+  root_cause: PARAMETER
+  regex: null
+  severity: degraded
+- id: dt_011
+  stage: s2_strataero
+  failure_domain: path_resolution
+  root_cause: IO_FORMAT
+  regex: ENDRUN.*prescribed_strataero|strataero.*not.*found
+  severity: fatal
+- id: dt_012
+  stage: s4_run
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: NaN.*ndrop|activate_modal.*NaN|supersat.*neg
+  severity: fatal
+- id: dt_013
+  stage: s5_validate
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_014
+  stage: s3_optics
+  failure_domain: path_resolution
+  root_cause: RUNTIME
+  regex: ENDRUN.*physprops|optics.*not.*found|rrtmg.*missing
+  severity: fatal
+- id: dt_015
+  stage: s0_config
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+- id: dt_aerocom_obs
+  stage: s8_aerocom
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: null
+  severity: blocking
+- id: dt_history_freq
+  stage: s4_run
+  failure_domain: runtime
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+calibration:
+  params:
+  - dust_emis_fact, seasalt_emis_scale
+  targets:
+  - num_a
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

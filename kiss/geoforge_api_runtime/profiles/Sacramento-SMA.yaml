@@ -1,0 +1,560 @@
+schema: kimem-profile-0.1
+model: Sacramento-SMA
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_forcing
+- s2_namelist
+- s3_execution
+- s4_output_parsing
+- s5_validation
+operators:
+- path: tools/build_sacsma_namelist.py
+  stage: null
+  function: config_generation
+- path: tools/convert_forcing_to_sacsma.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_sacsma_output.py
+  stage: null
+  function: spatial_processing
+- path: tools/run_sacsma.py
+  stage: null
+  function: config_generation
+- path: tools/validate_sacsma.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: prcp_rate
+  aliases: []
+  label: prcp_rate
+  unit: mm/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Liquid precipitation RATE, not depth; multiplied by model_timestep seconds to get per-step depth. Typical
+    1e-7 to 5e-5 mm/s (~0.01-4 mm/day).
+  source_kind: forcing
+- name: pet_rate
+  aliases: []
+  label: pet_rate
+  unit: mm/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Potential ET RATE; same rate convention as precip. Typical 1e-7 to 1e-4 mm/s. PET is a required external
+    driver, not computed.
+  source_kind: forcing
+- name: tavg_degC
+  aliases: []
+  label: tavg_degC
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Mean air temperature; must be Celsius (not Kelvin). Echoed to output (tair); standalone ET path does not
+    use frozen-ground temperature physics.
+  source_kind: forcing
+- name: uztwm
+  aliases: []
+  label: uztwm
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Upper-zone tension water max (range 10-300).
+  source_kind: calibrated
+- name: uzfwm
+  aliases: []
+  label: uzfwm
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Upper-zone free water max (5-150).
+  source_kind: calibrated
+- name: lztwm
+  aliases: []
+  label: lztwm
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Lower-zone tension water max (10-500).
+  source_kind: calibrated
+- name: lzfsm
+  aliases: []
+  label: lzfsm
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Lower-zone free supplemental max (5-400).
+  source_kind: calibrated
+- name: lzfpm
+  aliases: []
+  label: lzfpm
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Lower-zone free primary max (10-1000).
+  source_kind: calibrated
+- name: adimp
+  aliases: []
+  label: adimp
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Additional impervious area (saturated variable source), 0.0-0.4. Couples with pctim via PAREA = 1 - adimp
+    - pctim.
+  source_kind: calibrated
+- name: uzk
+  aliases: []
+  label: uzk
+  unit: 1/d
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Upper-zone free-water (interflow) recession, 0.1-0.95.
+  source_kind: calibrated
+- name: lzpk
+  aliases: []
+  label: lzpk
+  unit: 1/d
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: LZ primary baseflow recession, 0.001-0.05.
+  source_kind: calibrated
+- name: lzsk
+  aliases: []
+  label: lzsk
+  unit: 1/d
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: LZ supplemental baseflow recession, 0.01-0.4.
+  source_kind: calibrated
+- name: zperc
+  aliases: []
+  label: zperc
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Maximum percolation rate coefficient, 1-350.
+  source_kind: calibrated
+- name: rexp
+  aliases: []
+  label: rexp
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Percolation curve exponent, 1-5.
+  source_kind: calibrated
+- name: pctim
+  aliases: []
+  label: pctim
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Permanent impervious fraction, 0-0.05.
+  source_kind: calibrated
+- name: pfree
+  aliases: []
+  label: pfree
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Fraction of percolation going directly to LZ free water, 0-0.6.
+  source_kind: calibrated
+- name: riva
+  aliases: []
+  label: riva
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Riparian-vegetation fraction (extra ET), 0-0.2.
+  source_kind: calibrated
+- name: side
+  aliases: []
+  label: side
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Baseflow loss to deep groundwater sink, 0-0.5. side > 0 breaks closure-to-channel.
+  source_kind: calibrated
+- name: rserv
+  aliases: []
+  label: rserv
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: LZ free water locked from LZ tension transfer (~0.3); appears in inferred SAVED = rserv*(lzfpm+lzfsm).
+  source_kind: calibrated
+- name: hru_area
+  aliases: []
+  label: hru_area
+  unit: relative weight
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Areal weight for multi-HRU basin averaging; total_area is the sum and must be set before area-weighted combined
+    output is valid.
+  source_kind: user_provided
+- name: uztwc
+  aliases: []
+  label: uztwc
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Upper-zone tension content at start. Cold start defaults to 0 for all six storages.
+  source_kind: user_provided
+- name: uzfwc
+  aliases: []
+  label: uzfwc
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Upper-zone free water content at start.
+  source_kind: user_provided
+- name: lztwc
+  aliases: []
+  label: lztwc
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Lower-zone tension content at start.
+  source_kind: user_provided
+- name: lzfsc
+  aliases: []
+  label: lzfsc
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Lower-zone free supplemental content at start.
+  source_kind: user_provided
+- name: lzfpc
+  aliases: []
+  label: lzfpc
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Lower-zone free primary content at start.
+  source_kind: user_provided
+- name: adimc
+  aliases: []
+  label: adimc
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Additional-impervious-area water content at start; post-step clamp enforces adimc >= uztwc.
+  source_kind: user_provided
+- name: model_timestep
+  aliases: []
+  label: model_timestep
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Integration timestep in seconds; controls per-day recession scaling (DT = model_timestep/86400). Daily (86400)
+    recommended; 21600 operational typical.
+  source_kind: user_provided
+- name: n_hrus
+  aliases: []
+  label: n_hrus
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Number of lumped sub-areas; each parameter row must carry exactly n_hrus values.
+  source_kind: user_provided
+- name: start_datehr / end_datehr
+  aliases: []
+  label: start_datehr / end_datehr
+  unit: YYYYMMDDHH
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: 'Simulation window. Backward-looking / right-edge convention: a record is the window ENDING at the stamped
+    time (hr=12 = local-noon-ending for daily).'
+  source_kind: user_provided
+- name: warm_start_run
+  aliases: []
+  label: warm_start_run
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 1 reads the restart state file (initial_conditions); 0 cold-starts all six storages at zero.
+  source_kind: user_provided
+- name: write_states
+  aliases: []
+  label: write_states
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 1 writes final per-HRU storage state for chaining/spin-up.
+  source_kind: user_provided
+- name: output_hrus
+  aliases: []
+  label: output_hrus
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 1 also writes per-HRU outputs in addition to the area-weighted basin-average file.
+  source_kind: user_provided
+- name: tci
+  aliases: []
+  label: tci
+  unit: mm/dt
+  role: output
+  file: per-HRU output file / area-weighted combined output file
+  metric: nse
+  rank: 3
+- name: qs
+  aliases: []
+  label: qs
+  unit: mm/dt
+  role: output
+  file: per-HRU output file
+  metric: nse
+  rank: 1
+- name: qg
+  aliases: []
+  label: qg
+  unit: mm/dt
+  role: output
+  file: per-HRU output file
+  metric: nse
+  rank: 4
+- name: eta
+  aliases: []
+  label: eta
+  unit: mm/dt
+  role: output
+  file: per-HRU output file
+  metric: nse
+  rank: 2
+- name: mass_bal
+  aliases: []
+  label: mass_bal
+  unit: mm
+  role: output
+  file: mass_bal.csv
+  metric: null
+  rank: null
+decision_handles:
+  FORCING_SOURCE:
+  - pet_rate
+  - prcp_rate
+  - tavg_degC
+  PARAMETER_SELECTION:
+  - adimp
+  - hru_area
+  - lzfpm
+  - lzfsm
+  - lzpk
+  - lzsk
+  - lztwm
+  - pctim
+  - pfree
+  - rexp
+  - riva
+  - rserv
+  - side
+  - uzfwm
+  - uzk
+  - uztwm
+  - zperc
+  BOUNDARY_CONDITIONS:
+  - adimc
+  - lzfpc
+  - lzfsc
+  - lztwc
+  - model_timestep
+  - n_hrus
+  - output_hrus
+  - uzfwc
+  - uztwc
+  - warm_start_run
+  - write_states
+  TEMPORAL_CONFIG:
+  - start_datehr / end_datehr
+dependencies: {}
+failure_patterns:
+- id: sac_dt_001
+  stage: build
+  failure_domain: missing_dependency
+  root_cause: BUILD
+  regex: gfortran.*command not found
+  severity: blocker
+- id: sac_dt_002
+  stage: build
+  failure_domain: missing_dependency
+  root_cause: BUILD
+  regex: Could NOT find.*Fortran
+  severity: blocker
+- id: sac_dt_003
+  stage: build
+  failure_domain: build_artifact
+  root_cause: BUILD
+  regex: ''
+  severity: blocker
+- id: sac_dt_004
+  stage: s2_namelist
+  failure_domain: namelist_parse
+  root_cause: IO_FORMAT
+  regex: namelist|END=|reading
+  severity: blocker
+- id: sac_dt_005
+  stage: s2_namelist
+  failure_domain: path_resolution
+  root_cause: IO_FORMAT
+  regex: No such file or directory
+  severity: blocker
+- id: sac_dt_006
+  stage: s2_namelist
+  failure_domain: param_count
+  root_cause: INITIALIZATION
+  regex: end-of-file.*read
+  severity: blocker
+- id: sac_dt_007
+  stage: s2_namelist
+  failure_domain: param_count
+  root_cause: PARAMETER
+  regex: ''
+  severity: silent
+- id: sac_dt_008
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: sac_dt_009
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: sac_dt_010
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: sac_dt_011
+  stage: s1_forcing
+  failure_domain: column_schema
+  root_cause: RUNTIME
+  regex: severe.*24|severe.*59
+  severity: blocker
+- id: sac_dt_012
+  stage: s1_forcing
+  failure_domain: time_alignment
+  root_cause: IO_FORMAT
+  regex: unexpected end of file
+  severity: blocker
+- id: sac_dt_013
+  stage: s1_forcing
+  failure_domain: time_alignment
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: sac_dt_014
+  stage: s3_execute
+  failure_domain: runtime
+  root_cause: INITIALIZATION
+  regex: ''
+  severity: low
+- id: sac_dt_015
+  stage: s3_execute
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: low
+- id: sac_dt_016
+  stage: s3_execute
+  failure_domain: numerics
+  root_cause: PARAMETER
+  regex: ''
+  severity: silent
+- id: sac_dt_017
+  stage: s4_output
+  failure_domain: water_balance
+  root_cause: OTHER
+  regex: ''
+  severity: low
+- id: sac_dt_018
+  stage: s4_output
+  failure_domain: file_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: blocker
+- id: sac_dt_019
+  stage: s5_validate
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: sac_dt_021
+  stage: s3_execute
+  failure_domain: upstream_bug
+  root_cause: BUILD
+  regex: found the starting date in only.*0.*out of
+  severity: blocker
+- id: sac_dt_020
+  stage: s5_validate
+  failure_domain: domain_mismatch
+  root_cause: OUTPUT
+  regex: ''
+  severity: blocker
+calibration:
+  params:
+  - uztwm
+  - uzfwm
+  - lztwm
+  - lzfsm
+  - lzfpm
+  - adimp
+  - uzk
+  - lzpk
+  - lzsk
+  - zperc
+  - rexp
+  - pctim
+  - pfree
+  - riva
+  - side
+  - rserv
+  targets:
+  - qs
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

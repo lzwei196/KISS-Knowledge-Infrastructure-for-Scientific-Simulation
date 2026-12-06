@@ -1,0 +1,220 @@
+schema: kimem-profile-0.1
+model: rioxarray
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/clip_raster.py
+  stage: null
+  function: spatial_processing
+- path: tools/extract_point_series.py
+  stage: null
+  function: forcing_prep
+- path: tools/interpolate_nodata.py
+  stage: null
+  function: spatial_processing
+- path: tools/merge_rasters.py
+  stage: null
+  function: parameter_estimation
+- path: tools/read_raster.py
+  stage: null
+  function: spatial_processing
+- path: tools/reproject_raster.py
+  stage: null
+  function: parameter_estimation
+- path: tools/resample_raster.py
+  stage: null
+  function: spatial_processing
+- path: tools/write_cog.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: GeoTIFF
+  aliases: []
+  label: GeoTIFF
+  unit: null
+  role: input
+  group: rasters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Single- or multi-band raster with embedded CRS (PROJ.4 / WKT),
+
+    geotransform, and nodata tag.
+
+    '
+- name: COG
+  aliases: []
+  label: Cloud-Optimized GeoTIFF
+  unit: null
+  role: input
+  group: rasters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Tiled GeoTIFF with internal overviews, suitable for HTTP byte-range
+
+    reads. Read like any GeoTIFF; write with driver="COG".
+
+    '
+- name: NetCDF
+  aliases: []
+  label: NetCDF
+  unit: null
+  role: input
+  group: rasters
+  decision_category: PARAMETER_SELECTION
+  trap: 'CF-compliant NetCDF with grid_mapping variable. Always open with
+
+    decode_coords="all" so CRS attaches. Multi-variable Datasets supported.
+
+    '
+- name: HDF
+  aliases:
+  - MODIS
+  label: HDF / MODIS
+  unit: null
+  role: input
+  group: rasters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Often contains multiple subdatasets; use --variable to pick one.
+
+    '
+- name: Virtual Raster
+  aliases: []
+  label: Virtual Raster
+  unit: null
+  role: input
+  group: rasters
+  decision_category: PARAMETER_SELECTION
+  trap: 'GDAL VRT (XML wrapper around tiled or virtual rasters).
+
+    '
+decision_handles:
+  PARAMETER_SELECTION:
+  - COG
+  - GeoTIFF
+  - HDF
+  - MODIS
+  - NetCDF
+  - Virtual Raster
+dependencies: {}
+failure_patterns:
+- id: missing_crs_after_open
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: clip_box_empty
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: categorical_smeared_by_bilinear
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: nodata_lost_on_write
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: netcdf_y_flipped
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: open_returns_list
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: missing_units_after_mask_and_scale
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: merge_mixed_crs
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dst_resolution_wrong_units
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: pep_668_install_blocked
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: gdal_proj_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: clip_geometry_wrong_crs
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: cog_driver_unavailable
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dask_write_deadlock
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: utm_estimate_wrong_hemisphere
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: reproject_no_band_dim
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: transform_bounds_curved_proj
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: nan_persists_after_interpolate_na
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'inputs: from the manifest (no dag.yaml inputs)'
+- 'outputs: from the manifest (no dag.yaml outputs; no units)'
+- 'dependencies: no influence edges; stage order only'

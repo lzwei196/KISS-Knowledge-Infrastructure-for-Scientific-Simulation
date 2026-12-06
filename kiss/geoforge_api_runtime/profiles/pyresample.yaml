@@ -1,0 +1,196 @@
+schema: kimem-profile-0.1
+model: pyresample
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/_common.py
+  stage: null
+  function: other
+- path: tools/_make_figure.py
+  stage: null
+  function: validation
+- path: tools/cache_bilinear_info.py
+  stage: null
+  function: output_processing
+- path: tools/filter_swath.py
+  stage: null
+  function: spatial_processing
+- path: tools/load_area_yaml.py
+  stage: null
+  function: config_generation
+- path: tools/load_cf_area.py
+  stage: null
+  function: spatial_processing
+- path: tools/load_raster_area.py
+  stage: null
+  function: spatial_processing
+- path: tools/make_area_def.py
+  stage: null
+  function: unit_conversion
+- path: tools/make_dynamic_area.py
+  stage: null
+  function: unit_conversion
+- path: tools/make_swath_def.py
+  stage: null
+  function: output_processing
+- path: tools/reduce_swath.py
+  stage: null
+  function: spatial_processing
+- path: tools/resample_bilinear.py
+  stage: null
+  function: output_processing
+- path: tools/resample_bucket.py
+  stage: null
+  function: unit_conversion
+- path: tools/resample_custom.py
+  stage: null
+  function: output_processing
+- path: tools/resample_ewa.py
+  stage: null
+  function: output_processing
+- path: tools/resample_gauss.py
+  stage: null
+  function: output_processing
+- path: tools/resample_gradient.py
+  stage: null
+  function: unit_conversion
+- path: tools/resample_nearest.py
+  stage: null
+  function: output_processing
+- path: tools/run_pyresample.py
+  stage: null
+  function: output_processing
+- path: tools/save_quicklook.py
+  stage: null
+  function: output_processing
+- path: tools/spherical_overlap.py
+  stage: null
+  function: spatial_processing
+- path: tools/validate_outputs.py
+  stage: null
+  function: validation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: T01_lon_wrap
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: T02_radius_unit
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T03_fill_value_0
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: T04_ewa_rows_per_scan
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T05_swath_data_shape
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T06_dynamic_area_unfrozen
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T07_bucket_fractions_no_categories
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T08_bilinear_no_dask
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: T09_gradient_swath_input
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: T10_yaml_schema
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T11_proj_string_vs_dict
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: T12_pykdtree_missing
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T13_cython_extensions_missing
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T14_cartopy_backend
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T15_masked_contamination
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T16_segments_segfault
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T17_cf_no_grid_mapping
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T18_geo_filter_1d
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

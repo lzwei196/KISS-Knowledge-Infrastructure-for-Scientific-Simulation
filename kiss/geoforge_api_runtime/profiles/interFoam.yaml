@@ -1,0 +1,378 @@
+schema: kimem-profile-0.1
+model: interFoam
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_mesh_generation
+- s2_freesurface_init
+- s3_solver_setup
+- s4_execution
+- s5_postprocessing
+operators:
+- path: tools/compute_water_height.py
+  stage: null
+  function: config_generation
+- path: tools/extract_alpha_field.py
+  stage: null
+  function: spatial_processing
+- path: tools/init_freesurface.py
+  stage: null
+  function: other
+- path: tools/run_interfoam.py
+  stage: null
+  function: spatial_processing
+- path: tools/setup_interfoam_case.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: height H, period T, direction
+  aliases: []
+  label: height H, period T, direction
+  unit: m, s, deg
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Only regular waves are built in; irregular/focused/solitary spectra require wave2Foam.
+  source_kind: user_provided
+- name: inlet velocity / hydrograph
+  aliases: []
+  label: inlet velocity / hydrograph
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: user_provided
+- name: per-phase density
+  aliases: []
+  label: per-phase density
+  unit: kg/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: OpenFOAM-dev requires one physicalProperties file per phase (per-phase split), unlike legacy single transportProperties.
+  source_kind: user_provided
+- name: per-phase kinematic viscosity
+  aliases: []
+  label: per-phase kinematic viscosity
+  unit: m^2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: surface tension
+  aliases: []
+  label: surface tension
+  unit: N/m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: gravitational acceleration vector
+  aliases: []
+  label: gravitational acceleration vector
+  unit: m/s^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: hydrostatic reference height
+  aliases: []
+  label: hydrostatic reference height
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: alpha.water initial field
+  aliases: []
+  label: alpha.water initial field
+  unit: dimensionless
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Uninitialised (uniform 0) runs as a dry domain with no motion; partial-cell init at a misaligned surface
+    produces alpha>1 overshoot and Rayleigh-Taylor divergence.
+  source_kind: user_provided
+- name: U initial field
+  aliases: []
+  label: U initial field
+  unit: m/s
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: p_rgh initial field
+  aliases: []
+  label: p_rgh initial field
+  unit: Pa
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: k, epsilon, omega, nut
+  aliases: []
+  label: k, epsilon, omega, nut
+  unit: varies
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: solver module
+  aliases: []
+  label: solver module
+  unit: —
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: phase order
+  aliases: []
+  label: phase order
+  unit: —
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: laminar | RAS | LES
+  aliases: []
+  label: laminar | RAS | LES
+  unit: —
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: bulk Courant cap
+  aliases: []
+  label: bulk Courant cap
+  unit: dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: interface Courant cap
+  aliases: []
+  label: interface Courant cap
+  unit: dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: absolute dt ceiling
+  aliases: []
+  label: absolute dt ceiling
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: atmosphere patch BC set
+  aliases: []
+  label: atmosphere patch BC set
+  unit: —
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: wall patch BC set
+  aliases: []
+  label: wall patch BC set
+  unit: —
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: phi,alpha
+  aliases: []
+  label: phi,alpha
+  unit: —
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: MULES
+  aliases: []
+  label: MULESCorr, nAlphaCorr, nSubCycles, nIter
+  unit: —
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: PIMPLE
+  aliases: []
+  label: momentumPredictor, nOuterCorrectors, nCorrectors, nNonOrthogonalCorrectors
+  unit: —
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: alpha.water
+  aliases: []
+  label: alpha.water
+  unit: dimensionless
+  role: output
+  file: time directories (AUTO_WRITE field)
+  metric: nse
+  rank: 2
+- name: free-surface elevation / interface height
+  aliases: []
+  label: free-surface elevation / interface height
+  unit: m
+  role: output
+  file: function-object output / post-processed from alpha.water
+  metric: nse
+  rank: 1
+- name: U
+  aliases: []
+  label: U
+  unit: m/s
+  role: output
+  file: time directories (AUTO_WRITE field)
+  metric: nse
+  rank: 3
+- name: p
+  aliases: []
+  label: p
+  unit: Pa
+  role: output
+  file: time directories (AUTO_WRITE field)
+  metric: nse
+  rank: 4
+- name: Phase-1 volume fraction
+  aliases: []
+  label: Phase-1 volume fraction
+  unit: dimensionless
+  role: output
+  file: solver log (Info diagnostic, not a field file)
+  metric: pbias
+  rank: 5
+decision_handles:
+  FORCING_SOURCE:
+  - height H, period T, direction
+  - inlet velocity / hydrograph
+  PARAMETER_SELECTION:
+  - gravitational acceleration vector
+  - hydrostatic reference height
+  - per-phase density
+  - per-phase kinematic viscosity
+  - surface tension
+  BOUNDARY_CONDITIONS:
+  - MULES
+  - PIMPLE
+  - U initial field
+  - absolute dt ceiling
+  - alpha.water initial field
+  - atmosphere patch BC set
+  - bulk Courant cap
+  - interface Courant cap
+  - k, epsilon, omega, nut
+  - laminar | RAS | LES
+  - p_rgh initial field
+  - phase order
+  - solver module
+  - wall patch BC set
+  PHYSICS_OPTIONS:
+  - phi,alpha
+dependencies:
+  CSF: []
+  RAS: []
+failure_patterns:
+- id: dt_001
+  stage: s3_solver_setup
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: no entry 'solver'|Cannot find solver
+  severity: fatal
+- id: dt_002
+  stage: s0_configuration
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: Cannot find file.*0/alpha\.water
+  severity: fatal
+- id: dt_003
+  stage: s0_configuration
+  failure_domain: configuration
+  root_cause: NUMERICAL
+  regex: Cannot find file.*physicalProperties\.(water|air)
+  severity: fatal
+- id: dt_004
+  stage: s2_freesurface_init
+  failure_domain: dimension_mismatch
+  root_cause: RUNTIME
+  regex: Dimension set.*p_rgh|incompatible dimensions
+  severity: fatal
+- id: dt_005
+  stage: s0_configuration
+  failure_domain: configuration
+  root_cause: UNIT
+  regex: sigma.*undefined|sigmas
+  severity: fatal
+- id: dt_006
+  stage: s2_freesurface_init
+  failure_domain: initialization
+  root_cause: RUNTIME
+  regex: ''
+  severity: silent
+- id: dt_007
+  stage: s2_freesurface_init
+  failure_domain: initialization
+  root_cause: NUMERICAL
+  regex: Max\(alpha\.water\) = 1\.[1-9]
+  severity: fatal
+- id: dt_008
+  stage: s4_execution
+  failure_domain: numerical_stability
+  root_cause: NUMERICAL
+  regex: Max\(alpha\.water\) = 1\.0[0-9]
+  severity: degraded
+- id: dt_009
+  stage: s5_postprocessing
+  failure_domain: output_interpretation
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_010
+  stage: s3_solver_setup
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: Max\(U\) > [0-9]{2}
+  severity: fatal
+- id: dt_011
+  stage: s3_solver_setup
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: ''
+  severity: degraded
+- id: dt_012
+  stage: s4_execution
+  failure_domain: numerical_stability
+  root_cause: NUMERICAL
+  regex: 'Courant Number .* max: [5-9][0-9]'
+  severity: degraded
+- id: dt_013
+  stage: s3_solver_setup
+  failure_domain: numerical_stability
+  root_cause: OTHER
+  regex: ''
+  severity: degraded
+- id: dt_014
+  stage: s1_mesh_generation
+  failure_domain: mesh
+  root_cause: NUMERICAL
+  regex: Max\(alpha\.water\) = 1\.[0-9]+ at t=0
+  severity: fatal
+- id: dt_015
+  stage: s3_solver_setup
+  failure_domain: configuration
+  root_cause: NUMERICAL
+  regex: Final residual = [0-9]+\.[0-9]+e-0[12]
+  severity: degraded
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks: []

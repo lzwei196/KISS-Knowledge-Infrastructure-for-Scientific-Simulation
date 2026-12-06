@@ -1,0 +1,63 @@
+schema: kimem-profile-0.1
+model: salem
+ki_dir: <server-root>
+stages: []
+operators: []
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: interpz3d_renamed_to_interp3d
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: bundled_wrfout_lacks_pressure
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: tibet_domain_not_europe
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: world_borders_column_is_CNTRY_NAME
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: parflow_engine_warning_is_harmless
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: salem_test_misc_two_fails_are_xarray_drift
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: subset_crops_bbox_only
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: false
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'dependencies: no influence edges; stage order only'

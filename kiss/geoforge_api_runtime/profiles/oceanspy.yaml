@@ -1,0 +1,172 @@
+schema: kimem-profile-0.1
+model: oceanspy
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/compute_diagnostics.py
+  stage: null
+  function: parameter_estimation
+- path: tools/configure_dataset.py
+  stage: null
+  function: parameter_estimation
+- path: tools/eos_and_geom.py
+  stage: null
+  function: parameter_estimation
+- path: tools/export_dataset.py
+  stage: null
+  function: output_processing
+- path: tools/llc_transform.py
+  stage: null
+  function: output_processing
+- path: tools/open_dataset.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_outputs.py
+  stage: null
+  function: output_processing
+- path: tools/run_demo.py
+  stage: null
+  function: parameter_estimation
+- path: tools/subsample.py
+  stage: null
+  function: output_processing
+- path: tools/visualize.py
+  stage: null
+  function: output_processing
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: T01_alias_mismatch
+  stage: null
+  failure_domain: naming
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T02_missing_grid_coords
+  stage: null
+  failure_domain: grid
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T03_global_grid_not_periodic
+  stage: null
+  failure_domain: grid
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T04_pressure_unit_dbar_vs_pa
+  stage: null
+  failure_domain: units
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T05_cp_default
+  stage: null
+  failure_domain: parameters
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T06_xrange_sign_convention
+  stage: null
+  failure_domain: coordinates
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T07_llc_face_dim_missing
+  stage: null
+  failure_domain: llc
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T08_sigma0_offset
+  stage: null
+  failure_domain: diagnostic
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T09_eke_zero
+  stage: null
+  failure_domain: diagnostic
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: T10_transport_units_sv
+  stage: null
+  failure_domain: units
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T11_xmitgcm_iters_string
+  stage: null
+  failure_domain: opening
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T12_add_Hbdr_inflation
+  stage: null
+  failure_domain: subsample
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T13_xesmf_missing
+  stage: null
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T14_coordinate_attrs_lost
+  stage: null
+  failure_domain: io
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T15_intake_missing
+  stage: null
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T16_face_connections_format
+  stage: null
+  failure_domain: llc
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T17_negative_pressure
+  stage: null
+  failure_domain: units
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T18_kpp_diffusivity_missing
+  stage: null
+  failure_domain: diagnostic
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T19_grid_periodic_global_lat
+  stage: null
+  failure_domain: grid
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T20_zarr_dir_vs_file
+  stage: null
+  failure_domain: io
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

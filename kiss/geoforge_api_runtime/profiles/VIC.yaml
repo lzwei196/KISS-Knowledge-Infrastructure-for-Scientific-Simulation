@@ -1,0 +1,942 @@
+schema: kimem-profile-0.1
+model: VIC
+ki_dir: <server-root>
+stages:
+- s1_grid
+- s2_forcing
+- s3_soil
+- s4_veg
+- s5_routing
+- s6_post
+operators:
+- path: s1_grid/make_basin_grid_nc.py
+  stage: null
+  function: spatial_processing
+- path: s2_forcing/fix_lwd_1979.py
+  stage: null
+  function: other
+- path: s2_forcing/forcing_1d.py
+  stage: null
+  function: spatial_processing
+- path: s2_forcing/forcing_nasa_power.py
+  stage: null
+  function: forcing_prep
+- path: s2_forcing/nasa_power_batch_cache.py
+  stage: null
+  function: spatial_processing
+- path: s2_forcing/process_forcing.py
+  stage: null
+  function: forcing_prep
+- path: s2_forcing/rechunk_mswx.py
+  stage: null
+  function: spatial_processing
+- path: s3_soil/fill_parameters1.py
+  stage: null
+  function: parameter_estimation
+- path: s3_soil/fill_parameters2.py
+  stage: null
+  function: spatial_processing
+- path: s4_veg/process_vegetation_detailed.py
+  stage: null
+  function: parameter_estimation
+- path: s5_routing/build_routing_param.py
+  stage: null
+  function: spatial_processing
+- path: s5_routing/delineate_bengbu.py
+  stage: null
+  function: spatial_processing
+- path: s5_routing/run_routing.py
+  stage: null
+  function: spatial_processing
+- path: s6_post/compare_runoff_field.py
+  stage: null
+  function: validation
+- path: s6_post/grid_runoff_nc.py
+  stage: null
+  function: spatial_processing
+- path: tools/calib_run.py
+  stage: null
+  function: validation
+- path: tools/calib_run_huaibin_merit.py
+  stage: null
+  function: spatial_processing
+- path: tools/calib_run_wangjiaba.py
+  stage: null
+  function: validation
+- path: tools/calib_run_wangjiaba_merit.py
+  stage: null
+  function: spatial_processing
+- path: tools/calib_run_wangjiaba_modern.py
+  stage: null
+  function: validation
+- path: tools/calib_run_wjb_flatrain.py
+  stage: null
+  function: validation
+- path: tools/calib_run_xixian_merit.py
+  stage: null
+  function: spatial_processing
+- path: tools/calibration/run_bengbu_ai_batch10.py
+  stage: null
+  function: parameter_estimation
+- path: tools/calibration/run_bengbu_ai_calibration.py
+  stage: null
+  function: parameter_estimation
+- path: tools/check_data.py
+  stage: null
+  function: parameter_estimation
+- path: tools/config_paths.py
+  stage: null
+  function: parameter_estimation
+- path: tools/plot/plot_calibration_convergence.py
+  stage: null
+  function: validation
+- path: tools/plot/plot_calibration_validation_comparison.py
+  stage: null
+  function: output_processing
+- path: tools/plot/plot_discharge_comparison.py
+  stage: null
+  function: validation
+- path: tools/run_vic_pipeline_enhanced.py
+  stage: null
+  function: spatial_processing
+tracked_vars:
+- name: AIR_TEMP
+  aliases: []
+  label: AIR_TEMP
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Subgrid-band lapse uses default LAPSE_RATE = -0.0065 C/m unless overridden.
+  source_kind: forcing
+- name: PREC
+  aliases: []
+  label: PREC
+  unit: mm per forcing step
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Total precipitation (rain + snow); rain/snow split inside the model. GAUGE_HEIGHT default 1.0 m governs
+    optional undercatch correction.
+  source_kind: forcing
+- name: PRESSURE
+  aliases: []
+  label: PRESSURE
+  unit: kPa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: SWDOWN
+  aliases: []
+  label: SWDOWN
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: LWDOWN
+  aliases: []
+  label: LWDOWN
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: VP
+  aliases: []
+  label: VP
+  unit: kPa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: WIND
+  aliases: []
+  label: WIND
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: LAI
+  aliases: []
+  label: optional time-varying
+  unit: m2/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: When inactive, LAI is read as a static monthly schedule from the vegetation parameter / library file.
+  source_kind: forcing
+- name: CO2
+  aliases: []
+  label: optional, CARBON mode
+  unit: ppm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives the photosynthesis module (Ci, GPP).
+  source_kind: forcing
+- name: b_infilt
+  aliases: []
+  label: b_infilt
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Shape parameter of the VIC subgrid infiltration-capacity distribution; main lever for the surface-runoff
+    partition.
+  source_kind: calibrated
+- name: Ds
+  aliases: []
+  label: Ds
+  unit: fraction of Dsmax
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Dsmax
+  aliases: []
+  label: Dsmax
+  unit: mm/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Ws
+  aliases: []
+  label: Ws
+  unit: fraction of max soil moisture
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: baseflow curve exponent
+  aliases: []
+  label: baseflow curve exponent
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Brooks-Corey exponent per layer
+  aliases: []
+  label: Brooks-Corey exponent per layer
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: saturated hydraulic conductivity per layer
+  aliases: []
+  label: saturated hydraulic conductivity per layer
+  unit: mm/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: soil moisture diffusion per layer
+  aliases: []
+  label: soil moisture diffusion per layer
+  unit: mm/mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: layer thickness per soil layer
+  aliases: []
+  label: layer thickness per soil layer
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: MAX_LAYERS = 3 is a compile-time cap (vic_def.h); requesting more than 3 layers silently fails. Calibration
+    constraint d3 > d2 is conventional but enforced by the calibration tool, not the model.
+  source_kind: calibrated
+- name: bubbling pressure per layer
+  aliases: []
+  label: bubbling pressure per layer
+  unit: cm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: per layer
+  aliases: []
+  label: per layer
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: per layer
+  aliases: []
+  label: per layer
+  unit: kg/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: per layer
+  aliases: []
+  label: per layer
+  unit: kg/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: critical-point soil moisture fraction per layer
+  aliases: []
+  label: critical-point soil moisture fraction per layer
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: wilting-point soil moisture fraction per layer
+  aliases: []
+  label: wilting-point soil moisture fraction per layer
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: residual moisture fraction per layer
+  aliases: []
+  label: residual moisture fraction per layer
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default SOIL_RESID_MOIST = 0.0 (initialize_parameters.c); layers drain to bone-dry if not explicitly overridden.
+  source_kind: default
+- name: long-term mean soil temperature at damping depth
+  aliases: []
+  label: long-term mean soil temperature at damping depth
+  unit: degC
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: soil thermal damping depth
+  aliases: []
+  label: soil thermal damping depth
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: bare-soil surface roughness
+  aliases: []
+  label: bare-soil surface roughness
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: snowpack surface roughness
+  aliases: []
+  label: snowpack surface roughness
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: long-term mean annual precipitation
+  aliases: []
+  label: long-term mean annual precipitation
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: elev / lat / lon / off_gmt
+  aliases: []
+  label: elev / lat / lon / off_gmt
+  unit: m, deg, deg, hours
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: Nveg / veg_class / Cv
+  aliases: []
+  label: Nveg / veg_class / Cv
+  unit: count, id, fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Cv values across all tiles must sum to 1 over the cell.
+  source_kind: dataset_lookup
+- name: per root zone
+  aliases: []
+  label: per root zone
+  unit: m, fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Root-fraction sums may exceed 1; the model auto-normalizes per tile (benign warning).
+  source_kind: calibrated
+- name: LAI
+  aliases:
+  - FCANOPY
+  - ALBEDO
+  label: monthly schedule
+  unit: m2/m2, fraction, fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Used when LAI_SRC=FROM_VEGPARAM and time-varying forcing of these fields is disabled.
+  source_kind: dataset_lookup
+- name: displacement / roughness / trunk_ratio / rad_atten / wind_atten / rmin / Rgl / overstory
+  aliases: []
+  label: displacement / roughness / trunk_ratio / rad_atten / wind_atten / rmin / Rgl / overstory
+  unit: varies
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Defaults from vic_def.h when veg library omits a field: trunk_ratio=0.2, rad_atten=0.5, wind_atten=0.5.'
+  source_kind: dataset_lookup
+- name: sigma_slope / lag_one / fetch
+  aliases: []
+  label: sigma_slope / lag_one / fetch
+  unit: -, -, m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: basin depth/area curve, depth_in, mindepth, maxdepth, ...
+  aliases: []
+  label: basin depth/area curve, depth_in, mindepth, maxdepth, ...
+  unit: varies
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: initial layer soil moisture
+  aliases: []
+  label: initial layer soil moisture
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: soil moisture and ice per layer; soil-node temperatures; snowpack SWE/temperatures/density/cold-content;
+    canopy snow and dew; lake state; optional carbon pools
+  aliases: []
+  label: soil moisture and ice per layer; soil-node temperatures; snowpack SWE/temperatures/density/cold-content;
+    canopy snow and dew; lake state; optional carbon pools
+  unit: varies
+  role: input
+  group: initial_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Lake areai is restarted from the previous step's new_ice_area; if new_ice_area is not saved, the restart
+    silently begins with areai=0.
+  source_kind: user_provided
+- name: Lower soil thermal boundary
+  aliases: []
+  label: Lower soil thermal boundary
+  unit: degC
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: dataset_lookup
+- name: AreaFract / Elevation / Pfactor per band
+  aliases: []
+  label: AreaFract / Elevation / Pfactor per band
+  unit: fraction, m, fraction
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: AreaFract and Pfactor each must sum to 1 across bands within a cell.
+  source_kind: user_provided
+- name: FULL_ENERGY
+  aliases: []
+  label: water+energy vs water-only mode
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: FROZEN_SOIL
+  aliases: []
+  label: enable frozen-soil and permafrost module
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Must be a TRUE/FALSE token, not a path.
+  source_kind: user_provided
+- name: QUICK_FLUX
+  aliases: []
+  label: analytical vs finite-difference soil thermal solver
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: LAKES
+  aliases:
+  - CARBON
+  - BLOWING
+  - SPATIAL_SNOW
+  label: LAKES / CARBON / BLOWING / SPATIAL_FROST / SPATIAL_SNOW / ORGANIC_FRACT
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: LAI_SRC
+  aliases: []
+  label: FROM_VEGPARAM | FROM_VEGLIB | FROM_VEGHIST
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: MODEL_STEPS_PER_DAY / FORCE_STEPS_PER_DAY / SNOW_STEPS_PER_DAY / RUNOFF_STEPS_PER_DAY
+  aliases: []
+  label: MODEL_STEPS_PER_DAY / FORCE_STEPS_PER_DAY / SNOW_STEPS_PER_DAY / RUNOFF_STEPS_PER_DAY
+  unit: steps/day
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Bounded by MIN_SUBDAILY_STEPS_PER_DAY=4 and MAX_SUBDAILY_STEPS_PER_DAY=1440 (vic_def.h).
+  source_kind: user_provided
+- name: STARTYEAR
+  aliases:
+  - STARTMONTH
+  - STARTDAY
+  - ENDMONTH
+  - ENDDAY
+  label: STARTYEAR/STARTMONTH/STARTDAY and ENDYEAR/ENDMONTH/ENDDAY
+  unit: date
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: OUT_RUNOFF
+  aliases: []
+  label: OUT_RUNOFF
+  unit: mm
+  role: output
+  file: per-cell ASCII flux file (classic driver); column position controlled by OUTVAR list in the global parameter
+    file
+  metric: nse
+  rank: 2
+- name: OUT_BASEFLOW
+  aliases: []
+  label: OUT_BASEFLOW
+  unit: mm
+  role: output
+  file: per-cell ASCII flux file
+  metric: nse
+  rank: 6
+- name: OUT_DISCHARGE
+  aliases: []
+  label: OUT_DISCHARGE
+  unit: m^3/s
+  role: output
+  file: image-driver history output (ROUT_RVIC builds only); not in the classic per-cell ASCII flux file
+  metric: nse
+  rank: 1
+- name: OUT_EVAP
+  aliases: []
+  label: OUT_EVAP
+  unit: mm
+  role: output
+  file: per-cell ASCII flux file
+  metric: nse
+  rank: 3
+- name: OUT_SOIL_MOIST
+  aliases: []
+  label: OUT_SOIL_MOIST
+  unit: mm
+  role: output
+  file: per-cell ASCII flux file (one column per soil layer)
+  metric: nse
+  rank: 7
+- name: OUT_SWE
+  aliases: []
+  label: OUT_SWE
+  unit: mm
+  role: output
+  file: per-cell ASCII flux file
+  metric: pbias
+  rank: 4
+- name: OUT_SNOW_MELT
+  aliases: []
+  label: OUT_SNOW_MELT
+  unit: mm
+  role: output
+  file: per-cell ASCII flux file
+  metric: pbias
+  rank: 8
+- name: OUT_SOIL_TEMP
+  aliases: []
+  label: OUT_SOIL_TEMP
+  unit: degC
+  role: output
+  file: per-cell ASCII flux file
+  metric: nse
+  rank: 9
+- name: OUT_LATENT
+  aliases: []
+  label: OUT_LATENT
+  unit: W/m^2
+  role: output
+  file: per-cell ASCII flux file (full-energy mode)
+  metric: nse
+  rank: 10
+- name: OUT_SENSIBLE
+  aliases: []
+  label: OUT_SENSIBLE
+  unit: W/m^2
+  role: output
+  file: per-cell ASCII flux file (full-energy mode)
+  metric: nse
+  rank: 11
+- name: OUT_R_NET
+  aliases: []
+  label: OUT_R_NET
+  unit: W/m^2
+  role: output
+  file: per-cell ASCII flux file
+  metric: nse
+  rank: 12
+- name: OUT_ALBEDO
+  aliases: []
+  label: OUT_ALBEDO
+  unit: fraction
+  role: output
+  file: per-cell ASCII flux file
+  metric: csi
+  rank: 13
+- name: OUT_ZWT
+  aliases: []
+  label: OUT_ZWT
+  unit: cm
+  role: output
+  file: per-cell ASCII flux file
+  metric: r
+  rank: 5
+- name: OUT_GPP
+  aliases: []
+  label: OUT_GPP
+  unit: g C/m^2/day
+  role: output
+  file: per-cell ASCII flux file (CARBON mode)
+  metric: nse
+  rank: 14
+- name: OUT_LAKE_VOLUME
+  aliases: []
+  label: OUT_LAKE_VOLUME
+  unit: m^3
+  role: output
+  file: per-cell ASCII flux file (LAKES mode)
+  metric: nse
+  rank: 15
+decision_handles:
+  FORCING_SOURCE:
+  - AIR_TEMP
+  - CO2
+  - LAI
+  - LWDOWN
+  - PREC
+  - PRESSURE
+  - SWDOWN
+  - VP
+  - WIND
+  PARAMETER_SELECTION:
+  - ALBEDO
+  - Brooks-Corey exponent per layer
+  - Ds
+  - Dsmax
+  - FCANOPY
+  - LAI
+  - Nveg / veg_class / Cv
+  - Ws
+  - b_infilt
+  - bare-soil surface roughness
+  - baseflow curve exponent
+  - basin depth/area curve, depth_in, mindepth, maxdepth, ...
+  - bubbling pressure per layer
+  - critical-point soil moisture fraction per layer
+  - displacement / roughness / trunk_ratio / rad_atten / wind_atten / rmin / Rgl / overstory
+  - elev / lat / lon / off_gmt
+  - layer thickness per soil layer
+  - long-term mean annual precipitation
+  - long-term mean soil temperature at damping depth
+  - per layer
+  - per root zone
+  - residual moisture fraction per layer
+  - saturated hydraulic conductivity per layer
+  - sigma_slope / lag_one / fetch
+  - snowpack surface roughness
+  - soil moisture diffusion per layer
+  - soil thermal damping depth
+  - wilting-point soil moisture fraction per layer
+  BOUNDARY_CONDITIONS:
+  - BLOWING
+  - CARBON
+  - FROZEN_SOIL
+  - FULL_ENERGY
+  - LAI_SRC
+  - LAKES
+  - Lower soil thermal boundary
+  - QUICK_FLUX
+  - SPATIAL_SNOW
+  - initial layer soil moisture
+  PHYSICS_OPTIONS:
+  - soil moisture and ice per layer; soil-node temperatures; snowpack SWE/temperatures/density/cold-content; canopy
+    snow and dew; lake state; optional carbon pools
+  SPATIAL_DOMAIN:
+  - AreaFract / Elevation / Pfactor per band
+  TEMPORAL_CONFIG:
+  - ENDDAY
+  - ENDMONTH
+  - MODEL_STEPS_PER_DAY / FORCE_STEPS_PER_DAY / SNOW_STEPS_PER_DAY / RUNOFF_STEPS_PER_DAY
+  - STARTDAY
+  - STARTMONTH
+  - STARTYEAR
+dependencies:
+  D1:
+  - OUT_RUNOFF
+  D2:
+  - OUT_RUNOFF
+  - OUT_EVAP
+  D3:
+  - OUT_BASEFLOW
+  LAI:
+  - OUT_EVAP
+  - OUT_SWE
+  NEW_ALB:
+  - OUT_SWE
+  ALB_THA:
+  - OUT_RUNOFF
+  ALB_AA:
+  - OUT_RUNOFF
+  PREC:
+  - OUT_RUNOFF
+  AIR_TEMP:
+  - OUT_SWE
+  SWDOWN:
+  - OUT_EVAP
+  LWDOWN:
+  - OUT_EVAP
+failure_patterns:
+- id: dt_vic_001
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: dt_vic_002
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_vic_003
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_vic_004
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_vic_005
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_vic_006
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: dt_vic_007
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_vic_008
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_vic_009
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: dt_vic_010
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: dt_vic_011
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: dt_vic_012
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: dt_vic_013
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_vic_014
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_vic_015
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_vic_016
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: dt_vic_017
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_vic_018
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: dt_vic_019
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: dt_vic_020
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: dt_vic_021
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: dt_vic_022
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_vic_023
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: dt_vic_024
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_vic_025
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: dt_vic_026
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: dt_vic_027
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_vic_028
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: dt_vic_029
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: dt_vic_030
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: dt_vic_031
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+calibration:
+  params:
+  - binfilt
+  - expt_scale
+  - Ds
+  - Dsmax
+  - Ws
+  - depth1
+  - depth2
+  - depth3
+  - lai_scale
+  - rmin_scale
+  - new_snow_albedo
+  - snow_alb_accum_a
+  - snow_alb_thaw_a
+  - rout_velocity
+  - rout_diffusivity
+  targets:
+  - OUT_DISCHARGE
+  case_id: SITE:tangnaihai
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: true
+fallbacks: []

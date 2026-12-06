@@ -1,0 +1,422 @@
+schema: kimem-profile-0.1
+model: HEMCO
+ki_dir: <server-root>
+stages:
+- s0_install
+- s1_create_rundir
+- s2_config_anatomy
+- s3_extensions
+- s4_diagnostics
+operators:
+- path: tools/build_hemco_standalone.py
+  stage: null
+  function: config_generation
+- path: tools/compare_to_edgar.py
+  stage: null
+  function: forcing_prep
+- path: tools/extract_extension_switch.py
+  stage: null
+  function: output_processing
+- path: tools/inspect_hemco_diagnostics.py
+  stage: null
+  function: unit_conversion
+- path: tools/render_hemco_config.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: CEDS
+  aliases:
+  - GFED4
+  - FINN
+  - MEIC
+  - EMEP
+  - REAS3
+  - NEI
+  - ECCC
+  label: Base emission inventories
+  unit: varies (kg/m2/s, molec/cm2/s, Tg/yr, count, unitless)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Read on schedule via the ReadList; native resolution arbitrary and regridded to the output grid. Standard
+    recognized units are unit-string-sensitive.
+  source_kind: dataset_lookup
+- name: T2M
+  aliases:
+  - TK
+  - TSKIN
+  label: 2-m air temperature
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Consumed only by environmentally dependent extensions via ExtState; absent field -> silent zero emission
+    for that extension.
+  source_kind: forcing
+- name: U10M
+  aliases:
+  - V10M
+  label: 10-m wind components
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: PARDR
+  aliases:
+  - PARDF
+  - RADSWG
+  label: Photosynthetically active radiation
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: LAI
+  aliases: []
+  label: Leaf area index
+  unit: m2/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: GWETTOP
+  aliases:
+  - GWETROOT
+  label: Soil moisture
+  unit: fraction
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: Sea surface temperature
+  aliases: []
+  label: Sea surface temperature
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: CMFMC
+  aliases:
+  - CNV_MFC
+  label: Convective mass flux / cloud-top height
+  unit: kg/m2/s (flux), m (height)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives lightning-NOx flash parameterization.
+  source_kind: forcing
+- name: SNOMAS
+  aliases: []
+  label: Snow mass
+  unit: kg/m2 / fraction
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Gate dust and sea-salt source availability.
+  source_kind: forcing
+- name: diurnal, weekly, monthly, gridded, vertical, species-split
+  aliases: []
+  label: diurnal, weekly, monthly, gridded, vertical, species-split
+  unit: unitless multiplier
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Multiply base inventory linearly: Emission = Base x Scale.'
+  source_kind: dataset_lookup
+- name: CHINA
+  aliases: []
+  label: Region masks
+  unit: 0-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Should be at same or finer resolution than the output grid to avoid nearest-neighbor zeroing.
+  source_kind: dataset_lookup
+- name: Species ID -> name -> molecular weight table
+  aliases: []
+  label: Species ID -> name -> molecular weight table
+  unit: g/mol
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Used for unit conversion of diagnostics.
+  source_kind: default
+- name: RFLASH
+  aliases: []
+  label: Extension tuning constants
+  unit: varies
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: e.g. RFLASH_MIDLAT=500 mol/flash, RFLASH_TROPIC=260 mol/flash; NBIOM=24 soil-NOx biome classes.
+  source_kind: calibrated
+- name: HEMCO
+  aliases: []
+  label: HEMCO restart / extension running-mean state
+  unit: varies
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Carries extension internal state (e.g. running-mean temperature) across runs for warm continuation; written
+    only at simulation end.
+  source_kind: user_provided
+- name: MEGAN
+  aliases:
+  - GFED
+  - FINN
+  label: Extension switches
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: Cat / Hier
+  aliases: []
+  label: Cat / Hier
+  unit: integer
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Higher Hier replaces lower within the same Cat in overlapping cells.
+  source_kind: user_provided
+- name: Unit tolerance / Negative values handling
+  aliases: []
+  label: Unit tolerance / Negative values handling
+  unit: code (0/1/2)
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Unit tolerance:2 relaxes unit-string matching; Negative values:1 keeps legitimate negative fluxes (drydep/ocean
+    uptake).
+  source_kind: user_provided
+- name: RES
+  aliases: []
+  label: Output grid resolution
+  unit: grid token / name
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: MET must be compatible with RES (no online met regridding).
+  source_kind: user_provided
+- name: DiagnFreq
+  aliases: []
+  label: DiagnFreq
+  unit: time window
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Must divide simulation length evenly; timestamp is the END of each diagnostic window.
+  source_kind: user_provided
+- name: Simulation start / end / timestep
+  aliases: []
+  label: Simulation start / end / timestep
+  unit: datetime
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Default one month at 1-hour timestep.
+  source_kind: user_provided
+- name: emission_flux
+  aliases: []
+  label: emission_flux
+  unit: kg(species)/m2/s
+  role: output
+  file: HEMCO_sa_diagnostics.<YYYYMMDDhhmm>.nc
+  metric: csi
+  rank: 1
+decision_handles:
+  UNIT_SYSTEM:
+  - CEDS
+  - ECCC
+  - EMEP
+  - FINN
+  - GFED4
+  - MEIC
+  - NEI
+  - REAS3
+  - Species ID -> name -> molecular weight table
+  - Unit tolerance / Negative values handling
+  FORCING_SOURCE:
+  - CEDS
+  - CMFMC
+  - CNV_MFC
+  - ECCC
+  - EMEP
+  - FINN
+  - GFED4
+  - GWETROOT
+  - GWETTOP
+  - LAI
+  - MEIC
+  - NEI
+  - PARDF
+  - PARDR
+  - RADSWG
+  - REAS3
+  - SNOMAS
+  - Sea surface temperature
+  - T2M
+  - TK
+  - TSKIN
+  - U10M
+  - V10M
+  PARAMETER_SELECTION:
+  - CHINA
+  - RFLASH
+  - Species ID -> name -> molecular weight table
+  - diurnal, weekly, monthly, gridded, vertical, species-split
+  BOUNDARY_CONDITIONS:
+  - Cat / Hier
+  - DiagnFreq
+  - HEMCO
+  PHYSICS_OPTIONS:
+  - FINN
+  - GFED
+  - MEGAN
+  - Unit tolerance / Negative values handling
+  SPATIAL_DOMAIN:
+  - RES
+  TEMPORAL_CONFIG:
+  - Simulation start / end / timestep
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s1_create_rundir
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s2_config_anatomy
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s4_diagnostics
+  failure_domain: validation
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s2_config_anatomy
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_005
+  stage: s4_diagnostics
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: s4_diagnostics
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: s4_diagnostics
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s4_diagnostics
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s3_extensions
+  failure_domain: grid_coupling
+  root_cause: NUMERICAL
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s1_create_rundir
+  failure_domain: grid_coupling
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_011
+  stage: s2_config_anatomy
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_012
+  stage: s2_config_anatomy
+  failure_domain: grid_coupling
+  root_cause: RUNTIME
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s2_config_anatomy
+  failure_domain: configuration
+  root_cause: CONFIGURATION
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s2_config_anatomy
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_015
+  stage: s2_config_anatomy
+  failure_domain: configuration
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_016
+  stage: s2_config_anatomy
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: s4_diagnostics
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_018
+  stage: s3_extensions
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: dt_019
+  stage: s3_extensions
+  failure_domain: configuration
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_020
+  stage: s0_install
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+calibration:
+  params:
+  - RFLASH
+  targets:
+  - emission_flux
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

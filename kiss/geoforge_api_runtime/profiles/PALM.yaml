@@ -1,0 +1,611 @@
+schema: kimem-profile-0.1
+model: PALM
+ki_dir: <server-root>
+stages:
+- s1_forcing
+- s2_static_driver
+- s3_dynamic_driver
+- s4_namelist
+- s5_modules
+- s6_execution
+- s7_output_parsing
+- s8_validation
+operators:
+- path: tools/build_namelist.py
+  stage: null
+  function: config_generation
+- path: tools/configure_modules.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_forcing_to_palm.py
+  stage: null
+  function: forcing_prep
+- path: tools/create_dynamic_driver.py
+  stage: null
+  function: spatial_processing
+- path: tools/create_static_driver.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_palm_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_palm.py
+  stage: null
+  function: config_generation
+- path: tools/validate_palm.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: surface_heatflux
+  aliases: []
+  label: surface_heatflux
+  unit: K m s-1 (kinematic)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: KINEMATIC, NOT radiometric W/m2; H_kin = H_W / (rho*cp) ~ H_W/1216. Mis-specifying W/m2 drives runaway or
+    no convection.
+  source_kind: forcing
+- name: surface_waterflux
+  aliases: []
+  label: surface_waterflux
+  unit: kg kg-1 m s-1 (kinematic)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: geostrophic wind
+  aliases: []
+  label: geostrophic wind
+  unit: m s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives the mean flow when not offline-nested.
+  source_kind: forcing
+- name: offline-nesting boundary profiles
+  aliases: []
+  label: offline-nesting boundary profiles
+  unit: model units per field (m/s, K, kg/kg)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Mesoscale-to-LES offline nesting; time axis must match origin_date_time.
+  source_kind: forcing
+- name: surface_forcing_surface_pressure
+  aliases: []
+  label: surface_forcing_surface_pressure
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Pa, not hPa; PALM divides PIDS pressure values < 2000 by 100.
+  source_kind: forcing
+- name: 1..18
+  aliases: []
+  label: 1..18
+  unit: class index
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: 1..6, coarse..organic
+  aliases: []
+  label: 1..6, coarse..organic
+  unit: class index
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: terrain height zt
+  aliases: []
+  label: terrain height zt
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: building_type / building_id / pavement_type / water_type maps
+  aliases: []
+  label: building_type / building_id / pavement_type / water_type maps
+  unit: class index
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: LAI
+  aliases: []
+  label: leaf_area_index
+  unit: m2 m-2 / s m-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Strong control on daytime sensible/latent-heat partitioning (Bowen ratio).
+  source_kind: dataset_lookup
+- name: albedo, emissivity
+  aliases: []
+  label: albedo, emissivity
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Radiation-connected; highest reported surface-temperature sensitivity in urban config.
+  source_kind: dataset_lookup
+- name: wall thermal conductivity, volumetric heat capacity, window_fraction
+  aliases: []
+  label: wall thermal conductivity, volumetric heat capacity, window_fraction
+  unit: W m-1 K-1 / J m-3 K-1 / -
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: soil thermal/hydraulic conductivity, heat capacity
+  aliases: []
+  label: soil thermal/hydraulic conductivity, heat capacity
+  unit: W m-1 K-1 / m s-1 / J m-3 K-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: surface roughness z0
+  aliases: []
+  label: surface roughness z0
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: SGS
+  aliases: []
+  label: c_0
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: cfl_factor
+  aliases: []
+  label: cfl_factor
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: solar_constant, von Karman kappa, p_0, g
+  aliases: []
+  label: solar_constant, von Karman kappa, p_0, g
+  unit: 1368 W m-2 / 0.4 / 100000 Pa / 9.81 m s-2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: potential temperature profile
+  aliases: []
+  label: potential temperature profile
+  unit: K
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: specific humidity profile
+  aliases: []
+  label: specific humidity profile
+  unit: kg kg-1
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: wind profiles
+  aliases: []
+  label: wind profiles
+  unit: m s-1
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial soil_temperature profile
+  aliases: []
+  label: initial soil_temperature profile
+  unit: K
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial soil_moisture profile
+  aliases: []
+  label: initial soil_moisture profile
+  unit: m3 m-3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Saturated/over-moist init produces unrealistic dew and corrupts daytime LE/surface-T.
+  source_kind: user_provided
+- name: lateral boundary condition mode
+  aliases: []
+  label: lateral boundary condition mode
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: top boundary condition
+  aliases: []
+  label: top boundary condition
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: surface boundary mode
+  aliases: []
+  label: surface boundary mode
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: grid point counts
+  aliases: []
+  label: grid point counts
+  unit: count
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: grid spacing
+  aliases: []
+  label: grid spacing
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Discretization choice; LES results are grid-dependent, with documented lack of grid convergence in the stable
+    BL.
+  source_kind: user_provided
+- name: end_time, dt_max
+  aliases: []
+  label: end_time, dt_max
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: origin_date_time
+  aliases: []
+  label: origin_date_time
+  unit: string 'YYYY-MM-DD HH:MM:SS +HH'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: psolver
+  aliases: []
+  label: psolver
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: fft_method
+  aliases: []
+  label: fft_method
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: advection scheme
+  aliases: []
+  label: advection scheme
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: approximation
+  aliases: []
+  label: approximation
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: by namelist-block presence
+  aliases: []
+  label: by namelist-block presence
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: data_output / data_output_pr + dt_* output intervals
+  aliases: []
+  label: data_output / data_output_pr + dt_* output intervals
+  unit: list / s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: u, v, w
+  aliases: []
+  label: u, v, w
+  unit: m s-1
+  role: output
+  file: _3d.000.nc / _xy.000.nc / _xz.000.nc / _yz.000.nc / _pr.000.nc
+  metric: nse
+  rank: 1
+- name: theta
+  aliases: []
+  label: theta
+  unit: K
+  role: output
+  file: _pr.000.nc / _3d.000.nc
+  metric: nse
+  rank: 2
+- name: kinematic turbulent sensible heat flux
+  aliases: []
+  label: kinematic turbulent sensible heat flux
+  unit: K m s-1
+  role: output
+  file: _pr.000.nc / _ts.000.nc
+  metric: nse
+  rank: 3
+- name: subgrid TKE
+  aliases: []
+  label: subgrid TKE
+  unit: m2 s-2
+  role: output
+  file: _pr.000.nc
+  metric: nse
+  rank: 4
+- name: boundary-layer height
+  aliases: []
+  label: boundary-layer height
+  unit: m
+  role: output
+  file: _ts.000.nc
+  metric: pbias
+  rank: 5
+- name: scaling velocities
+  aliases: []
+  label: scaling velocities
+  unit: m s-1
+  role: output
+  file: _ts.000.nc
+  metric: nse
+  rank: 6
+- name: LE
+  aliases: []
+  label: surface sensible / latent heat flux
+  unit: W m-2
+  role: output
+  file: _ts.000.nc / surface output (LSM/USM diagnostics)
+  metric: nse
+  rank: 7
+- name: ta_2m / theta_2m / surface temperature
+  aliases: []
+  label: ta_2m / theta_2m / surface temperature
+  unit: K
+  role: output
+  file: _xy.000.nc / _av_xy.000.nc (diagnostic_output_quantities)
+  metric: nse
+  rank: 8
+- name: SALSA
+  aliases: []
+  label: aerosol number concentration
+  unit: m-3
+  role: output
+  file: _3d.000.nc / _xy.000.nc (SALSA outputs)
+  metric: csi
+  rank: 9
+decision_handles:
+  FORCING_SOURCE:
+  - geostrophic wind
+  - offline-nesting boundary profiles
+  - surface_forcing_surface_pressure
+  - surface_heatflux
+  - surface_waterflux
+  PARAMETER_SELECTION:
+  - 1..18
+  - 1..6, coarse..organic
+  - LAI
+  - SGS
+  - albedo, emissivity
+  - building_type / building_id / pavement_type / water_type maps
+  - cfl_factor
+  - soil thermal/hydraulic conductivity, heat capacity
+  - solar_constant, von Karman kappa, p_0, g
+  - surface roughness z0
+  - terrain height zt
+  - wall thermal conductivity, volumetric heat capacity, window_fraction
+  BOUNDARY_CONDITIONS:
+  - approximation
+  - by namelist-block presence
+  - data_output / data_output_pr + dt_* output intervals
+  - end_time, dt_max
+  - fft_method
+  - initial soil_moisture profile
+  - initial soil_temperature profile
+  - lateral boundary condition mode
+  - origin_date_time
+  - potential temperature profile
+  - psolver
+  - specific humidity profile
+  - surface boundary mode
+  - top boundary condition
+  - wind profiles
+  SPATIAL_DOMAIN:
+  - grid point counts
+  - grid spacing
+  PHYSICS_OPTIONS:
+  - advection scheme
+dependencies:
+  LAI: []
+  RRTMG: []
+failure_patterns:
+- id: build_cmake_too_old
+  stage: null
+  failure_domain: build
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: build_no_fftw
+  stage: null
+  failure_domain: build
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: build_no_netcdff
+  stage: null
+  failure_domain: build
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: runtime_parin_missing
+  stage: null
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: runtime_hostfile_not_found
+  stage: null
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: runtime_envpar_missing
+  stage: null
+  failure_domain: runtime
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: runtime_oompi_root
+  stage: null
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: numerics_cfl_violation
+  stage: null
+  failure_domain: numerics
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: numerics_psolver_diverged
+  stage: null
+  failure_domain: numerics
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: numerics_fft_method_fftw_runtime
+  stage: null
+  failure_domain: numerics
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: unit_heatflux_not_kinematic
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: unit_pt_in_celsius
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: unit_humidity_relative
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: unit_pressure_hPa
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: pids_static_lod_missing
+  stage: null
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: pids_dynamic_time_origin
+  stage: null
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: pids_static_origin_missing
+  stage: null
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: module_radiation_missing_scheme
+  stage: null
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: module_lsm_no_static
+  stage: null
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: module_chem_unknown_mechanism
+  stage: null
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: module_indoor_no_usm
+  stage: null
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: output_variable_not_written
+  stage: null
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: output_avg_in_separate_file
+  stage: null
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: output_time_seconds_not_utc
+  stage: null
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: perf_too_few_grid_per_pe
+  stage: null
+  failure_domain: performance
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: perf_no_speedup_with_more_ranks
+  stage: null
+  failure_domain: performance
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks: []

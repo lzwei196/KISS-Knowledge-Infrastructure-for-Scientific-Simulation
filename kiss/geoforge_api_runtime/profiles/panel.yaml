@@ -1,0 +1,169 @@
+schema: kimem-profile-0.1
+model: hydrocraft-panel-app
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/apply_template.py
+  stage: null
+  function: spatial_processing
+- path: tools/bind_reactive.py
+  stage: null
+  function: validation
+- path: tools/build_app.py
+  stage: null
+  function: config_generation
+- path: tools/convert_app.py
+  stage: null
+  function: unit_conversion
+- path: tools/export_app.py
+  stage: null
+  function: output_processing
+- path: tools/interact_widgets.py
+  stage: null
+  function: parameter_estimation
+- path: tools/make_indicators.py
+  stage: null
+  function: output_processing
+- path: tools/make_layout.py
+  stage: null
+  function: output_processing
+- path: tools/make_panes.py
+  stage: null
+  function: output_processing
+- path: tools/make_widgets.py
+  stage: null
+  function: config_generation
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_pipeline.py
+  stage: null
+  function: output_processing
+- path: tools/serve_app.py
+  stage: null
+  function: config_generation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s0_config
+  failure_domain: environment
+  root_cause: OTHER
+  regex: 'ModuleNotFoundError: No module named ''panel'''
+  severity: null
+- id: dt_002
+  stage: s0_config
+  failure_domain: environment
+  root_cause: BUILD
+  regex: SSL UNEXPECTED_EOF|registry.npmjs.org
+  severity: null
+- id: dt_003
+  stage: s0_config
+  failure_domain: environment
+  root_cause: BUILD
+  regex: bokeh.*version|incompatible
+  severity: null
+- id: dt_004
+  stage: s1_assemble
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: null
+- id: dt_005
+  stage: s3_serve
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: no applications|404
+  severity: null
+- id: dt_006
+  stage: s1_assemble
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: null
+- id: dt_007
+  stage: s3_serve
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: real Python callbacks.*cannot work
+  severity: null
+- id: dt_008
+  stage: s4_validate
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: null
+- id: dt_009
+  stage: s2_bind
+  failure_domain: reactive
+  root_cause: RUNTIME
+  regex: ''
+  severity: null
+- id: dt_010
+  stage: s2_bind
+  failure_domain: reactive
+  root_cause: OTHER
+  regex: max abs err
+  severity: null
+- id: dt_011
+  stage: s1_assemble
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: Pipeline requires holoviews to be installed
+  severity: null
+- id: dt_012
+  stage: s2_bind
+  failure_domain: reactive
+  root_cause: OTHER
+  regex: ''
+  severity: null
+- id: dt_013
+  stage: s3_serve
+  failure_domain: environment
+  root_cause: UNIT
+  regex: Loading|pyodide
+  severity: null
+- id: dt_014
+  stage: s3_serve
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: Can't find a pure Python.*wheel|ModuleNotFound
+  severity: null
+- id: dt_015
+  stage: s3_serve
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: png|webdriver|playwright|selenium
+  severity: null
+- id: dt_016
+  stage: s3_serve
+  failure_domain: environment
+  root_cause: OTHER
+  regex: Errno 98|Address already in use
+  severity: null
+- id: dt_017
+  stage: s3_serve
+  failure_domain: environment
+  root_cause: OTHER
+  regex: Could not connect to websocket|403
+  severity: null
+- id: dt_018
+  stage: s1_assemble
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: ''
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

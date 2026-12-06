@@ -1,0 +1,473 @@
+schema: kimem-profile-0.1
+model: EPANET
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/convert_demands_to_inp.py
+  stage: null
+  function: unit_conversion
+- path: tools/convert_network_params.py
+  stage: null
+  function: unit_conversion
+- path: tools/parse_epanet_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_epanet.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: Demand time pattern multipliers
+  aliases: []
+  label: Demand time pattern multipliers
+  unit: dimensionless
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Dimensionless multipliers scale junction base demand (and optionally reservoir head / source strength) per
+    pattern time step.
+  source_kind: user_provided
+- name: Reservoir head pattern
+  aliases: []
+  label: Reservoir head pattern
+  unit: ft or m (head)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Time-varying fixed-grade boundary head; reservoir is an infinite source/sink.
+  source_kind: user_provided
+- name: Pipe roughness coefficient
+  aliases: []
+  label: Pipe roughness coefficient
+  unit: Hazen-Williams C (unitless) | Darcy-Weisbach roughness height (10^-3 ft US / mm SI) | Chezy-Manning n (unitless)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Roughness scale MUST match the selected head-loss formula (H-W C ~50-160, D-W height, C-M n ~0.011-0.017);
+    no internal validation of roughness-vs-formula consistency.
+  source_kind: calibrated
+- name: Pipe length, diameter, minor-loss coefficient
+  aliases: []
+  label: Pipe length, diameter, minor-loss coefficient
+  unit: length (ft/m), diameter (in US / mm SI), minor-loss (unitless)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: Node elevation
+  aliases: []
+  label: Node elevation
+  unit: ft or m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: Junction base demand
+  aliases: []
+  label: Junction base demand
+  unit: flow units (GPM/LPS/...)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Base demand is scaled by the demand pattern at each time step; co-dominant calibrated quantity with roughness.
+  source_kind: calibrated
+- name: diameter, min/max level, min volume, bottom elevation
+  aliases: []
+  label: diameter, min/max level, min volume, bottom elevation
+  unit: diameter (ft US / m SI), level (ft/m), volume (ft^3/m^3)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Tank diameter is in ft (US) or m (SI), NOT inches/mm; wrong unit yields near-zero volume.
+  source_kind: dataset_lookup
+- name: Pump characteristic curve / power / speed
+  aliases: []
+  label: Pump characteristic curve / power / speed
+  unit: head (ft/m) vs flow units; POWER in HP (US) / kW (SI)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: HEAD curve must be monotonically decreasing head with flow; mis-specification yields XHEAD/XFLOW non-delivery.
+  source_kind: dataset_lookup
+- name: Valve type and setting
+  aliases: []
+  label: Valve type and setting
+  unit: PRV/PSV/PBV setting (psi or m), FCV (flow units), TCV (unitless loss coeff), GPV (curve ID)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: Bulk reaction coefficient
+  aliases: []
+  label: Bulk reaction coefficient
+  unit: 1/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Negative = decay (chlorine loss), positive = growth (e.g. DBP formation); same in US and SI.
+  source_kind: calibrated
+- name: Wall reaction coefficient
+  aliases: []
+  label: Wall reaction coefficient
+  unit: ft/day (US) or m/day (SI) for first-order
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Unit-system dependent (ft/day vs m/day); pipe material/condition dependent.
+  source_kind: calibrated
+- name: leakage
+  aliases: []
+  label: leakage
+  unit: flow per pressure^Qexp; Qexp default 2.0
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Models pressure-dependent outflow d = C*p^Qexp at a node.
+  source_kind: calibrated
+- name: Tank initial water level
+  aliases: []
+  label: Tank initial water level
+  unit: ft or m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Initial node water quality / water age
+  aliases: []
+  label: Initial node water quality / water age
+  unit: mg/L (chemical) or hr (age)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Zero initial quality with no source leaves the constituent at zero everywhere; existing systems may need
+    a warm-up or non-zero initial age.
+  source_kind: user_provided
+- name: Initial link status
+  aliases: []
+  label: Initial link status
+  unit: open/closed
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Head-loss formula selection
+  aliases: []
+  label: Head-loss formula selection
+  unit: H-W | D-W | C-M
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects which roughness law relates flow to head loss; dictates the meaning of the roughness column.
+  source_kind: user_provided
+- name: Flow units selection
+  aliases: []
+  label: Flow units selection
+  unit: CFS/GPM/MGD/IMGD/AFD (US) | LPS/LPM/MLD/CMH/CMD (SI)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Flow-unit choice cascades to determine the unit system of ALL other parameters and outputs.
+  source_kind: user_provided
+- name: DDA
+  aliases:
+  - PDA
+  label: Demand model selection
+  unit: DDA | PDA (with Pmin, Preq, Pexp)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: DDA forces full demand (can produce negative pressures); PDA makes delivered demand a power function of
+    pressure (Pexp default 0.5).
+  source_kind: user_provided
+- name: Water-quality analysis type
+  aliases: []
+  label: Water-quality analysis type
+  unit: NONE | CHEMICAL | AGE | TRACE node
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Single-period (Duration=0) runs silently force Qualflag to NONE.
+  source_kind: user_provided
+- name: Quality source specification
+  aliases: []
+  label: Quality source specification
+  unit: CONCEN/MASS/SETPOINT/FLOWPACED strength
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: CONCEN only sets concentration of external inflow; on a node with no external inflow use SETPOINT or FLOWPACED.
+  source_kind: user_provided
+- name: Simple controls and rule-based controls
+  aliases: []
+  label: Simple controls and rule-based controls
+  unit: IF/THEN level/pressure/time logic
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Open/close/set pumps and valves on tank level, node pressure, or time; controls without hysteresis can oscillate.
+  source_kind: user_provided
+- name: Tank mixing model selection
+  aliases: []
+  label: Tank mixing model selection
+  unit: MIXED | 2COMP | FIFO | LIFO
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Solver tolerances and limits
+  aliases: []
+  label: Solver tolerances and limits
+  unit: TRIALS (count), ACCURACY (ratio), UNBALANCED, DAMPLIMIT, VISCOSITY, DIFFUSIVITY
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Defaults: TRIALS 200, ACCURACY 0.001, DAMPLIMIT 0 (disabled), viscosity 1.1e-5 sq ft/s, diffusivity 1.3e-8
+    sq ft/s.'
+  source_kind: user_provided
+- name: Simulation timing parameters
+  aliases: []
+  label: Simulation timing parameters
+  unit: seconds/hours
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Quality timestep must be <= hydraulic timestep (default Hstep/10); Hstep is clamped to <= pattern and <=
+    report steps.
+  source_kind: user_provided
+- name: Pressure
+  aliases: []
+  label: Pressure
+  unit: psi (US) / m (SI)
+  role: output
+  file: Binary .out per-period node arrays; text .rpt node table
+  metric: nse
+  rank: 1
+- name: Head
+  aliases: []
+  label: Head
+  unit: ft (US) / m (SI)
+  role: output
+  file: Binary .out per-period node arrays; text .rpt node table
+  metric: r
+  rank: 4
+- name: Flow
+  aliases: []
+  label: Flow
+  unit: flow units (GPM/CFS/LPS/...)
+  role: output
+  file: Binary .out per-period link arrays; text .rpt link table
+  metric: nse
+  rank: 5
+- name: Velocity
+  aliases: []
+  label: Velocity
+  unit: ft/s (US) / m/s (SI)
+  role: output
+  file: Binary .out per-period link arrays; text .rpt link table
+  metric: nse
+  rank: 3
+- name: Tank water level
+  aliases: []
+  label: Tank water level
+  unit: ft (US) / m (SI)
+  role: output
+  file: Binary .out per-period node arrays (tank); text .rpt node table
+  metric: nse
+  rank: 2
+- name: chemical concentration
+  aliases: []
+  label: chemical concentration
+  unit: mg/L or ug/L
+  role: output
+  file: Binary .out per-period node arrays; text .rpt node table
+  metric: nse
+  rank: 6
+- name: Water age
+  aliases: []
+  label: Water age
+  unit: hours
+  role: output
+  file: Binary .out per-period node arrays; text .rpt node table
+  metric: nse
+  rank: 7
+- name: Source trace percentage
+  aliases: []
+  label: Source trace percentage
+  unit: percent
+  role: output
+  file: Binary .out per-period node arrays; text .rpt node table
+  metric: nse
+  rank: 8
+- name: Pump energy and cost
+  aliases: []
+  label: Pump energy and cost
+  unit: kWh, kW, cost/day, % efficiency
+  role: output
+  file: Binary .out energy section; text .rpt energy usage summary
+  metric: nse
+  rank: 9
+decision_handles:
+  FORCING_SOURCE:
+  - Demand time pattern multipliers
+  - Reservoir head pattern
+  PARAMETER_SELECTION:
+  - Bulk reaction coefficient
+  - Junction base demand
+  - Node elevation
+  - Pipe length, diameter, minor-loss coefficient
+  - Pipe roughness coefficient
+  - Pump characteristic curve / power / speed
+  - Valve type and setting
+  - Wall reaction coefficient
+  - diameter, min/max level, min volume, bottom elevation
+  - leakage
+  UNIT_SYSTEM:
+  - Flow units selection
+  - Wall reaction coefficient
+  - diameter, min/max level, min volume, bottom elevation
+  BOUNDARY_CONDITIONS:
+  - DDA
+  - Flow units selection
+  - Head-loss formula selection
+  - Initial link status
+  - Initial node water quality / water age
+  - PDA
+  - Quality source specification
+  - Simple controls and rule-based controls
+  - Simulation timing parameters
+  - Solver tolerances and limits
+  - Tank initial water level
+  - Tank mixing model selection
+  - Water-quality analysis type
+dependencies: {}
+failure_patterns:
+- id: T01
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T02
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: T03
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T04
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T05
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: T06
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T07
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: T08
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T09
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: T10
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T11
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: T12
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T13
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T14
+  stage: null
+  failure_domain: null
+  root_cause: CONFIGURATION
+  regex: null
+  severity: null
+- id: T15
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T16
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T17
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T18
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+calibration:
+  params:
+  - Pipe roughness coefficient
+  - Junction base demand
+  - Bulk reaction coefficient
+  - Wall reaction coefficient
+  - leakage
+  targets:
+  - Pressure
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

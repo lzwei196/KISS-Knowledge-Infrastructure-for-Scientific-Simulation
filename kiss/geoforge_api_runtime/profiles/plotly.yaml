@@ -1,0 +1,198 @@
+schema: kimem-profile-0.1
+model: plotly
+ki_dir: <server-root>
+stages:
+- s1_express_charts
+- s2_graph_objects
+- s3_subplots
+- s4_3d_plots
+- s5_geo_plots
+- s6_statistical_plots
+- s7_financial_charts
+- s9_templates_themes
+- s11_animations
+- s12_export
+- s13_parse_figures
+operators:
+- path: tools/run_model.py
+  stage: null
+  function: config_generation
+- path: tools/s10_add_annotations.py
+  stage: null
+  function: output_processing
+- path: tools/s11_create_animation.py
+  stage: s11_animations
+  function: output_processing
+- path: tools/s12_export_figure.py
+  stage: s12_export
+  function: output_processing
+- path: tools/s13_parse_figure_json.py
+  stage: s13_parse_figures
+  function: output_processing
+- path: tools/s14_color_management.py
+  stage: null
+  function: output_processing
+- path: tools/s1_create_express_chart.py
+  stage: s1_express_charts
+  function: output_processing
+- path: tools/s2_create_graph_object_figure.py
+  stage: s2_graph_objects
+  function: output_processing
+- path: tools/s3_create_subplots.py
+  stage: s3_subplots
+  function: output_processing
+- path: tools/s4_create_3d_plot.py
+  stage: s4_3d_plots
+  function: output_processing
+- path: tools/s5_create_geo_plot.py
+  stage: s5_geo_plots
+  function: output_processing
+- path: tools/s6_create_statistical_plot.py
+  stage: s6_statistical_plots
+  function: output_processing
+- path: tools/s7_create_financial_chart.py
+  stage: s7_financial_charts
+  function: output_processing
+- path: tools/s8_create_specialty_chart.py
+  stage: null
+  function: output_processing
+- path: tools/s9_apply_template.py
+  stage: s9_templates_themes
+  function: output_processing
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: kaleido_missing
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: mapbox_token_required
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: datetime_as_string
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: nan_gap_in_line
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: animation_frames_out_of_order
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: choropleth_grey
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: html_too_large
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: subplot_wrong_cell
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: density_mapbox_deprecation_warning
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: write_image_hang
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: template_proxy_keyerror
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: heatmap_colorscale_ignored
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: pie_percent_decimals
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: box_no_outliers
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: legend_missing
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: qualitative_palette_too_short
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: surface_z_not_2d
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: candlestick_invalid_ohlc
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: missing_anywidget_in_jupyter
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: kwargs_to_express_typo
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

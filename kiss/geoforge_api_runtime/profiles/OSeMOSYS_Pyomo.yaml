@@ -1,0 +1,632 @@
+schema: kimem-profile-0.1
+model: OSeMOSYS_Pyomo
+ki_dir: <server-root>
+stages:
+- s1_input_preparation
+- s2_data_prep
+- s3_parameterization
+- s4_build_dat
+- s5_execution
+- s6_parsing
+- s7_sensitivity
+- s8_validation
+operators:
+- path: tools/_ampl_io.py
+  stage: null
+  function: parameter_estimation
+- path: tools/assemble_dat.py
+  stage: null
+  function: output_processing
+- path: tools/build_constraints.py
+  stage: null
+  function: unit_conversion
+- path: tools/build_costs.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_demand.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_discount.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_emissions.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_reserve_re.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_sets.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_storage.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_technology.py
+  stage: null
+  function: validation
+- path: tools/build_time_split.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_trade.py
+  stage: null
+  function: parameter_estimation
+- path: tools/make_validation_figure.py
+  stage: null
+  function: output_processing
+- path: tools/parse_results.py
+  stage: null
+  function: output_processing
+- path: tools/run_osemosys.py
+  stage: null
+  function: other
+- path: tools/sensitivity_run.py
+  stage: null
+  function: parameter_estimation
+- path: tools/validate_model.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: SpecifiedAnnualDemand [r,f,y]
+  aliases: []
+  label: SpecifiedAnnualDemand [r,f,y]
+  unit: energy
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Exogenous annual energy-service demand trajectory; the dominant scenario driver (see influence).
+  source_kind: forcing
+- name: SpecifiedDemandProfile [r,f,l,y]
+  aliases: []
+  label: SpecifiedDemandProfile [r,f,l,y]
+  unit: fraction
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Fraction of the annual demand falling in each timeslice; with YearSplit drives RateOfDemand.
+  source_kind: forcing
+- name: AccumulatedAnnualDemand [r,f,y]
+  aliases: []
+  label: AccumulatedAnnualDemand [r,f,y]
+  unit: energy
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Non-time-sliced annual commodity demand enforced at the annual energy-balance level.
+  source_kind: forcing
+- name: CapacityToActivityUnit [r,t]
+  aliases: []
+  label: CapacityToActivityUnit [r,t]
+  unit: conversion factor
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Relates installed capacity to maximum annual activity; default 1.
+  source_kind: calibrated
+- name: CapacityFactor [r,t,l,y]
+  aliases: []
+  label: CapacityFactor [r,t,l,y]
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Per-timeslice availability fraction; default 1 (no derating).
+  source_kind: calibrated
+- name: AvailabilityFactor [r,t,y]
+  aliases: []
+  label: AvailabilityFactor [r,t,y]
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: OperationalLife [r,t]
+  aliases: []
+  label: OperationalLife [r,t]
+  unit: years
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Vintage window for capacity accumulation; default 1 year is a trap (capacity collapses after one year).
+  source_kind: calibrated
+- name: InputActivityRatio [r,t,f,m,y]
+  aliases: []
+  label: InputActivityRatio [r,t,f,m,y]
+  unit: ratio
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Fuel consumed per unit activity by mode (inverse efficiency).
+  source_kind: calibrated
+- name: OutputActivityRatio [r,t,f,m,y]
+  aliases: []
+  label: OutputActivityRatio [r,t,f,m,y]
+  unit: ratio
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Fuel produced per unit activity by mode.
+  source_kind: calibrated
+- name: CapitalCost [r,t,y]
+  aliases: []
+  label: CapitalCost [r,t,y]
+  unit: money per unit capacity
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default 1e-6 epsilon regularizer if omitted.
+  source_kind: calibrated
+- name: VariableCost [r,t,m,y]
+  aliases: []
+  label: VariableCost [r,t,m,y]
+  unit: money per unit activity
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default 1e-6 epsilon regularizer if omitted.
+  source_kind: calibrated
+- name: FixedCost [r,t,y]
+  aliases: []
+  label: FixedCost [r,t,y]
+  unit: money per unit capacity
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: DiscountRate [r]
+  aliases: []
+  label: DiscountRate [r]
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Region social discount rate; default 0.05 silently applied to all NPV terms.
+  source_kind: calibrated
+- name: EmissionActivityRatio [r,t,e,m,y]
+  aliases: []
+  label: EmissionActivityRatio [r,t,e,m,y]
+  unit: emission per unit activity
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: StorageMaxChargeRate / StorageMaxDischargeRate [r,s]
+  aliases: []
+  label: StorageMaxChargeRate / StorageMaxDischargeRate [r,s]
+  unit: energy per year
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default 99999 big-M sentinel = effectively unconstrained.
+  source_kind: calibrated
+- name: MinStorageCharge [r,s,y]
+  aliases: []
+  label: MinStorageCharge [r,s,y]
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: OperationalLifeStorage [r,s]
+  aliases: []
+  label: OperationalLifeStorage [r,s]
+  unit: years
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: CapitalCostStorage [r,s,y]
+  aliases: []
+  label: CapitalCostStorage [r,s,y]
+  unit: money per unit storage capacity
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: ResidualCapacity [r,t,y]
+  aliases: []
+  label: ResidualCapacity [r,t,y]
+  unit: capacity
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Pre-existing capacity from before the modelling period; added to AccumulatedNewCapacity.
+  source_kind: user_provided
+- name: StorageLevelStart [r,s]
+  aliases: []
+  label: StorageLevelStart [r,s]
+  unit: energy
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Storage level at the beginning of the first modelled year; default ~1e-7 to avoid exact zero in the balance
+    recursion.
+  source_kind: user_provided
+- name: ResidualStorageCapacity [r,s,y]
+  aliases: []
+  label: ResidualStorageCapacity [r,s,y]
+  unit: energy
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: EmissionsPenalty [r,e,y]
+  aliases: []
+  label: EmissionsPenalty [r,e,y]
+  unit: money per unit emission
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Carbon-tax lever feeding emission penalties into the objective.
+  source_kind: user_provided
+- name: AnnualEmissionLimit [r,e,y]
+  aliases: []
+  label: AnnualEmissionLimit [r,e,y]
+  unit: quantity of emission
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Default 99999 big-M = no limit unless set.
+  source_kind: user_provided
+- name: ModelPeriodEmissionLimit [r,e]
+  aliases: []
+  label: ModelPeriodEmissionLimit [r,e]
+  unit: quantity of emission
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: TotalAnnualMaxCapacity / TotalAnnualMinCapacity [r,t,y]
+  aliases: []
+  label: TotalAnnualMaxCapacity / TotalAnnualMinCapacity [r,t,y]
+  unit: capacity
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Max default 99999 big-M = unconstrained.
+  source_kind: user_provided
+- name: TotalAnnualMaxCapacityInvestment / TotalAnnualMinCapacityInvestment [r,t,y]
+  aliases: []
+  label: TotalAnnualMaxCapacityInvestment / TotalAnnualMinCapacityInvestment [r,t,y]
+  unit: capacity
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: TotalTechnologyAnnualActivityUpperLimit / LowerLimit [r,t,y]
+  aliases: []
+  label: TotalTechnologyAnnualActivityUpperLimit / LowerLimit [r,t,y]
+  unit: energy/activity
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: ReserveMargin [r,y]
+  aliases: []
+  label: ReserveMargin [r,y]
+  unit: fraction
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: REMinProductionTarget [r,y]
+  aliases: []
+  label: REMinProductionTarget [r,y]
+  unit: fraction
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Minimum renewable production ratio (uses RETagTechnology/RETagFuel).
+  source_kind: user_provided
+- name: DepreciationMethod [r]
+  aliases: []
+  label: DepreciationMethod [r]
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Selects salvage-value method (1 = straight-line, 2 = sinking-fund); default 1.
+  source_kind: user_provided
+- name: NewCapacity
+  aliases: []
+  label: NewCapacity
+  unit: capacity (user-defined, e.g. GW)
+  role: output
+  file: Pyomo solver variable results (decision-variable dump)
+  metric: pbias
+  rank: 2
+- name: TotalCapacityAnnual
+  aliases: []
+  label: TotalCapacityAnnual
+  unit: capacity (user-defined)
+  role: output
+  file: Pyomo solver variable results
+  metric: pbias
+  rank: 3
+- name: ProductionByTechnologyAnnual
+  aliases: []
+  label: ProductionByTechnologyAnnual
+  unit: energy
+  role: output
+  file: Pyomo solver variable results
+  metric: spearman
+  rank: 1
+- name: AnnualEmissions
+  aliases: []
+  label: AnnualEmissions
+  unit: quantity of emission (user-defined)
+  role: output
+  file: Pyomo solver variable results
+  metric: pbias
+  rank: 4
+- name: TotalDiscountedCost
+  aliases: []
+  label: TotalDiscountedCost
+  unit: money (net present value)
+  role: output
+  file: Pyomo solver variable results / objective value
+  metric: pbias
+  rank: 5
+decision_handles:
+  FORCING_SOURCE:
+  - AccumulatedAnnualDemand [r,f,y]
+  - SpecifiedAnnualDemand [r,f,y]
+  - SpecifiedDemandProfile [r,f,l,y]
+  PARAMETER_SELECTION:
+  - AvailabilityFactor [r,t,y]
+  - CapacityFactor [r,t,l,y]
+  - CapacityToActivityUnit [r,t]
+  - CapitalCost [r,t,y]
+  - CapitalCostStorage [r,s,y]
+  - DiscountRate [r]
+  - EmissionActivityRatio [r,t,e,m,y]
+  - FixedCost [r,t,y]
+  - InputActivityRatio [r,t,f,m,y]
+  - MinStorageCharge [r,s,y]
+  - OperationalLife [r,t]
+  - OperationalLifeStorage [r,s]
+  - OutputActivityRatio [r,t,f,m,y]
+  - StorageMaxChargeRate / StorageMaxDischargeRate [r,s]
+  - VariableCost [r,t,m,y]
+  UNIT_SYSTEM:
+  - InputActivityRatio [r,t,f,m,y]
+  - OutputActivityRatio [r,t,f,m,y]
+  BOUNDARY_CONDITIONS:
+  - AnnualEmissionLimit [r,e,y]
+  - EmissionsPenalty [r,e,y]
+  - ModelPeriodEmissionLimit [r,e]
+  - REMinProductionTarget [r,y]
+  - ReserveMargin [r,y]
+  - ResidualCapacity [r,t,y]
+  - ResidualStorageCapacity [r,s,y]
+  - StorageLevelStart [r,s]
+  - TotalAnnualMaxCapacity / TotalAnnualMinCapacity [r,t,y]
+  - TotalAnnualMaxCapacityInvestment / TotalAnnualMinCapacityInvestment [r,t,y]
+  - TotalTechnologyAnnualActivityUpperLimit / LowerLimit [r,t,y]
+  PHYSICS_OPTIONS:
+  - DepreciationMethod [r]
+dependencies:
+  TIMESLICE: []
+failure_patterns:
+- id: dt_001
+  stage: s5_execution
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s5_execution
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s5_execution
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_004
+  stage: s4_build_dat
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_005
+  stage: s3_parameterization
+  failure_domain: validation
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_006
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: s4_build_dat
+  failure_domain: validation
+  root_cause: OUTPUT
+  regex: null
+  severity: fatal
+- id: dt_008
+  stage: s3_parameterization
+  failure_domain: validation
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_009
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s3_parameterization
+  failure_domain: validation
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_016
+  stage: s4_build_dat
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: warning
+- id: dt_017
+  stage: s4_build_dat
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+- id: dt_018
+  stage: s3_parameterization
+  failure_domain: grid_coupling
+  root_cause: BUILD
+  regex: null
+  severity: warning
+- id: dt_019
+  stage: s3_parameterization
+  failure_domain: validation
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_020
+  stage: s3_parameterization
+  failure_domain: initial_conditions
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_021
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_022
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_023
+  stage: s7_sensitivity
+  failure_domain: configuration
+  root_cause: PARAMETER
+  regex: null
+  severity: fatal
+- id: dt_024
+  stage: s8_validation
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_025
+  stage: s6_parsing
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: legacy_osemosys_parameter_index_membership_001
+  stage: s4_build_dat
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: legacy_osemosys_trivial_objective_inputs_001
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: legacy_osemosys_integer_capacity_solve_cost_001
+  stage: s5_execution
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+- id: legacy_osemosys_abstract_class_warning_001
+  stage: s5_execution
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: warning
+- id: legacy_osemosys_self_trade_numerical_residual_001
+  stage: s8_validation
+  failure_domain: validation
+  root_cause: RUNTIME
+  regex: null
+  severity: warning
+- id: legacy_osemosys_unset_parameter_evaluation_001
+  stage: s4_build_dat
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: legacy_osemosys_sensitivity_ratio_bounds_001
+  stage: s7_sensitivity
+  failure_domain: validation
+  root_cause: BUILD
+  regex: null
+  severity: silent
+calibration:
+  params:
+  - CapacityToActivityUnit [r,t]
+  - CapacityFactor [r,t,l,y]
+  - AvailabilityFactor [r,t,y]
+  - OperationalLife [r,t]
+  - InputActivityRatio [r,t,f,m,y]
+  - OutputActivityRatio [r,t,f,m,y]
+  - CapitalCost [r,t,y]
+  - VariableCost [r,t,m,y]
+  - FixedCost [r,t,y]
+  - DiscountRate [r]
+  - EmissionActivityRatio [r,t,e,m,y]
+  - StorageMaxChargeRate / StorageMaxDischargeRate [r,s]
+  - MinStorageCharge [r,s,y]
+  - OperationalLifeStorage [r,s]
+  - CapitalCostStorage [r,s,y]
+  targets:
+  - ProductionByTechnologyAnnual
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

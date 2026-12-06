@@ -1,0 +1,374 @@
+schema: kimem-profile-0.1
+model: pyGIMLi
+ki_dir: <server-root>
+stages:
+- s0_data_preparation
+- s1_mesh_generation
+- s2_parameter_setup
+- s3_forward_inversion
+- s4_output_analysis
+- s5_joint_inversion
+operators:
+- path: tools/convert_data_to_gimli.py
+  stage: null
+  function: unit_conversion
+- path: tools/convert_parameters.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_gimli_output.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_pygimli.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: ERT
+  aliases: []
+  label: rhoa
+  unit: Ohm·m
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: The observation the inversion fits; consumed every Gauss-Newton iteration to form the data residual d_obs
+    - d_pred. Must be apparent resistivity (geometric factor k applied), not raw resistance.
+  source_kind: user_provided
+- name: SRT
+  aliases: []
+  label: t
+  unit: s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Seconds, NOT milliseconds; ms input yields velocities 1000x too high.
+  source_kind: user_provided
+- name: IP
+  aliases: []
+  label: ipa
+  unit: mrad
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Negative (lag) sign convention expected; SIP/IP only.
+  source_kind: user_provided
+- name: EM
+  aliases: []
+  label: EM apparent conductivity
+  unit: S/m
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: EM methods only.
+  source_kind: user_provided
+- name: electrode / sensor positions
+  aliases: []
+  label: electrode / sensor positions
+  unit: m (local Cartesian)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Must be unique nodes (duplicates segfault Triangle) and in metres, local origin.
+  source_kind: user_provided
+- name: relative + absolute
+  aliases: []
+  label: relative + absolute
+  unit: fraction 0-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Fraction, NOT percent; sets the data-weighting matrix W_d and therefore chi^2.
+  source_kind: user_provided
+- name: FEM
+  aliases: []
+  label: parameter + forward
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Parametric (investigation) domain ~0.2-0.5x sensor spread; boundary region 2-5x spread to avoid FEM boundary
+    leakage.
+  source_kind: user_provided
+- name: regularization strength lambda
+  aliases: []
+  label: regularization strength lambda
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Trade-off between model smoothness and data fit; held constant per iteration unless lambdaFactor<1 sets
+    a cooling schedule.
+  source_kind: default
+- name: vertical smoothness anisotropy
+  aliases: []
+  label: vertical smoothness anisotropy
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: <1 permits more vertical structure / improves depth resolution.
+  source_kind: default
+- name: physical/petrophysical model parameters & region table
+  aliases: []
+  label: physical/petrophysical model parameters & region table
+  unit: method-dependent
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Rock-type / borehole-log priors and phase-model constants for petrophysical joint inversion.
+  source_kind: dataset_lookup
+- name: m0
+  aliases: []
+  label: m0
+  unit: method-dependent
+  role: input
+  group: initial_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Gauss-Newton is locally convergent; a poor start stalls convergence (chi^2 plateau >2).
+  source_kind: default
+- name: m_ref
+  aliases: []
+  label: m_ref
+  unit: method-dependent
+  role: input
+  group: initial_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Default equals the starting model unless a prior reference is supplied.
+  source_kind: default
+- name: geophysical method
+  aliases: []
+  label: geophysical method
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Selects the forward operator, units, tokens and transforms — all input/output/state semantics are method-conditional.
+  source_kind: user_provided
+- name: electrode / measurement scheme
+  aliases: []
+  label: electrode / measurement scheme
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Determines the analytical geometric factor k; non-standard/borehole geometry requires numerical createGeometricFactors().
+  source_kind: user_provided
+- name: data & model transforms
+  aliases: []
+  label: data & model transforms
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Model transform must keep the inverted property positive; wrong transform diverges or yields negative resistivity.
+  source_kind: default
+- name: sr
+  aliases: []
+  label: sr
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Subtracts the analytical primary potential at current electrodes; disabling causes checkerboard FEM artifacts.
+  source_kind: default
+- name: robustData
+  aliases: []
+  label: robustData
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: True -> L1 (outlier-robust) data misfit; False -> L2.
+  source_kind: default
+- name: inverted_resistivity_model
+  aliases: []
+  label: inverted_resistivity_model
+  unit: Ohm·m
+  role: output
+  file: .vtk / .bms / .npy (per-mesh-cell array) + model-cells CSV
+  metric: csi
+  rank: 1
+- name: inverted_velocity_model
+  aliases: []
+  label: inverted_velocity_model
+  unit: m/s (inverted as slowness s/m, reported as velocity = 1/slowness)
+  role: output
+  file: .vtk / .npy (per-mesh-cell array)
+  metric: csi
+  rank: 3
+- name: inverted_conductivity_or_coleCole_model
+  aliases: []
+  label: inverted_conductivity_or_coleCole_model
+  unit: S/m (EM) or (rho0, m, tau, c) (SIP)
+  role: output
+  file: .vtk / .npy
+  metric: csi
+  rank: 4
+- name: forward_response
+  aliases: []
+  label: forward_response
+  unit: Ohm·m or s (matches data token)
+  role: output
+  file: .npy + residual pseudosection
+  metric: csi
+  rank: 2
+- name: data_fit_chi2
+  aliases: []
+  label: data_fit_chi2
+  unit: dimensionless
+  role: output
+  file: metrics.json / chi2History
+  metric: pbias
+  rank: 5
+- name: coverage_sensitivity
+  aliases: []
+  label: coverage_sensitivity
+  unit: normalized 0-1
+  role: output
+  file: model-cells CSV / .vtk attribute
+  metric: csi
+  rank: 6
+decision_handles:
+  FORCING_SOURCE:
+  - EM
+  - ERT
+  - IP
+  - SRT
+  PARAMETER_SELECTION:
+  - FEM
+  - electrode / sensor positions
+  - physical/petrophysical model parameters & region table
+  - regularization strength lambda
+  - relative + absolute
+  - vertical smoothness anisotropy
+  TEMPORAL_CONFIG:
+  - m0
+  - m_ref
+  UNIT_SYSTEM:
+  - geophysical method
+  PHYSICS_OPTIONS:
+  - electrode / measurement scheme
+  - geophysical method
+  BOUNDARY_CONDITIONS:
+  - data & model transforms
+  - robustData
+  - sr
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_002
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_003
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_004
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: silent
+- id: dt_005
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: degraded
+- id: dt_006
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_007
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_008
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: degraded
+- id: dt_009
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: degraded
+- id: dt_010
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_011
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_014
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_015
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: degraded
+- id: dt_016
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: silent
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'

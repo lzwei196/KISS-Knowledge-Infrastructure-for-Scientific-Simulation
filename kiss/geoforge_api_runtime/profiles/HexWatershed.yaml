@@ -1,0 +1,404 @@
+schema: kimem-profile-0.1
+model: HexWatershed
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_mesh_generation
+- s2_flowline_preparation
+- s3_execution
+- s4_output_analysis
+- s5_validation
+operators:
+- path: tools/flowline_converter.py
+  stage: null
+  function: spatial_processing
+- path: tools/mesh_converter.py
+  stage: null
+  function: spatial_processing
+- path: tools/output_parser.py
+  stage: null
+  function: output_processing
+- path: tools/run_hexwatershed.py
+  stage: null
+  function: spatial_processing
+tracked_vars:
+- name: dElevation_mean / dElevation_raw
+  aliases: []
+  label: dElevation_mean / dElevation_raw
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Single most critical input. DEM must be GCS degrees with meters elevation and nodata matching dMissing_value_dem.
+    dElevation_raw preserves the original; dElevation_mean is what depression filling mutates.
+  source_kind: dataset_lookup
+- name: vVertex, dLongitude/dLatitude_center_degree, dArea
+  aliases: []
+  label: vVertex, dLongitude/dLatitude_center_degree, dArea
+  unit: degrees (GCS) for coordinates; m^2 for dArea
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Coordinates must be EPSG:4326 geographic degrees; model converts internally to 3D Cartesian. dArea must
+    be m^2, not km^2.
+  source_kind: dataset_lookup
+- name: aNeighbor, aNeighbor_distance, lCellID
+  aliases: []
+  label: aNeighbor, aNeighbor_distance, lCellID
+  unit: neighbor distance in m; IDs dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: aNeighbor_distance must be meters. vNeighbor_land excludes ocean/edge cells; a cell with fewer land neighbors
+    than vertices is treated as a domain-edge outlet.
+  source_kind: dataset_lookup
+- name: Preprocessed topological flowline network
+  aliases: []
+  label: Preprocessed topological flowline network
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Used only when stream burning is enabled. Raw NHDPlus/HydroSHEDS shapefiles WITHOUT topology mapping are
+    silently ignored. Must be EPSG:4326 to intersect the mesh.
+  source_kind: dataset_lookup
+- name: dRadius_earth
+  aliases: []
+  label: dRadius_earth
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: Raw cell elevation surface
+  aliases: []
+  label: Raw cell elevation surface
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: The delineation has no time-evolving state; the initial condition is the raw elevation surface that depression
+    filling overwrites in place.
+  source_kind: dataset_lookup
+- name: sMesh_type
+  aliases: []
+  label: sMesh_type
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects the mesh JSON parser. A mismatch vs the actual JSON structure segfaults or misreads connectivity.
+  source_kind: user_provided
+- name: stream burning enable
+  aliases: []
+  label: stream burning enable
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: iFlag_stream_grid_option
+  aliases: []
+  label: iFlag_stream_grid_option
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: KI/wrapper documents default 2; the C++ parameter.cpp constructor default is 3 (combined).
+  source_kind: user_provided
+- name: iFlag_stream_burning_topology
+  aliases: []
+  label: iFlag_stream_burning_topology
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: When 1 without a topology file, silently falls back to elevation-based routing.
+  source_kind: user_provided
+- name: iFlag_hillslope
+  aliases: []
+  label: iFlag_hillslope
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Wrapper-documented default 0; C++ parameter.cpp default 1. Controls left/right/headwater hillslope decomposition.
+  source_kind: user_provided
+- name: iFlag_multiple_outlet / nOutlet
+  aliases: []
+  label: iFlag_multiple_outlet / nOutlet
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: iFlag_resample_method
+  aliases: []
+  label: iFlag_resample_method
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: iFlag_global / iFlag_vtk / iFlag_elevation_profile / iFlag_animation
+  aliases: []
+  label: iFlag_global / iFlag_vtk / iFlag_elevation_profile / iFlag_animation
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: dAccumulation_threshold
+  aliases: []
+  label: dAccumulation_threshold
+  unit: ratio (<1.0) or absolute cell count (>=1.0)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Controls stream-network density. Wrapper default 0.01; C++ ratio default 0.001, absolute default 25000000.0.
+    <1.0 = ratio of max accumulation, >=1.0 = absolute count.
+  source_kind: user_provided
+- name: dBreach_threshold
+  aliases: []
+  label: dBreach_threshold
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Wrapper default 0.0 (breaching disabled); C++ constructor default 5.0 m. Also scales the outlet deep-reduction
+    (20x).
+  source_kind: user_provided
+- name: dMissing_value_dem
+  aliases: []
+  label: dMissing_value_dem
+  unit: m (sentinel)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: lCellID_outlet, lBasinID, dLatitude/dLongitude_outlet_degree
+  aliases: []
+  label: lCellID_outlet, lBasinID, dLatitude/dLongitude_outlet_degree
+  unit: degrees for lat/lon; IDs dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: lCellID_outlet must match an actual mesh cell or the watershed is silently skipped (zero output, exit 0).
+  source_kind: user_provided
+- name: depression-filled elevation
+  aliases: []
+  label: depression-filled elevation
+  unit: m
+  role: output
+  file: watershed_NNNNN.json
+  metric: csi
+  rank: 1
+- name: flow direction
+  aliases: []
+  label: flow direction
+  unit: '-'
+  role: output
+  file: watershed_NNNNN.json
+  metric: csi
+  rank: 2
+- name: flow accumulation
+  aliases: []
+  label: flow accumulation
+  unit: cells (upstream count)
+  role: output
+  file: watershed_NNNNN.json
+  metric: csi
+  rank: 3
+- name: derived watershed/contributing area
+  aliases: []
+  label: derived watershed/contributing area
+  unit: m^2
+  role: output
+  file: watershed_NNNNN_characteristics.txt
+  metric: pbias
+  rank: 4
+- name: iFlag_stream, segments
+  aliases: []
+  label: iFlag_stream, segments
+  unit: '-'
+  role: output
+  file: watershed_NNNNN.json / watershed_NNNNN_segment_*.txt
+  metric: csi
+  rank: 5
+- name: Strahler stream order
+  aliases: []
+  label: Strahler stream order
+  unit: '-'
+  role: output
+  file: watershed_NNNNN_segment_*.txt
+  metric: spearman
+  rank: 6
+- name: Watershed boundary / subbasin boundaries
+  aliases: []
+  label: Watershed boundary / subbasin boundaries
+  unit: '-'
+  role: output
+  file: watershed_NNNNN.json / watershed_NNNNN_subbasin_*.txt
+  metric: csi
+  rank: 7
+- name: Mean / max / min watershed slope
+  aliases: []
+  label: Mean / max / min watershed slope
+  unit: ratio (dimensionless rise/run)
+  role: output
+  file: watershed_NNNNN_characteristics.txt
+  metric: csi
+  rank: 8
+- name: Drainage density
+  aliases: []
+  label: Drainage density
+  unit: km^-1 (km/km^2)
+  role: output
+  file: watershed_NNNNN_characteristics.txt
+  metric: pbias
+  rank: 9
+decision_handles:
+  PARAMETER_SELECTION:
+  - Preprocessed topological flowline network
+  - aNeighbor, aNeighbor_distance, lCellID
+  - dElevation_mean / dElevation_raw
+  - dRadius_earth
+  - vVertex, dLongitude/dLatitude_center_degree, dArea
+  UNIT_SYSTEM:
+  - vVertex, dLongitude/dLatitude_center_degree, dArea
+  SPATIAL_DOMAIN:
+  - Raw cell elevation surface
+  BOUNDARY_CONDITIONS:
+  - dAccumulation_threshold
+  - dBreach_threshold
+  - dMissing_value_dem
+  - iFlag_global / iFlag_vtk / iFlag_elevation_profile / iFlag_animation
+  - iFlag_hillslope
+  - iFlag_multiple_outlet / nOutlet
+  - iFlag_resample_method
+  - iFlag_stream_burning_topology
+  - iFlag_stream_grid_option
+  - lCellID_outlet, lBasinID, dLatitude/dLongitude_outlet_degree
+  - sMesh_type
+  - stream burning enable
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s3_execution
+  failure_domain: algorithm
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_002
+  stage: s4_output
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_003
+  stage: s4_output
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s2_flowline
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: No error — model runs but streams are not burned in
+  severity: fatal
+- id: dt_005
+  stage: s1_mesh
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Segmentation fault|std::bad_alloc|invalid neighbor
+  severity: fatal
+- id: dt_006
+  stage: s1_mesh
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_007
+  stage: s0_config
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_008
+  stage: s0_config
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s0_config
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_010
+  stage: s0_config
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_011
+  stage: s1_mesh
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s1_mesh
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s3_execution
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s0_config
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Cells with valid elevation treated as nodata
+  severity: fatal
+- id: dt_015
+  stage: s2_flowline
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_016
+  stage: s4_output
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: s3_execution
+  failure_domain: algorithm
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_018
+  stage: s3_execution
+  failure_domain: algorithm
+  root_cause: OTHER
+  regex: null
+  severity: silent
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'

@@ -1,0 +1,198 @@
+schema: kimem-profile-0.1
+model: hydrocraft-teos10-gsw
+ki_dir: <server-root>
+stages:
+- s0_cast_preparation
+- s1_standard_variables
+- s2_thermodynamic_properties
+- s3_stability_circulation
+- s4_phase_freezing_ice
+operators:
+- path: tools/_castlib.py
+  stage: null
+  function: forcing_prep
+- path: tools/compute_density.py
+  stage: null
+  function: unit_conversion
+- path: tools/compute_energy.py
+  stage: null
+  function: unit_conversion
+- path: tools/compute_freezing.py
+  stage: null
+  function: forcing_prep
+- path: tools/compute_geostrophy.py
+  stage: null
+  function: unit_conversion
+- path: tools/compute_gibbs.py
+  stage: null
+  function: forcing_prep
+- path: tools/compute_ice.py
+  stage: null
+  function: forcing_prep
+- path: tools/compute_stability.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_pressure_depth.py
+  stage: null
+  function: unit_conversion
+- path: tools/convert_salinity.py
+  stage: null
+  function: unit_conversion
+- path: tools/convert_temperature.py
+  stage: null
+  function: forcing_prep
+- path: tools/interpolate_cast.py
+  stage: null
+  function: validation
+- path: tools/parse_results.py
+  stage: null
+  function: output_processing
+- path: tools/prepare_cast.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_gsw.py
+  stage: null
+  function: unit_conversion
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: T01_module_not_found
+  stage: install
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: T02_c_compiler_pep668
+  stage: install
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: T03_local_source_shadows_extension
+  stage: install
+  failure_domain: path_resolution
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+- id: T04_SA_from_SP_lonlat_swapped
+  stage: s1_standard_variables
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: T05_SP_used_as_SA
+  stage: s2_thermodynamic_properties
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: T06_t_used_as_CT
+  stage: s2_thermodynamic_properties
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: T07_pressure_not_dbar
+  stage: s0_cast_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: T08_depth_entered_positive
+  stage: s0_cast_preparation
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: T09_ipts68_temperature
+  stage: s0_cast_preparation
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: T10_conductivity_ratio_vs_mScm
+  stage: s0_cast_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: T11_Nsquared_returns_N2
+  stage: s3_stability_circulation
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: T12_profile_output_length
+  stage: s3_stability_circulation
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: T13_pressure_not_increasing
+  stage: s3_stability_circulation
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: T14_gibbs_noninteger_orders
+  stage: s2_thermodynamic_properties
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: T15_sigma_treated_as_density
+  stage: s2_thermodynamic_properties
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: T16_saturation_fraction_range
+  stage: s4_phase_freezing_ice
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: T17_ice_function_takes_CT
+  stage: s4_phase_freezing_ice
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: T18_geostrophic_velocity_one_station
+  stage: s3_stability_circulation
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: T19_dyn_height_units
+  stage: s3_stability_circulation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: T20_argparse_negative_number
+  stage: s4_phase_freezing_ice
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: T21_sa_ct_interp_too_few_levels
+  stage: s0_cast_preparation
+  failure_domain: silent_error
+  root_cause: NUMERICAL
+  regex: null
+  severity: degraded
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

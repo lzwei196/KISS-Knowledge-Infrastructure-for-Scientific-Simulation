@@ -1,0 +1,790 @@
+schema: kimem-profile-0.1
+model: HSPF
+ki_dir: <server-root>
+stages:
+- s1_forcing
+- s2_soil_pwater
+- s3_uci_assembly
+- s4_run
+- s5_output_parse
+- s6_calibration
+- s7_sediment
+- s8_water_quality
+- s9_ftable
+operators:
+- path: tools/build_basin_hspf.py
+  stage: null
+  function: forcing_prep
+- path: tools/build_ftables.py
+  stage: null
+  function: output_processing
+- path: tools/build_uci.py
+  stage: null
+  function: parameter_estimation
+- path: tools/calibrate_pwater.py
+  stage: null
+  function: parameter_estimation
+- path: tools/config_quality.py
+  stage: null
+  function: parameter_estimation
+- path: tools/config_sediment.py
+  stage: null
+  function: parameter_estimation
+- path: tools/config_snow.py
+  stage: null
+  function: parameter_estimation
+- path: tools/convert_forcing_to_wdm.py
+  stage: null
+  function: forcing_prep
+- path: tools/inspect_wdm.py
+  stage: null
+  function: spatial_processing
+- path: tools/parse_ech.py
+  stage: null
+  function: unit_conversion
+- path: tools/parse_hspf_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_hspf.py
+  stage: null
+  function: forcing_prep
+- path: tools/soil_to_pwater.py
+  stage: null
+  function: parameter_estimation
+- path: tools/specialactions.py
+  stage: null
+  function: parameter_estimation
+- path: tools/validate_discharge.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: PREC
+  aliases: []
+  label: precipitation
+  unit: in/interval (English)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Required for PWATER; when SNOW active, PWATER silently consumes snow-module melt+rain output (RAINF+MELT)
+    in place of raw PREC.
+  source_kind: forcing
+- name: PETINP
+  aliases: []
+  label: potential ET
+  unit: in/day (English)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Pan coefficient (~0.7 typical) applied through the EXT SOURCES <--Mult--> column.
+  source_kind: forcing
+- name: AIRTMP
+  aliases: []
+  label: air temperature
+  unit: degF (English)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Required if SNOW/PSTEMP/HTRCH active; snow routines use internal degF thresholds even under Metric.
+  source_kind: forcing
+- name: WINMOV
+  aliases: []
+  label: wind movement
+  unit: mi/day (English)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Needed for energy-balance SNOW.
+  source_kind: forcing
+- name: SOLRAD
+  aliases: []
+  label: solar radiation
+  unit: langleys/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Used by SNOW, OXRX, PLANK.
+  source_kind: forcing
+- name: DEWTMP
+  aliases:
+  - DTMPG
+  label: dew-point temperature
+  unit: degF (English)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Used by SNOW and HTRCH; missing dewpoint propagates the -1.0E30 sentinel.
+  source_kind: forcing
+- name: CLOUD
+  aliases: []
+  label: cloud cover
+  unit: tenths
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Used by SNOW and RCHRES heat exchange.
+  source_kind: forcing
+- name: GATMP
+  aliases: []
+  label: gage air-temp for reach
+  unit: degF (English)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Required for RCHRES HTRCH.
+  source_kind: forcing
+- name: POTEV
+  aliases: []
+  label: potential evaporation for reach
+  unit: in/day (English)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: RCHRES surface evaporation.
+  source_kind: forcing
+- name: LZSN
+  aliases: []
+  label: lower-zone nominal storage
+  unit: in
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: UZSN
+  aliases: []
+  label: upper-zone nominal storage
+  unit: in
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: INFILT
+  aliases: []
+  label: infiltration index
+  unit: in/hr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Empirical Stanford-Watershed infiltration index, NOT saturated hydraulic conductivity.
+  source_kind: calibrated
+- name: AGWRC
+  aliases: []
+  label: groundwater recession constant
+  unit: /day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Daily-referenced; converted internally to per-interval rate KGW=1-AGWRC**(DELT60/24).
+  source_kind: calibrated
+- name: DEEPFR
+  aliases: []
+  label: deep/inactive groundwater fraction
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Genuine water-balance sink; expected residual ~ DEEPFR x (P-ET).
+  source_kind: calibrated
+- name: LZETP
+  aliases: []
+  label: lower-zone ET parameter
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: INTFW
+  aliases: []
+  label: interflow inflow coefficient
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: IRC
+  aliases: []
+  label: interflow recession
+  unit: /day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: KVARY
+  aliases: []
+  label: nonlinear groundwater recession variable
+  unit: 1/in
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: INFEXP
+  aliases:
+  - INFILD
+  label: infiltration exponent / ratio
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: BASETP
+  aliases:
+  - AGWETP
+  label: baseflow / active-groundwater ET fractions
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: CEPSC
+  aliases: []
+  label: interception storage capacity
+  unit: in
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: LSUR
+  aliases:
+  - SLSUR
+  - NSUR
+  label: overland flow length / slope / roughness
+  unit: ft / fraction / Manning n
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: PETMAX
+  aliases:
+  - PETMIN
+  label: ET temperature thresholds
+  unit: degF
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: KRER
+  aliases:
+  - JRER
+  label: rainfall detachment coefficient / exponent
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: KSER
+  aliases:
+  - JSER
+  label: washoff transport coefficient / exponent
+  unit: lb/ac/day (English) | tonne/ha/day (Metric)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Units differ by GLOBAL UNIT SYSTEM.
+  source_kind: calibrated
+- name: COVER
+  aliases:
+  - NVSI
+  label: fractional cover / net vertical sediment input
+  unit: fraction | mass/area/interval
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: FTABLE
+  aliases: []
+  label: depth-area-volume-discharge function table
+  unit: ft / ac / ac-ft / ft3 s-1 (English)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Must be monotonic; non-monotonic columns cause interpolation failure, peak above top row triggers extrapolation
+    warning.
+  source_kind: dataset_lookup
+- name: NUTRX
+  aliases:
+  - OXRX
+  - PLANK
+  - PEST
+  - GQUAL
+  label: Constituent reaction-rate coefficients
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: CEPS
+  aliases:
+  - SURS
+  - UZS
+  - IFWS
+  - LZS
+  - AGWS
+  - GWVS
+  label: Initial PWATER storages
+  unit: in
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: AGWRC near 1.0 needs years to equilibrate; run 2-3 discarded warmup years or set realistic initial state.
+  source_kind: user_provided
+- name: PACKF
+  aliases:
+  - PACKW
+  - PACKI
+  - PDEPTH
+  - RDENPF
+  label: Initial snowpack storages
+  unit: in / in / in / in / dimensionless
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: VOL
+  aliases: []
+  label: Initial RCHRES volume
+  unit: ac-ft (English)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: TW
+  aliases:
+  - DOX
+  - BOD
+  - RSED
+  label: Initial reach constituent storages
+  unit: various
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: GLOBAL
+  aliases: []
+  label: GLOBAL UNIT SYSTEM flag
+  unit: 1=English | 2=Metric
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Mismatch vs forcing units is the dominant silent-error source (~25.4 mm/in factor).
+  source_kind: user_provided
+- name: INDELT
+  aliases: []
+  label: simulation timestep
+  unit: minutes
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Mismatch vs forcing granularity zeroes 23 of 24 hours or loses storm intensity.
+  source_kind: user_provided
+- name: ATEMP
+  aliases:
+  - SNOW
+  - PWATER
+  - SEDMNT
+  - PSTEMP
+  - HTRCH
+  - SEDTRN
+  - RQUAL
+  label: Operation activity switches
+  unit: on/off
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: PWATER+SEDMNT required for PERLND; ATEMP/SNOW optional; if HTRCH off NUTRX defaults to 20 degC year-round.
+  source_kind: user_provided
+- name: PERLND
+  aliases:
+  - IMPLND
+  label: Watershed connectivity
+  unit: links
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Missing land-to-reach wiring lets the run reach 'End of Job' with PERO/RO zero everywhere.
+  source_kind: user_provided
+- name: SNOWFG
+  aliases: []
+  label: snow simulation flag
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: When active, snow output replaces precipitation as PWATER water input.
+  source_kind: user_provided
+- name: PERO
+  aliases: []
+  label: PERO
+  unit: in/interval (English)
+  role: output
+  file: PERLND PWATER output (WDM via EXT TARGETS / .out print / .p9X PLTGEN)
+  metric: nse
+  rank: 2
+- name: SURO
+  aliases: []
+  label: SURO
+  unit: in/interval (English)
+  role: output
+  file: PERLND PWATER / IMPLND IWATER output
+  metric: nse
+  rank: 3
+- name: TAET
+  aliases: []
+  label: TAET
+  unit: in/interval (English)
+  role: output
+  file: PERLND PWATER output
+  metric: nse
+  rank: 4
+- name: RO
+  aliases: []
+  label: RO
+  unit: ft3 s-1 (English) | m3 s-1 (Metric)
+  role: output
+  file: RCHRES HYDR output (WDM via EXT TARGETS)
+  metric: nse
+  rank: 5
+- name: VOL
+  aliases: []
+  label: VOL
+  unit: ac-ft (English)
+  role: output
+  file: RCHRES HYDR output
+  metric: nse
+  rank: 6
+- name: ROSED
+  aliases: []
+  label: ROSED
+  unit: tons/interval
+  role: output
+  file: RCHRES SEDTRN output
+  metric: nse
+  rank: 7
+- name: DOX
+  aliases: []
+  label: DOX
+  unit: mg/L
+  role: output
+  file: RCHRES OXRX output
+  metric: nse
+  rank: 8
+- name: NO3
+  aliases:
+  - NH3
+  - PO4
+  label: Nutrient concentrations
+  unit: mg/L
+  role: output
+  file: RCHRES NUTRX output
+  metric: pbias
+  rank: 1
+- name: PACKW
+  aliases: []
+  label: snow water equivalent
+  unit: in
+  role: output
+  file: PERLND/IMPLND SNOW output
+  metric: nse
+  rank: 9
+decision_handles:
+  FORCING_SOURCE:
+  - AIRTMP
+  - CLOUD
+  - DEWTMP
+  - DTMPG
+  - GATMP
+  - PETINP
+  - POTEV
+  - PREC
+  - SOLRAD
+  - WINMOV
+  PARAMETER_SELECTION:
+  - AGWETP
+  - AGWRC
+  - BASETP
+  - CEPSC
+  - COVER
+  - DEEPFR
+  - FTABLE
+  - GQUAL
+  - INFEXP
+  - INFILD
+  - INFILT
+  - INTFW
+  - IRC
+  - JRER
+  - JSER
+  - KRER
+  - KSER
+  - KVARY
+  - LSUR
+  - LZETP
+  - LZSN
+  - NSUR
+  - NUTRX
+  - NVSI
+  - OXRX
+  - PEST
+  - PETMAX
+  - PETMIN
+  - PLANK
+  - SLSUR
+  - UZSN
+  UNIT_SYSTEM:
+  - AGWRC
+  - GLOBAL
+  - JSER
+  - KSER
+  BOUNDARY_CONDITIONS:
+  - AGWS
+  - BOD
+  - CEPS
+  - DOX
+  - GLOBAL
+  - GWVS
+  - IFWS
+  - IMPLND
+  - LZS
+  - PACKF
+  - PACKI
+  - PACKW
+  - PDEPTH
+  - PERLND
+  - RDENPF
+  - RSED
+  - SURS
+  - TW
+  - UZS
+  - VOL
+  TEMPORAL_CONFIG:
+  - INDELT
+  PHYSICS_OPTIONS:
+  - ATEMP
+  - HTRCH
+  - PSTEMP
+  - PWATER
+  - RQUAL
+  - SEDMNT
+  - SEDTRN
+  - SNOW
+  - SNOWFG
+dependencies:
+  INFILT:
+  - RO
+  DEEPFR:
+  - RO
+  AGWRC:
+  - RO
+  LZSN:
+  - RO
+  LZETP:
+  - RO
+  UZSN:
+  - RO
+  INTFW:
+  - RO
+  CEPSC:
+  - RO
+  IRC:
+  - RO
+  KVARY:
+  - RO
+  MALGR:
+  - NO3
+  - NH3
+  - PO4
+failure_patterns:
+- id: missing_binary
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: libgfortran_missing
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: numpy_distutils_removed
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: missing_msg_wdm
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: column_alignment
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: missing_end_block
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: uci_line_too_long
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: unit_system_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: missing_ext_sources
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: indelt_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ftable_non_monotonic
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: ftable_range_too_short
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: water_balance_off
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: long_warmup
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: sed_without_pwat
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: nutrx_needs_heat
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: plotgen_missing_data_sentinel
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: retcod_52_warning
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: forcing_negative_precip
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: degc_degf_mixup
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: include_file_not_found
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: undefined_ref_HSPFBAT
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: lahey_specific_extension
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: dataset_not_found_217
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: real_validation_hunting_creek
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: metric_ftable_throttle_35x
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: pyhspf_binary_output_bugs
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+calibration:
+  params:
+  - LZSN
+  - UZSN
+  - INFILT
+  - AGWRC
+  - DEEPFR
+  - LZETP
+  - INTFW
+  - IRC
+  - KVARY
+  - INFEXP
+  - BASETP
+  - CEPSC
+  - LSUR
+  - PETMAX
+  - KRER
+  - KSER
+  - COVER
+  - NUTRX
+  targets:
+  - NO3
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

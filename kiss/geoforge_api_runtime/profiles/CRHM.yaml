@@ -1,0 +1,667 @@
+schema: kimem-profile-0.1
+model: CRHM
+ki_dir: <server-root>
+stages:
+- s1_basin_setup
+- s2_observation_data
+- s3_module_selection
+- s4_parameter_config
+- s5_execution
+- s6_vic_coupling
+operators:
+- path: tools/calib_run.py
+  stage: null
+  function: spatial_processing
+- path: tools/s1_basin_setup/create_hru_config.py
+  stage: s1_basin_setup
+  function: spatial_processing
+- path: tools/s2_observation_data/build_obs.py
+  stage: s2_observation_data
+  function: forcing_prep
+- path: tools/s2_observation_data/netcdf_safe.py
+  stage: s2_observation_data
+  function: spatial_processing
+- path: tools/s2_observation_data/screen_swe_obs.py
+  stage: s2_observation_data
+  function: forcing_prep
+- path: tools/s2_observation_data/validate_obs_file.py
+  stage: s2_observation_data
+  function: forcing_prep
+- path: tools/s3_module_selection/select_modules.py
+  stage: s3_module_selection
+  function: spatial_processing
+- path: tools/s4_parameter_config/create_prj_file.py
+  stage: s4_parameter_config
+  function: spatial_processing
+- path: tools/s4_parameter_config/derive_parameters.py
+  stage: s4_parameter_config
+  function: parameter_estimation
+- path: tools/s4_parameter_config/migrate_project_clock.py
+  stage: s4_parameter_config
+  function: parameter_estimation
+- path: tools/s4_parameter_config/validate_prj.py
+  stage: s4_parameter_config
+  function: spatial_processing
+- path: tools/s5_execution/check_water_balance.py
+  stage: s5_execution
+  function: forcing_prep
+- path: tools/s5_execution/parse_crhm_output.py
+  stage: s5_execution
+  function: output_processing
+- path: tools/s5_execution/plot_crhm_results.py
+  stage: s5_execution
+  function: output_processing
+- path: tools/s5_execution/run_crhm.py
+  stage: s5_execution
+  function: output_processing
+- path: tools/s6_vic_coupling/merge_crhm_vic.py
+  stage: s6_vic_coupling
+  function: spatial_processing
+tracked_vars:
+- name: t
+  aliases: []
+  label: t
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Lapsed from obs_elev to hru_elev by the obs module using lapse_rate; physical-bounds check [-80, 60] C.
+  source_kind: forcing
+- name: rh
+  aliases: []
+  label: rh
+  unit: '%'
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Strictly 0-100 %, NOT 0-1; specific humidity in kg/kg interpreted as RH silently zeroes ET/sublimation.
+  source_kind: forcing
+- name: u
+  aliases: []
+  label: u
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Topographic amplification optional via walmsley_wind module (A, B, L coefficients).
+  source_kind: forcing
+- name: p
+  aliases: []
+  label: p
+  unit: mm per timestep
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: mm per CRHM timestep, NOT mm/day; snow/rain partitioned in the obs module using tmax_allrain / tmax_allsnow
+    thresholds or the Harder (1995) routine.
+  source_kind: forcing
+- name: Qsi
+  aliases: []
+  label: Qsi
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Slope/aspect corrected by Slope_Qsi when configured; Annan module substitutes from temperature when Qsi
+    unavailable.
+  source_kind: forcing
+- name: Qli
+  aliases: []
+  label: Qli
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: press
+  aliases: []
+  label: press
+  unit: kPa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: slope
+  aliases: []
+  label: slope
+  unit: km^2 / m / deg / deg / deg
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: soil_moist_max, soil_rechr_max, gw_max, Sdmax, soil_gw_K, gw_K
+  aliases: []
+  label: soil_moist_max, soil_rechr_max, gw_max, Sdmax, soil_gw_K, gw_K
+  unit: mm / mm/d
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: USDA
+  aliases: []
+  label: soil_type
+  unit: categorical
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: canopy height
+  aliases: []
+  label: canopy height
+  unit: m / m^2/m^2 / m / categorical
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Albedo_bare, Albedo_snow, max_z_s_0, T_g, z_u
+  aliases: []
+  label: Albedo_bare, Albedo_snow, max_z_s_0, T_g, z_u
+  unit: fraction / m / degC / m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: N_S
+  aliases: []
+  label: A, B, L
+  unit: m / fraction / dimensionless / m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Kstorage, Lag, gwKstorage, gwLag, order, whereto, gwwhereto, runK, ssrK
+  aliases: []
+  label: Kstorage, Lag, gwKstorage, gwLag, order, whereto, gwwhereto, runK, ssrK
+  unit: d / d / dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Cs, Cp, Rgas, Tm, Ls, Lv, Lf, kappa, sbc, emiss, emiss_c, em
+  aliases: []
+  label: Cs, Cp, Rgas, Tm, Ls, Lv, Lf, kappa, sbc, emiss, emiss_c, em
+  unit: various (J/m^3/K, J/kg/K, K, J/kg, W/m^2/K^4, dimensionless)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: PBSM and SnobalCRHM keep separate copies of several of these (FREEZE=273.15 vs 273.16; VON_KARMAN=0.4 vs
+    0.35; rho_air=1.23 vs 1.22) — module-internal inconsistency.
+  source_kind: default
+- name: SWE_init
+  aliases: []
+  label: SWE_init
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: soil_moist, soil_rechr, gw, Sd at t=0
+  aliases: []
+  label: soil_moist, soil_rechr, gw, Sd at t=0
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: autumn soil moisture for frozen-soil infiltration
+  aliases: []
+  label: autumn soil moisture for frozen-soil infiltration
+  unit: '% saturation'
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial canopy interception load
+  aliases: []
+  label: initial canopy interception load
+  unit: mm SWE-equivalent
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: gw_init
+  aliases: []
+  label: gw_init
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: e.g., Prairie chain basin>global>obs>PBSM>PrairieInfil>Soil>Netroute
+  aliases: []
+  label: e.g., Prairie chain basin>global>obs>PBSM>PrairieInfil>Soil>Netroute
+  unit: ordered list
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Chain order must be radiation > canopy > snow > infiltration > soil > routing; consumer modules (declgetvar)
+    must follow producer modules (declvar) or initialization fails.
+  source_kind: user_provided
+- name: SnobalCRHM | ebsm | qmelt | Essery
+  aliases: []
+  label: SnobalCRHM | ebsm | qmelt | Essery
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: GreenAmpt | PrairieInfil | crack | Greencrack
+  aliases: []
+  label: GreenAmpt | PrairieInfil | crack | Greencrack
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: ET
+  aliases: []
+  label: Granger=0 land | Priestley-Taylor=1 water | Penman-Monteith | Shuttleworth-Wallace
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: Netroute | Netroute_D | Netroute_M | REWroute
+  aliases: []
+  label: Netroute | Netroute_D | Netroute_M | REWroute
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: lapse_rate, precip_elev_adj, catchadjust, ClimChng_t, ClimChng_precip
+  aliases: []
+  label: lapse_rate, precip_elev_adj, catchadjust, ClimChng_t, ClimChng_precip
+  unit: degC/m / fraction / fraction / degC / fraction
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: start, end
+  aliases: []
+  label: start, end
+  unit: date
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: which declvar variables to write
+  aliases: []
+  label: which declvar variables to write
+  unit: list
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: SWE
+  aliases: []
+  label: SWE
+  unit: mm
+  role: output
+  file: Display_Variable output file (Output.txt / .csv) when listed in .prj Display_Variable section
+  metric: nse
+  rank: 4
+- name: basinflow_s
+  aliases: []
+  label: basinflow_s
+  unit: m^3/s
+  role: output
+  file: Display_Variable output file from Netroute module
+  metric: nse
+  rank: 1
+- name: basinflow
+  aliases: []
+  label: basinflow
+  unit: m^3/int
+  role: output
+  file: Display_Variable output file from Netroute module
+  metric: nse
+  rank: 2
+- name: hru_actet
+  aliases: []
+  label: hru_actet
+  unit: mm/int
+  role: output
+  file: Display_Variable output file from evap module
+  metric: nse
+  rank: 3
+- name: Subl
+  aliases: []
+  label: Subl
+  unit: mm/int
+  role: output
+  file: Display_Variable output file from PBSM / CRHMCanopy modules
+  metric: pbias
+  rank: 5
+- name: soil_moist
+  aliases: []
+  label: soil_moist
+  unit: mm
+  role: output
+  file: Display_Variable output file from Soil module
+  metric: nse
+  rank: 6
+- name: snowmeltD
+  aliases: []
+  label: snowmeltD
+  unit: mm/d
+  role: output
+  file: Display_Variable output file from ebsm / SnobalCRHM
+  metric: pbias
+  rank: 7
+- name: infil_act
+  aliases: []
+  label: infil_act
+  unit: mm/int
+  role: output
+  file: Display_Variable output file from Soil / infiltration module
+  metric: pbias
+  rank: 8
+decision_handles:
+  FORCING_SOURCE:
+  - Qli
+  - Qsi
+  - p
+  - press
+  - rh
+  - t
+  - u
+  PARAMETER_SELECTION:
+  - Albedo_bare, Albedo_snow, max_z_s_0, T_g, z_u
+  - Cs, Cp, Rgas, Tm, Ls, Lv, Lf, kappa, sbc, emiss, emiss_c, em
+  - Kstorage, Lag, gwKstorage, gwLag, order, whereto, gwwhereto, runK, ssrK
+  - N_S
+  - USDA
+  - canopy height
+  - slope
+  - soil_moist_max, soil_rechr_max, gw_max, Sdmax, soil_gw_K, gw_K
+  BOUNDARY_CONDITIONS:
+  - SWE_init
+  - autumn soil moisture for frozen-soil infiltration
+  - gw_init
+  - initial canopy interception load
+  - lapse_rate, precip_elev_adj, catchadjust, ClimChng_t, ClimChng_precip
+  - soil_moist, soil_rechr, gw, Sd at t=0
+  - which declvar variables to write
+  SPATIAL_DOMAIN:
+  - e.g., Prairie chain basin>global>obs>PBSM>PrairieInfil>Soil>Netroute
+  PHYSICS_OPTIONS:
+  - ET
+  - GreenAmpt | PrairieInfil | crack | Greencrack
+  - Netroute | Netroute_D | Netroute_M | REWroute
+  - SnobalCRHM | ebsm | qmelt | Essery
+  TEMPORAL_CONFIG:
+  - start, end
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s2_observation_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_002
+  stage: s2_observation_data
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_003
+  stage: s2_observation_data
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Error.*obs.*format|variable.*count|header
+  severity: fatal
+- id: dt_004
+  stage: s3_module_selection
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: declgetvar.*not found|unresolved.*variable|module.*dependency
+  severity: fatal
+- id: dt_005
+  stage: s4_parameter_config
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: parameter.*count|nhru.*mismatch
+  severity: fatal
+- id: dt_006
+  stage: s4_parameter_config
+  failure_domain: silent_error
+  root_cause: INITIALIZATION
+  regex: ''
+  severity: silent
+- id: dt_007
+  stage: s5_execution
+  failure_domain: path_resolution
+  root_cause: IO_FORMAT
+  regex: cannot open.*obs|file not found|observation.*error
+  severity: fatal
+- id: dt_008
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: OUTPUT
+  regex: STOP|abort|segfault|runtime error
+  severity: fatal
+- id: dt_009
+  stage: s6_vic_coupling
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_010
+  stage: s6_vic_coupling
+  failure_domain: silent_error
+  root_cause: COUPLING
+  regex: ''
+  severity: silent
+- id: dt_011
+  stage: s2_observation_data
+  failure_domain: silent_error
+  root_cause: PARAMETER
+  regex: ''
+  severity: silent
+- id: dt_012
+  stage: s1_basin_setup
+  failure_domain: silent_error
+  root_cause: SPATIAL
+  regex: ''
+  severity: silent
+- id: dt_013
+  stage: s4_parameter_config
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: section.*not found|unexpected.*format|parse.*error.*prj
+  severity: fatal
+- id: dt_014
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: degraded
+- id: dt_015
+  stage: s6_vic_coupling
+  failure_domain: dependency_mismatch
+  root_cause: NUMERICAL
+  regex: ''
+  severity: degraded
+- id: dt_016
+  stage: s3_module_selection
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_017
+  stage: s5_execution
+  failure_domain: compilation
+  root_cause: BUILD
+  regex: error while loading shared libraries|libboost.*not found|GLIBCXX
+  severity: fatal
+- id: dt_018
+  stage: s2_observation_data
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: degraded
+- id: dt_crhm_012
+  stage: s2_observation_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: annual_precip > 2000
+  severity: silent
+- id: dt_crhm_013
+  stage: s3_module_selection
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_crhm_014
+  stage: s2_observation_data
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: SWE > 1000
+  severity: silent
+- id: dt_crhm_015
+  stage: s4_parameter_config
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: gwLag > 300
+  severity: degraded
+- id: dt_019
+  stage: s4_parameter_config
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Unknown Module
+  severity: fatal
+- id: dt_020
+  stage: s2_observation_data
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: not in Data file
+  severity: fatal
+- id: dt_021
+  stage: s5_execution
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: degraded
+- id: dt_022
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: dt_023
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: NSE -1\.0|PBIAS -99|basinflow.*(too small|near zero)|identical.*(HRU|band)
+  severity: fatal
+- id: dt_024
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: UnicodeDecodeError.*0xba|invalid start byte
+  severity: blocking
+- id: dt_v006
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: Segmentation fault|core dumped|output file contains only the header rows after a run that printed the banner
+  severity: fatal
+- id: dt_025
+  stage: s2_observation_data
+  failure_domain: silent_error
+  root_cause: PARAMETER
+  regex: ''
+  severity: silent
+- id: dt_v008
+  stage: s5_execution
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: 'evidence_level: series_only|best candidate recomputes .* vs recorded|distinct series reproduce the metric
+    - link is ambiguous|no paired obs/sim series in the archive'
+  severity: silent
+- id: dt_v009
+  stage: s5_execution
+  failure_domain: silent_error
+  root_cause: RUNTIME
+  regex: '"returncode": -11|rc=-11 after WROTE|Segmentation fault.*(python|python3)$'
+  severity: silent
+- id: dt_v010
+  stage: s5_execution
+  failure_domain: environment
+  root_cause: IO_FORMAT
+  regex: 'OSError.*Errno -101.*NetCDF: HDF error'
+  severity: fatal
+- id: dt_v011
+  stage: s4_parameter_config
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_v012
+  stage: s3_module_selection
+  failure_domain: dependency_mismatch
+  root_cause: IO_FORMAT
+  regex: exit -11|Segmentation fault|0% complete\.|output file contains only the two header rows
+  severity: fatal
+- id: dt_v013
+  stage: s2_observation_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: P_total=\d{1,2} mm
+  severity: silent
+- id: dt_v014
+  stage: s2_observation_data
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: '"mode": "point"'
+  severity: silent
+- id: dt_utc_solar_clock_20261003
+  stage: s4_parameter_config
+  failure_domain: silent_error
+  root_cause: BUILD
+  regex: null
+  severity: null
+calibration:
+  params:
+  - obs_elev
+  - lapse_rate
+  - ClimChng_precip
+  - precip_elev_adj
+  - tmax_allrain
+  - tmax_allsnow
+  - snow_rain_determination
+  - Albedo_snow
+  - pbsm_fetch
+  - crack_fallstat
+  - crack_Major
+  - evap_F_Qg
+  - Sdmax
+  - soil_moist_max
+  - soil_rechr_max
+  - rechr_ssr_K
+  - lower_ssr_K
+  - soil_gw_K
+  - gw_max
+  - gw_K
+  - Kstorage
+  - Lag
+  - runKstorage
+  - ssrKstorage
+  - gwKstorage
+  - gwLag
+  targets:
+  - basinflow_s
+  case_id: OBS:hydat
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: true
+fallbacks:
+- 'dependencies: no influence edges; stage order only'

@@ -1,0 +1,451 @@
+schema: kimem-profile-0.1
+model: BASEMENT
+ki_dir: <server-root>
+stages:
+- s1_install
+- s2_run
+- s3_validate
+- s4_inspect
+- s5_velocity
+operators:
+- path: tools/build_site_case.py
+  stage: null
+  function: output_processing
+- path: tools/build_site_mesh.py
+  stage: null
+  function: spatial_processing
+- path: tools/check_mass_balance.py
+  stage: null
+  function: output_processing
+- path: tools/extract_velocity.py
+  stage: null
+  function: output_processing
+- path: tools/inspect_h5.py
+  stage: null
+  function: output_processing
+- path: tools/install_basement.py
+  stage: null
+  function: forcing_prep
+- path: tools/prepare_usgs_adcp_site.py
+  stage: null
+  function: unit_conversion
+- path: tools/run_flaz_case.py
+  stage: null
+  function: config_generation
+- path: tools/score_velocity_snapshot.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: t
+  aliases: []
+  label: t
+  unit: m^3/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives the shallow-water solution at upstream boundaries; uniform, explicit, or zhydrograph inflow types.
+    Time-varying upstream driver consumed throughout the run.
+  source_kind: forcing
+- name: t
+  aliases: []
+  label: t
+  unit: m^3/s (total volume flux including porosity)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Upstream sediment feed for morphodynamic runs; its balance against transport capacity controls aggradation/degradation.
+    Optional (morphodynamic runs only).
+  source_kind: forcing
+- name: Strickler K_str / Manning n / Chezy K_s / Bezzola y_R
+  aliases: []
+  label: Strickler K_str / Manning n / Chezy K_s / Bezzola y_R
+  unit: Strickler m^(1/3)/s (K=1/n); Manning s/m^(1/3); Chezy/Bezzola per closure
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default closure is Strickler with K=1/n; alpine rivers K~28-35 (n~0.029-0.036). Region names must match
+    REGIONDEF strings exactly or the cell silently falls back to default_friction. Sets bottom shear stress / energy
+    loss.
+  source_kind: calibrated
+- name: MPM-like alpha/m/theta_cr=0.047, Grass-like, Engelund-Hansen, Smart & Jaggi, Wilcock & Crowe mixed-size
+  aliases: []
+  label: MPM-like alpha/m/theta_cr=0.047, Grass-like, Engelund-Hansen, Smart & Jaggi, Wilcock & Crowe mixed-size
+  unit: various (dimensionless / formula-specific)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Selects the bedload capacity law; coefficients assigned by user or literature. Optional (morphodynamic runs).
+  source_kind: calibrated
+- name: critical dimensionless Shields stress theta_cr
+  aliases: []
+  label: critical dimensionless Shields stress theta_cr
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Threshold for bedload entrainment; min critical-Shields clamp enforced to prevent division-by-zero in capacity
+    formulae. Optional (morphodynamic runs).
+  source_kind: calibrated
+- name: d_m, d_90
+  aliases: []
+  label: d_m, d_90
+  unit: m (diameters); - (density ratio, porosity); m (layer thickness)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Describes the substrate for multi-grain morphodynamics; controls hiding/exposure and surface-subsurface
+    mixing timescale. Optional (morphodynamic runs).
+  source_kind: dataset_lookup
+- name: 0.75-2.63
+  aliases: []
+  label: 0.75-2.63
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Corrects bedload transport direction for lateral bed slope and streamline curvature. Optional (morphodynamic
+    runs).
+  source_kind: calibrated
+- name: non-erodible fixed bed depth z_rel
+  aliases: []
+  label: non-erodible fixed bed depth z_rel
+  unit: m (<=0, relative to initial z_B)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Geometric limit on erosion and definition of transportable sediment volume; not an evolving state. Optional
+    (morphodynamic runs).
+  source_kind: user_provided
+- name: ~13
+  aliases: []
+  label: ~13
+  unit: m^2/s (K^m); - (alpha_L, alpha_T)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Anisotropic dispersion tensor for scalar/tracer transport. Optional (scalar runs).
+  source_kind: calibrated
+- name: CFL
+  aliases: []
+  label: Courant
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Governs the explicit timestep; not a physical parameter but controls numerical stability of the Godunov
+    time integration.
+  source_kind: default
+- name: initial water depth h and specific discharge q
+  aliases: []
+  label: initial water depth h and specific discharge q
+  unit: m (h); m^2/s (q)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Restart cases initialize the full state from a prior results.h5 (note: the restart file must be named results.h5,
+    not out.h5).'
+  source_kind: user_provided
+- name: initial bed elevation z_B
+  aliases: []
+  label: initial bed elevation z_B
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Starting bathymetry; evolves only in morphodynamic runs.
+  source_kind: dataset_lookup
+- name: unstructured triangular mesh with region/material IDs
+  aliases: []
+  label: unstructured triangular mesh with region/material IDs
+  unit: m (coordinates)
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Defines the flow domain topology and the named stringlines at which BCs are imposed.
+  source_kind: user_provided
+- name: uniform / explicit / zhydrograph / uniform_in
+  aliases: []
+  label: uniform / explicit / zhydrograph / uniform_in
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: uniform_in computes inflow depth from a uniform-flow assumption and requires a non-zero channel slope; slope=0
+    yields divide-by-zero / unphysical depth.
+  source_kind: user_provided
+- name: uniform / hydraulic weir / rating curve / hydrograph / zerogradient
+  aliases: []
+  label: uniform / hydraulic weir / rating curve / hydrograph / zerogradient
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Default external boundary is a wall (frictionless, reflective, impermeable) where no BC is set.
+  source_kind: user_provided
+- name: for uniform/normal-depth BCs
+  aliases: []
+  label: for uniform/normal-depth BCs
+  unit: '- (m/m)'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Required and must be non-zero for uniform_in; typically 0.001 lowland to 0.05 alpine.
+  source_kind: user_provided
+- name: weirs, gates, bridges, spillways
+  aliases: []
+  label: weirs, gates, bridges, spillways
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Represent hydraulic structures and internal flow controls.
+  source_kind: user_provided
+- name: SIMULATION
+  aliases: []
+  label: SIMULATION TIME.out snapshot interval
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Controls how often solution snapshots are written; this is the OUTPUT cadence, NOT the internal CFL solver
+    dt.
+  source_kind: user_provided
+- name: water_depth
+  aliases: []
+  label: water_depth
+  unit: m
+  role: output
+  file: results.h5 (RESULTS/CellsAll/HydState col 0); also XDMF/netCDF/CSV via results export
+  metric: csi
+  rank: 2
+- name: depth_averaged_velocity
+  aliases: []
+  label: depth_averaged_velocity
+  unit: m/s
+  role: output
+  file: results.h5 (RESULTS/CellsAll/HydState, derived from [h, hu, hv]); results export
+  metric: csi
+  rank: 3
+- name: discharge_at_stringline
+  aliases: []
+  label: discharge_at_stringline
+  unit: m^3/s
+  role: output
+  file: results.h5 (RESULTS/NodeStrg/HydState col 1)
+  metric: nse
+  rank: 1
+- name: water_surface_elevation
+  aliases: []
+  label: water_surface_elevation
+  unit: m
+  role: output
+  file: results.h5 (NodeStrg/HydState col 2 stringline mean; CellsAll per-cell H)
+  metric: nse
+  rank: 4
+- name: bed_elevation
+  aliases: []
+  label: bed_elevation
+  unit: m
+  role: output
+  file: results.h5 (RESULTS/CellsAll/BottomEl per-cell; NodeStrg/HydState col 3 stringline mean)
+  metric: csi
+  rank: 5
+- name: bedload_transport_flux
+  aliases: []
+  label: bedload_transport_flux
+  unit: m^2/s
+  role: output
+  file: results.h5 (morphologic cell/nodestring states; mor_nodestring_aggr)
+  metric: nse
+  rank: 6
+- name: riverbed_grain_size_distribution
+  aliases: []
+  label: riverbed_grain_size_distribution
+  unit: m (representative diameters / fractions)
+  role: output
+  file: results.h5 (active_layer_fractions, sublayer_fractions)
+  metric: pbias
+  rank: 7
+- name: scalar_concentration
+  aliases: []
+  label: scalar_concentration
+  unit: concentration x m (specific mass q_c = h*phi_c)
+  role: output
+  file: results.h5 (suspended_conc / tracer concentration cell states)
+  metric: nse
+  rank: 8
+- name: max_flood_depth_velocity
+  aliases: []
+  label: max_flood_depth_velocity
+  unit: m; m/s
+  role: output
+  file: results.h5 (flood-tracking variables)
+  metric: csi
+  rank: 9
+decision_handles:
+  FORCING_SOURCE:
+  - t
+  PARAMETER_SELECTION:
+  - 0.75-2.63
+  - CFL
+  - MPM-like alpha/m/theta_cr=0.047, Grass-like, Engelund-Hansen, Smart & Jaggi, Wilcock & Crowe mixed-size
+  - Strickler K_str / Manning n / Chezy K_s / Bezzola y_R
+  - critical dimensionless Shields stress theta_cr
+  - d_m, d_90
+  - non-erodible fixed bed depth z_rel
+  - ~13
+  BOUNDARY_CONDITIONS:
+  - SIMULATION
+  - for uniform/normal-depth BCs
+  - initial water depth h and specific discharge q
+  - uniform / explicit / zhydrograph / uniform_in
+  - uniform / hydraulic weir / rating curve / hydrograph / zerogradient
+  - weirs, gates, bridges, spillways
+  SPATIAL_DOMAIN:
+  - initial bed elevation z_B
+  - unstructured triangular mesh with region/material IDs
+dependencies:
+  MPM: []
+failure_patterns:
+- id: dt_001
+  stage: s1_install
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: warning
+- id: dt_002
+  stage: s2_run
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s3_validate
+  failure_domain: validation
+  root_cause: SPATIAL
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s3_validate
+  failure_domain: validation
+  root_cause: NUMERICAL
+  regex: null
+  severity: silent
+- id: dt_005
+  stage: s2_run
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: s2_run
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: s2_run
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_008
+  stage: s1_install
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: null
+  severity: fatal
+- id: dt_009
+  stage: s4_inspect
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s4_inspect
+  failure_domain: validation
+  root_cause: PARAMETER
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s1_install
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_012
+  stage: s2_run
+  failure_domain: grid_coupling
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s1_install
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_014
+  stage: s2_run
+  failure_domain: grid_coupling
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s3_validate
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_016
+  stage: s2_run
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: s4_inspect
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: null
+  severity: degraded
+- id: dt_018
+  stage: s2_run
+  failure_domain: grid_coupling
+  root_cause: PARAMETER
+  regex: null
+  severity: fatal
+- id: dt_019
+  stage: s3_validate
+  failure_domain: validation
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: dtypes
+  stage: s4_inspect
+  failure_domain: data_interface
+  root_cause: OTHER
+  regex: null
+  severity: warning
+calibration:
+  params:
+  - Strickler K_str / Manning n / Chezy K_s / Bezzola y_R
+  - MPM-like alpha/m/theta_cr=0.047, Grass-like, Engelund-Hansen, Smart & Jaggi, Wilcock & Crowe mixed-size
+  - critical dimensionless Shields stress theta_cr
+  - 0.75-2.63
+  - ~13
+  targets:
+  - discharge_at_stringline
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

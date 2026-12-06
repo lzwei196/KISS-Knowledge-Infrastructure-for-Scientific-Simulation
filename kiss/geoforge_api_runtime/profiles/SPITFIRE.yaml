@@ -1,0 +1,467 @@
+schema: kimem-profile-0.1
+model: SPITFIRE
+ki_dir: <server-root>
+stages:
+- s0_activation
+- s1_forcing
+- s2_parameterization
+- s3_execution
+- s4_outputs_validation
+operators:
+- path: tools/list_spitfire_params.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_fire_output.py
+  stage: null
+  function: output_processing
+- path: tools/set_fire_namelist.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: tmin
+  aliases: []
+  label: tmin
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives Nesterov index accumulation; tmin<=4C resets the index.
+  source_kind: forcing
+- name: tmax
+  aliases: []
+  label: tmax
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Nesterov index term tmax*(tmax-(tmin-4)); spitfire_tmax mode uses tmax in place of mean T.
+  source_kind: forcing
+- name: prec
+  aliases: []
+  label: prec
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Resets Nesterov accumulation when prec>=3mm.
+  source_kind: forcing
+- name: wind speed
+  aliases: []
+  label: wind speed
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: FPC-weighted, converted to m/min, drives Rothermel rate of spread and the length-to-breadth ratio of the
+    burnt ellipse.
+  source_kind: forcing
+- name: lightning flash density
+  aliases: []
+  label: lightning flash density
+  unit: flashes/km2/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Scaled by cloud-to-ground fraction CG=0.2 and lightning efficiency LER=0.04 for natural ignitions; absence
+    yields zero natural ignitions.
+  source_kind: forcing
+- name: for VPD index
+  aliases: []
+  label: for VPD index
+  unit: fraction or hPa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Only consumed when the WVPD_INDEX fire-danger path (Goff-Gratch VPD) is selected instead of the default
+    Nesterov index.
+  source_kind: forcing
+- name: SIGMA
+  aliases: []
+  label: per-fuel-class surface-area-to-volume ratio
+  unit: cm^-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: '{66.0, 3.58, 0.98, 0} for 1/10/100/1000-hr classes; floored 1e-5, SAFE-capped at 2*SIGMA[0].'
+  source_kind: default
+- name: alpha
+  aliases: []
+  label: alpha
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: '{0.001, 0.00005424, 0.00001485, 0}; 1000-hr class set to 0.'
+  source_kind: default
+- name: fuelbulkdensity
+  aliases: []
+  label: fuelbulkdensity
+  unit: kg/m3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Per-PFT; default 25 kg/m3 is a boreal/temperate value that inflates rate of spread for humid tropical PFTs.
+  source_kind: calibrated
+- name: moisture of extinction for live grass
+  aliases: []
+  label: moisture of extinction for live grass
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 0.2; analogous moisture-of-extinction logic applies per PFT for dead fuel.
+  source_kind: default
+- name: C3
+  aliases:
+  - C4
+  label: live-grass fuel bulk density
+  unit: kg/m3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: fbd_c3_livegrass=fbd_c4_livegrass=4.0.
+  source_kind: default
+- name: PFT
+  aliases: []
+  label: FLAM_TREE / FLAM_GRASS, alpha_fuelp
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default FLAM_TREE=FLAM_GRASS=0.3 gives no woody/herbaceous contrast; Thonicke 2010 uses ~0.7 grass vs ~0.3
+    tree.
+  source_kind: calibrated
+- name: PFT
+  aliases: []
+  label: CO2/CO/CH4/VOC/TPM/NOx
+  unit: g species / kg dry matter
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Pulled per-PFT in the foreachpft loop to scale fire emissions.
+  source_kind: calibrated
+- name: PFT
+  aliases:
+  - VPD
+  label: windspeed, vpd_par
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Per-PFT damping of effective windspeed entering rate of spread; vpd_par used in fire-danger index.
+  source_kind: calibrated
+- name: tree bark thickness coefficients / scorch-height factor
+  aliases: []
+  label: tree bark thickness coefficients / scorch-height factor
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: barkthickness, crownlength, height and scorchheight_f_param drive cambial-damage time (tau_c=2.9*barkthickness^2)
+    and scorch height (scorchheight_f_param*surface_fi^0.667).
+  source_kind: calibrated
+- name: MINER_TOT
+  aliases:
+  - MINER_DAMP
+  - PART_DENS
+  label: fire-spread / behaviour constants
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: MINER_TOT=0.055, MINER_DAMP=0.41739, PART_DENS=513 kg/m3, HEAT_CONTENT_FUEL=18000 kJ/kg, full Rothermel
+    (1972) empirical coefficient set hardcoded in rateofspread.c.
+  source_kind: default
+- name: hum_ign, k_pd base
+  aliases: []
+  label: hum_ign, k_pd base
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: k_pd=30*exp(hum_ign*sqrt(popdens)); less-negative hum_ign yields more human ignitions.
+  source_kind: calibrated
+- name: Ignition.human
+  aliases: []
+  label: Ignition.human
+  unit: ignitions/cell
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Per-cell base human ignition density read at start; combines with population density.
+  source_kind: dataset_lookup
+- name: nesterov_accum
+  aliases: []
+  label: nesterov_accum
+  unit: index
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Advanced daily by update_nesterov before dailyfire consumes it; starts/resets at 0.
+  source_kind: derived
+- name: 'fire: spitfire | spitfire_tmax | fire | no_fire'
+  aliases: []
+  label: 'fire: spitfire | spitfire_tmax | fire | no_fire'
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects SPITFIRE vs the simpler Glob-FIRM annual fire path; spitfire_tmax uses tmax in the Nesterov index.
+  source_kind: user_provided
+- name: config.prescribe_burntarea
+  aliases: []
+  label: config.prescribe_burntarea
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: When true, prescribed burnt area replaces the elliptical area_burnt computation and the trailing-90-day
+    max Nesterov index is used.
+  source_kind: user_provided
+- name: NESTEROV_INDEX vs WVPD_INDEX
+  aliases: []
+  label: NESTEROV_INDEX vs WVPD_INDEX
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Selects Nesterov (default) or Goff-Gratch VPD-based fire danger index.
+  source_kind: user_provided
+- name: population, popdens
+  aliases: []
+  label: population, popdens
+  unit: persons/km2
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Population density enabling human ignitions; with both lightning and population off the model produces zero
+    fires.
+  source_kind: user_provided
+- name: fire_intens / surface_fi gate
+  aliases: []
+  label: fire_intens / surface_fi gate
+  unit: kW/m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Surface fire below the sustain threshold (hardcoded 50 kW/m gate; configurable fire_intens) is zeroed; raising
+    to ~50 kW/m suits fuel-rich biomes.
+  source_kind: user_provided
+- name: firedura
+  aliases: []
+  label: firedura
+  unit: dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Sets fire-duration logistic 241/(1+240*exp(firedura*fdi)); too-low magnitude under high wind can drive burnt
+    fraction >1 (carbon-balance error).
+  source_kind: user_provided
+- name: q_ash
+  aliases: []
+  label: q_ash
+  unit: fraction
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Fraction of fire nitrogen returned to topsoil nitrate as ash; complement leaves the system as FIREN.
+  source_kind: default
+- name: BURNTAREA
+  aliases: []
+  label: BURNTAREA
+  unit: ha (or burnt fraction)
+  role: output
+  file: burntarea.bin / mburnt_area.bin
+  metric: csi
+  rank: 1
+- name: NFIRE
+  aliases: []
+  label: NFIRE
+  unit: count
+  role: output
+  file: nfire.bin / mnfire.bin
+  metric: csi
+  rank: 2
+- name: FIREDI
+  aliases: []
+  label: FIREDI
+  unit: index (0-1)
+  role: output
+  file: firedi.bin
+  metric: nse
+  rank: 3
+- name: FIREC
+  aliases: []
+  label: FIREC
+  unit: gC/m2
+  role: output
+  file: firec.bin
+  metric: nse
+  rank: 4
+- name: FIREN
+  aliases: []
+  label: FIREN
+  unit: gN/m2
+  role: output
+  file: firen.bin
+  metric: nse
+  rank: 5
+- name: FIREEMISSION_CO2
+  aliases: []
+  label: FIREEMISSION_CO2
+  unit: g species/m2
+  role: output
+  file: fireemission_*.bin
+  metric: nse
+  rank: 6
+decision_handles:
+  FORCING_SOURCE:
+  - for VPD index
+  - lightning flash density
+  - prec
+  - tmax
+  - tmin
+  - wind speed
+  UNIT_SYSTEM:
+  - wind speed
+  PARAMETER_SELECTION:
+  - C3
+  - C4
+  - MINER_DAMP
+  - MINER_TOT
+  - PART_DENS
+  - PFT
+  - SIGMA
+  - VPD
+  - alpha
+  - fuelbulkdensity
+  - hum_ign, k_pd base
+  - moisture of extinction for live grass
+  - tree bark thickness coefficients / scorch-height factor
+  BOUNDARY_CONDITIONS:
+  - Ignition.human
+  - 'fire: spitfire | spitfire_tmax | fire | no_fire'
+  - fire_intens / surface_fi gate
+  - firedura
+  - nesterov_accum
+  - population, popdens
+  - q_ash
+  PHYSICS_OPTIONS:
+  - NESTEROV_INDEX vs WVPD_INDEX
+  - config.prescribe_burntarea
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s0_activation
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_002
+  stage: s0_activation
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_003
+  stage: s1_forcing
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_005
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s4_output
+  failure_domain: validation
+  root_cause: OUTPUT
+  regex: null
+  severity: warning
+- id: dt_010
+  stage: s0_activation
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_011
+  stage: s2_parameterization
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s2_parameterization
+  failure_domain: configuration
+  root_cause: PARAMETER
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s3_execution
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_014
+  stage: s2_parameterization
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_015
+  stage: s5_validation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+calibration:
+  params:
+  - fuelbulkdensity
+  - PFT
+  - PFT
+  - PFT
+  - tree bark thickness coefficients / scorch-height factor
+  - hum_ign, k_pd base
+  targets:
+  - BURNTAREA
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

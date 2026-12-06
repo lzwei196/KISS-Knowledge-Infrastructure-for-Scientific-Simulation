@@ -1,0 +1,385 @@
+schema: kimem-profile-0.1
+model: PHREEQC
+ki_dir: <server-root>
+stages:
+- s1_solution_definition
+- s2_database_selection
+- s3_reaction_setup
+- s4_execution
+- s5_output_analysis
+operators:
+- path: tools/convert_soil_params.py
+  stage: null
+  function: parameter_estimation
+- path: tools/convert_solution_input.py
+  stage: null
+  function: unit_conversion
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_phreeqc.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: TRANSPORT
+  aliases: []
+  label: Influent boundary solution composition
+  unit: mol/kgw
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Time-varying driver only in transport mode; in batch mode there is no per-timestep forcing.
+  source_kind: user_provided
+- name: coupled mode
+  aliases: []
+  label: coupled mode
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: log_k, delta_h, activity-model parameters
+  aliases: []
+  label: log_k, delta_h, activity-model parameters
+  unit: log_k dimensionless; delta_h kJ/mol
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Database choice fixes element coverage, equilibrium constants, and activity model (ion-association vs Pitzer
+    vs SIT).
+  source_kind: dataset_lookup
+- name: Mineral/phase log_k
+  aliases: []
+  label: Mineral/phase log_k
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Kinetic rate constant
+  aliases: []
+  label: Kinetic rate constant
+  unit: mol/m2/s (rate-expression dependent)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Cation exchange capacity / selectivity coefficients
+  aliases: []
+  label: Cation exchange capacity / selectivity coefficients
+  unit: mol/kgw; selectivity dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Surface site density and area; intrinsic surface-complexation constants
+  aliases: []
+  label: Surface site density and area; intrinsic surface-complexation constants
+  unit: site density mol/kgw; area m2/g; log_k dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Dispersivity, diffusion coefficient, porosity, cell length, number of cells
+  aliases: []
+  label: Dispersivity, diffusion coefficient, porosity, cell length, number of cells
+  unit: dispersivity m; diffusion m2/s; porosity fraction; length m; cells count
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Dispersivity and porosity are high-sensitivity; cell count is a grid parameter governed by Peclet/Courant
+    constraints.
+  source_kind: calibrated
+- name: TRANSPORT
+  aliases: []
+  label: Initial domain solution composition
+  unit: mol/kgw
+  role: input
+  group: initial_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: Initial mineral/phase moles in EQUILIBRIUM_PHASES
+  aliases: []
+  label: Initial mineral/phase moles in EQUILIBRIUM_PHASES
+  unit: mol
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Initial exchanger / surface / gas / solid-solution / kinetic reactant amounts
+  aliases: []
+  label: Initial exchanger / surface / gas / solid-solution / kinetic reactant amounts
+  unit: mol or mol/kgw
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: or Eh
+  aliases: []
+  label: or Eh
+  unit: temp C; pH/pe dimensionless; pressure atm; density kg/L; units mg/L|ug/L|mmol/kgw|mol/kgw
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Element total concentrations with oxidation-state and reporting-basis qualifiers
+  aliases: []
+  label: Element total concentrations with oxidation-state and reporting-basis qualifiers
+  unit: per units keyword
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Reaction/temperature/pressure sweeps, mixing, charge-balance target
+  aliases: []
+  label: Reaction/temperature/pressure sweeps, mixing, charge-balance target
+  unit: dimensionless / per-block
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Thermodynamic database selector
+  aliases: []
+  label: Thermodynamic database selector
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Transport time step, shifts, boundary condition type, stagnant-zone options
+  aliases: []
+  label: Transport time step, shifts, boundary condition type, stagnant-zone options
+  unit: time step s; shifts count
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: pH
+  aliases: []
+  label: pH
+  unit: dimensionless
+  role: output
+  file: output.pqo; .sel via SELECTED_OUTPUT -pH
+  metric: pbias
+  rank: 1
+- name: pe
+  aliases: []
+  label: pe
+  unit: dimensionless
+  role: output
+  file: output.pqo; .sel via SELECTED_OUTPUT -pe
+  metric: pbias
+  rank: 2
+- name: element_totals
+  aliases: []
+  label: element_totals
+  unit: mol/kgw
+  role: output
+  file: output.pqo; .sel via SELECTED_OUTPUT -totals
+  metric: pbias
+  rank: 3
+- name: species_distribution
+  aliases: []
+  label: species_distribution
+  unit: mol/kgw molality; dimensionless activity
+  role: output
+  file: output.pqo; .sel via -molalities / -activities
+  metric: pbias
+  rank: 4
+- name: saturation_index
+  aliases: []
+  label: saturation_index
+  unit: dimensionless
+  role: output
+  file: output.pqo; .sel via -saturation_indices
+  metric: pbias
+  rank: 5
+- name: ionic_strength
+  aliases: []
+  label: ionic_strength
+  unit: mol/kgw
+  role: output
+  file: output.pqo; .sel via -ionic_strength
+  metric: pbias
+  rank: 6
+- name: specific_conductance
+  aliases: []
+  label: specific_conductance
+  unit: uS/cm
+  role: output
+  file: output.pqo
+  metric: pbias
+  rank: 7
+- name: phase_amounts
+  aliases: []
+  label: phase_amounts
+  unit: mol
+  role: output
+  file: output.pqo; .sel via -equilibrium_phases
+  metric: pbias
+  rank: 8
+- name: transport_profiles
+  aliases: []
+  label: transport_profiles
+  unit: mol/kgw vs cell/time
+  role: output
+  file: output.pqo; .sel per shift
+  metric: nse
+  rank: 9
+decision_handles:
+  FORCING_SOURCE:
+  - TRANSPORT
+  - coupled mode
+  PARAMETER_SELECTION:
+  - Cation exchange capacity / selectivity coefficients
+  - Dispersivity, diffusion coefficient, porosity, cell length, number of cells
+  - Kinetic rate constant
+  - Mineral/phase log_k
+  - Surface site density and area; intrinsic surface-complexation constants
+  - log_k, delta_h, activity-model parameters
+  SPATIAL_DOMAIN:
+  - TRANSPORT
+  BOUNDARY_CONDITIONS:
+  - Element total concentrations with oxidation-state and reporting-basis qualifiers
+  - Initial exchanger / surface / gas / solid-solution / kinetic reactant amounts
+  - Initial mineral/phase moles in EQUILIBRIUM_PHASES
+  - Reaction/temperature/pressure sweeps, mixing, charge-balance target
+  - Thermodynamic database selector
+  - or Eh
+  PHYSICS_OPTIONS:
+  - Transport time step, shifts, boundary condition type, stagnant-zone options
+dependencies:
+  K3: []
+  K4: []
+  K6: []
+  SO4: []
+failure_patterns:
+- id: dt_001
+  stage: s1_solution_definition
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Molality values orders of magnitude off from expected
+  severity: silent
+- id: dt_002
+  stage: s1_solution_definition
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: pe values unreasonable (e.g., pe=200 instead of pe=3)
+  severity: silent
+- id: dt_003
+  stage: s1_solution_definition
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: C(4) molality double or half the expected value
+  severity: silent
+- id: dt_004
+  stage: s3_reaction_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Exchange capacity orders of magnitude too large
+  severity: silent
+- id: dt_005
+  stage: s3_reaction_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Dispersivity >> expected from tracer tests
+  severity: silent
+- id: dt_006
+  stage: s3_reaction_setup
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Breakthrough curve arrives one step too early or late
+  severity: degraded
+- id: dt_007
+  stage: s4_execution
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Numerical method failed|convergence|exceeded maximum iterations
+  severity: fatal
+- id: dt_008
+  stage: s4_execution
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Killed|MemoryError|segmentation fault
+  severity: fatal
+- id: dt_009
+  stage: s2_database_selection
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Element.*not found|Unknown.*element
+  severity: fatal
+- id: dt_010
+  stage: s2_database_selection
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Ionic strength > 0.7 with non-Pitzer database
+  severity: silent
+- id: dt_011
+  stage: s4_execution
+  failure_domain: path_resolution
+  root_cause: IO_FORMAT
+  regex: ERROR:.*database|Could not open
+  severity: fatal
+- id: dt_012
+  stage: s4_execution
+  failure_domain: path_resolution
+  root_cause: OUTPUT
+  regex: selected output file missing
+  severity: fatal
+- id: dt_013
+  stage: s5_output_analysis
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: Percent error.*>.*5
+  severity: degraded
+- id: dt_014
+  stage: s5_output_analysis
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: mg/L values don't match lab data or expected ranges
+  severity: silent
+- id: dt_015
+  stage: s5_output_analysis
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: DataFrame has 1 column instead of expected many
+  severity: silent
+- id: dt_016
+  stage: s3_reaction_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Mineral dissolves/precipitates in minutes instead of days (or vice versa)
+  severity: silent
+- id: dt_017
+  stage: s3_reaction_setup
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Phase moles unchanged despite undersaturation
+  severity: silent
+- id: dt_018
+  stage: s3_reaction_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Unrealistic surface coverage or negligible adsorption
+  severity: silent
+calibration:
+  params:
+  - Mineral/phase log_k
+  - Kinetic rate constant
+  - Cation exchange capacity / selectivity coefficients
+  - Surface site density and area; intrinsic surface-complexation constants
+  - Dispersivity, diffusion coefficient, porosity, cell length, number of cells
+  targets:
+  - pH
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

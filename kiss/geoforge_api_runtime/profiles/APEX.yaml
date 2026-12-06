@@ -1,0 +1,532 @@
+schema: kimem-profile-0.1
+model: APEX
+ki_dir: <server-root>
+stages:
+- s1_setup_workspace
+- s2_convert_forcing
+- s3_build_soil
+- s4_update_site
+- s5_update_control
+- s6_run_apex
+- s7_parse_output
+- s8_update_operations
+- s9_generate_crop_opc
+operators:
+- path: tools/quickstart.py
+  stage: null
+  function: forcing_prep
+- path: tools/s1_setup_workspace.py
+  stage: s1_setup_workspace
+  function: config_generation
+- path: tools/s2_convert_forcing.py
+  stage: s2_convert_forcing
+  function: forcing_prep
+- path: tools/s3_build_soil.py
+  stage: s3_build_soil
+  function: parameter_estimation
+- path: tools/s4_update_site.py
+  stage: s4_update_site
+  function: config_generation
+- path: tools/s5_update_control.py
+  stage: s5_update_control
+  function: forcing_prep
+- path: tools/s6_run_apex.py
+  stage: s6_run_apex
+  function: validation
+- path: tools/s7_parse_output.py
+  stage: s7_parse_output
+  function: output_processing
+- path: tools/s8_update_operations.py
+  stage: s8_update_operations
+  function: parameter_estimation
+- path: tools/s9_generate_crop_opc.py
+  stage: s9_generate_crop_opc
+  function: spatial_processing
+tracked_vars:
+- name: PRCP
+  aliases: []
+  label: Daily precipitation
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: May be read or stochastically generated (first-order Markov chain, Nicks 1974); partitioned to snowfall
+    when mean of Tmax and surface soil temperature <= 0 C
+  source_kind: forcing
+- name: TMAX
+  aliases: []
+  label: Maximum air temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Read or generated (Richardson 1981 multivariate model)
+  source_kind: forcing
+- name: TMIN
+  aliases: []
+  label: Minimum air temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Read or generated
+  source_kind: forcing
+- name: SRAD
+  aliases: []
+  label: Solar radiation
+  unit: MJ/m2/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Required for Penman-family PET. Expected ~10-25 MJ/m2/day; supplying W/m2 (multiply by 0.0864) silently
+    distorts ET/water yield
+  source_kind: forcing
+- name: Wind speed
+  aliases: []
+  label: Wind speed
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Required for Penman PET and wind erosion
+  source_kind: forcing
+- name: RHM
+  aliases: []
+  label: Relative humidity
+  unit: fraction (0-1)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Required for Penman PET; fraction not percent
+  source_kind: forcing
+- name: Atmospheric CO2 concentration
+  aliases: []
+  label: Atmospheric CO2 concentration
+  unit: ppm by volume
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives radiation-use-efficiency CO2 response (bc1, bc2). ~420 ppm modern
+  source_kind: forcing
+- name: Crop growth coefficients
+  aliases: []
+  label: Crop growth coefficients
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: TBSC base temp, TOPC optimal temp, potential heat units, DMLA/XLAI max LAI, HMX max height, RDMX max root
+    depth, RUE radiation-use efficiency and CO2 response, WAVP VPD coefficient, HIP/WSYF harvest index, optimal
+    N/P concentration coefficients, aluminum tolerance, critical aeration factor
+  source_kind: dataset_lookup
+- name: Soil profile hydraulic and chemical properties
+  aliases: []
+  label: Soil profile hydraulic and chemical properties
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Layer depths, sand/silt/clay, bulk density (g/cm3), field capacity, wilting point, porosity, organic C (%
+    wt), pH, saturated K Ksat (mm/h), labile P, curve number
+  source_kind: dataset_lookup
+- name: Site geometry
+  aliases: []
+  label: Site geometry
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Latitude/longitude (decimal degrees; southern hemisphere negative), elevation (m, not feet), azimuth, slope
+  source_kind: user_provided
+- name: Subarea routing geometry
+  aliases: []
+  label: Subarea routing geometry
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: WSA watershed area (ha; negative WSA adds this subarea's runoff to another before routing), CHL/RCHL channel
+    length (km), CHS channel slope (m/m fraction, 0.05 = 5%); CHL==RCHL marks a headwater subarea
+  source_kind: user_provided
+- name: Monthly weather-generator statistics
+  aliases: []
+  label: Monthly weather-generator statistics
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Monthly storm mean/std/skew, wet-dry probabilities, monthly mean/std of Tmax/Tmin, monthly mean solar radiation,
+    wind statistics
+  source_kind: dataset_lookup
+- name: APEX
+  aliases: []
+  label: PARM
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Internal coefficients including PARM42 (NRCS curve-number index), PARM23, PARM34, PARM84 used in calibration
+  source_kind: calibrated
+- name: Initial soil water content by layer
+  aliases: []
+  label: Initial soil water content by layer
+  unit: mm or fraction
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Soil/nutrient pools start at the template's equilibrium (e.g. Texas climate); a non-template climate needs
+    20-25 year spin-up before pools reach steady state
+  source_kind: user_provided
+- name: NO3
+  aliases: []
+  label: Initial soil N
+  unit: kg/ha
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial NO3 per layer, labile/active/stable P, organic N/C pools
+  source_kind: user_provided
+- name: Initial surface residue mass
+  aliases: []
+  label: Initial surface residue mass
+  unit: t/ha
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Surface residue carried into simulation start
+  source_kind: user_provided
+- name: planting, tillage, fertilization, irrigation, harvest, kill, grazing
+  aliases: []
+  label: planting, tillage, fertilization, irrigation, harvest, kill, grazing
+  unit: date + rate
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Column 6 is the PLANT_ID (from CROPCOM.DAT) selecting the crop. APEX0806 operation codes: plant/drill 136,
+    fertilize 261, harvest-grain 292, field cultivator 160, kill-crop 451; fertilizer elemental N 53 / P 54'
+  source_kind: user_provided
+- name: Run control settings
+  aliases: []
+  label: Run control settings
+  unit: codes
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: NBYR years, IYR/IMO/IDA start, IPD print frequency, NGN weather generate/read code, IET PET-equation code,
+    ISCN stochastic-CN code, ITYP peak-rate code, LPYR leap-year flag
+  source_kind: user_provided
+- name: PET
+  aliases: []
+  label: IET
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Selects Penman-Monteith / Penman / Priestley-Taylor / Hargreaves / Baier-Robertson
+  source_kind: user_provided
+- name: Water-erosion equation selector
+  aliases: []
+  label: Water-erosion equation selector
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Selects among USLE, MUSLE, MUST, MUSS, MUSI, RUSLE, RUSLE2 plus WEQ wind erosion
+  source_kind: user_provided
+- name: NGN
+  aliases: []
+  label: Weather input/generate code
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Digits select which variables are generated vs read from *.DLY (1=PRCP,2=TMAX,3=TMIN,4=SRAD,5=WIND,6=RH);
+    NGN=0 reads all from *.DLY
+  source_kind: user_provided
+- name: YLDG
+  aliases: []
+  label: YLDG
+  unit: t/ha
+  role: output
+  file: <run>.ACY (also <run>.OUT)
+  metric: pbias
+  rank: 1
+- name: BIOM
+  aliases: []
+  label: BIOM
+  unit: t/ha
+  role: output
+  file: <run>.OUT (.ACY crop columns)
+  metric: nse
+  rank: 4
+- name: LAI
+  aliases: []
+  label: LAI
+  unit: m2/m2
+  role: output
+  file: <run>.OUT / .SAD
+  metric: nse
+  rank: 2
+- name: WYLD
+  aliases: []
+  label: WYLD
+  unit: mm
+  role: output
+  file: <run>.OUT (m3 in the watershed mass-balance block)
+  metric: nse
+  rank: 5
+- name: ET
+  aliases: []
+  label: ET
+  unit: mm
+  role: output
+  file: <run>.OUT
+  metric: nse
+  rank: 3
+- name: DPRK
+  aliases: []
+  label: DPRK
+  unit: mm
+  role: output
+  file: <run>.OUT
+  metric: pbias
+  rank: 6
+- name: Y
+  aliases: []
+  label: Y
+  unit: t/ha
+  role: output
+  file: <run>.OUT
+  metric: nse
+  rank: 7
+- name: leaching / runoff / sediment
+  aliases: []
+  label: leaching / runoff / sediment
+  unit: kg/ha
+  role: output
+  file: <run>.OUT / outlet loads
+  metric: pbias
+  rank: 8
+- name: soluble runoff / sediment / tile
+  aliases: []
+  label: soluble runoff / sediment / tile
+  unit: kg/ha
+  role: output
+  file: <run>.OUT / outlet loads
+  metric: pbias
+  rank: 9
+- name: HYC
+  aliases: []
+  label: outlet hydrograph
+  unit: m3/s
+  role: output
+  file: <run>.HYC
+  metric: nse
+  rank: 10
+decision_handles:
+  FORCING_SOURCE:
+  - Atmospheric CO2 concentration
+  - PRCP
+  - RHM
+  - SRAD
+  - TMAX
+  - TMIN
+  - Wind speed
+  UNIT_SYSTEM:
+  - Crop growth coefficients
+  PARAMETER_SELECTION:
+  - APEX
+  - Crop growth coefficients
+  - Monthly weather-generator statistics
+  - Site geometry
+  - Soil profile hydraulic and chemical properties
+  - Subarea routing geometry
+  BOUNDARY_CONDITIONS:
+  - Initial soil water content by layer
+  - Initial surface residue mass
+  - NO3
+  - Run control settings
+  - planting, tillage, fertilization, irrigation, harvest, kill, grazing
+  PHYSICS_OPTIONS:
+  - NGN
+  - PET
+  - Water-erosion equation selector
+dependencies:
+  PARM42:
+  - WYLD
+  PARM23:
+  - WYLD
+  PARM34: []
+  PARM84: []
+  WA:
+  - BIOM
+  - YLDG
+  RUE:
+  - BIOM
+  - YLDG
+  HI:
+  - YLDG
+  PARM12: []
+failure_patterns:
+- id: file_missing_uppercase
+  stage: null
+  failure_domain: null
+  root_cause: PLATFORM
+  regex: null
+  severity: null
+- id: lwe_dat_missing
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: sub_too_short
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: weather_units_srad
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: zero_exit_silent_crash
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: ngn_weather_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: hwsd_lookup_failed
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: fert_code_pause
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: conout_wine_error
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: spinup_low_yields
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: apex0806_opcode_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: apexcont_free_format_nbyr
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: apex0806_opc_5i5_phú_shift
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: apex0806_opc_tillage_151_pause
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: apex0806_opc_missing_kill_op
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: apex0806_s2_weather_template_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: apex0806_apexcont_split_field_shift
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: apex0806_apexcont_freeformat_crash
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: apex0806_opc_generated_not_wired
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: apex0806_sit_column_shift_co2_starvation
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: apex0806_template_outputs_parsed_as_results
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: apex0806_only_first_soil_rewritten
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: apex0806_wp1_rainfall_rows_shifted
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: apex0806_multidecade_forcing_not_resumable
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+calibration:
+  params:
+  - APEX
+  targets:
+  - YLDG
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

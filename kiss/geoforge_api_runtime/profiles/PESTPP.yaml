@@ -1,0 +1,196 @@
+schema: kimem-profile-0.1
+model: PESTPP
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/parse_ies_ensemble.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_pestpp_outputs.py
+  stage: null
+  function: output_processing
+- path: tools/run_pestpp.py
+  stage: null
+  function: other
+- path: tools/run_pestpp_sen.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_pestpp_swp.py
+  stage: null
+  function: parameter_estimation
+- path: tools/write_instruction.py
+  stage: null
+  function: output_processing
+- path: tools/write_pst.py
+  stage: null
+  function: config_generation
+- path: tools/write_template.py
+  stage: null
+  function: parameter_estimation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: pst_001_no_pcf
+  stage: null
+  failure_domain: pst_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: pst_002_section_count_mismatch
+  stage: null
+  failure_domain: pst_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: pst_003_unknown_pp_option
+  stage: null
+  failure_domain: pst_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: tpl_001_field_too_narrow
+  stage: null
+  failure_domain: template
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: tpl_002_name_mismatch
+  stage: null
+  failure_domain: template
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: tpl_003_log_neg_value
+  stage: null
+  failure_domain: parameter_data
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ins_001_column_overrun
+  stage: null
+  failure_domain: instruction
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: ins_002_obs_not_found
+  stage: null
+  failure_domain: instruction
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: ins_003_reserved_char
+  stage: null
+  failure_domain: instruction
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: panther_001_workers_share_cwd
+  stage: null
+  failure_domain: parallel
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: panther_002_port_in_use
+  stage: null
+  failure_domain: parallel
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: panther_003_worker_no_connect
+  stage: null
+  failure_domain: parallel
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: panther_004_overdue_giveup
+  stage: null
+  failure_domain: parallel
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: ies_001_collapse
+  stage: null
+  failure_domain: ies
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ies_002_prior_data_conflict
+  stage: null
+  failure_domain: ies
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ies_003_no_phi_reduction
+  stage: null
+  failure_domain: ies
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: ies_004_realisation_drop_storm
+  stage: null
+  failure_domain: ies
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: num_001_jacobian_singular
+  stage: null
+  failure_domain: solver
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: num_002_finite_diff_noise
+  stage: null
+  failure_domain: solver
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: num_003_phimlim_too_high
+  stage: null
+  failure_domain: solver
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: model_001_command_not_found
+  stage: null
+  failure_domain: model
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: model_002_missing_output
+  stage: null
+  failure_domain: model
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: model_003_zero_phi_first_iter
+  stage: null
+  failure_domain: model
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: model_004_run_failure_storm
+  stage: null
+  failure_domain: model
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: post_001_csv_transposed
+  stage: null
+  failure_domain: postprocess
+  root_cause: UNIT
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

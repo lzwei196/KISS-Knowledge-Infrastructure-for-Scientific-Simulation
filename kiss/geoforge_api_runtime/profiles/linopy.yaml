@@ -1,0 +1,151 @@
+schema: kimem-profile-0.1
+model: hydrocraft-linopy-optimization
+ki_dir: <server-root>
+stages:
+- s1_model_construction
+- s2_constraint_handling
+- s3_objective_and_qp
+- s4_solver_execution
+- s5_solution_io
+- s6_piecewise_and_sos
+operators:
+- path: tools/add_constraints.py
+  stage: null
+  function: spatial_processing
+- path: tools/add_variables.py
+  stage: null
+  function: validation
+- path: tools/build_model.py
+  stage: null
+  function: validation
+- path: tools/make_validation_figure.py
+  stage: null
+  function: validation
+- path: tools/parse_solution.py
+  stage: null
+  function: output_processing
+- path: tools/run_linopy.py
+  stage: null
+  function: config_generation
+- path: tools/validate_solution.py
+  stage: null
+  function: validation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: LINOPY_001
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: critical
+- id: LINOPY_002
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: critical
+- id: LINOPY_003
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: critical
+- id: LINOPY_004
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: major
+- id: LINOPY_005
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: LINOPY_006
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: LINOPY_007
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: major
+- id: LINOPY_008
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: LINOPY_009
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: critical
+- id: LINOPY_010
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: LINOPY_011
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: LINOPY_012
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: major
+- id: LINOPY_013
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: minor
+- id: LINOPY_014
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: minor
+- id: LINOPY_015
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: LINOPY_016
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: LINOPY_017
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: major
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

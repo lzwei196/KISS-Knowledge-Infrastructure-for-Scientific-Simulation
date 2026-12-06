@@ -1,0 +1,514 @@
+schema: kimem-profile-0.1
+model: SMRF
+ki_dir: <server-root>
+stages:
+- s1_preflight
+- s2_rme_regression
+- s3_custom_basin_inputs
+operators:
+- path: tools/run_rme_developer_case.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: station/grid
+  aliases: []
+  label: station/grid
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Has a negative elevation trend; detrended kriging is the preferred distribution method.
+  source_kind: forcing
+- name: station/grid
+  aliases: []
+  label: station/grid
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Distributed, then dew point derived and clamped not to exceed distributed air temperature.
+  source_kind: forcing
+- name: station/grid
+  aliases: []
+  label: station/grid
+  unit: mm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Must be instantaneous and non-negative; phase, density, and storm tracking are derived from it.
+  source_kind: forcing
+- name: station/grid
+  aliases: []
+  label: station/grid
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: station/grid
+  aliases: []
+  label: station/grid
+  unit: degrees
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: cloud factor
+  aliases: []
+  label: cloud factor
+  unit: dimensionless (0-1)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives both solar cloud correction and thermal cloud correction.
+  source_kind: forcing
+- name: DEM
+  aliases: []
+  label: DEM / elevation
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Provides terrain for topographic shading, detrending, and upwind sheltering; elevation units must match
+    station elevation.
+  source_kind: dataset_lookup
+- name: basin mask
+  aliases: []
+  label: basin mask
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: vegetation type / height
+  aliases: []
+  label: vegetation type / height
+  unit: class / m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: veg_k
+  aliases: []
+  label: veg_k
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Used for canopy correction of net solar and thermal radiation.
+  source_kind: dataset_lookup
+- name: sky view factor / slope / aspect
+  aliases: []
+  label: sky view factor / slope / aspect
+  unit: dimensionless / radians
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: derived
+- name: maxus upwind-slope library
+  aliases: []
+  label: maxus upwind-slope library
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Required by the Winstral & Marks terrain wind model (station-only); encodes maximum upwind slope per cell.
+  source_kind: dataset_lookup
+- name: MAXV
+  aliases:
+  - MAXIR
+  - IRFAC
+  - VFAC
+  - VZRG
+  - IRZRG
+  label: albedo grain-size bounds and decay constants
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Marks et al. 1992 albedo magic numbers; grain size constrained 0<g<=500, maxgsz<=2000 (raises on violation).
+  source_kind: default
+- name: terrain 0.98, vegetation 0.96
+  aliases: []
+  label: terrain 0.98, vegetation 0.96
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Empirical/physical constants for thermal emission and radiation calculations.
+  source_kind: default
+- name: soil temperature
+  aliases: []
+  label: soil temperature
+  unit: degC
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Set to a constant; not distributed from measurements or evolved prognostically.
+  source_kind: user_provided
+- name: storm tracking initial state
+  aliases: []
+  label: storm tracking initial state
+  unit: day / mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: For the Marks2017 NASDE path, storms are pre-tracked over the whole input series at initialize() before
+    the timestep loop.
+  source_kind: derived
+- name: IDW
+  aliases: []
+  label: distribution method per variable
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Selects the spatial interpolation backend for each met variable.
+  source_kind: user_provided
+- name: standard interpolation / Winstral-Marks maxus / WindNinja CFD
+  aliases: []
+  label: standard interpolation / Winstral-Marks maxus / WindNinja CFD
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Winstral & Marks works only with station measurements; WindNinja requires precomputed Katana simulations
+    and is computationally intensive.
+  source_kind: user_provided
+- name: Susong1999 default NASDE / Marks2017
+  aliases: []
+  label: Susong1999 default NASDE / Marks2017
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Susong1999 uses a 7-row temperature lookup; Marks2017 triggers whole-series storm pre-tracking and a precip_temp<2.0
+    degC storm threshold.
+  source_kind: user_provided
+- name: dew point vs wet bulb
+  aliases: []
+  label: dew point vs wet bulb
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Passed into the vapor_pressure constructor; cross-section coupling not obvious from the [vapor_pressure]
+    section alone.
+  source_kind: user_provided
+- name: thermal clear-sky and cloud-correction method
+  aliases: []
+  label: thermal clear-sky and cloud-correction method
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Clear-sky options Marks1979/Dilley1998/Prata1996/Angstrom1918; cloud corrections Garen2005/Unsworth1975/Kimball1982/Crawford1999.
+  source_kind: user_provided
+- name: simulation time range and output location
+  aliases: []
+  label: simulation time range and output location
+  unit: datetime / path
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: CSV
+  aliases:
+  - WRF
+  - HRRR
+  label: input data source
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: HRRR path ingested via InputGribHRRR and requires weather_forecast_retrieval.
+  source_kind: user_provided
+- name: air_temp
+  aliases: []
+  label: air_temp
+  unit: degC
+  role: output
+  file: air_temp.nc (NetCDF, dims time,y,x)
+  metric: nse
+  rank: 1
+- name: vapor_pressure
+  aliases: []
+  label: vapor_pressure
+  unit: Pa
+  role: output
+  file: vapor_pressure.nc
+  metric: nse
+  rank: 3
+- name: precip
+  aliases: []
+  label: precip
+  unit: mm
+  role: output
+  file: precip.nc
+  metric: nse
+  rank: null
+- name: percent_snow
+  aliases: []
+  label: percent_snow
+  unit: dimensionless (0-1)
+  role: output
+  file: percent_snow.nc
+  metric: nse
+  rank: 4
+- name: snow_density
+  aliases: []
+  label: snow_density
+  unit: kg/m3
+  role: output
+  file: snow_density.nc
+  metric: nse
+  rank: 5
+- name: wind_speed
+  aliases: []
+  label: wind_speed
+  unit: m/s
+  role: output
+  file: wind_speed.nc
+  metric: nse
+  rank: 6
+- name: wind_direction
+  aliases: []
+  label: wind_direction
+  unit: degrees
+  role: output
+  file: wind_direction.nc
+  metric: nse
+  rank: 7
+- name: net_solar
+  aliases: []
+  label: net_solar
+  unit: W/m2
+  role: output
+  file: net_solar.nc
+  metric: nse
+  rank: 8
+- name: thermal
+  aliases: []
+  label: thermal
+  unit: W/m2
+  role: output
+  file: thermal.nc
+  metric: nse
+  rank: 9
+- name: albedo_vis
+  aliases: []
+  label: albedo_vis
+  unit: dimensionless (0-1)
+  role: output
+  file: albedo_vis.nc
+  metric: nse
+  rank: 10
+- name: albedo_ir
+  aliases: []
+  label: albedo_ir
+  unit: dimensionless (0-1)
+  role: output
+  file: albedo_ir.nc
+  metric: nse
+  rank: 11
+- name: soil_temp
+  aliases: []
+  label: soil_temp
+  unit: degC
+  role: output
+  file: soil_temp.nc
+  metric: pbias
+  rank: 2
+decision_handles:
+  FORCING_SOURCE:
+  - cloud factor
+  - station/grid
+  UNIT_SYSTEM:
+  - DEM
+  PARAMETER_SELECTION:
+  - DEM
+  - IRFAC
+  - IRZRG
+  - MAXIR
+  - MAXV
+  - VFAC
+  - VZRG
+  - basin mask
+  - maxus upwind-slope library
+  - sky view factor / slope / aspect
+  - terrain 0.98, vegetation 0.96
+  - veg_k
+  - vegetation type / height
+  BOUNDARY_CONDITIONS:
+  - simulation time range and output location
+  - soil temperature
+  - standard interpolation / Winstral-Marks maxus / WindNinja CFD
+  - storm tracking initial state
+  PHYSICS_OPTIONS:
+  - IDW
+  - Susong1999 default NASDE / Marks2017
+  - dew point vs wet bulb
+  - thermal clear-sky and cloud-correction method
+  SPATIAL_DOMAIN:
+  - CSV
+  - HRRR
+  - WRF
+dependencies:
+  NASDE: []
+  DEM: []
+failure_patterns:
+- id: dt_001
+  stage: s1_installation
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s1_installation
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s2_preflight
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_004
+  stage: s2_preflight
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_005
+  stage: s2_preflight
+  failure_domain: dependency
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_006
+  stage: s4_distribution
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_007
+  stage: s2_preflight
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_008
+  stage: s2_preflight
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_009
+  stage: s2_preflight
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_010
+  stage: s5_validation
+  failure_domain: validation
+  root_cause: RUNTIME
+  regex: null
+  severity: degraded
+- id: dt_011
+  stage: s3_input_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s3_input_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s3_input_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s3_input_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s3_input_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_016
+  stage: s3_input_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: s3_input_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: s3_input_preparation
+  failure_domain: grid_coupling
+  root_cause: UNIT
+  regex: null
+  severity: degraded
+- id: dt_019
+  stage: s4_distribution
+  failure_domain: grid_coupling
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_020
+  stage: s3_input_preparation
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_021
+  stage: s4_distribution
+  failure_domain: configuration
+  root_cause: NUMERICAL
+  regex: null
+  severity: fatal
+- id: dt_022
+  stage: s6_downstream_coupling
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_023
+  stage: s6_downstream_coupling
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_024
+  stage: s4_distribution
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: null
+  severity: silent
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'

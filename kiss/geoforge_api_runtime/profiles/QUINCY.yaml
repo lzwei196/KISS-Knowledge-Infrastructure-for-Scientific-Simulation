@@ -1,0 +1,568 @@
+schema: kimem-profile-0.1
+model: QUINCY
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_forcing_conversion
+- s2_parameter_setup
+- s3_model_execution
+- s4_output_parsing
+- s5_validation
+operators:
+- path: tools/_quincy_common.py
+  stage: null
+  function: forcing_prep
+- path: tools/build_quincy_climate.py
+  stage: null
+  function: forcing_prep
+- path: tools/build_quincy_site_config.py
+  stage: null
+  function: parameter_estimation
+- path: tools/convert_forcing_to_quincy.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_parameters_to_quincy.py
+  stage: null
+  function: forcing_prep
+- path: tools/edit_quincy_parameters.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_output_quincy.py
+  stage: null
+  function: output_processing
+- path: tools/parse_quincy_engine_output.py
+  stage: null
+  function: unit_conversion
+- path: tools/run_quincy.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_quincy_engine.py
+  stage: null
+  function: config_generation
+- path: tools/score_quincy_vs_fluxnet.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: surface downward shortwave radiation
+  aliases: []
+  label: surface downward shortwave radiation
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: surface downward longwave radiation
+  aliases: []
+  label: surface downward longwave radiation
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: near-surface air temperature
+  aliases: []
+  label: near-surface air temperature
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Kelvin, not deg C.
+  source_kind: forcing
+- name: near-surface specific humidity
+  aliases: []
+  label: near-surface specific humidity
+  unit: g/kg
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: surface air pressure
+  aliases: []
+  label: surface air pressure
+  unit: hPa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: precipitation rate
+  aliases: []
+  label: precipitation rate
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: wind speed
+  aliases: []
+  label: wind speed
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: atmospheric CO2
+  aliases: []
+  label: atmospheric CO2
+  unit: ppm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: N deposition
+  aliases: []
+  label: N deposition
+  unit: mg N/m2/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: user_provided
+- name: P deposition
+  aliases: []
+  label: P deposition
+  unit: mg P/m2/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: user_provided
+- name: QUINCY
+  aliases: []
+  label: plant_functional_type_id
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: From the engine's fluxnet2/cruncep site lists or --pft.
+  source_kind: user_provided
+- name: soil sand / silt / clay fractions
+  aliases: []
+  label: soil sand / silt / clay fractions
+  unit: fraction 0-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: HWSD percent / 100.
+  source_kind: derived
+- name: bulk density
+  aliases: []
+  label: bulk density
+  unit: kg/m3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: HWSD g/cm3 x 1000.
+  source_kind: derived
+- name: soil_ph
+  aliases: []
+  label: soil_ph
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: derived
+- name: soil depth
+  aliases: []
+  label: soil depth
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: lnd_q_assimi/veg/sb/spq/pheno/rad, lctlib PFT 1-8
+  aliases: []
+  label: lnd_q_assimi/veg/sb/spq/pheno/rad, lctlib PFT 1-8
+  unit: multiplier of engine default
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Written by tools/edit_quincy_parameters.py; engine echoes old/new values to parameter_sensi_param_values.txt.
+  source_kind: calibrated
+- name: latitude, longitude
+  aliases: []
+  label: latitude, longitude
+  unit: deg
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Latitude sets the solar geometry; the solar clock is local solar time.
+  source_kind: user_provided
+- name: elevation
+  aliases: []
+  label: elevation
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: GPP
+  aliases: []
+  label: GPP
+  unit: umol CO2/m2/s
+  role: output
+  file: vegflux_c_daily.txt -> quincy_daily.csv (parse_quincy_engine_output.py)
+  metric: nse
+  rank: 1
+- name: NEE
+  aliases: []
+  label: NEE
+  unit: umol CO2/m2/s
+  role: output
+  file: vegflux_c_daily.txt + soilflux_cdc13dc14_daily.txt -> quincy_daily.csv
+  metric: nse
+  rank: 3
+- name: Reco
+  aliases: []
+  label: Reco
+  unit: umol CO2/m2/s
+  role: output
+  file: quincy_daily.csv
+  metric: nse
+  rank: 4
+- name: Ra
+  aliases: []
+  label: Ra
+  unit: umol CO2/m2/s
+  role: output
+  file: vegflux_c_daily.txt -> quincy_daily.csv
+  metric: nse
+  rank: 5
+- name: Rh
+  aliases: []
+  label: Rh
+  unit: umol CO2/m2/s
+  role: output
+  file: soilflux_cdc13dc14_daily.txt -> quincy_daily.csv
+  metric: nse
+  rank: 6
+- name: LAI
+  aliases: []
+  label: LAI
+  unit: m2/m2
+  role: output
+  file: veg_diagnostics_daily.txt -> quincy_daily.csv
+  metric: nse
+  rank: 7
+- name: LE
+  aliases: []
+  label: LE
+  unit: W/m2
+  role: output
+  file: vegflux_energy_daily.txt -> quincy_daily.csv
+  metric: nse
+  rank: 2
+- name: H
+  aliases: []
+  label: H
+  unit: W/m2
+  role: output
+  file: vegflux_energy_daily.txt -> quincy_daily.csv
+  metric: nse
+  rank: 8
+decision_handles:
+  FORCING_SOURCE:
+  - N deposition
+  - P deposition
+  - atmospheric CO2
+  - near-surface air temperature
+  - near-surface specific humidity
+  - precipitation rate
+  - surface air pressure
+  - surface downward longwave radiation
+  - surface downward shortwave radiation
+  - wind speed
+  PARAMETER_SELECTION:
+  - QUINCY
+  - bulk density
+  - lnd_q_assimi/veg/sb/spq/pheno/rad, lctlib PFT 1-8
+  - soil depth
+  - soil sand / silt / clay fractions
+  - soil_ph
+  UNIT_SYSTEM:
+  - bulk density
+  SPATIAL_DOMAIN:
+  - elevation
+  - latitude, longitude
+dependencies:
+  LAI:
+  - NEE
+failure_patterns:
+- id: dt_quincy_001
+  stage: null
+  failure_domain: UNIT
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: dt_quincy_002
+  stage: null
+  failure_domain: UNIT
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: dt_quincy_003
+  stage: null
+  failure_domain: UNIT
+  root_cause: UNIT
+  regex: null
+  severity: major
+- id: dt_quincy_004
+  stage: null
+  failure_domain: UNIT
+  root_cause: PARAMETER
+  regex: null
+  severity: major
+- id: dt_quincy_005
+  stage: null
+  failure_domain: IO_FORMAT
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: dt_quincy_006
+  stage: null
+  failure_domain: IO_FORMAT
+  root_cause: IO_FORMAT
+  regex: null
+  severity: critical
+- id: dt_quincy_007
+  stage: null
+  failure_domain: CONFIGURATION
+  root_cause: PARAMETER
+  regex: null
+  severity: major
+- id: dt_quincy_008
+  stage: null
+  failure_domain: PARAMETER
+  root_cause: PARAMETER
+  regex: null
+  severity: major
+- id: dt_quincy_009
+  stage: null
+  failure_domain: PARAMETER
+  root_cause: PARAMETER
+  regex: null
+  severity: major
+- id: dt_quincy_010
+  stage: null
+  failure_domain: PARAMETER
+  root_cause: RUNTIME
+  regex: null
+  severity: critical
+- id: dt_quincy_011
+  stage: null
+  failure_domain: NUMERICAL
+  root_cause: NUMERICAL
+  regex: null
+  severity: critical
+- id: dt_quincy_012
+  stage: null
+  failure_domain: NUMERICAL
+  root_cause: PARAMETER
+  regex: null
+  severity: major
+- id: dt_quincy_013
+  stage: null
+  failure_domain: NUMERICAL
+  root_cause: OUTPUT
+  regex: null
+  severity: major
+- id: dt_quincy_014
+  stage: null
+  failure_domain: CONFIGURATION
+  root_cause: UNIT
+  regex: null
+  severity: major
+- id: dt_quincy_015
+  stage: null
+  failure_domain: INITIALIZATION
+  root_cause: PARAMETER
+  regex: null
+  severity: major
+- id: dt_quincy_016
+  stage: null
+  failure_domain: PARAMETER
+  root_cause: OTHER
+  regex: null
+  severity: minor
+- id: dt_quincy_017
+  stage: null
+  failure_domain: IO_FORMAT
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: dt_quincy_018
+  stage: null
+  failure_domain: UNIT
+  root_cause: UNIT
+  regex: null
+  severity: major
+- id: dt_quincy_019
+  stage: null
+  failure_domain: BUILD_RUNTIME
+  root_cause: BUILD
+  regex: null
+  severity: critical
+- id: dt_quincy_020
+  stage: null
+  failure_domain: CONFIGURATION
+  root_cause: OUTPUT
+  regex: null
+  severity: major
+- id: dt_quincy_021
+  stage: null
+  failure_domain: SPATIAL
+  root_cause: PARAMETER
+  regex: null
+  severity: minor
+- id: dt_quincy_022
+  stage: null
+  failure_domain: INITIALIZATION
+  root_cause: OUTPUT
+  regex: null
+  severity: major
+- id: dt_quincy_023
+  stage: null
+  failure_domain: PARAMETER
+  root_cause: PARAMETER
+  regex: null
+  severity: minor
+- id: dt_quincy_024
+  stage: null
+  failure_domain: NUMERICAL
+  root_cause: PARAMETER
+  regex: null
+  severity: critical
+- id: dt_quincy_025
+  stage: null
+  failure_domain: IO_FORMAT
+  root_cause: UNIT
+  regex: null
+  severity: major
+- id: dt_quincy_026
+  stage: s3_model_execution
+  failure_domain: runtime
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_quincy_027
+  stage: s1_forcing_conversion
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: dt_quincy_028
+  stage: s1_forcing_conversion
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_quincy_029
+  stage: s1_forcing_conversion
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_quincy_030
+  stage: s1_forcing_conversion
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_quincy_031
+  stage: s3_model_execution
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_quincy_032
+  stage: s2_parameter_setup
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: null
+  severity: silent
+- id: dt_quincy_033
+  stage: s5_validation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_quincy_034
+  stage: s3_model_execution
+  failure_domain: initial_conditions
+  root_cause: PARAMETER
+  regex: null
+  severity: degraded
+- id: dt_quincy_035
+  stage: s0_configuration
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_quincy_036
+  stage: s2_parameter_setup
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_quincy_037
+  stage: s2_parameter_setup
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: null
+  severity: warning
+- id: dt_quincy_038
+  stage: s2_parameter_setup
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_quincy_039
+  stage: s4_output_parsing
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: warning
+- id: dt_quincy_040
+  stage: s1_forcing_conversion
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_quincy_041
+  stage: s3_model_execution
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_quincy_042
+  stage: s4_output_parsing
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_quincy_043
+  stage: s3_model_execution
+  failure_domain: configuration
+  root_cause: INITIALIZATION
+  regex: null
+  severity: silent
+- id: dt_quincy_044
+  stage: s5_validation
+  failure_domain: validation
+  root_cause: INITIALIZATION
+  regex: null
+  severity: degraded
+calibration:
+  params:
+  - lnd_q_assimi/veg/sb/spq/pheno/rad, lctlib PFT 1-8
+  targets:
+  - GPP
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

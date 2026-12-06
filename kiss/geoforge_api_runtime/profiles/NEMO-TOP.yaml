@@ -1,0 +1,459 @@
+schema: kimem-profile-0.1
+model: NEMO-TOP
+ki_dir: <server-root>
+stages:
+- s0_overview
+- s1_namelist
+- s2_run_and_outputs
+- s3_traps_and_units
+- s4_diagnostics
+- s5_top_vs_other_bgc
+operators:
+- path: tools/check_mass_conservation.py
+  stage: null
+  function: output_processing
+- path: tools/extract_tracer_diagnostics.py
+  stage: null
+  function: output_processing
+- path: tools/setup_top_namelist.py
+  stage: null
+  function: forcing_prep
+- path: tools/validate_top_run.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: u,v,w; pFu/pFv/pFw
+  aliases: []
+  label: u,v,w; pFu/pFv/pFw
+  unit: m/s (transports kg/s)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: reused from host OCE every RK3 stage; online mode reuses ocean advective transports, offline mode reads
+    archived dynamics
+  source_kind: forcing
+- name: cell thickness e3t and sea-surface height ssh
+  aliases: []
+  label: cell thickness e3t and sea-surface height ssh
+  unit: m
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: time-varying under non-linear free surface (qco); used in volume weighting (cvol/areatot) and inventory
+  source_kind: forcing
+- name: PAR
+  aliases: []
+  label: qsr
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: drives optics (etot, qsr_mean); parlux taken as the PAR fraction of shortwave; diurnal-cycle averaging when
+    ln_trcdc2dm
+  source_kind: forcing
+- name: lateral-diffusion multiplier
+  aliases: []
+  label: lateral-diffusion multiplier
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: scales the reuse of the active-tracer lateral-diffusion operator for passive tracers
+  source_kind: calibrated
+- name: sinking CFL sub-step count
+  aliases: []
+  label: sinking CFL sub-step count
+  unit: count
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: MUSCL sinking sub-stepping; default 2; raise to >=3 for fast sinkers; PISCES-only
+  source_kind: default
+- name: PAR
+  aliases: []
+  label: parlux
+  unit: dimensionless (0-1)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: default 0.43
+  source_kind: default
+- name: rn_age_depth
+  aliases: []
+  label: rn_age_depth
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: depth over which AGE tracer is reset to zero; default 10 m; AGE-only
+  source_kind: default
+- name: rn_age_kill_rate
+  aliases: []
+  label: rn_age_kill_rate
+  unit: 1/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: relaxation rate (-1/7200 s^-1) resetting AGE in the shallow layer; AGE-only
+  source_kind: default
+- name: input-data unit-conversion multiplier
+  aliases: []
+  label: input-data unit-conversion multiplier
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: scales NetCDF initial-condition fields onto model units
+  source_kind: user_provided
+- name: tracer initial conditions
+  aliases: []
+  label: tracer initial conditions
+  unit: per-tracer (PISCES mol-C/L)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: optional; gridded nutrient/carbonate climatology for PISCES; rn_trfac applies unit conversion
+  source_kind: dataset_lookup
+- name: tr three-time-level + tra trend + qsr_mean buffer
+  aliases: []
+  label: tr three-time-level + tra trend + qsr_mean buffer
+  unit: per-tracer
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: ln_rsttr; jptra and sn_tracer ordering must match the writing run or restart aborts
+  source_kind: user_provided
+- name: trc_ini_inv / trai
+  aliases: []
+  label: trc_ini_inv / trai
+  unit: tracer global integral
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: per-tracer conservation baseline written to ocean.output
+  source_kind: derived
+- name: TOP
+  aliases: []
+  label: ln_top
+  unit: logical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: NOT in any &namtrc_* group; misplacement is silently ignored and TOP never runs
+  source_kind: user_provided
+- name: ln_pisces / ln_my_trc / ln_age / ln_cfc11 / ln_cfc12 / ln_sf6 / ln_c14
+  aliases: []
+  label: ln_pisces / ln_my_trc / ln_age / ln_cfc11 / ln_cfc12 / ln_sf6 / ln_c14
+  unit: logical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: at least one required; sets total tracer count jptra and jp_bgc; sn_tracer(1..jptra) must list them
+  source_kind: user_provided
+- name: ln_trcadv_OFF/cen/fct/mus/ubs/qck
+  aliases: []
+  label: ln_trcadv_OFF/cen/fct/mus/ubs/qck
+  unit: logical (exactly one)
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: MUSCL is the TOP/PISCES default; zero or multiple selected -> abort; ln_mus_ups upstream fallback for river
+    mouths
+  source_kind: user_provided
+- name: ln_trcldf_OFF/tra
+  aliases: []
+  label: ln_trcldf_OFF/tra
+  unit: logical (exactly one)
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: ln_trcrad
+  aliases: []
+  label: ln_trcrad
+  unit: logical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: default true; mass-redistributing clip; off -> tracers go negative and PISCES kinetics NaN
+  source_kind: user_provided
+- name: sea-ice tracer rejection mode
+  aliases: []
+  label: sea-ice tracer rejection mode
+  unit: enum {-1,0,1}
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: set 1 (prescribed) for PISCES+SI3; default -1 biases DIC/Alkalinity under growing ice
+  source_kind: user_provided
+- name: ln_trcdmp, nn_zdmp_tr, cn_resto_tr
+  aliases: []
+  label: ln_trcdmp, nn_zdmp_tr, cn_resto_tr
+  unit: logical/enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: deep-only restoring (nn_zdmp_tr=1) recommended for runs >10 yr; needs resto_tr.nc + climatology target
+  source_kind: user_provided
+- name: OBC
+  aliases: []
+  label: 'cn_trc_dflt: neumann/frs/specified'
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: neumann for global; specified/frs require bdy_dta_trc_*.nc or tracers drift to 0/1e6
+  source_kind: user_provided
+- name: sn_trcsbc / sn_trccbc / sn_trcobc
+  aliases: []
+  label: sn_trcsbc / sn_trccbc / sn_trcobc
+  unit: per-tracer
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: optional surface/coastal/open BC inputs; rn_sbc_time/rn_cbc_time in seconds
+  source_kind: dataset_lookup
+- name: Antarctic Ice Sheet tracer supply
+  aliases: []
+  label: Antarctic Ice Sheet tracer supply
+  unit: enum {0,1}
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 1 adds an AIS source that needs a matched sink for a closed mass budget; rn_icbdep default 120 m
+  source_kind: user_provided
+- name: NO3
+  aliases:
+  - PO4
+  - O2
+  - SF6
+  - AGE
+  label: passive tracer concentration
+  unit: per-tracer (PISCES mol-C/L, x1000 -> mol-C/m^3; CFC mol/m^3; AGE years)
+  role: output
+  file: '*_ptrc_T.nc (XIOS); restart_trc_*.nc'
+  metric: pbias
+  rank: 3
+- name: CHL
+  aliases:
+  - NCHL
+  - DCHL
+  label: surface chlorophyll
+  unit: mg-Chl/m^3
+  role: output
+  file: '*_ptrc_T.nc / *_diad_T.nc'
+  metric: nse
+  rank: 1
+- name: BGC
+  aliases: []
+  label: NPP, air-sea CO2 flux, pCO2, pH, POC export at 100 m
+  unit: various (mol-C/m^2/s; µatm; pH units)
+  role: output
+  file: '*_diad_T.nc'
+  metric: csi
+  rank: 2
+- name: AGE
+  aliases: []
+  label: ideal water-mass age
+  unit: years
+  role: output
+  file: '*_ptrc_T.nc'
+  metric: csi
+  rank: 4
+decision_handles:
+  FORCING_SOURCE:
+  - PAR
+  - cell thickness e3t and sea-surface height ssh
+  - u,v,w; pFu/pFv/pFw
+  PARAMETER_SELECTION:
+  - PAR
+  - input-data unit-conversion multiplier
+  - lateral-diffusion multiplier
+  - rn_age_depth
+  - rn_age_kill_rate
+  - sinking CFL sub-step count
+  UNIT_SYSTEM:
+  - input-data unit-conversion multiplier
+  - tracer initial conditions
+  BOUNDARY_CONDITIONS:
+  - Antarctic Ice Sheet tracer supply
+  - OBC
+  - ln_pisces / ln_my_trc / ln_age / ln_cfc11 / ln_cfc12 / ln_sf6 / ln_c14
+  - ln_trcdmp, nn_zdmp_tr, cn_resto_tr
+  - sea-ice tracer rejection mode
+  - sn_trcsbc / sn_trccbc / sn_trcobc
+  - tr three-time-level + tra trend + qsr_mean buffer
+  - tracer initial conditions
+  - trc_ini_inv / trai
+  PHYSICS_OPTIONS:
+  - TOP
+  - ln_trcadv_OFF/cen/fct/mus/ubs/qck
+  - ln_trcldf_OFF/tra
+  - ln_trcrad
+dependencies:
+  POC:
+  - POC
+  GOC:
+  - POC
+failure_patterns:
+- id: dt_001
+  stage: s2_run_and_outputs
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: dt_002
+  stage: s1_namelist
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_003
+  stage: s0_select_top
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_004
+  stage: s1_namelist
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_005
+  stage: s1_namelist
+  failure_domain: configuration
+  root_cause: INITIALIZATION
+  regex: null
+  severity: fatal
+- id: dt_006
+  stage: s1_namelist
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: null
+  severity: fatal
+- id: dt_007
+  stage: s1_namelist
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_008
+  stage: s4_run
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: null
+  severity: fatal
+- id: dt_009
+  stage: s1_namelist
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: degraded
+- id: dt_010
+  stage: s4_run
+  failure_domain: runtime
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s4_run
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s8_metrics
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s2_run_and_outputs
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: fatal
+- id: dt_014
+  stage: s4_run
+  failure_domain: grid_coupling
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_015
+  stage: s1_namelist
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_016
+  stage: s8_metrics
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_017
+  stage: s5_xios
+  failure_domain: dependency
+  root_cause: INITIALIZATION
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: s3_init
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_019
+  stage: s8_metrics
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_020
+  stage: s1_namelist
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_021
+  stage: s1_namelist
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_022
+  stage: s1_namelist
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_023
+  stage: s1_namelist
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: degraded
+- id: dt_024
+  stage: s4_diagnostics
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: warning
+calibration:
+  params:
+  - lateral-diffusion multiplier
+  targets:
+  - CHL
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

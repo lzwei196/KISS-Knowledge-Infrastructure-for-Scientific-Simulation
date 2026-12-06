@@ -1,0 +1,571 @@
+schema: kimem-profile-0.1
+model: SedFoam
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_mesh_generation
+- s2_initial_conditions
+- s3_closure_selection
+- s4_solver_setup
+- s5_execution
+- s6_postprocessing
+- s7_validation
+operators:
+- path: tools/check_sedfoam_case.py
+  stage: null
+  function: config_generation
+- path: tools/configure_closures.py
+  stage: null
+  function: config_generation
+- path: tools/configure_sedfoam_case.py
+  stage: null
+  function: config_generation
+- path: tools/parse_sedfoam_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_sedfoam.py
+  stage: null
+  function: spatial_processing
+- path: tools/setup_sediment_ic.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: Inflow fluid velocity U.b
+  aliases: []
+  label: Inflow fluid velocity U.b
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Hydrodynamic forcing; may be a wave/oscillatory time series for wave-driven sheet-flow cases.
+  source_kind: user_provided
+- name: alpha.a, U.a
+  aliases: []
+  label: alpha.a, U.a
+  unit: dimensionless, m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Upstream sediment supply for open-domain transport cases.
+  source_kind: user_provided
+- name: Gravity vector g
+  aliases: []
+  label: Gravity vector g
+  unit: m/s^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Must be aligned with the y direction in 1-D/2-D configurations.
+  source_kind: user_provided
+- name: phase a sediment density
+  aliases: []
+  label: phase a sediment density
+  unit: kg/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical 2650 (quartz); SI kg/m^3, not g/cm^3.
+  source_kind: dataset_lookup
+- name: phase b fluid density
+  aliases: []
+  label: phase b fluid density
+  unit: kg/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: particle diameter, d50
+  aliases: []
+  label: particle diameter, d50
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Median grain diameter in meters; source default 200e-6 m if omitted. Drag scales as d^-1..d^-2.
+  source_kind: dataset_lookup
+- name: phase kinematic viscosity
+  aliases: []
+  label: phase kinematic viscosity
+  unit: m^2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Sediment-phase nu usually 0; fluid-phase ~1e-6.
+  source_kind: dataset_lookup
+- name: shape factor
+  aliases: []
+  label: shape factor
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Settling-velocity (shape) correction; docs default 1 (range 0.1-2). NOTE: KI flags omission as a fatal
+    silent-zero trap — verify against transportProperties.phasea.'
+  source_kind: calibrated
+- name: hindered-settling exponent
+  aliases: []
+  label: hindered-settling exponent
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Richardson-Zaki exponent; source default 2.65 (phaseModel.C); typical range 2.0-4.0.
+  source_kind: calibrated
+- name: restitution coefficient
+  aliases: []
+  label: restitution coefficient
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 0 < e <= 1; source default 0.9. Controls granular dissipation.
+  source_kind: calibrated
+- name: interparticle friction
+  aliases: []
+  label: interparticle friction
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: internal friction angle
+  aliases: []
+  label: internal friction angle
+  unit: degrees
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Source default 32 deg, converted internally (*pi/180). Supply degrees, not radians.
+  source_kind: calibrated
+- name: KTGF
+  aliases: []
+  label: alphaMax
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Source default 0.6; distinct from the ppModel packing limit (0.635).
+  source_kind: calibrated
+- name: granular temperature cap
+  aliases: []
+  label: granular temperature cap
+  unit: m^2/s^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Numerical stability limiter; code default 1e3, but operationally ~0.01 is required to prevent runaway.
+  source_kind: calibrated
+- name: I0
+  aliases: []
+  label: mu(I
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Static friction / dynamic friction / reference inertial number; defaults 0.38 / 0.64 / 0.3.
+  source_kind: calibrated
+- name: rheology max packing fraction
+  aliases: []
+  label: rheology max packing fraction
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Source default 0.6; third independent max-packing default alongside KTGF (0.6) and ppModel (0.635).
+  source_kind: calibrated
+- name: enduring-contact pressure scaling
+  aliases: []
+  label: enduring-contact pressure scaling
+  unit: Pa
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Frictional/elastic contact-pressure coefficient; source default 0.05.
+  source_kind: calibrated
+- name: ppModel packing limit
+  aliases: []
+  label: ppModel packing limit
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Maximum packing limit, source default 0.635 (spheres); enduring-contact pressure diverges as alpha.a ->
+    alphaMax.
+  source_kind: calibrated
+- name: frictional/effective viscosity limiter
+  aliases: []
+  label: frictional/effective viscosity limiter
+  unit: m^2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Effective and frictional viscosities are clamped to nuMax (source default 1e0) for stability.
+  source_kind: calibrated
+- name: lower-bound regularizer on alpha.a
+  aliases: []
+  label: lower-bound regularizer on alpha.a
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Prevents division by alpha.a in granular pressure; solver-level ~1e-6, KTGF-internal ~1e-4.
+  source_kind: calibrated
+- name: turbulent-drag damping / suspension coefficient
+  aliases: []
+  label: turbulent-drag damping / suspension coefficient
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Sediment turbulence-damping calibration parameter (t_mf = e^{-B*St}); source/calibrated default 0.25.
+  source_kind: calibrated
+- name: alpha.a initial field
+  aliases: []
+  label: alpha.a initial field
+  unit: dimensionless
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Must be strictly below alphaMax; bed interface should be smoothed over ~3-5 cells to avoid spurious jets.
+  source_kind: user_provided
+- name: Theta initial field
+  aliases: []
+  label: Theta initial field
+  unit: m^2/s^2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Small but strictly positive (e.g. 1e-6); Theta appears in collision-frequency denominators.
+  source_kind: user_provided
+- name: U.a, U.b initial velocity fields
+  aliases: []
+  label: U.a, U.b initial velocity fields
+  unit: m/s
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: p_rbgh or p
+  aliases: []
+  label: p_rbgh or p
+  unit: m^2/s^2 or Pa
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Field name must match the chosen solver binary.
+  source_kind: user_provided
+- name: k, epsilon/omega, nut
+  aliases: []
+  label: k, epsilon/omega, nut
+  unit: m^2/s^2, m^2/s^3 or 1/s, m^2/s
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial bed profile / bathymetry
+  aliases: []
+  label: initial bed profile / bathymetry
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: drag closure selection
+  aliases: []
+  label: drag closure selection
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Use a hindered-settling closure (e.g. ErgunWenYu) for alpha.a > 0.1; SchillerNaumann is single-particle
+    only.
+  source_kind: user_provided
+- name: lift closure selection
+  aliases: []
+  label: lift closure selection
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: KTGF
+  aliases: []
+  label: sediment-stress regime selection
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Mutually exclusive; enabling both is a physically-invalid configuration the code only warns about.
+  source_kind: user_provided
+- name: particle-pressure model selection
+  aliases: []
+  label: particle-pressure model selection
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: fluid turbulence model selection
+  aliases: []
+  label: fluid turbulence model selection
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: sediment-phase turbulence selection
+  aliases: []
+  label: sediment-phase turbulence selection
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Both turbulenceProperties.a and .b files are required.
+  source_kind: user_provided
+- name: maxCo, maxAlphaCo, adjustTimeStep, maxDeltaT
+  aliases: []
+  label: maxCo, maxAlphaCo, adjustTimeStep, maxDeltaT
+  unit: dimensionless / s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: maxCo and maxAlphaCo must both be < 0.5 (typically <= 0.3) for MULES alpha bounding.
+  source_kind: user_provided
+- name: discretization scheme selection
+  aliases: []
+  label: discretization scheme selection
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: alpha.a, U.a, U.b, p, k, epsilon/omega, Theta
+  aliases: []
+  label: alpha.a, U.a, U.b, p, k, epsilon/omega, Theta
+  unit: varies
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: alpha.a
+  aliases: []
+  label: alpha.a
+  unit: dimensionless
+  role: output
+  file: <time>/alpha.a
+  metric: nse
+  rank: 2
+- name: U.a
+  aliases: []
+  label: U.a
+  unit: m/s
+  role: output
+  file: <time>/U.a
+  metric: nse
+  rank: 3
+- name: U.b
+  aliases: []
+  label: U.b
+  unit: m/s
+  role: output
+  file: <time>/U.b
+  metric: nse
+  rank: 4
+- name: derived
+  aliases: []
+  label: derived
+  unit: m
+  role: output
+  file: post-processed from <time>/alpha.a
+  metric: nse
+  rank: 5
+- name: derived sediment flux
+  aliases: []
+  label: derived sediment flux
+  unit: m^2/s
+  role: output
+  file: post-processed from <time>/alpha.a and <time>/U.a
+  metric: pbias
+  rank: 1
+- name: Theta
+  aliases: []
+  label: Theta
+  unit: m^2/s^2
+  role: output
+  file: <time>/Theta (when kineticTheory on)
+  metric: csi
+  rank: 6
+- name: pa
+  aliases: []
+  label: pa
+  unit: Pa
+  role: output
+  file: <time>/pa (when KT or rheology on)
+  metric: csi
+  rank: 7
+decision_handles:
+  FORCING_SOURCE:
+  - Gravity vector g
+  - Inflow fluid velocity U.b
+  - alpha.a, U.a
+  PARAMETER_SELECTION:
+  - I0
+  - KTGF
+  - enduring-contact pressure scaling
+  - frictional/effective viscosity limiter
+  - granular temperature cap
+  - hindered-settling exponent
+  - internal friction angle
+  - interparticle friction
+  - lower-bound regularizer on alpha.a
+  - particle diameter, d50
+  - phase a sediment density
+  - phase b fluid density
+  - phase kinematic viscosity
+  - ppModel packing limit
+  - restitution coefficient
+  - rheology max packing fraction
+  - shape factor
+  - turbulent-drag damping / suspension coefficient
+  UNIT_SYSTEM:
+  - internal friction angle
+  BOUNDARY_CONDITIONS:
+  - KTGF
+  - Theta initial field
+  - U.a, U.b initial velocity fields
+  - alpha.a initial field
+  - alpha.a, U.a, U.b, p, k, epsilon/omega, Theta
+  - drag closure selection
+  - fluid turbulence model selection
+  - initial bed profile / bathymetry
+  - k, epsilon/omega, nut
+  - lift closure selection
+  - maxCo, maxAlphaCo, adjustTimeStep, maxDeltaT
+  - p_rbgh or p
+  - particle-pressure model selection
+  - sediment-phase turbulence selection
+  PHYSICS_OPTIONS:
+  - discretization scheme selection
+dependencies:
+  KTGF: []
+failure_patterns:
+- id: dt_001
+  stage: s5_execution
+  failure_domain: numerical_stability
+  root_cause: NUMERICAL
+  regex: FOAM FATAL ERROR.*Theta|Theta.*1e\+|nan
+  severity: fatal
+- id: dt_002
+  stage: s2_initial_conditions
+  failure_domain: initialization
+  root_cause: NUMERICAL
+  regex: Floating point exception|Theta.*nan|ThetaEqn
+  severity: fatal
+- id: dt_003
+  stage: s5_execution
+  failure_domain: numerical_stability
+  root_cause: NUMERICAL
+  regex: max\(pa\)|inf|nan
+  severity: fatal
+- id: dt_004
+  stage: s0_configuration
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_005
+  stage: s3_closure_selection
+  failure_domain: model_selection
+  root_cause: BUILD
+  regex: ''
+  severity: silent
+- id: dt_006
+  stage: s4_solver_setup
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: Cannot find.*0/p|p_rbgh.*not found
+  severity: fatal
+- id: dt_007
+  stage: s3_closure_selection
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: turbulenceProperties\.[ab]
+  severity: fatal
+- id: dt_008
+  stage: s5_execution
+  failure_domain: numerical_stability
+  root_cause: NUMERICAL
+  regex: max\(alpha\.a\) = 1\.|min\(alpha\.a\) = -
+  severity: degraded
+- id: dt_009
+  stage: s3_closure_selection
+  failure_domain: model_selection
+  root_cause: OTHER
+  regex: ''
+  severity: degraded
+- id: dt_010
+  stage: s5_execution
+  failure_domain: initialization
+  root_cause: RUNTIME
+  regex: ''
+  severity: silent
+- id: dt_011
+  stage: s5_execution
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: module-path-user|singlePhaseTransportModel|twoPhaseMixture
+  severity: fatal
+- id: dt_012
+  stage: s2_initial_conditions
+  failure_domain: configuration
+  root_cause: NUMERICAL
+  regex: drag.*inf|U\.a.*0
+  severity: fatal
+- id: dt_013
+  stage: s2_initial_conditions
+  failure_domain: numerical_stability
+  root_cause: PARAMETER
+  regex: max\(U\.a\)
+  severity: degraded
+- id: dt_014
+  stage: s7_postprocessing
+  failure_domain: output_interpretation
+  root_cause: BUILD
+  regex: ''
+  severity: silent
+- id: dt_015
+  stage: s0_configuration
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+calibration:
+  params:
+  - shape factor
+  - hindered-settling exponent
+  - restitution coefficient
+  - interparticle friction
+  - internal friction angle
+  - KTGF
+  - granular temperature cap
+  - I0
+  - rheology max packing fraction
+  - enduring-contact pressure scaling
+  - ppModel packing limit
+  - frictional/effective viscosity limiter
+  - lower-bound regularizer on alpha.a
+  - turbulent-drag damping / suspension coefficient
+  targets:
+  - derived sediment flux
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

@@ -1,0 +1,351 @@
+schema: kimem-profile-0.1
+model: Calliope
+ki_dir: <server-root>
+stages:
+- s1_environment_preflight
+- s2_model_definition_data_ingest
+- s3_backend_build
+- s4_solve_modes
+- s5_postprocess_validation
+operators:
+- path: tools/preflight_check.py
+  stage: null
+  function: output_processing
+- path: tools/run_example.py
+  stage: null
+  function: other
+- path: tools/setup_solver_env.py
+  stage: null
+  function: other
+tracked_vars:
+- name: sink flow
+  aliases: []
+  label: sink flow
+  unit: power or energy per timestep (user-defined)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Per-node, per-carrier demand that the energy balance must meet at every timestep.
+  source_kind: forcing
+- name: renewable capacity factor
+  aliases: []
+  label: renewable capacity factor
+  unit: fraction or power per timestep (user-defined)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Time-varying upper bound on source_use for variable-renewable / source technologies.
+  source_kind: forcing
+- name: conversion / round-trip efficiency
+  aliases: []
+  label: conversion / round-trip efficiency
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: flow_cap_max, storage_cap_max, source_cap_max, systemwide caps
+  aliases: []
+  label: flow_cap_max, storage_cap_max, source_cap_max, systemwide caps
+  unit: power / energy
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: ramping and minimum-utilisation limits
+  aliases: []
+  label: ramping and minimum-utilisation limits
+  unit: fraction per timestep
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: investment cost per capacity, fixed/variable O&M, interest_rate, lifetime
+  aliases: []
+  label: investment cost per capacity, fixed/variable O&M, interest_rate, lifetime
+  unit: monetary per unit capacity or per unit flow
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Annualised via interest_rate and lifetime; objective weights are derived from these.
+  source_kind: user_provided
+- name: per-link efficiency, capacity, distance
+  aliases: []
+  label: per-link efficiency, capacity, distance
+  unit: power; distance in km (default)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: storage_initial
+  aliases: []
+  label: storage_initial
+  unit: energy (storage carrier)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Optional cyclic-storage constraint instead forces final stored energy to equal initial; in operate mode
+    storage_initial is recomputed from the previous window's final storage.
+  source_kind: user_provided
+- name: node/location and link topology, allowed techs per node, scenarios/overrides
+  aliases: []
+  label: node/location and link topology, allowed techs per node, scenarios/overrides
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: base/plan, operate, spores
+  aliases: []
+  label: base/plan, operate, spores
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: cbc default; glpk/gurobi/cplex/highs optional
+  aliases: []
+  label: cbc default; glpk/gurobi/cplex/highs optional
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: CBC is the verified default; HiGHS is broken with this Calliope+Pyomo build.
+  source_kind: user_provided
+- name: ensure_feasibility + bigM penalty
+  aliases: []
+  label: ensure_feasibility + bigM penalty
+  unit: dimensionless (bigM is a large magnitude)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: When ensure_feasibility is set, an unmet_demand slack penalised by bigM is added so the model cannot be
+    infeasible.
+  source_kind: user_provided
+- name: CO2
+  aliases: []
+  label: group constraints or CO2 cost class
+  unit: mass CO2 or monetary
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: SPORES
+  aliases: []
+  label: number, slack, scoring
+  unit: count / fraction / hours
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: timeseries resampling / representative-day clustering
+  aliases: []
+  label: timeseries resampling / representative-day clustering
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: cost
+  aliases: []
+  label: cost
+  unit: monetary (and other declared cost classes)
+  role: output
+  file: model.results (xarray.Dataset; to_netcdf / to_csv)
+  metric: pbias
+  rank: 2
+- name: flow_cap
+  aliases: []
+  label: flow_cap
+  unit: power
+  role: output
+  file: model.results
+  metric: spearman
+  rank: 3
+- name: flow_out
+  aliases: []
+  label: flow_out
+  unit: energy or power per timestep
+  role: output
+  file: model.results
+  metric: nse
+  rank: 4
+- name: storage
+  aliases: []
+  label: storage
+  unit: energy (storage carrier)
+  role: output
+  file: model.results
+  metric: nse
+  rank: 5
+- name: capacity_factor
+  aliases: []
+  label: capacity_factor
+  unit: dimensionless
+  role: output
+  file: model.results (postprocess)
+  metric: spearman
+  rank: 1
+decision_handles:
+  FORCING_SOURCE:
+  - renewable capacity factor
+  - sink flow
+  PARAMETER_SELECTION:
+  - conversion / round-trip efficiency
+  - flow_cap_max, storage_cap_max, source_cap_max, systemwide caps
+  - investment cost per capacity, fixed/variable O&M, interest_rate, lifetime
+  - per-link efficiency, capacity, distance
+  - ramping and minimum-utilisation limits
+  BOUNDARY_CONDITIONS:
+  - CO2
+  - base/plan, operate, spores
+  - ensure_feasibility + bigM penalty
+  - node/location and link topology, allowed techs per node, scenarios/overrides
+  - storage_initial
+  - timeseries resampling / representative-day clustering
+  PHYSICS_OPTIONS:
+  - SPORES
+  - cbc default; glpk/gurobi/cplex/highs optional
+dependencies:
+  SPORES: []
+  CO2: []
+failure_patterns:
+- id: dt_001
+  stage: validation
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_002
+  stage: preflight
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: preflight
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_004
+  stage: solve
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_005
+  stage: postprocess
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: build
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: warning
+- id: dt_007
+  stage: preflight
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_008
+  stage: data_ingest
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: solve
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_015
+  stage: solve
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_016
+  stage: postprocess
+  failure_domain: validation
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: solve
+  failure_domain: initial_conditions
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: solve
+  failure_domain: configuration
+  root_cause: PARAMETER
+  regex: null
+  severity: warning
+- id: dt_019
+  stage: validation
+  failure_domain: validation
+  root_cause: BUILD
+  regex: null
+  severity: warning
+- id: dt_020
+  stage: validation
+  failure_domain: validation
+  root_cause: BUILD
+  regex: null
+  severity: warning
+calibration:
+  params:
+  - conversion / round-trip efficiency
+  targets:
+  - capacity_factor
+  case_id: null
+  dup_tol: 0.01
+open_choices:
+- node/location and link topology, allowed techs per node, scenarios/overrides
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

@@ -1,0 +1,1505 @@
+schema: kimem-profile-0.1
+model: DSSAT
+ki_dir: <server-root>
+stages:
+- s1_experiment_design
+- s2_weather_prep
+- s3_soil_setup
+- s4_genotype_config
+- s5_simulation_controls
+- s6_initial_conditions
+- s7_management_spec
+- s8_batch_execution
+- s9_output_parsing
+operators:
+- path: tools/calib_run.py
+  stage: null
+  function: validation
+- path: tools/dssat_workdir_setup.py
+  stage: null
+  function: config_generation
+- path: tools/parse_plantgro.py
+  stage: null
+  function: output_processing
+- path: tools/run_reference_case.py
+  stage: null
+  function: forcing_prep
+- path: tools/s10_calibrate_rice_nsga2.py
+  stage: null
+  function: parameter_estimation
+- path: tools/s1_experiment_design/validate_filex_structure.py
+  stage: s1_experiment_design
+  function: config_generation
+- path: tools/s2_weather_prep/calculate_tav_amp.py
+  stage: s2_weather_prep
+  function: forcing_prep
+- path: tools/s2_weather_prep/convert_cmfd_to_wth.py
+  stage: s2_weather_prep
+  function: forcing_prep
+- path: tools/s2_weather_prep/extract_cmfd_points.py
+  stage: s2_weather_prep
+  function: forcing_prep
+- path: tools/s2_weather_prep/validate_weather_file.py
+  stage: s2_weather_prep
+  function: forcing_prep
+- path: tools/s3_soil_setup/convert_hwsd_to_sol.py
+  stage: s3_soil_setup
+  function: parameter_estimation
+- path: tools/s3_soil_setup/convert_soilgrids_to_sol.py
+  stage: s3_soil_setup
+  function: parameter_estimation
+- path: tools/s3_soil_setup/validate_soil_profile.py
+  stage: s3_soil_setup
+  function: validation
+- path: tools/s8_batch_execution/create_batch_file.py
+  stage: s8_batch_execution
+  function: config_generation
+- path: tools/s8_batch_execution/run_grid_ensemble.py
+  stage: s8_batch_execution
+  function: forcing_prep
+- path: tools/s9_output_parsing/aggregate_grid_to_pixel.py
+  stage: s9_output_parsing
+  function: spatial_processing
+- path: tools/s9_output_parsing/parse_summary_out.py
+  stage: s9_output_parsing
+  function: output_processing
+- path: tools/s9_output_parsing/validate_yield_timeseries.py
+  stage: s9_output_parsing
+  function: validation
+- path: tools/setup_rice_experiment.py
+  stage: null
+  function: config_generation
+- path: tools/setup_soybean_experiment.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: SRAD
+  aliases: []
+  label: solar radiation
+  unit: MJ/m2/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Range-checked 0-100; <0.1 silently clamped to 0.1 with WARNING; W/m2 must be converted (x0.0864).
+  source_kind: forcing
+- name: TMAX
+  aliases: []
+  label: max air temperature
+  unit: deg C
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Must satisfy TMAX >= TMIN every day.
+  source_kind: forcing
+- name: TMIN
+  aliases: []
+  label: min air temperature
+  unit: deg C
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: RAIN
+  aliases: []
+  label: precipitation
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: WIND
+  aliases: []
+  label: WIND
+  unit: km/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Required if MEEVP=F (FAO-56 PM) or Z (ASCE); DSSAT expects km/day not m/s (x86.4).
+  source_kind: forcing
+- name: TDEW
+  aliases:
+  - DEWP
+  label: dew-point temperature
+  unit: deg C
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Required for FAO-56 PM and ASCE ET options.
+  source_kind: forcing
+- name: RHUM
+  aliases: []
+  label: relative humidity
+  unit: '%'
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: PAR
+  aliases: []
+  label: photosynthetically active radiation
+  unit: moles/m2/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: CO2
+  aliases: []
+  label: atmospheric CO2 concentration
+  unit: ppm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Time-varying atmospheric driver; affects photosynthesis via CO2 fertilization.
+  source_kind: forcing
+- name: SALB
+  aliases: []
+  label: bare/dry surface albedo
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: SLU1
+  aliases: []
+  label: stage-1 soil evaporation upper limit U
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: SLDR
+  aliases: []
+  label: drainage rate SWCON
+  unit: fraction/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: SLRO
+  aliases: []
+  label: SCS runoff curve number CN
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: SLNF
+  aliases: []
+  label: N mineralization factor
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Silently clamped to 1.0 if outside [0,1].
+  source_kind: calibrated
+- name: SLPF
+  aliases: []
+  label: photosynthesis/growth factor
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: SLB
+  aliases: []
+  label: layer bottom depth
+  unit: cm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Strictly monotonic; max NL=20 layers; layer 1 top fixed at 0 cm.
+  source_kind: dataset_lookup
+- name: SLLL
+  aliases: []
+  label: lower limit / wilting point LL
+  unit: cm3/cm3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: SDUL
+  aliases: []
+  label: drained upper limit / field capacity DUL
+  unit: cm3/cm3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: SSAT
+  aliases: []
+  label: saturated water content SAT
+  unit: cm3/cm3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Must satisfy SLLL < SDUL < SSAT in every layer.
+  source_kind: calibrated
+- name: SRGF
+  aliases: []
+  label: relative root growth factor
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: SSKS
+  aliases: []
+  label: saturated hydraulic conductivity
+  unit: cm/hr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: SBDM
+  aliases: []
+  label: bulk density
+  unit: g/cm3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: SLOC
+  aliases: []
+  label: organic carbon
+  unit: '%'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: SLCL
+  aliases:
+  - SLSI
+  - SLCF
+  label: clay/silt/coarse-fragment fractions
+  unit: '%'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: SLNI
+  aliases: []
+  label: total N
+  unit: '%'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: SLHW
+  aliases:
+  - SLHB
+  label: pH in water / buffer
+  unit: pH units
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: SCEC
+  aliases: []
+  label: cation exchange capacity
+  unit: cmol/kg
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: TAV
+  aliases: []
+  label: annual mean air temperature
+  unit: deg C
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Defaults silently to 20 deg C if missing/<=0; controls soil temperature seasonality.
+  source_kind: calibrated
+- name: AMP
+  aliases:
+  - TAMP
+  label: annual amplitude of monthly mean T
+  unit: deg C
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Defaults silently to 5 deg C if missing/<=0.
+  source_kind: calibrated
+- name: LAT
+  aliases:
+  - LONG
+  - ELEV
+  - REFHT
+  - WNDHT
+  label: station geometry
+  unit: degrees / m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: P1
+  aliases:
+  - P2
+  - P2O
+  - P2R
+  - P5
+  - G1
+  - G2
+  - G3
+  - PHINT
+  - P1D
+  - P1V
+  - VEFF
+  - THOT
+  label: CERES grain coefficients
+  unit: mixed (GDD, hours, GDD/h, count, g, dimensionless)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Range bounds in .SPE MINIMA/MAXIMA are documentation only; out-of-range values run silently.
+  source_kind: calibrated
+- name: CROPGRO
+  aliases: []
+  label: CSDL, PPSEN, EM-FL, FL-SD, SD-PM, LFMAX, SLAVR, WTPSD, etc.
+  unit: mixed (h, 1/h, photothermal days, mg CO2/m2/s, cm2/g, g)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Ecotype coefficients
+  aliases: []
+  label: Ecotype coefficients
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: RUE
+  aliases:
+  - MINIMA
+  - MAXIMA
+  label: Species coefficients
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: SH2O
+  aliases: []
+  label: initial volumetric soil water by layer
+  unit: cm3/cm3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Silently clamped to [LL, SAT] at initialization.
+  source_kind: user_provided
+- name: SNO3
+  aliases: []
+  label: initial soil nitrate by layer
+  unit: ppm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Defaults to 0.1 ppm when ISWNIT=N; no upper bound enforced; unit confusion (kg/ha vs ppm) silently inflates
+    yield.
+  source_kind: user_provided
+- name: SNH4
+  aliases: []
+  label: initial soil ammonium by layer
+  unit: ppm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: ICRES
+  aliases: []
+  label: initial surface residue mass
+  unit: kg/ha
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: ICREN
+  aliases:
+  - ICREP
+  - ICRIP
+  - ICRID
+  label: residue %N, %P, % incorporated, incorporation depth
+  unit: '% / cm'
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: PCR
+  aliases: []
+  label: previous crop code
+  unit: 2-char code
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: ICRT
+  aliases:
+  - ICND
+  - ICRN
+  - ICRE
+  label: initial root weight, nodules, root N, root growth params
+  unit: kg/ha / mixed
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: ICWD
+  aliases: []
+  label: water-table depth
+  unit: cm (-99 if none)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: ICDAT
+  aliases: []
+  label: initial-conditions date
+  unit: YYDDD Julian
+  role: input
+  group: initial_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Must be <= SDATE.
+  source_kind: user_provided
+- name: SDATE
+  aliases: []
+  label: simulation start date
+  unit: YYDDD Julian
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Must satisfy SDATE <= PDATE (earliest management event).
+  source_kind: user_provided
+- name: NYERS
+  aliases: []
+  label: number of simulated years
+  unit: count
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: SMODEL
+  aliases: []
+  label: 8-char crop model identifier
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Blank defaults to DSSATPRO mapping; wrong code silently misinterprets cultivar coefficients.
+  source_kind: user_provided
+- name: WATER
+  aliases:
+  - NITRO
+  - SYMBI
+  - PHOSP
+  - POTAS
+  - DISES
+  - CHEM
+  - TILL
+  label: process toggles ISWWAT/ISWNIT/ISWSYM/ISWPHO/ISWPOT/ISWDIS/ISWCHE/ISWTIL
+  unit: Y/N
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: WATER=N forces NITRO and PHOSP to N; SYMBI valid only for legumes.
+  source_kind: user_provided
+- name: MEEVP
+  aliases:
+  - EVAPO
+  label: ET method
+  unit: code (R/P/F/Z/D/M/H/T)
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: R=Ritchie (default), P=Priestley-Taylor, F=FAO-56 Penman-Monteith, Z=ASCE.
+  source_kind: user_provided
+- name: MESEV
+  aliases: []
+  label: soil evaporation method
+  unit: code (S/R)
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: S=Suleiman-Ritchie (recommended); R=old Ritchie two-stage (code default when section absent).
+  source_kind: user_provided
+- name: MEINF
+  aliases:
+  - INFIL
+  label: infiltration method
+  unit: code (S/N/R)
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: MEPHO
+  aliases:
+  - PHOTO
+  label: photosynthesis method
+  unit: code (L/C/R)
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: L=leaf-level daily (required for CROPGRO crops), C=hourly canopy (ETPHOT), R=RUE radiation-use-efficiency
+    (CERES default).
+  source_kind: user_provided
+- name: MEHYD
+  aliases:
+  - HYDRO
+  label: hydrology method
+  unit: code (R)
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: MESOM
+  aliases: []
+  label: SOM engine
+  unit: code (G/P)
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: G=Godwin/CERES single-pool; P=Parton/Century multi-pool (requires mesic spin-up).
+  source_kind: user_provided
+- name: MESOL
+  aliases: []
+  label: soil-layer redistribution
+  unit: code (1/2/3)
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: METMP
+  aliases: []
+  label: soil temperature method
+  unit: code (D/E)
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: D=DSSAT-Kimball improved (v4.8+); E=EPIC.
+  source_kind: user_provided
+- name: MEGHG
+  aliases: []
+  label: greenhouse-gas method
+  unit: code (0/1)
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: 0=DSSAT original denitrification; 1=DayCent N2O.
+  source_kind: user_provided
+- name: MEWTH
+  aliases:
+  - WTHER
+  label: weather source
+  unit: code (M/G/S)
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: ICO2
+  aliases: []
+  label: CO2 source switch
+  unit: code (M/D/W)
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: INCON
+  aliases: []
+  label: initial-conditions source
+  unit: code (M/S)
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: NSWIT
+  aliases: []
+  label: N routine selector
+  unit: code (1)
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: IPLTI
+  aliases:
+  - IIRRI
+  - IFERI
+  - IHARI
+  label: 'planting/irrigation/fertilizer/harvest mode: R reported, A automatic, N none, F/D variants'
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: PDATE
+  aliases: []
+  label: planting date
+  unit: YYDDD Julian
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: PPOP
+  aliases: []
+  label: plant population
+  unit: plants/m2
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: PLRS
+  aliases: []
+  label: row spacing
+  unit: cm
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: PLDP
+  aliases: []
+  label: planting depth
+  unit: cm
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: INGENO
+  aliases: []
+  label: cultivar code
+  unit: 6-char code
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: IDATE
+  aliases:
+  - IRVAL
+  - IROP
+  - EFIR
+  label: Irrigation events
+  unit: YYDDD / mm / code / fraction
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  code_labels:
+    IRVAL: amount
+    IROP: method
+    EFIR: efficiency
+  source_kind: user_provided
+- name: FDATE
+  aliases:
+  - FAMN
+  - FAMP
+  - FAMK
+  - FMCD
+  - FDEP
+  label: Fertilizer events
+  unit: YYDDD / kg/ha / code / cm
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  code_labels:
+    FAMN: N rate
+    FAMP: P rate
+    FAMK: K rate
+    FMCD: method code
+    FDEP: depth
+  trap: Invalid FMCD silently reset to '001' broadcast.
+  source_kind: user_provided
+- name: Organic-residue events
+  aliases: []
+  label: Organic-residue events
+  unit: mixed
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Tillage events
+  aliases: []
+  label: Tillage events
+  unit: mixed
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Chemical/pesticide events
+  aliases: []
+  label: Chemical/pesticide events
+  unit: mixed
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: HDATE
+  aliases:
+  - HPC
+  - HBPC
+  - HSTG
+  label: Harvest events
+  unit: YYDDD / %
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  code_labels:
+    HPC: harvest %
+    HBPC: by-product %
+    HSTG: harvest stage
+  source_kind: user_provided
+- name: PWDINF
+  aliases:
+  - PWDINL
+  label: Automatic-management thresholds
+  unit: mixed
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: WSTA
+  aliases: []
+  label: 4-char weather-station code linking to .WTH
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: ID_SOIL
+  aliases: []
+  label: 10-char soil-profile code linking to .SOL pedon
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: SLNO='-99' or blank silently substitutes a 1-layer generic default soil.
+  source_kind: user_provided
+- name: HWAM
+  aliases: []
+  label: harvested grain yield at maturity, dry
+  unit: kg/ha
+  role: output
+  file: Summary.OUT
+  metric: pbias
+  rank: 1
+- name: HWAH
+  aliases: []
+  label: harvested yield, dry, at harvest date
+  unit: kg/ha
+  role: output
+  file: Summary.OUT
+  metric: pbias
+  rank: 2
+- name: CWAM
+  aliases: []
+  label: aboveground biomass at maturity
+  unit: kg/ha
+  role: output
+  file: Summary.OUT
+  metric: pbias
+  rank: 3
+- name: HIAM
+  aliases: []
+  label: harvest index at maturity
+  unit: fraction
+  role: output
+  file: Summary.OUT
+  metric: pbias
+  rank: 10
+- name: ADAT
+  aliases: []
+  label: anthesis date
+  unit: YRDOY
+  role: output
+  file: Summary.OUT
+  metric: day_bias
+  rank: 11
+- name: MDAT
+  aliases: []
+  label: physiological maturity date
+  unit: YRDOY
+  role: output
+  file: Summary.OUT
+  metric: day_bias
+  rank: 12
+- name: EDAT
+  aliases: []
+  label: emergence date
+  unit: YRDOY
+  role: output
+  file: Summary.OUT
+  metric: day_bias
+  rank: 13
+- name: LAIX
+  aliases: []
+  label: maximum LAI during season
+  unit: m2/m2
+  role: output
+  file: Summary.OUT
+  metric: pbias
+  rank: 6
+- name: LAID
+  aliases:
+  - XLAI
+  label: daily leaf area index
+  unit: m2/m2
+  role: output
+  file: PlantGro.OUT
+  metric: nse
+  rank: 14
+- name: CWAD
+  aliases: []
+  label: daily aboveground dry weight
+  unit: kg/ha
+  role: output
+  file: PlantGro.OUT
+  metric: nse
+  rank: 15
+- name: GWAD
+  aliases: []
+  label: daily grain dry weight
+  unit: kg/ha
+  role: output
+  file: PlantGro.OUT
+  metric: pbias
+  rank: 4
+- name: ETCM
+  aliases: []
+  label: cumulative evapotranspiration
+  unit: mm
+  role: output
+  file: Summary.OUT
+  metric: pbias
+  rank: 7
+- name: ET
+  aliases: []
+  label: daily actual evapotranspiration
+  unit: mm/d
+  role: output
+  file: ET.OUT
+  metric: nse
+  rank: 8
+- name: SW
+  aliases: []
+  label: daily volumetric soil water by layer
+  unit: cm3/cm3
+  role: output
+  file: SoilWat.OUT
+  metric: r
+  rank: 9
+- name: ROCM
+  aliases: []
+  label: cumulative runoff
+  unit: mm
+  role: output
+  file: Summary.OUT
+  metric: pbias
+  rank: 16
+- name: DRCM
+  aliases: []
+  label: cumulative deep drainage
+  unit: mm
+  role: output
+  file: Summary.OUT
+  metric: pbias
+  rank: 17
+- name: NLCM
+  aliases: []
+  label: cumulative N leached
+  unit: kg N/ha
+  role: output
+  file: Summary.OUT
+  metric: pbias
+  rank: 18
+- name: NUCM
+  aliases: []
+  label: cumulative crop N uptake
+  unit: kg N/ha
+  role: output
+  file: Summary.OUT
+  metric: pbias
+  rank: 19
+- name: NFXM
+  aliases: []
+  label: cumulative N fixed
+  unit: kg N/ha
+  role: output
+  file: Summary.OUT
+  metric: pbias
+  rank: 20
+- name: GNAM
+  aliases: []
+  label: grain N content at maturity
+  unit: kg N/ha
+  role: output
+  file: Summary.OUT
+  metric: pbias
+  rank: 5
+- name: N2OEM
+  aliases: []
+  label: cumulative N2O-N emissions
+  unit: kg N/ha
+  role: output
+  file: Summary.OUT (and GHG.OUT daily)
+  metric: pbias
+  rank: 21
+- name: CH4EM
+  aliases: []
+  label: cumulative CH4-C emissions, paddy
+  unit: kg C/ha
+  role: output
+  file: Summary.OUT (and GHG.OUT daily)
+  metric: pbias
+  rank: 22
+decision_handles:
+  UNIT_SYSTEM:
+  - SNO3
+  - SRAD
+  - WIND
+  FORCING_SOURCE:
+  - CO2
+  - DEWP
+  - PAR
+  - RAIN
+  - RHUM
+  - SRAD
+  - TDEW
+  - TMAX
+  - TMIN
+  - WIND
+  PARAMETER_SELECTION:
+  - AMP
+  - CROPGRO
+  - ELEV
+  - Ecotype coefficients
+  - G1
+  - G2
+  - G3
+  - LAT
+  - LONG
+  - MAXIMA
+  - MINIMA
+  - P1
+  - P1D
+  - P1V
+  - P2
+  - P2O
+  - P2R
+  - P5
+  - PHINT
+  - REFHT
+  - RUE
+  - SALB
+  - SBDM
+  - SCEC
+  - SDUL
+  - SLB
+  - SLCF
+  - SLCL
+  - SLDR
+  - SLHB
+  - SLHW
+  - SLLL
+  - SLNF
+  - SLNI
+  - SLOC
+  - SLPF
+  - SLRO
+  - SLSI
+  - SLU1
+  - SRGF
+  - SSAT
+  - SSKS
+  - TAMP
+  - TAV
+  - THOT
+  - VEFF
+  - WNDHT
+  BOUNDARY_CONDITIONS:
+  - Chemical/pesticide events
+  - EFIR
+  - FAMK
+  - FAMN
+  - FAMP
+  - FDATE
+  - FDEP
+  - FMCD
+  - HBPC
+  - HDATE
+  - HPC
+  - HSTG
+  - ICND
+  - ICRE
+  - ICREN
+  - ICREP
+  - ICRES
+  - ICRID
+  - ICRIP
+  - ICRN
+  - ICRT
+  - ICWD
+  - IDATE
+  - ID_SOIL
+  - IFERI
+  - IHARI
+  - IIRRI
+  - INGENO
+  - IPLTI
+  - IROP
+  - IRVAL
+  - Organic-residue events
+  - PCR
+  - PLDP
+  - PLRS
+  - PPOP
+  - PWDINF
+  - PWDINL
+  - SH2O
+  - SMODEL
+  - SNH4
+  - SNO3
+  - Tillage events
+  TEMPORAL_CONFIG:
+  - ICDAT
+  - NYERS
+  - PDATE
+  - SDATE
+  PHYSICS_OPTIONS:
+  - CHEM
+  - DISES
+  - EVAPO
+  - HYDRO
+  - ICO2
+  - INCON
+  - INFIL
+  - MEEVP
+  - MEGHG
+  - MEHYD
+  - MEINF
+  - MEPHO
+  - MESEV
+  - MESOL
+  - MESOM
+  - METMP
+  - MEWTH
+  - NITRO
+  - NSWIT
+  - PHOSP
+  - PHOTO
+  - POTAS
+  - SYMBI
+  - TILL
+  - WATER
+  - WTHER
+  SPATIAL_DOMAIN:
+  - WSTA
+dependencies:
+  P1D:
+  - ADAT
+  - HWAM
+  P1:
+  - ADAT
+  - HWAM
+  VEFF:
+  - ADAT
+  G2:
+  - HWAM
+  G1:
+  - HWAM
+  P5:
+  - CWAM
+  P1V:
+  - LAIX
+  P2O:
+  - ADAT
+  THOT:
+  - HWAM
+  TMAX:
+  - HWAM
+  G3:
+  - HWAM
+  SDUL:
+  - HWAM
+  SLLL:
+  - HWAM
+  - NLCM
+  SLDR:
+  - NLCM
+  SRGF:
+  - HWAM
+  RAIN:
+  - HWAM
+  FAMN:
+  - HWAM
+  - NLCM
+  MEEVP:
+  - ETCM
+  EVAPO:
+  - ETCM
+  CO2:
+  - HWAM
+  SH2O:
+  - HWAM
+failure_patterns:
+- id: dt_001
+  stage: s1_experiment_design
+  failure_domain: file_not_found
+  root_cause: IO_FORMAT
+  regex: File not found\.\s*Please check file name or create file\.\s*Error number:\s*29
+  severity: fatal
+- id: dt_002
+  stage: s1_experiment_design
+  failure_domain: missing_section
+  root_cause: IO_FORMAT
+  regex: Treatment input section not found.*Error.*1|FIND.*\*TREATMENTS.*FOUND.*0
+  severity: fatal
+- id: dt_003
+  stage: s1_experiment_design
+  failure_domain: silent_default
+  root_cause: BUILD
+  regex: SLNO.*-99|SLNO.*\s{3}
+  severity: silent
+- id: dt_004
+  stage: s1_experiment_design
+  failure_domain: file_not_found
+  root_cause: IO_FORMAT
+  regex: Weather file not found|Error opening weather file|ErrCode.*29|ErrCode.*30
+  severity: fatal
+- id: dt_005
+  stage: s2_weather_prep
+  failure_domain: parameter_range
+  root_cause: OUTPUT
+  regex: Solar radiation data error on YR DOY.*\d{4}\s+\d{1,3}|SRAD =.*MJ\.m-2\.d-1
+  severity: fatal
+- id: dt_006
+  stage: s2_weather_prep
+  failure_domain: parameter_range
+  root_cause: OTHER
+  regex: Tmax is less than Tmin on YR DOY.*\d{4}\s+\d{1,3}
+  severity: fatal
+- id: dt_007
+  stage: s2_weather_prep
+  failure_domain: data_sequence
+  root_cause: IO_FORMAT
+  regex: Non-sequential data in file.*\d{4}\s+\d{1,3}|Duplicate record found in weather file
+  severity: fatal
+- id: dt_008
+  stage: s2_weather_prep
+  failure_domain: silent_conversion
+  root_cause: NUMERICAL
+  regex: ''
+  severity: silent
+- id: dt_009
+  stage: s2_weather_prep
+  failure_domain: parameter_range
+  root_cause: OTHER
+  regex: 'Warning: SRAD < 0\.1 MJ\.m-2\.d-1'
+  severity: warning
+- id: dt_010
+  stage: s2_weather_prep
+  failure_domain: silent_default
+  root_cause: PARAMETER
+  regex: Value of TAV.*is missing|default value of\s+20\.0
+  severity: silent
+- id: dt_011
+  stage: s2_weather_prep
+  failure_domain: silent_default
+  root_cause: PARAMETER
+  regex: Value of TAMP.*amplitude.*is missing|default value of\s+5\.0
+  severity: silent
+- id: dt_012
+  stage: s2_weather_prep
+  failure_domain: unit_mismatch
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_013
+  stage: s2_weather_prep
+  failure_domain: unit_mismatch
+  root_cause: UNIT
+  regex: Solar radiation data error|SRAD =\s+\d{3}
+  severity: fatal
+- id: dt_014
+  stage: s3_soil_setup
+  failure_domain: parameter_ordering
+  root_cause: IO_FORMAT
+  regex: 'Error key: IPSOIL.*Error.*7|DUL.*SAT.*Error'
+  severity: fatal
+- id: dt_015
+  stage: s3_soil_setup
+  failure_domain: parameter_ordering
+  root_cause: IO_FORMAT
+  regex: 'Error key: IPSOIL.*Error.*8|LL.*DUL.*Error'
+  severity: fatal
+- id: dt_016
+  stage: s3_soil_setup
+  failure_domain: array_overflow
+  root_cause: IO_FORMAT
+  regex: 'Error key: IPSOIL.*Error.*2'
+  severity: fatal
+- id: dt_017
+  stage: s3_soil_setup
+  failure_domain: file_not_found
+  root_cause: IO_FORMAT
+  regex: 'Soil profile missing from file|Soil ID:.*|Error key: IPSOIL.*Error.*4'
+  severity: fatal
+- id: dt_018
+  stage: s3_soil_setup
+  failure_domain: division_by_zero
+  root_cause: RUNTIME
+  regex: 'SIGFPE|Floating point exception|forrtl: error'
+  severity: silent
+- id: dt_019
+  stage: s3_soil_setup
+  failure_domain: numerical_instability
+  root_cause: NUMERICAL
+  regex: Soil layer 1 thicker than 5 cm|Soil water algorithms may become unstable
+  severity: warning
+- id: dt_020
+  stage: s3_soil_setup
+  failure_domain: silent_clamp
+  root_cause: RUNTIME
+  regex: Invalid value for SLNF in soil file|Value changed to 1\.0
+  severity: silent
+- id: dt_021
+  stage: s3_soil_setup
+  failure_domain: parameter_range
+  root_cause: IO_FORMAT
+  regex: 'Error key: IPSOIL.*Error.*12'
+  severity: fatal
+- id: dt_022
+  stage: s4_genotype_config
+  failure_domain: file_not_found
+  root_cause: IO_FORMAT
+  regex: 'Error key: IPVAR.*Error.*2|cultivar.*not found'
+  severity: fatal
+- id: dt_023
+  stage: s4_genotype_config
+  failure_domain: silent_misconfiguration
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_024
+  stage: s4_genotype_config
+  failure_domain: parameter_range
+  root_cause: PARAMETER
+  regex: ''
+  severity: silent
+- id: dt_025
+  stage: s5_simulation_controls
+  failure_domain: date_ordering
+  root_cause: IO_FORMAT
+  regex: Error.*4.*simulation.*start|SDATE.*YRPLT|YRSIM.*plant
+  severity: fatal
+- id: dt_026
+  stage: s5_simulation_controls
+  failure_domain: switch_inconsistency
+  root_cause: BUILD
+  regex: ''
+  severity: silent
+- id: dt_027
+  stage: s5_simulation_controls
+  failure_domain: silent_default
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_028
+  stage: s6_initial_conditions
+  failure_domain: layer_mismatch
+  root_cause: INITIALIZATION
+  regex: ''
+  severity: silent
+- id: dt_029
+  stage: s6_initial_conditions
+  failure_domain: silent_clamp
+  root_cause: INITIALIZATION
+  regex: ''
+  severity: silent
+- id: dt_030
+  stage: s6_initial_conditions
+  failure_domain: parameter_range
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_031
+  stage: s7_management
+  failure_domain: date_ordering
+  root_cause: IO_FORMAT
+  regex: 'Error key: IPFERT.*Error.*3'
+  severity: fatal
+- id: dt_032
+  stage: s7_management
+  failure_domain: date_ordering
+  root_cause: IO_FORMAT
+  regex: 'Error key: IPHAR.*Error.*6|Y4K_DOY.*IPHAR'
+  severity: fatal
+- id: dt_033
+  stage: s7_management
+  failure_domain: array_overflow
+  root_cause: NUMERICAL
+  regex: ''
+  severity: silent
+- id: dt_034
+  stage: s7_management
+  failure_domain: silent_misconfiguration
+  root_cause: RUNTIME
+  regex: ''
+  severity: silent
+- id: dt_035
+  stage: s8_batch_execution
+  failure_domain: runtime_crash
+  root_cause: RUNTIME
+  regex: 'SIGFPE|forrtl: error \(75\)|Floating point exception|signal 8'
+  severity: fatal
+- id: dt_036
+  stage: s8_batch_execution
+  failure_domain: runtime_crash
+  root_cause: RUNTIME
+  regex: 'SIGFPE|forrtl: error|thermal time|TT.*0\.0'
+  severity: fatal
+- id: dt_037
+  stage: s8_batch_execution
+  failure_domain: build_failure
+  root_cause: BUILD
+  regex: 'No Fortran compiler found|CMAKE_Fortran_COMPILER|gfortran: command not found|ifort: command not found'
+  severity: fatal
+- id: dt_038
+  stage: s8_batch_execution
+  failure_domain: string_overflow
+  root_cause: IO_FORMAT
+  regex: File not found|Error number:\s*29|Error opening
+  severity: fatal
+- id: dt_039
+  stage: s8_batch_execution
+  failure_domain: infinite_loop
+  root_cause: OUTPUT
+  regex: ''
+  severity: fatal
+- id: dt_040
+  stage: s8_batch_execution
+  failure_domain: file_not_found
+  root_cause: UNIT
+  regex: OUTPUT\.CDE file not found|OUTPUT\.CDE.*not
+  severity: warning
+- id: dt_041
+  stage: s9_output_parsing
+  failure_domain: empty_output
+  root_cause: OUTPUT
+  regex: HWAH.*-99|HWAM.*-99|CWAM.*-99
+  severity: fatal
+- id: dt_042
+  stage: s9_output_parsing
+  failure_domain: zero_yield
+  root_cause: OUTPUT
+  regex: HWAH\s+0\b
+  severity: silent
+- id: dt_043
+  stage: s9_output_parsing
+  failure_domain: date_confusion
+  root_cause: IO_FORMAT
+  regex: ADAT.*MDAT|anthesis.*after.*maturity
+  severity: silent
+- id: dt_044
+  stage: s9_output_parsing
+  failure_domain: incomplete_output
+  root_cause: OUTPUT
+  regex: truncated|incomplete|missing.*summary|no.*entry
+  severity: fatal
+- id: dt_045
+  stage: s8_batch_execution
+  failure_domain: path_resolution
+  root_cause: BUILD
+  regex: Could not locate error file.*MODEL\.ERR
+  severity: fatal
+- id: dt_046
+  stage: s8_batch_execution
+  failure_domain: path_resolution
+  root_cause: PLATFORM
+  regex: Weather file not found.*Neither.*nor.*were found
+  severity: fatal
+- id: dt_047
+  stage: s8_batch_execution
+  failure_domain: environment
+  root_cause: IO_FORMAT
+  regex: Configuration file not found.*DSSATPRO\.L48
+  severity: fatal
+- id: dt_048
+  stage: s1_experiment_design
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Error in planting depth|Unknown ERROR.*5010
+  severity: fatal
+- id: dt_049
+  stage: s8_batch_execution
+  failure_domain: string_overflow
+  root_cause: IO_FORMAT
+  regex: 'Invalid model specified.*Model:'
+  severity: fatal
+- id: dt_050
+  stage: s9_output_parsing
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_051
+  stage: s5_simulation_controls
+  failure_domain: wrong_photosynthesis_method
+  root_cause: OUTPUT
+  regex: Plant died due to extreme stress.*AGEFAC.*0\.00
+  severity: critical
+- id: dt_spam_single_point_undefined_r
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: dt_crop_yield_single_pair_nan_r
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: dt_point_vs_national_faostat_low_r
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: dt_obs_scale_faostat_national_vs_point
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_faostat_regional_aggregate_null_r_is_pass
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+calibration:
+  params:
+  - P1
+  - P2_MD
+  - P5
+  - G2
+  - G3_CG
+  - PHINT_DD
+  - SDUL_OFF
+  - SLLL_OFF
+  - SRGF_SCL
+  - SLDR_MD
+  - SLPF_MD
+  - FERT_N
+  - IC_SH2O
+  - PPOP_CG
+  targets:
+  - HWAM
+  case_id: OBS:spam2020
+  dup_tol: 0.01
+open_choices:
+- INGENO
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: true
+fallbacks: []

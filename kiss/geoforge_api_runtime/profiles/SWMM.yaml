@@ -1,0 +1,703 @@
+schema: kimem-profile-0.1
+model: SWMM
+ki_dir: <server-root>
+stages:
+- s1_subcatchment_delineation
+- s2_drainage_network
+- s3_rainfall_forcing
+- s4_lid_setup
+- s5_model_assembly
+- s6_execution
+- s7_model_coupling
+operators:
+- path: tools/run_city_swmm.py
+  stage: null
+  function: forcing_prep
+- path: tools/s1_subcatchment_delineation/classify_land_use.py
+  stage: s1_subcatchment_delineation
+  function: spatial_processing
+- path: tools/s1_subcatchment_delineation/compute_subcatchment_params.py
+  stage: s1_subcatchment_delineation
+  function: spatial_processing
+- path: tools/s1_subcatchment_delineation/delineate_subcatchments.py
+  stage: s1_subcatchment_delineation
+  function: spatial_processing
+- path: tools/s1_subcatchment_delineation/validate_subcatchments.py
+  stage: s1_subcatchment_delineation
+  function: spatial_processing
+- path: tools/s2_drainage_network/create_drainage_network.py
+  stage: s2_drainage_network
+  function: output_processing
+- path: tools/s2_drainage_network/define_cross_sections.py
+  stage: s2_drainage_network
+  function: forcing_prep
+- path: tools/s2_drainage_network/import_network_from_gis.py
+  stage: s2_drainage_network
+  function: spatial_processing
+- path: tools/s2_drainage_network/validate_network_connectivity.py
+  stage: s2_drainage_network
+  function: output_processing
+- path: tools/s3_rainfall_forcing/build_rain_timeseries_from_source.py
+  stage: s3_rainfall_forcing
+  function: forcing_prep
+- path: tools/s3_rainfall_forcing/create_rain_timeseries.py
+  stage: s3_rainfall_forcing
+  function: unit_conversion
+- path: tools/s3_rainfall_forcing/generate_design_storm.py
+  stage: s3_rainfall_forcing
+  function: output_processing
+- path: tools/s3_rainfall_forcing/scale_cmip6_rainfall_to_swmm.py
+  stage: s3_rainfall_forcing
+  function: forcing_prep
+- path: tools/s3_rainfall_forcing/validate_rainfall_input.py
+  stage: s3_rainfall_forcing
+  function: output_processing
+- path: tools/s4_lid_setup/assign_lid_to_subcatchment.py
+  stage: s4_lid_setup
+  function: spatial_processing
+- path: tools/s4_lid_setup/create_lid_control.py
+  stage: s4_lid_setup
+  function: parameter_estimation
+- path: tools/s4_lid_setup/validate_lid_params.py
+  stage: s4_lid_setup
+  function: parameter_estimation
+- path: tools/s5_model_assembly/assemble_inp_file.py
+  stage: s5_model_assembly
+  function: spatial_processing
+- path: tools/s5_model_assembly/configure_simulation_options.py
+  stage: s5_model_assembly
+  function: config_generation
+- path: tools/s5_model_assembly/validate_inp_file.py
+  stage: s5_model_assembly
+  function: spatial_processing
+- path: tools/s6_execution/check_continuity_errors.py
+  stage: s6_execution
+  function: unit_conversion
+- path: tools/s6_execution/extract_results.py
+  stage: s6_execution
+  function: output_processing
+- path: tools/s6_execution/run_swmm.py
+  stage: s6_execution
+  function: unit_conversion
+- path: tools/s7_model_coupling/convert_cama_stage_to_outfall_bc.py
+  stage: s7_model_coupling
+  function: output_processing
+- path: tools/s7_model_coupling/convert_swmm_outflow_to_cama_lateral.py
+  stage: s7_model_coupling
+  function: output_processing
+- path: tools/s7_model_coupling/convert_vic_runoff_to_swmm_inflow.py
+  stage: s7_model_coupling
+  function: output_processing
+- path: tools/s7_model_coupling/validate_coupling_water_balance.py
+  stage: s7_model_coupling
+  function: forcing_prep
+tracked_vars:
+- name: rainfall
+  aliases: []
+  label: rainfall
+  unit: mm/hr (intensity) or mm/interval (volume), CMS; in/hr or in (CFS)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: FORMAT (INTENSITY vs VOLUME) must match the data encoding; an interval mismatch scales runoff by intervals-per-hour
+    with no warning.
+  source_kind: forcing
+- name: Air temperature
+  aliases: []
+  label: Air temperature
+  unit: deg C/F
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives snowmelt partitioning and Hargreaves evaporation.
+  source_kind: forcing
+- name: Evaporation
+  aliases: []
+  label: Evaporation
+  unit: mm/day (SI) or in/day (US)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: SWMM expects actual evaporation; Hargreaves needs a multi-day (7-day running) temperature average.
+  source_kind: forcing
+- name: Wind speed
+  aliases: []
+  label: Wind speed
+  unit: km/hr (SI) or mph (US)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Refines snowmelt rate during rain-on-snow.
+  source_kind: forcing
+- name: A
+  aliases: []
+  label: A
+  unit: ha (CMS) / acre (CFS)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: W
+  aliases: []
+  label: W
+  unit: m (CMS) / ft (CFS)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Implied overland flow length L = Area/Width; over-large W (e.g., sqrt(Area) shortcut) artificially peaks
+    the hydrograph.
+  source_kind: user_provided
+- name: S
+  aliases: []
+  label: S
+  unit: ft/ft (dimensionless)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: Percent imperviousness
+  aliases: []
+  label: Percent imperviousness
+  unit: '%'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: impervious area with no depression storage
+  aliases: []
+  label: impervious area with no depression storage
+  unit: '%'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: pervious n_P, impervious n_I
+  aliases: []
+  label: pervious n_P, impervious n_I
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: No range check; a dropped/added zero shifts velocity 10-13x. Typical range [0.005, 0.100].
+  source_kind: calibrated
+- name: pervious S-perv, impervious S-imperv
+  aliases: []
+  label: pervious S-perv, impervious S-imperv
+  unit: mm (CMS) / in (CFS)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Infiltration parameters
+  aliases: []
+  label: Infiltration parameters
+  unit: rates mm/hr; decay /hr; suction mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Column layout MUST match the method in [OPTIONS] INFILTRATION; mismatch silently misreads columns.
+  source_kind: calibrated
+- name: up to 14 per subcatchment
+  aliases: []
+  label: up to 14 per subcatchment
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Only required when groundwater is modeled.
+  source_kind: calibrated
+- name: invert elev, max depth, surcharge depth, ponded area Aponded
+  aliases: []
+  label: invert elev, max depth, surcharge depth, ponded area Aponded
+  unit: m (CMS) / ft (CFS); Aponded m2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: length, Manning roughness, inlet/outlet offsets, cross-section
+  aliases: []
+  label: length, Manning roughness, inlet/outlet offsets, cross-section
+  unit: m (CMS) / ft (CFS)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Length=0 (coincident nodes) causes division-by-zero/NaN.
+  source_kind: user_provided
+- name: LID
+  aliases: []
+  label: Surface/Soil/Pavement/Storage/Drain
+  unit: thicknesses mm; porosity/FC/WP fractions; conductivity mm/hr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Soil layer must satisfy Wilting Point < Field Capacity < Porosity; SWMM does not validate this.
+  source_kind: calibrated
+- name: Pollutant buildup/washoff and treatment coefficients
+  aliases: []
+  label: Pollutant buildup/washoff and treatment coefficients
+  unit: mixed (mass, mass/volume)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Ponded runoff depth d
+  aliases: []
+  label: Ponded runoff depth d
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: Infiltration sub-states / antecedent dry time
+  aliases: []
+  label: Infiltration sub-states / antecedent dry time
+  unit: mixed
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Most infiltration sub-states (t_p, F_e, Fu, T, P) start at 0; soil moisture storage S is user-supplied.
+  source_kind: default
+- name: w_snow, fw, ati
+  aliases: []
+  label: w_snow, fw, ati
+  unit: mm water equivalent; deg
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Initial unsaturated moisture theta_u and saturated depth d_L
+  aliases: []
+  label: Initial unsaturated moisture theta_u and saturated depth d_L
+  unit: fraction; m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Node initial depth / link initial flow
+  aliases: []
+  label: Node initial depth / link initial flow
+  unit: m (CMS); m3/s (CMS)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: LID
+  aliases: []
+  label: InitSat
+  unit: '%'
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 30-50% typical for event runs; washes out over continuous simulation.
+  source_kind: user_provided
+- name: FLOW_UNITS
+  aliases: []
+  label: FLOW_UNITS
+  unit: enum CFS|GPM|MGD|CMS|LPS|MLD
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Silently sets the unit system for ALL inputs and outputs; no dimension validation. Single most dangerous
+    silent error.
+  source_kind: user_provided
+- name: INFILTRATION
+  aliases: []
+  label: INFILTRATION method
+  unit: enum HORTON|MOD_HORTON|GREEN_AMPT|CURVE_NUMBER
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: ROUTING_MODEL
+  aliases: []
+  label: ROUTING_MODEL
+  unit: enum STEADY|KINWAVE|DYNWAVE
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Kinematic wave cannot represent adverse slopes, backwater, or surcharging; only dynamic wave handles reverse
+    flow.
+  source_kind: user_provided
+- name: ALLOW_PONDING
+  aliases: []
+  label: ALLOW_PONDING
+  unit: enum YES|NO
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Default NO removes flood water as a mass sink; YES with Aponded>0 conserves it.
+  source_kind: user_provided
+- name: WET_STEP
+  aliases:
+  - DRY_STEP
+  - ROUTING_STEP
+  - REPORT_STEP
+  label: Timesteps
+  unit: s; min for report
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: ROUTING_STEP must satisfy the Courant condition for dynamic wave.
+  source_kind: user_provided
+- name: Outfall stage boundary
+  aliases: []
+  label: Outfall stage boundary
+  unit: m (CMS) / ft (CFS)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Time-varying head boundary (e.g., downstream river stage). TIMESERIES name must exist and span the simulation
+    period.
+  source_kind: user_provided
+- name: External inflow hydrographs / pollutographs at nodes
+  aliases: []
+  label: External inflow hydrographs / pollutographs at nodes
+  unit: m3/s (CMS); mass/volume
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: External lateral inflow (e.g., upstream rural runoff coupling).
+  source_kind: user_provided
+- name: Dry-weather sanitary flow
+  aliases: []
+  label: Dry-weather sanitary flow
+  unit: FLOW_UNITS
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Required for combined-sewer dry-weather base flow.
+  source_kind: user_provided
+- name: Control rules for pumps and regulators
+  aliases: []
+  label: Control rules for pumps and regulators
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: subcatchment_runoff
+  aliases: []
+  label: subcatchment_runoff
+  unit: m3/s (CMS) or cfs (US)
+  role: output
+  file: .out (SubcatchResult RUNOFF) and .rpt
+  metric: nse
+  rank: 1
+- name: node_depth_head
+  aliases: []
+  label: node_depth_head
+  unit: m (CMS) or ft (US)
+  role: output
+  file: .out (NodeResult DEPTH/HEAD)
+  metric: r
+  rank: 2
+- name: node_flooding
+  aliases: []
+  label: node_flooding
+  unit: flow m3/s; volume m3
+  role: output
+  file: .out (NodeResult FLOOD) and .rpt node flooding summary
+  metric: nse
+  rank: 3
+- name: link_flow
+  aliases: []
+  label: link_flow
+  unit: m3/s (CMS) or cfs (US)
+  role: output
+  file: .out (LinkResult FLOW) and .rpt outfall loading summary
+  metric: nse
+  rank: 4
+- name: link_depth_velocity
+  aliases: []
+  label: link_depth_velocity
+  unit: depth m; velocity m/s; capacity fraction
+  role: output
+  file: .out (LinkResult DEPTH/velocity)
+  metric: nse
+  rank: 5
+- name: subcatchment_infiltration
+  aliases: []
+  label: subcatchment_infiltration
+  unit: mm/hr
+  role: output
+  file: .out (SubcatchResult INFILTRATION)
+  metric: nse
+  rank: 6
+- name: groundwater_outflow
+  aliases: []
+  label: groundwater_outflow
+  unit: flow m3/s; table elev m
+  role: output
+  file: .out (SubcatchResult / SystemAttribute GW_INFLOW)
+  metric: nse
+  rank: 7
+- name: pollutant_concentration_load
+  aliases: []
+  label: pollutant_concentration_load
+  unit: mass/volume; mass
+  role: output
+  file: .out (pollutant per element) and .rpt
+  metric: nse
+  rank: 8
+- name: continuity_error
+  aliases: []
+  label: continuity_error
+  unit: percent
+  role: output
+  file: .rpt continuity tables
+  metric: pbias
+  rank: 9
+decision_handles:
+  FORCING_SOURCE:
+  - Air temperature
+  - Evaporation
+  - Wind speed
+  - rainfall
+  PARAMETER_SELECTION:
+  - A
+  - Infiltration parameters
+  - LID
+  - Percent imperviousness
+  - Pollutant buildup/washoff and treatment coefficients
+  - S
+  - W
+  - impervious area with no depression storage
+  - invert elev, max depth, surcharge depth, ponded area Aponded
+  - length, Manning roughness, inlet/outlet offsets, cross-section
+  - pervious S-perv, impervious S-imperv
+  - pervious n_P, impervious n_I
+  - up to 14 per subcatchment
+  BOUNDARY_CONDITIONS:
+  - ALLOW_PONDING
+  - Control rules for pumps and regulators
+  - Dry-weather sanitary flow
+  - External inflow hydrographs / pollutographs at nodes
+  - FLOW_UNITS
+  - Infiltration sub-states / antecedent dry time
+  - Initial unsaturated moisture theta_u and saturated depth d_L
+  - LID
+  - Node initial depth / link initial flow
+  - Outfall stage boundary
+  - Ponded runoff depth d
+  - ROUTING_MODEL
+  - w_snow, fw, ati
+  UNIT_SYSTEM:
+  - FLOW_UNITS
+  PHYSICS_OPTIONS:
+  - INFILTRATION
+  TEMPORAL_CONFIG:
+  - DRY_STEP
+  - REPORT_STEP
+  - ROUTING_STEP
+  - WET_STEP
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s6_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: Routing Continuity Error.*[5-9]\.[0-9]|Routing Continuity Error.*[1-9][0-9]
+  severity: degraded
+- id: dt_002
+  stage: s6_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: NaN|Inf|Continuity Error.*[2-9][0-9]
+  severity: fatal
+- id: dt_003
+  stage: s6_execution
+  failure_domain: runtime
+  root_cause: OUTPUT
+  regex: Node Flooding Summary.*[1-9]|Routing Continuity Error.*-
+  severity: degraded
+- id: dt_004
+  stage: s5_model_assembly
+  failure_domain: silent_error
+  root_cause: PARAMETER
+  regex: ''
+  severity: silent
+- id: dt_005
+  stage: s1_subcatchment_delineation
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ERROR 142|refers to undefined
+  severity: fatal
+- id: dt_006
+  stage: s1_subcatchment_delineation
+  failure_domain: parameter_format
+  root_cause: UNIT
+  regex: ''
+  severity: degraded
+- id: dt_007
+  stage: s2_drainage_network
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: zero length|NaN|division by zero|ERROR 141
+  severity: fatal
+- id: dt_008
+  stage: s2_drainage_network
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ERROR 143|no outfall
+  severity: fatal
+- id: dt_009
+  stage: s3_rainfall_forcing
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_010
+  stage: s7_model_coupling
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_011
+  stage: s4_lid_setup
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: degraded
+- id: dt_012
+  stage: s5_model_assembly
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: degraded
+- id: dt_013
+  stage: s5_model_assembly
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: ERROR.*cannot|parse error|unexpected|invalid character
+  severity: fatal
+- id: dt_014
+  stage: s2_drainage_network
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: degraded
+- id: dt_015
+  stage: s7_model_coupling
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_016
+  stage: s1_subcatchment_delineation
+  failure_domain: silent_error
+  root_cause: NUMERICAL
+  regex: ''
+  severity: silent
+- id: dt_017
+  stage: s6_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: Conduit Surcharging Summary|many conduits surcharged
+  severity: degraded
+- id: dt_018
+  stage: s6_execution
+  failure_domain: dependency_mismatch
+  root_cause: IO_FORMAT
+  regex: ImportError|AttributeError|Segmentation fault|SIGSEGV
+  severity: fatal
+- id: dt_019
+  stage: s4_lid_setup
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: WARNING.*LID|area exceeds
+  severity: fatal
+- id: dt_020
+  stage: s5_model_assembly
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: ERROR.*undefined time series|undefined timeseries
+  severity: fatal
+- id: dt_021
+  stage: s6_execution
+  failure_domain: environment
+  root_cause: OTHER
+  regex: AttributeError.*Simulation.*object has no attribute.*routing_error
+  severity: degraded
+- id: dt_022_swmmanywhere_offline_and_continuity_obs
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_022
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: dt_swmmanywhere_imperv_overshoot
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: dt_023
+  stage: s3_rainfall_forcing
+  failure_domain: silent_error
+  root_cause: PARAMETER
+  regex: convert_vic_forcing_to_swmm|vic_forcing_dir
+  severity: silent
+- id: dt_024
+  stage: s3_rainfall_forcing
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_025
+  stage: s3_rainfall_forcing
+  failure_domain: protocol_gap
+  root_cause: OTHER
+  regex: load_daily_forcing|No forcing file found|Directory not found
+  severity: degraded
+- id: dt_026
+  stage: s3_rainfall_forcing
+  failure_domain: protocol_gap
+  root_cause: IO_FORMAT
+  regex: unrecognized arguments|the following arguments are required
+  severity: fatal
+- id: dt_027
+  stage: s7_model_coupling
+  failure_domain: protocol_gap
+  root_cause: OTHER
+  regex: vic_forcing_to_swmm_rainfall
+  severity: degraded
+- id: dt_snowpack_uninitialized_imelt_20261003
+  stage: s6_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: dt_empty_timeseries_export_20261003
+  stage: s6_execution
+  failure_domain: postprocessing
+  root_cause: BUILD
+  regex: null
+  severity: null
+calibration:
+  params:
+  - pervious n_P, impervious n_I
+  - pervious S-perv, impervious S-imperv
+  - Infiltration parameters
+  - up to 14 per subcatchment
+  - LID
+  - Pollutant buildup/washoff and treatment coefficients
+  targets:
+  - subcatchment_runoff
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

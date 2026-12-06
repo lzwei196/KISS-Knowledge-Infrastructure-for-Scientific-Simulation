@@ -1,0 +1,438 @@
+schema: kimem-profile-0.1
+model: torchhydro
+ki_dir: <server-root>
+stages:
+- s0_setup
+- s1_dataset
+- s2_forcing
+- s4_config
+- s5_train
+- s6_eval
+- s7_explain
+operators:
+- path: tools/build_config.py
+  stage: null
+  function: spatial_processing
+- path: tools/build_static_attrs.py
+  stage: null
+  function: parameter_estimation
+- path: tools/compute_shap.py
+  stage: null
+  function: config_generation
+- path: tools/compute_uncertainty.py
+  stage: null
+  function: config_generation
+- path: tools/convert_cmfd_to_torchhydro.py
+  stage: null
+  function: forcing_prep
+- path: tools/evaluate_model.py
+  stage: null
+  function: config_generation
+- path: tools/list_models.py
+  stage: null
+  function: config_generation
+- path: tools/parse_results.py
+  stage: null
+  function: validation
+- path: tools/setup_hydro_setting.py
+  stage: null
+  function: forcing_prep
+- path: tools/synthesize_dataset.py
+  stage: null
+  function: forcing_prep
+- path: tools/train_model.py
+  stage: null
+  function: config_generation
+- path: tools/validate_streamflow.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: precipitation
+  aliases: []
+  label: precipitation
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Primary driver of discharge. Source-native units differ and must be reduced to a consistent daily depth
+    before scaling (ERA5-Land m, CMFD mm/3h, GPM mm/hr); a missed conversion silently mis-scales all flow.
+  source_kind: forcing
+- name: maximum air temperature
+  aliases: []
+  label: maximum air temperature
+  unit: C
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Used directly by LSTM and, with tmin, to derive Hargreaves-Samani PET; controls snow accumulation/melt timing.
+  source_kind: forcing
+- name: minimum air temperature
+  aliases: []
+  label: minimum air temperature
+  unit: C
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: solar radiation
+  aliases: []
+  label: solar radiation
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: vapor pressure
+  aliases: []
+  label: vapor pressure
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: daylight duration
+  aliases: []
+  label: daylight duration
+  unit: s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: potential evapotranspiration
+  aliases: []
+  label: potential evapotranspiration
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives the ET / soil-water balance in the dPL conceptual backbones; influences low-flow/baseflow more than
+    peaks.
+  source_kind: forcing
+- name: var_c
+  aliases: []
+  label: var_c
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Embedded per-basin to regionalize behavior (entity-aware). area_gages2 (basin area) is special: it enters
+    DapengScaler''s prcp_norm / Q-by-area normalization, not just the attribute embedding.'
+  source_kind: dataset_lookup
+- name: network weights / learned coefficients
+  aliases: []
+  label: network weights / learned coefficients
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: For pure-DL models these are opaque weights; for dPL models the NN output IS the set of conceptual parameters
+    (XAJ 15 params; HBV BETA/FC/K0/K1/K2; GR4J X1-X4).
+  source_kind: calibrated
+- name: recurrent hidden / cell state
+  aliases: []
+  label: recurrent hidden / cell state
+  unit: '-'
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: dPL conceptual storage warmup
+  aliases: []
+  label: dPL conceptual storage warmup
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: warmup_length >= 365 days is required for dPL hybrids so XAJ soil storages equilibrate; too short a warmup
+    biases early predictions.
+  source_kind: default
+- name: source_cfgs / var_to_source_map
+  aliases: []
+  label: source_cfgs / var_to_source_map
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: var_to_source_map must match relevant_types exactly, else the dataset silently selects the first source
+    for all variables.
+  source_kind: user_provided
+- name: gage_id
+  aliases: []
+  label: gage_id
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: train / valid / test periods
+  aliases: []
+  label: train / valid / test periods
+  unit: date range
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: model_name
+  aliases: []
+  label: model_name
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: model_type
+  aliases: []
+  label: model_type
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: forecast_history / forecast_length / warmup_length
+  aliases: []
+  label: forecast_history / forecast_length / warmup_length
+  unit: timesteps
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: loss_func, opt, lr_scheduler
+  aliases: []
+  label: loss_func, opt, lr_scheduler
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: var_out
+  aliases: []
+  label: var_out
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: streamflow
+  aliases: []
+  label: streamflow
+  unit: mm/day or m^3/s
+  role: output
+  file: '*flow_pred.npy (paired with *flow_obs.npy)'
+  metric: nse
+  rank: 1
+- name: evapotranspiration
+  aliases: []
+  label: evapotranspiration
+  unit: mm/day
+  role: output
+  file: '*flow_pred.npy multi-target channel'
+  metric: nse
+  rank: 2
+- name: SWE
+  aliases: []
+  label: internal hydrologic states
+  unit: mm
+  role: output
+  file: model output arrays (dPL multi-physical outputs)
+  metric: nse
+  rank: 3
+- name: evaluation_metrics
+  aliases: []
+  label: evaluation_metrics
+  unit: '-'
+  role: output
+  file: '*evaluation_metric.json or eval_metrics.csv'
+  metric: spearman
+  rank: 4
+- name: feature_attributions_and_uncertainty
+  aliases: []
+  label: feature_attributions_and_uncertainty
+  unit: mean |SHAP| per feature; predictive percentiles
+  role: output
+  file: explanation artifacts
+  metric: pbias
+  rank: 5
+decision_handles:
+  UNIT_SYSTEM:
+  - network weights / learned coefficients
+  - precipitation
+  FORCING_SOURCE:
+  - daylight duration
+  - maximum air temperature
+  - minimum air temperature
+  - potential evapotranspiration
+  - precipitation
+  - solar radiation
+  - vapor pressure
+  PARAMETER_SELECTION:
+  - network weights / learned coefficients
+  - var_c
+  BOUNDARY_CONDITIONS:
+  - dPL conceptual storage warmup
+  - forecast_history / forecast_length / warmup_length
+  - gage_id
+  - loss_func, opt, lr_scheduler
+  - model_name
+  - model_type
+  - recurrent hidden / cell state
+  - source_cfgs / var_to_source_map
+  - train / valid / test periods
+  - var_out
+dependencies:
+  PET: []
+  BETA: []
+  FC: []
+  K0: []
+  K1: []
+  K2: []
+failure_patterns:
+- id: dt_001
+  stage: s0_setup
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s5_train
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s2_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s2_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_005
+  stage: s2_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: s2_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: s2_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s8_validate
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s3_attrs
+  failure_domain: initial_conditions
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s2_forcing
+  failure_domain: configuration
+  root_cause: NUMERICAL
+  regex: null
+  severity: degraded
+- id: dt_011
+  stage: s4_config
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_012
+  stage: s4_config
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_013
+  stage: s4_config
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_014
+  stage: s4_config
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_015
+  stage: s4_config
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_016
+  stage: s1_dataset
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: s4_config
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+- id: dt_018
+  stage: s6_eval
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_019
+  stage: s8_validate
+  failure_domain: validation
+  root_cause: NUMERICAL
+  regex: null
+  severity: fatal
+- id: dt_020
+  stage: s2_forcing
+  failure_domain: grid_coupling
+  root_cause: SPATIAL
+  regex: null
+  severity: silent
+- id: dt_021
+  stage: s7_explain
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_022
+  stage: s6_eval
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: warning
+calibration:
+  params:
+  - network weights / learned coefficients
+  targets:
+  - streamflow
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

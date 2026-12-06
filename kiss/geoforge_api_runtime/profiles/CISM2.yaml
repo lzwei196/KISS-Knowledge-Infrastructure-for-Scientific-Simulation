@@ -1,0 +1,472 @@
+schema: kimem-profile-0.1
+model: CISM2
+ki_dir: <server-root>
+stages:
+- s1_grid_initial_conditions
+- s4_namelist_runtime_gate
+- s8_validation
+operators:
+- path: tools/extract_cism_state.py
+  stage: null
+  function: output_processing
+- path: tools/inspect_cism_namelist.py
+  stage: null
+  function: config_generation
+- path: tools/set_cism_evolve.py
+  stage: null
+  function: config_generation
+- path: tools/validate_against_bedmachine.py
+  stage: null
+  function: validation
+- path: tools/validate_against_measures.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: annual-mean surface air temperature
+  aliases: []
+  label: annual-mean surface air temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Annual-mean surface temperature boundary condition for the thermal solver; in standalone runs may instead
+    come from a PDD/EBM mass-balance scheme.
+  source_kind: forcing
+- name: annual climatic / surface mass balance
+  aliases: []
+  label: annual climatic / surface mass balance
+  unit: m/yr ice equivalent
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: 'Units trap: acab carries m/yr ICE-equivalent inside the dycore (glide_climate) but m/yr WATER-equivalent
+    at the Glint/Glad coupling layer; GLAD applies an acab*rhow/rhoi conversion in-flight before setting it on the
+    model.'
+  source_kind: forcing
+- name: flow_factor / flow_enhancement_factor
+  aliases: []
+  label: flow_factor / flow_enhancement_factor
+  unit: '1'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Glen's-law flow enhancement (default 1.0; defaulted to 3.0 in prior versions — silent cross-version behavior
+    change). Glen exponent gn=3 is a hardcoded constant.
+  source_kind: calibrated
+- name: sliding-law exponent
+  aliases: []
+  label: sliding-law exponent
+  unit: '1'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Pseudo-plastic till-yield sliding exponent (default 0.5; 1.0=linear viscous, 0=perfectly plastic), based
+    on Aschwanden et al. 2016.
+  source_kind: calibrated
+- name: reference sliding velocity
+  aliases: []
+  label: reference sliding velocity
+  unit: m/yr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: phimin/phimax/bedmin/bedmax
+  aliases: []
+  label: phimin/phimax/bedmin/bedmax
+  unit: degrees / m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Friction-angle ramp over bed elevation (default phimin=5 deg at deep bed to phimax=40 deg at high bed over
+    [-700,700] m); low phimax or excessive deep bed gives slab-like interior sliding.
+  source_kind: calibrated
+- name: minimum grounded basal traction
+  aliases: []
+  label: minimum grounded basal traction
+  unit: Pa yr/m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: marine-margin calving thickness threshold
+  aliases: []
+  label: marine-margin calving thickness threshold
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: gamma0
+  aliases: []
+  label: gamma0
+  unit: m/yr per (degC)^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Scales sub-shelf basal melt; dominant control on Antarctic sea-level-rise response.
+  source_kind: calibrated
+- name: p
+  aliases: []
+  label: p
+  unit: '1'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: minimum dynamic ice thickness
+  aliases: []
+  label: minimum dynamic ice thickness
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Cells thinner than thklim are dynamically inert — strongly affects margin position.
+  source_kind: default
+- name: scalar or 2D field
+  aliases: []
+  label: scalar or 2D field
+  unit: W/m^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'CISM sign convention: NEGATIVE = heat into ice from bedrock (positive-up); opposite of PISM/SICOPOLIS.
+    Default geot=-5.0e-2 W/m^2.'
+  source_kind: dataset_lookup
+- name: bedrock topography
+  aliases: []
+  label: bedrock topography
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: dataset_lookup
+- name: thk
+  aliases: []
+  label: thk
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: dataset_lookup
+- name: temp
+  aliases: []
+  label: temp
+  unit: degC
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: dataset_lookup
+- name: NOEVOLVE
+  aliases:
+  - EVOLVE
+  label: evolve_ice
+  unit: '1'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Structural switch; NOEVOLVE skips the prognostic Glissade step so velocity/dh-dt stay at IC (zero) while
+    diagnostic GLAD-downscaled fields are still written.
+  source_kind: user_provided
+- name: dynamical-core selector
+  aliases: []
+  label: dynamical-core selector
+  unit: '1'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: stress-balance approximation
+  aliases: []
+  label: stress-balance approximation
+  unit: '1'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: basal boundary condition / sliding law
+  aliases: []
+  label: basal boundary condition / sliding law
+  unit: '1'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: transport scheme
+  aliases: []
+  label: transport scheme
+  unit: '1'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: flow_law
+  aliases: []
+  label: flow_law
+  unit: '1'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: whichcalving
+  aliases: []
+  label: whichcalving
+  unit: '1'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Cliff-failure mechanism (Pollard/DeConto/Alley 2015) is Antarctic-MISI-tuned and over-aggressive for Greenland
+    margins.
+  source_kind: user_provided
+- name: bed-deformation switch
+  aliases: []
+  label: bed-deformation switch
+  unit: '1'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: thk
+  aliases: []
+  label: thk
+  unit: m
+  role: output
+  file: CISM history NetCDF (glide_vars)
+  metric: csi
+  rank: 2
+- name: usurf
+  aliases: []
+  label: usurf
+  unit: m
+  role: output
+  file: CISM history NetCDF (glide_vars)
+  metric: csi
+  rank: 3
+- name: uvel
+  aliases: []
+  label: uvel
+  unit: m/yr
+  role: output
+  file: CISM history NetCDF (glide_vars)
+  metric: csi
+  rank: 4
+- name: surface ice speed
+  aliases: []
+  label: surface ice speed
+  unit: m/yr
+  role: output
+  file: CISM history NetCDF (glide_vars)
+  metric: csi
+  rank: 5
+- name: temp
+  aliases: []
+  label: temp
+  unit: degC
+  role: output
+  file: CISM history NetCDF (glide_vars)
+  metric: pbias
+  rank: 6
+- name: smb
+  aliases: []
+  label: smb
+  unit: mm/yr water equivalent
+  role: output
+  file: CISM history NetCDF
+  metric: pbias
+  rank: 1
+- name: calving_rate
+  aliases: []
+  label: calving_rate
+  unit: m/yr
+  role: output
+  file: CISM history NetCDF
+  metric: pbias
+  rank: 7
+- name: ice volume / mass
+  aliases: []
+  label: ice volume / mass
+  unit: m^3 / kg
+  role: output
+  file: CISM history NetCDF (scalar diagnostics)
+  metric: pbias
+  rank: 8
+decision_handles:
+  FORCING_SOURCE:
+  - annual climatic / surface mass balance
+  - annual-mean surface air temperature
+  UNIT_SYSTEM:
+  - annual climatic / surface mass balance
+  PARAMETER_SELECTION:
+  - flow_factor / flow_enhancement_factor
+  - gamma0
+  - marine-margin calving thickness threshold
+  - minimum dynamic ice thickness
+  - minimum grounded basal traction
+  - p
+  - phimin/phimax/bedmin/bedmax
+  - reference sliding velocity
+  - scalar or 2D field
+  - sliding-law exponent
+  BOUNDARY_CONDITIONS:
+  - basal boundary condition / sliding law
+  - bedrock topography
+  - dynamical-core selector
+  - flow_law
+  - stress-balance approximation
+  - temp
+  - thk
+  - whichcalving
+  PHYSICS_OPTIONS:
+  - EVOLVE
+  - NOEVOLVE
+  - bed-deformation switch
+  - transport scheme
+dependencies:
+  SSA: []
+  DIVA: []
+failure_patterns:
+- id: dt_001
+  stage: null
+  failure_domain: null
+  root_cause: CONFIGURATION
+  regex: null
+  severity: silent
+- id: dt_002
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_003
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: crash
+- id: dt_004
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: crash
+- id: dt_005
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: crash
+- id: dt_007
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: crash
+- id: dt_009
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s3_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s4_namelist
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s6_postprocess
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_016
+  stage: s3_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: s4_namelist
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: s8_validation
+  failure_domain: validation
+  root_cause: INITIALIZATION
+  regex: null
+  severity: silent
+- id: dt_019
+  stage: s8_validation
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: warning
+- id: dt_020
+  stage: s8_validation
+  failure_domain: validation
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+calibration:
+  params:
+  - flow_factor / flow_enhancement_factor
+  - sliding-law exponent
+  - reference sliding velocity
+  - phimin/phimax/bedmin/bedmax
+  - minimum grounded basal traction
+  - marine-margin calving thickness threshold
+  - gamma0
+  - p
+  targets:
+  - smb
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

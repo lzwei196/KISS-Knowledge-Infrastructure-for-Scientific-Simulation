@@ -1,0 +1,141 @@
+schema: kimem-profile-0.1
+model: BMI
+ki_dir: <server-root>
+stages:
+- s1_configuration_setup
+- s2_compliance_check
+- s3_model_execution
+- s4_output_extraction
+- s5_model_coupling
+operators:
+- path: tools/bmi_runner.py
+  stage: null
+  function: output_processing
+- path: tools/compliance_checker.py
+  stage: null
+  function: config_generation
+- path: tools/config_generator.py
+  stage: null
+  function: config_generation
+- path: tools/output_extractor.py
+  stage: null
+  function: output_processing
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s5_model_coupling
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_002
+  stage: s5_model_coupling
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: NaN|inf|overflow
+  severity: silent
+- id: dt_003
+  stage: s3_model_execution
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_004
+  stage: s5_model_coupling
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_005
+  stage: s1_configuration_setup
+  failure_domain: grid_configuration
+  root_cause: SPATIAL
+  regex: ''
+  severity: silent
+- id: dt_006
+  stage: s4_output_extraction
+  failure_domain: grid_configuration
+  root_cause: NUMERICAL
+  regex: segfault|BufferError|ValueError.*size
+  severity: crash
+- id: dt_007
+  stage: s4_output_extraction
+  failure_domain: grid_configuration
+  root_cause: OTHER
+  regex: ValueError.*dimensions
+  severity: silent
+- id: dt_008
+  stage: s3_model_execution
+  failure_domain: control_flow
+  root_cause: RUNTIME
+  regex: AttributeError|NoneType|uninitialized
+  severity: crash
+- id: dt_009
+  stage: s3_model_execution
+  failure_domain: control_flow
+  root_cause: RUNTIME
+  regex: segfault|SIGSEGV|use-after-free
+  severity: crash
+- id: dt_010
+  stage: s3_model_execution
+  failure_domain: control_flow
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: hang
+- id: dt_011
+  stage: s2_compliance_check
+  failure_domain: compliance
+  root_cause: COUPLING
+  regex: NotImplementedError|BMI_FAILURE|missing.*function
+  severity: crash
+- id: dt_012
+  stage: s2_compliance_check
+  failure_domain: compliance
+  root_cause: OTHER
+  regex: ValueError.*location
+  severity: crash
+- id: dt_013
+  stage: s2_compliance_check
+  failure_domain: compliance
+  root_cause: OTHER
+  regex: ValueError.*grid.*type
+  severity: crash
+- id: dt_014
+  stage: s4_output_extraction
+  failure_domain: data_exchange
+  root_cause: RUNTIME
+  regex: ''
+  severity: silent
+- id: dt_015
+  stage: s3_model_execution
+  failure_domain: data_exchange
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_016
+  stage: s3_model_execution
+  failure_domain: data_exchange
+  root_cause: RUNTIME
+  regex: IndexError|segfault
+  severity: crash
+- id: dt_017
+  stage: s1_configuration_setup
+  failure_domain: grid_configuration
+  root_cause: COUPLING
+  regex: ''
+  severity: silent
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

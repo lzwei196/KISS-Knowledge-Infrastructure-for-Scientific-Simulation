@@ -1,0 +1,593 @@
+schema: kimem-profile-0.1
+model: GSFLOW
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/build_control_file.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_forcing_to_gsflow.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_soil_params.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_gsflow_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_gsflow.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: precipitation
+  aliases: []
+  label: precipitation
+  unit: in/day (precip_units=0) or mm/day (precip_units=1)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Rain/snow/mixed form determined from air temperature unless prescribed; distributed to HRUs by the precip_module
+  source_kind: forcing
+- name: tmax and tmin
+  aliases: []
+  label: tmax and tmin
+  unit: degF (temp_units=0) or degC (temp_units=1)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Distributed to HRUs by the temp_module; controls rain/snow partition (~32 degF threshold)
+  source_kind: forcing
+- name: swrad
+  aliases: []
+  label: swrad
+  unit: Langleys/day (cal/cm²/day)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: If absent, estimated by ddsolrad (degree-day) and distributed via soltab; 1 W/m² = 2.065 Langleys/day
+  source_kind: forcing
+- name: potet
+  aliases: []
+  label: potet
+  unit: in/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Used when et_module=climate_hru prescribes PET instead of computing it
+  source_kind: forcing
+- name: pan evaporation
+  aliases: []
+  label: pan evaporation
+  unit: length
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Used only when the potet_epan ET module is selected
+  source_kind: forcing
+- name: observed streamflow
+  aliases: []
+  label: observed streamflow
+  unit: ft³/s (runoff_units=0) or m³/s (runoff_units=1)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Observed data for calibration/comparison; not a model driver
+  source_kind: user_provided
+- name: soil_moist_max
+  aliases: []
+  label: soil_moist_max
+  unit: in
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Maximum soil-moisture capacity; top calibration parameter; typical 2–20 in
+  source_kind: calibrated
+- name: soil_rechr_max
+  aliases: []
+  label: soil_rechr_max
+  unit: in
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Max recharge-zone capacity; must be <= soil_moist_max
+  source_kind: calibrated
+- name: ssr2gw_rate
+  aliases: []
+  label: ssr2gw_rate
+  unit: fraction/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Gravity-reservoir → groundwater drainage rate (≈Ksat/500, cap ~0.8); drives recharge into MODFLOW
+  source_kind: calibrated
+- name: slowcoef_lin / fastcoef
+  aliases: []
+  label: slowcoef_lin / fastcoef
+  unit: 1/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Linear/nonlinear interflow (slow/preferential-flow) coefficients
+  source_kind: calibrated
+- name: gwflow_coef
+  aliases: []
+  label: gwflow_coef
+  unit: 1/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Groundwater discharge coefficient (PRMS5 mode; superseded by MODFLOW in GSFLOW5)
+  source_kind: calibrated
+- name: smidx_coef / smidx_exp
+  aliases: []
+  label: smidx_coef / smidx_exp
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: srunoff_smidx soil-moisture-index surface-runoff coefficients
+  source_kind: calibrated
+- name: jh_coef
+  aliases: []
+  label: jh_coef
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Jensen-Haise PET coefficient (potet_jh)
+  source_kind: calibrated
+- name: rain_cbh_adj / snow_cbh_adj / tmax_cbh_adj / tmin_cbh_adj
+  aliases: []
+  label: rain_cbh_adj / snow_cbh_adj / tmax_cbh_adj / tmin_cbh_adj
+  unit: factor / degrees
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Per-HRU monthly precipitation and temperature adjustment factors for climate_hru forcing
+  source_kind: calibrated
+- name: hru_area
+  aliases: []
+  label: hru_area
+  unit: acres
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: PRMS internal area unit is acres; km² → acres × 247.105
+  source_kind: dataset_lookup
+- name: hru_elev / hru_slope / hru_aspect / hru_type
+  aliases: []
+  label: hru_elev / hru_slope / hru_aspect / hru_type
+  unit: ft or m (elev_units) / fraction / degrees / code
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: HRU geometry from DEM; elevation units must match elev_units and lapse-rate parameters
+  source_kind: dataset_lookup
+- name: soil_type
+  aliases: []
+  label: soil_type
+  unit: code (1=sand,2=loam,3=clay)
+  role: input
+  group: parameters
+  decision_category: PHYSICS_OPTIONS
+  trap: From HWSD/SoilGrids
+  source_kind: dataset_lookup
+- name: cov_type / covden_sum / covden_win
+  aliases: []
+  label: cov_type / covden_sum / covden_win
+  unit: code / fraction (0–1)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Vegetation type and summer/winter cover density from land-cover raster
+  source_kind: dataset_lookup
+- name: hru_percent_imperv / imperv_stor_max
+  aliases: []
+  label: hru_percent_imperv / imperv_stor_max
+  unit: fraction / in
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Impervious fraction and impervious storage capacity
+  source_kind: dataset_lookup
+- name: MODFLOW
+  aliases: []
+  label: HK, VKA
+  unit: length/time
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Saturated-zone aquifer properties; UPW pairs with the NWT solver, LPF with PCG
+  source_kind: calibrated
+- name: SFR
+  aliases:
+  - LAK
+  label: streambed / lakebed leakance
+  unit: length/time per length
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Controls stream/lake–aquifer exchange flux
+  source_kind: calibrated
+- name: initial groundwater heads
+  aliases: []
+  label: initial groundwater heads
+  unit: length
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Required for first MODFLOW stress period; critical for transient runs; a steady-state period can establish
+    the initial head field
+  source_kind: user_provided
+- name: initial soil moisture / recharge-zone storage
+  aliases: []
+  label: initial soil moisture / recharge-zone storage
+  unit: in
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Requires 1–3 yr spinup to equilibrate
+  source_kind: default
+- name: initial snowpack water equivalent
+  aliases: []
+  label: initial snowpack water equivalent
+  unit: in
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Spinup-sensitive
+  source_kind: default
+- name: initial unsaturated-zone and gravity-reservoir storage
+  aliases: []
+  label: initial unsaturated-zone and gravity-reservoir storage
+  unit: length
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Spinup-sensitive coupling storages
+  source_kind: default
+- name: model_mode
+  aliases: []
+  label: model_mode
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects coupled / PRMS-only / MODFLOW-only run
+  source_kind: user_provided
+- name: start_time / end_time
+  aliases: []
+  label: start_time / end_time
+  unit: Y M D H Min S
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Simulation window
+  source_kind: user_provided
+- name: modflow_time_zero
+  aliases: []
+  label: modflow_time_zero
+  unit: date
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Must be ≥1 day before start_time in GSFLOW mode (coupling convention)
+  source_kind: user_provided
+- name: temp_module, precip_module, solrad_module, et_module
+  aliases: []
+  label: temp_module, precip_module, solrad_module, et_module
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: e.g. climate_hru (gridded .day) vs station interpolation (temp_1sta_laps/precip_dist2); ddsolrad vs prescribed;
+    potet_jh vs climate_hru. Choice must match presence of matching .day files
+  source_kind: user_provided
+- name: srunoff_module, strmflow_module, soilzone_module
+  aliases: []
+  label: srunoff_module, strmflow_module, soilzone_module
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Surface-runoff, streamflow-routing, and soil-zone module choices
+  source_kind: user_provided
+- name: temp_units, precip_units, runoff_units, elev_units
+  aliases: []
+  label: temp_units, precip_units, runoff_units, elev_units
+  unit: integer code
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Declare the units of the supplied forcing/geometry; mismatch causes silent unit-conversion errors
+  source_kind: user_provided
+- name: MODFLOW
+  aliases: []
+  label: CHD, GHB, FHB, WEL
+  unit: head / flux
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Specified-head, head-dependent, and specified-flow boundaries plus well pumping/withdrawals
+  source_kind: user_provided
+- name: MODFLOW
+  aliases: []
+  label: 'NWT/PCG: MXITER, HCLOSE'
+  unit: switch / convergence criteria
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: NWT (Newton-Raphson) for drying/rewetting cells; tolerance settings affect convergence
+  source_kind: user_provided
+- name: MODFLOW
+  aliases:
+  - ITMUNI
+  label: MODFLOW LENUNI / ITMUNI
+  unit: length/time unit code
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: e.g. LENUNI=2 (meters), ITMUNI=4 (days)
+  source_kind: user_provided
+- name: ncascade, hru_up_id, hru_down_id, hru_segment, cascade_flg
+  aliases: []
+  label: ncascade, hru_up_id, hru_down_id, hru_segment, cascade_flg
+  unit: topology
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Defines HRU-to-HRU and HRU-to-segment lateral flow paths; required for streamflow to reach the outlet
+  source_kind: user_provided
+- name: basin_cfs
+  aliases: []
+  label: basin_cfs
+  unit: ft³/s
+  role: output
+  file: PRMS statvar file (stat_var_file)
+  metric: nse
+  rank: 3
+- name: basin_stflow
+  aliases: []
+  label: basin_stflow
+  unit: in/day
+  role: output
+  file: PRMS water-budget / CSV basin summary
+  metric: nse
+  rank: 4
+- name: basin_actet
+  aliases: []
+  label: basin_actet
+  unit: in
+  role: output
+  file: GSFLOW CSV (basinpervet) / PRMS water-budget file
+  metric: nse
+  rank: 1
+- name: basin_recharge
+  aliases: []
+  label: basin_recharge
+  unit: in
+  role: output
+  file: GSFLOW CSV (uzf_recharge) / PRMS summary
+  metric: pbias
+  rank: 5
+- name: MODFLOW
+  aliases: []
+  label: gw_head
+  unit: length (ft/m)
+  role: output
+  file: MODFLOW head file (.hds)
+  metric: r
+  rank: 2
+- name: basin_snow
+  aliases: []
+  label: basin_snow
+  unit: in
+  role: output
+  file: PRMS statvar / CSV
+  metric: nse
+  rank: 6
+- name: basin_soil_moist
+  aliases: []
+  label: basin_soil_moist
+  unit: in
+  role: output
+  file: PRMS statvar / CSV (basinsoilmoist)
+  metric: nse
+  rank: 7
+- name: IN
+  aliases:
+  - OUT
+  label: overall water budget
+  unit: length³ and length³/day
+  role: output
+  file: MODFLOW listing (.list) / GSFLOW water-budget file
+  metric: pbias
+  rank: 8
+decision_handles:
+  FORCING_SOURCE:
+  - observed streamflow
+  - pan evaporation
+  - potet
+  - precipitation
+  - swrad
+  - tmax and tmin
+  PARAMETER_SELECTION:
+  - LAK
+  - MODFLOW
+  - SFR
+  - cov_type / covden_sum / covden_win
+  - gwflow_coef
+  - hru_area
+  - hru_elev / hru_slope / hru_aspect / hru_type
+  - hru_percent_imperv / imperv_stor_max
+  - jh_coef
+  - rain_cbh_adj / snow_cbh_adj / tmax_cbh_adj / tmin_cbh_adj
+  - slowcoef_lin / fastcoef
+  - smidx_coef / smidx_exp
+  - soil_moist_max
+  - soil_rechr_max
+  - ssr2gw_rate
+  UNIT_SYSTEM:
+  - hru_area
+  - hru_elev / hru_slope / hru_aspect / hru_type
+  - temp_units, precip_units, runoff_units, elev_units
+  PHYSICS_OPTIONS:
+  - soil_type
+  BOUNDARY_CONDITIONS:
+  - ITMUNI
+  - MODFLOW
+  - initial groundwater heads
+  - initial snowpack water equivalent
+  - initial soil moisture / recharge-zone storage
+  - initial unsaturated-zone and gravity-reservoir storage
+  - model_mode
+  - modflow_time_zero
+  - ncascade, hru_up_id, hru_down_id, hru_segment, cascade_flg
+  - srunoff_module, strmflow_module, soilzone_module
+  - temp_module, precip_module, solrad_module, et_module
+  TEMPORAL_CONFIG:
+  - start_time / end_time
+  SPATIAL_DOMAIN:
+  - temp_units, precip_units, runoff_units, elev_units
+dependencies:
+  PRMS: []
+  MODFLOW:
+  - MODFLOW
+  SFR: []
+  LAK: []
+failure_patterns:
+- id: dt_001
+  stage: s4_forcing
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_002
+  stage: s4_forcing
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_003
+  stage: s4_forcing
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s2_soil
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: silent
+- id: dt_005
+  stage: s1_domain
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: s0_config
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_007
+  stage: s5_parameters
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: fatal
+- id: dt_008
+  stage: s5_parameters
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s6_run
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: fatal
+- id: dt_010
+  stage: s6_run
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: fatal
+- id: dt_011
+  stage: s6_run
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: degraded
+- id: dt_012
+  stage: s6_run
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s0_config
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_014
+  stage: s6_run
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_015
+  stage: s4_forcing
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_016
+  stage: s7_postprocess
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: s7_postprocess
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: s1_domain
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: silent
+calibration:
+  params:
+  - soil_moist_max
+  - soil_rechr_max
+  - ssr2gw_rate
+  - slowcoef_lin / fastcoef
+  - gwflow_coef
+  - smidx_coef / smidx_exp
+  - jh_coef
+  - rain_cbh_adj / snow_cbh_adj / tmax_cbh_adj / tmin_cbh_adj
+  - MODFLOW
+  - SFR
+  targets:
+  - basin_actet
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

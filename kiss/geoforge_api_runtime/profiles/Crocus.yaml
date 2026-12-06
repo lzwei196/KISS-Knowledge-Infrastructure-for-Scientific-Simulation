@@ -1,0 +1,620 @@
+schema: kimem-profile-0.1
+model: Crocus
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_forcing_preparation
+- s2_namelist_preparation
+- s3_init_ground_temperature
+- s4_execution
+- s5_output_analysis
+- s6_ensemble_and_assimilation
+operators:
+- path: tools/aggregate_to_basin.py
+  stage: null
+  function: spatial_processing
+- path: tools/compute_snow_scores.py
+  stage: null
+  function: validation
+- path: tools/configure_lap_deposition.py
+  stage: null
+  function: config_generation
+- path: tools/convert_forcing_to_crocus.py
+  stage: null
+  function: forcing_prep
+- path: tools/extract_safran_region.py
+  stage: null
+  function: output_processing
+- path: tools/init_ground_temperature.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_pro_output.py
+  stage: null
+  function: output_processing
+- path: tools/prepare_namelist.py
+  stage: null
+  function: config_generation
+- path: tools/run_croco_assimilation.py
+  stage: null
+  function: config_generation
+- path: tools/run_crocus.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_escroc_ensemble.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_postprocess.py
+  stage: null
+  function: forcing_prep
+- path: tools/select_physics_options.py
+  stage: null
+  function: config_generation
+- path: tools/validate_forcing_nc.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: air temperature
+  aliases: []
+  label: air temperature
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: ABSOLUTE temperature, not degC; physically valid range ~[200,320] K
+  source_kind: forcing
+- name: specific humidity
+  aliases: []
+  label: specific humidity
+  unit: kg/kg
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Specific (not relative) humidity
+  source_kind: forcing
+- name: scalar wind speed at UREF
+  aliases: []
+  label: scalar wind speed at UREF
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Must be floored >=0.5 m/s; several turbulence schemes divide by wind speed
+  source_kind: forcing
+- name: wind direction
+  aliases: []
+  label: wind direction
+  unit: deg from N
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: May be constant
+  source_kind: forcing
+- name: surface pressure
+  aliases: []
+  label: surface pressure
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Not hPa/kPa; valid range ~[40000,110000] Pa
+  source_kind: forcing
+- name: liquid precipitation rate
+  aliases: []
+  label: liquid precipitation rate
+  unit: kg/m2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Liquid fraction; must be partitioned from total precip
+  source_kind: forcing
+- name: solid precipitation rate
+  aliases: []
+  label: solid precipitation rate
+  unit: kg/m2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Solid fraction; partition threshold ~1 degC (1.5 degC maritime)
+  source_kind: forcing
+- name: downward longwave radiation
+  aliases: []
+  label: downward longwave radiation
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: direct shortwave radiation
+  aliases: []
+  label: direct shortwave radiation
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Must be slope-projected in the forcing when LSLOPE=.TRUE.
+  source_kind: forcing
+- name: diffuse shortwave radiation
+  aliases: []
+  label: diffuse shortwave radiation
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: atmospheric CO2 concentration
+  aliases: []
+  label: atmospheric CO2 concentration
+  unit: kg/m3
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Usually constant ~6.2e-4 kg/m3
+  source_kind: forcing
+- name: IMPWET1
+  aliases:
+  - IMPDRY1
+  label: BC wet/dry deposition flux
+  unit: g/m2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Black-carbon deposition; active only when NIMPUR>0 and TARTES enabled
+  source_kind: forcing
+- name: IMPWET2
+  aliases:
+  - IMPDRY2
+  label: dust wet/dry deposition flux
+  unit: g/m2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Mineral-dust deposition; LAP path only
+  source_kind: forcing
+- name: LAT
+  aliases:
+  - LON
+  label: point coordinates
+  unit: deg
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: ZS
+  aliases: []
+  label: surface elevation
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: UREF
+  aliases: []
+  label: wind reference height
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: ZREF
+  aliases: []
+  label: T/Q reference height
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: terrain aspect
+  aliases: []
+  label: terrain aspect
+  unit: deg from N
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: -1 for flat
+  source_kind: dataset_lookup
+- name: terrain slope angle
+  aliases: []
+  label: terrain slope angle
+  unit: deg from horizontal
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 0 for flat
+  source_kind: dataset_lookup
+- name: NIMPUR
+  aliases:
+  - XIMPURSNOW
+  label: number and initial concentration of LAP types
+  unit: g/g_of_snow
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: LWC
+  aliases:
+  - LAP
+  label: Initial per-layer snow profile
+  unit: mixed
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Preferred initial state for the start date; also persists MMP_VEG, SNAVA_HUDAT, SNAVA_LWCTV
+  source_kind: user_provided
+- name: TG
+  aliases: []
+  label: initial ground/soil temperature
+  unit: K
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Used when no PREP exists for the start date; climatological mean of Tair with no lapse/depth correction
+  source_kind: derived
+- name: CSNOWMETAMO
+  aliases: []
+  label: metamorphism scheme
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: B21 (default) / F06 / T07 / S-B / S-F; B92 obsolete, C13 unsupported
+  source_kind: user_provided
+- name: CSNOWRAD
+  aliases: []
+  label: radiative-transfer / albedo scheme
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: B92 (3-band empirical) or T17 (TARTES spectral; requires LSPECSNOW=.TRUE.)
+  source_kind: user_provided
+- name: CSNOWFALL
+  aliases: []
+  label: fresh-snow density scheme
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: V12 / S02 / A76 / P75 / NZE
+  source_kind: user_provided
+- name: CSNOWCOMP
+  aliases: []
+  label: compaction/settling scheme
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: B92 / T11 / S14
+  source_kind: user_provided
+- name: CSNOWCOND
+  aliases: []
+  label: thermal conductivity scheme
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Y81 / I02 / C11
+  source_kind: user_provided
+- name: CSNOWHOLD
+  aliases: []
+  label: liquid-water holding scheme
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: B92 / SPK / O04 / B02
+  source_kind: user_provided
+- name: CSNOWRES
+  aliases: []
+  label: snow turbulence/resistance scheme
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: DEF / RIL / M98; DEF omits the melt-stability fix
+  source_kind: user_provided
+- name: CSNOWDRIFT
+  aliases: []
+  label: wind-induced metamorphism / drift
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: NONE / DFLT / VI13 / GA01; must be NONE if SNOWPAPPUS active
+  source_kind: user_provided
+- name: LSLOPE
+  aliases: []
+  label: sloped-surface radiation handling
+  unit: logical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Assumes homogeneous infinite slope; direct SW must be slope-projected in forcing
+  source_kind: user_provided
+- name: output averaging window
+  aliases: []
+  label: output averaging window
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: PRO time labels the END of each window
+  source_kind: user_provided
+- name: XSNOWCRITHN
+  aliases: []
+  label: new-layer snowfall threshold
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Default 1e-3 m; below ~5e-4 m generates spurious layers
+  source_kind: user_provided
+- name: FRC_TIME_STP
+  aliases: []
+  label: forcing time step
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Typically 3600 or 10800; must equal the forcing time delta
+  source_kind: user_provided
+- name: DSN_T_ISBA
+  aliases: []
+  label: DSN_T_ISBA
+  unit: m
+  role: output
+  file: PRO_*.nc
+  metric: nse
+  rank: 2
+- name: WSN_T_ISBA
+  aliases: []
+  label: WSN_T_ISBA
+  unit: kg/m2
+  role: output
+  file: PRO_*.nc
+  metric: nse
+  rank: 1
+- name: TS_ISBA
+  aliases: []
+  label: TS_ISBA
+  unit: K
+  role: output
+  file: PRO_*.nc
+  metric: nse
+  rank: 3
+- name: ASN_ISBA
+  aliases: []
+  label: ASN_ISBA
+  unit: '1'
+  role: output
+  file: PRO_*.nc
+  metric: nse
+  rank: 4
+- name: SPEC_ALB
+  aliases: []
+  label: SPEC_ALB
+  unit: '1'
+  role: output
+  file: PRO_*.nc
+  metric: csi
+  rank: 5
+- name: RSN_VEG
+  aliases: []
+  label: RSN_VEG
+  unit: kg/m3
+  role: output
+  file: PRO_*.nc
+  metric: nse
+  rank: 6
+- name: SNOWIMP1
+  aliases: []
+  label: SNOWIMP1
+  unit: g/g
+  role: output
+  file: PRO_*.nc
+  metric: pbias
+  rank: 7
+decision_handles:
+  FORCING_SOURCE:
+  - IMPDRY1
+  - IMPDRY2
+  - IMPWET1
+  - IMPWET2
+  - air temperature
+  - atmospheric CO2 concentration
+  - diffuse shortwave radiation
+  - direct shortwave radiation
+  - downward longwave radiation
+  - liquid precipitation rate
+  - scalar wind speed at UREF
+  - solid precipitation rate
+  - specific humidity
+  - surface pressure
+  - wind direction
+  PARAMETER_SELECTION:
+  - LAT
+  - LON
+  - NIMPUR
+  - UREF
+  - XIMPURSNOW
+  - ZREF
+  - ZS
+  - terrain aspect
+  - terrain slope angle
+  BOUNDARY_CONDITIONS:
+  - CSNOWDRIFT
+  - LAP
+  - LSLOPE
+  - LWC
+  - TG
+  - XSNOWCRITHN
+  - output averaging window
+  PHYSICS_OPTIONS:
+  - CSNOWCOMP
+  - CSNOWCOND
+  - CSNOWFALL
+  - CSNOWHOLD
+  - CSNOWMETAMO
+  - CSNOWRAD
+  - CSNOWRES
+  TEMPORAL_CONFIG:
+  - FRC_TIME_STP
+dependencies:
+  DIR: []
+  SNOWIMP1:
+  - ASN_ISBA
+  - SNOWSSA
+  CSNOWRAD:
+  - WSN_T_ISBA
+  - ASN_ISBA
+  CSNOWCOMP:
+  - RSN_VEG
+  - DSN_T_ISBA
+  CSNOWMETAMO:
+  - RSN_VEG
+  CSNOWCOND:
+  - TS_ISBA
+  CSNOWRES:
+  - TS_ISBA
+failure_patterns:
+- id: dt_001
+  stage: s4_execution
+  failure_domain: missing_dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_003
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_005
+  stage: s1_forcing
+  failure_domain: physics_assumption
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_006
+  stage: s1_forcing
+  failure_domain: format_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_007
+  stage: s2_namelist
+  failure_domain: format_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_008
+  stage: s2_namelist
+  failure_domain: parameter_logic
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s2_namelist
+  failure_domain: numerical
+  root_cause: PARAMETER
+  regex: null
+  severity: degraded
+- id: dt_010
+  stage: s3_init_tg
+  failure_domain: missing_dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_011
+  stage: s4_execution
+  failure_domain: io_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_012
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: null
+  severity: fatal
+- id: dt_013
+  stage: s5_output
+  failure_domain: time_alignment
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s5_output
+  failure_domain: aggregation
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s4_execution
+  failure_domain: physics_assumption
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_016
+  stage: s4_execution
+  failure_domain: parameter_logic
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: s2_namelist
+  failure_domain: parameter_logic
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: s5_output
+  failure_domain: scoring
+  root_cause: UNIT
+  regex: null
+  severity: degraded
+- id: dt_019
+  stage: s4_execution
+  failure_domain: missing_dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_020
+  stage: s1_forcing
+  failure_domain: numerical
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_021
+  stage: s4_execution
+  failure_domain: io_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_022
+  stage: s2_namelist
+  failure_domain: deprecated_option
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks: []

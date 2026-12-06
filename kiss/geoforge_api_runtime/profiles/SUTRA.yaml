@@ -1,0 +1,469 @@
+schema: kimem-profile-0.1
+model: SUTRA
+ki_dir: <server-root>
+stages:
+- s1_grid_generation
+- s2_material_properties
+- s3_forcing_boundary_conditions
+- s5_input_deck_assembly
+- s6_execution
+- s7_output_analysis
+operators:
+- path: tools/build_sutra.py
+  stage: null
+  function: output_processing
+- path: tools/parse_sutra_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_sutra.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: QIN
+  aliases: []
+  label: Fluid source/sink rate at source nodes
+  unit: kg/s (UIN in kg/kg)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Time-varying source schedules are coded in the user-programmed BCTIME subroutine (usubs) or supplied via
+    the optional BCS file, not as plain deck data.
+  source_kind: user_provided
+- name: or energy
+  aliases: []
+  label: or energy
+  unit: kg/s (or J/s in energy mode)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: user_provided
+- name: RHOW0
+  aliases:
+  - URHOW0
+  - DRWDU
+  label: Reference fluid density and density-coupling coefficient
+  unit: kg/m^3 ; kg/kg ; (kg/m^3)/(kg/kg)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: rho = RHOW0 + DRWDU*(C - URHOW0); DRWDU=0 decouples flow from transport. Seawater DRWDU ~= 700 kg/m^3 per
+    kg/kg.
+  source_kind: calibrated
+- name: COMPFL
+  aliases:
+  - VISC0
+  - SIGMAW
+  - CW
+  label: Fluid compressibility, viscosity, molecular diffusivity, specific heat
+  unit: 1/Pa ; Pa*s ; m^2/s ; J/(kg*K)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: CW used only in energy-transport mode; in that mode viscosity follows a hardcoded pure-water T-correlation,
+    otherwise VISC0 is constant.
+  source_kind: calibrated
+- name: COMPMA
+  aliases:
+  - CS
+  - RHOS
+  label: Matrix compressibility, solid specific heat, solid grain density
+  unit: 1/Pa ; J/(kg*K) ; kg/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: PMAX
+  aliases:
+  - PMID
+  - PMIN
+  label: Permeability tensor per element
+  unit: m^2 ; degrees
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Anisotropy requires the three Euler angles; omitting them silently leaves principal axes aligned with the
+    global frame.
+  source_kind: calibrated
+- name: ALMAX
+  aliases:
+  - ALMID
+  - ALMIN
+  - ATMAX
+  - ATMID
+  - ATMIN
+  label: Longitudinal and transverse dispersivities per element
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: POR
+  aliases: []
+  label: Porosity per node
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: NONE
+  aliases:
+  - LINEAR
+  - FREUNDLICH
+  - LANGMUIR
+  label: Adsorption isotherm coefficients
+  unit: isotherm-dependent
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: residual saturation SWRES, air-entry AA, exponent VN
+  aliases: []
+  label: residual saturation SWRES, air-entry AA, exponent VN
+  unit: dimensionless ; m*s^2/kg ; dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Shipped example defaults SWRES=0.30, AA=5.0e-5, VN=2.0. Changing unsaturated hydraulics requires editing
+    usubs and recompiling; the deck only toggles IUNSAT and sets region indices.
+  source_kind: default
+- name: one value per node
+  aliases: []
+  label: one value per node
+  unit: Pa
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: mass fraction
+  aliases: []
+  label: mass fraction
+  unit: kg/kg (or degC in energy mode)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Initial water saturation field
+  aliases: []
+  label: Initial water saturation field
+  unit: dimensionless
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: PVEC
+  aliases:
+  - UVEC
+  - PM1
+  - UM1
+  - RCIT
+  - SW
+  label: Warm-start restart state
+  unit: mixed
+  role: input
+  group: initial_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: WARM
+  aliases: []
+  label: Simulation / transport mode keywords
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Internally selects ME=-1 (solute) vs ME=+1 (energy); solute and energy are mutually exclusive per run.
+  source_kind: user_provided
+- name: NN2
+  aliases:
+  - NN3
+  label: Mesh type and dimensionality
+  unit: node counts
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: DIRECT
+  aliases:
+  - GMRES
+  - BCG
+  label: Matrix solver choice
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: DIRECT needs NBI = true max half-bandwidth; switch to iterative for large 3-D meshes.
+  source_kind: user_provided
+- name: Time-control parameters and timestep schedule
+  aliases: []
+  label: Time-control parameters and timestep schedule
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: Output print selection and frequency; observation nodes
+  aliases: []
+  label: Output print selection and frequency; observation nodes
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Gx, Gy, Gz
+  aliases: []
+  label: Gx, Gy, Gz
+  unit: m/s^2
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Buoyancy term requires non-zero gravity aligned with the vertical for variable-density wedge formation.
+  source_kind: user_provided
+- name: PBC
+  aliases: []
+  label: Specified-pressure nodes
+  unit: Pa
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: UBC
+  aliases: []
+  label: Specified-concentration / specified-temperature nodes
+  unit: kg/kg (or degC)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Pressure
+  aliases: []
+  label: Pressure
+  unit: Pa
+  role: output
+  file: <case>.nod (and observation time series in <case>.obs)
+  metric: nse
+  rank: 2
+- name: Concentration
+  aliases: []
+  label: Concentration
+  unit: kg/kg (solute mass fraction)
+  role: output
+  file: <case>.nod (and observation time series in <case>.obs)
+  metric: nse
+  rank: 3
+- name: Temperature
+  aliases: []
+  label: Temperature
+  unit: degC
+  role: output
+  file: <case>.nod (and observation time series in <case>.obs)
+  metric: nse
+  rank: 1
+- name: Saturation
+  aliases: []
+  label: Saturation
+  unit: dimensionless
+  role: output
+  file: <case>.nod
+  metric: nse
+  rank: 4
+- name: DarcyVelocity
+  aliases: []
+  label: DarcyVelocity
+  unit: m/s
+  role: output
+  file: <case>.ele
+  metric: csi
+  rank: 5
+- name: MassBudget
+  aliases: []
+  label: MassBudget
+  unit: kg or J per time
+  role: output
+  file: <case>.smy and <case>.mmb
+  metric: pbias
+  rank: 6
+decision_handles:
+  FORCING_SOURCE:
+  - QIN
+  - or energy
+  PARAMETER_SELECTION:
+  - ALMAX
+  - ALMID
+  - ALMIN
+  - ATMAX
+  - ATMID
+  - ATMIN
+  - COMPFL
+  - COMPMA
+  - CS
+  - CW
+  - DRWDU
+  - FREUNDLICH
+  - LANGMUIR
+  - LINEAR
+  - NONE
+  - PMAX
+  - PMID
+  - PMIN
+  - POR
+  - RHOS
+  - RHOW0
+  - SIGMAW
+  - URHOW0
+  - VISC0
+  - residual saturation SWRES, air-entry AA, exponent VN
+  BOUNDARY_CONDITIONS:
+  - BCG
+  - DIRECT
+  - GMRES
+  - Gx, Gy, Gz
+  - Initial water saturation field
+  - NN2
+  - NN3
+  - Output print selection and frequency; observation nodes
+  - PBC
+  - UBC
+  - WARM
+  - mass fraction
+  - one value per node
+  TEMPORAL_CONFIG:
+  - PM1
+  - PVEC
+  - RCIT
+  - SW
+  - Time-control parameters and timestep schedule
+  - UM1
+  - UVEC
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: high
+- id: dt_002
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: high
+- id: dt_003
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: medium
+- id: dt_004
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: medium
+- id: dt_005
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: high
+- id: dt_006
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: high
+- id: dt_007
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: high
+- id: dt_008
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: high
+- id: dt_009
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: medium
+- id: dt_010
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: high
+- id: dt_011
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: medium
+- id: dt_012
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: medium
+- id: dt_013
+  stage: s2_material_properties
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s3_forcing_boundary_conditions
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s3_forcing_boundary_conditions
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_016
+  stage: s5_input_deck_assembly
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: s7_output_analysis
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_018
+  stage: s7_output_analysis
+  failure_domain: validation
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+calibration:
+  params:
+  - RHOW0
+  - COMPFL
+  - COMPMA
+  - PMAX
+  - ALMAX
+  - POR
+  - NONE
+  targets:
+  - Temperature
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

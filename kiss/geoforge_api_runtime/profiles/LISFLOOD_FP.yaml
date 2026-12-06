@@ -1,0 +1,362 @@
+schema: kimem-profile-0.1
+model: LISFLOOD-FP
+ki_dir: <server-root>
+stages:
+- s1_domain
+- s2_topobathy
+- s3_roughness
+- s4_forcing
+- s6_config
+- s7_execution
+operators:
+- path: tools/s1_domain/setup_lisflood_domain.py
+  stage: s1_domain
+  function: spatial_processing
+- path: tools/s2_topobathy/build_lisflood_dem.py
+  stage: s2_topobathy
+  function: spatial_processing
+- path: tools/s3_roughness/build_lisflood_manning.py
+  stage: s3_roughness
+  function: parameter_estimation
+- path: tools/s4_forcing/build_lisflood_boundary.py
+  stage: s4_forcing
+  function: output_processing
+- path: tools/s6_config/generate_lisflood_par.py
+  stage: s6_config
+  function: config_generation
+- path: tools/s7_execution/run_lisflood_fp.py
+  stage: s7_execution
+  function: config_generation
+- path: tools/s8_postprocess/extract_lisflood_results.py
+  stage: s8_postprocess
+  function: output_processing
+tracked_vars:
+- name: .bdy
+  aliases: []
+  label: .bdy
+  unit: m3/s (QVAR total discharge) or m (HVAR water level)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Referenced by name from .bci for QVAR/HVAR boundaries. First listed time must be 0; times must be strictly
+    monotonic increasing. Linear interpolation between pairs; first value held flat before the first listed time.
+    QVAR is in m3/s, not mm/day.
+  source_kind: forcing
+- name: RAINFALL
+  aliases: []
+  label: Spatially/temporally varying rainfall
+  unit: m/s (internal rain grid)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Pluvial-flooding driver; documentation-level path, routed by the kinematic-wave Routing module where the
+    momentum slope threshold RouteSfThresh is exceeded.
+  source_kind: forcing
+- name: DEM
+  aliases: []
+  label: DEMfile, .dem
+  unit: m elevation (projected) or coordinate units (geographic)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Static after load; defines flow paths, depth, and mass balance. South-to-north row order silently reverses
+    flow. NaN/undeclared NODATA cells act as infinite sinks and leak mass.
+  source_kind: dataset_lookup
+- name: fpfric uniform OR manningfile raster
+  aliases: []
+  label: fpfric uniform OR manningfile raster
+  unit: s m^(-1/3) (dimensionless Manning coefficient)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: fpfric and manningfile are mutually exclusive; if both given, the raster silently wins. Hardcoded default
+    FPn = 0.06 when neither given. Valid range ~0.015-0.5; n < 0.01 risks CFL collapse; acceleration solver guidance
+    n >= 0.03.
+  source_kind: calibrated
+- name: SGCbankfile, SGCwidthfile
+  aliases: []
+  label: SGCbankfile, SGCwidthfile
+  unit: m (bank elevation), m (channel width)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Optional SGC mode; both files required together (one missing aborts). Absence of both => pure 2D floodplain.
+    Selecting SGC silently forces the acceleration solver and disables adaptive_ts.
+  source_kind: dataset_lookup
+- name: gravity keyword
+  aliases: []
+  label: gravity keyword
+  unit: m/s2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Enters wave celerity sqrt(g h) and the CFL timestep; divg = 1/(2g) precomputed.
+  source_kind: default
+- name: startfile, .start
+  aliases: []
+  label: startfile, .start
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Absent => dry start. ch_start_h default initial channel depth = 2.0 m when SGC/channel active and startq
+    not used.
+  source_kind: user_provided
+- name: bcifile, .bci
+  aliases: []
+  label: bcifile, .bci
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: BC types FREE, HFIX (fixed level m), HVAR (named .bdy level), QFIX (fixed unit-width discharge), QVAR (named
+    .bdy total discharge), RAINFALL. Unknown direction code or BC type aborts the binary.
+  source_kind: user_provided
+- name: .par
+  aliases: []
+  label: .par
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Structural switch over the momentum scheme. Absent => legacy storage-cell solver (unstable on <10 m grids).
+    Solver keywords are entangled: ''hazard'' forces velocity output; ''SGCwidth'' forces acceleration + adaptive_ts
+    off; ''acceleration'' forces adaptive_ts/qlim off.'
+  source_kind: user_provided
+- name: sim_time, initial_tstep, massint, saveint, adaptoff, htol, depththresh
+  aliases: []
+  label: sim_time, initial_tstep, massint, saveint, adaptoff, htol, depththresh
+  unit: s (times), m (depth thresholds)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: sim_time sets duration; initial_tstep must satisfy CFL (<= 0.75 dx/sqrt(g h_max)); adaptoff fixes the timestep;
+    htol governs adaptive-dt collapse on near-dry domains; massint/saveint set diagnostic and raster output cadence.
+  source_kind: user_provided
+- name: water_depth
+  aliases: []
+  label: water_depth
+  unit: m
+  role: output
+  file: resroot-NNNN.wd (snapshot rasters), resroot.stage (gauges)
+  metric: nse
+  rank: 3
+- name: max_water_depth
+  aliases: []
+  label: max_water_depth
+  unit: m
+  role: output
+  file: resroot.max
+  metric: csi
+  rank: 4
+- name: flood_extent
+  aliases: []
+  label: flood_extent
+  unit: dimensionless (wet/dry mask, threshold ~0.01 m)
+  role: output
+  file: derived from resroot.max / resroot-NNNN.wd (cells with H > ~0.01 m)
+  metric: csi
+  rank: 1
+- name: time_of_max_depth
+  aliases: []
+  label: time_of_max_depth
+  unit: hr
+  role: output
+  file: resroot.maxtm
+  metric: csi
+  rank: 5
+- name: water_surface_elevation
+  aliases: []
+  label: water_surface_elevation
+  unit: m
+  role: output
+  file: resroot-NNNN.elev, resroot.stage
+  metric: nse
+  rank: 6
+- name: velocity
+  aliases: []
+  label: velocity
+  unit: m/s
+  role: output
+  file: resroot.velocity, resroot.Vx/.Vy
+  metric: nse
+  rank: 7
+- name: discharge
+  aliases: []
+  label: discharge
+  unit: m3/s
+  role: output
+  file: resroot.discharge, resroot.mass (Qout column)
+  metric: nse
+  rank: 2
+- name: mass_balance_residual
+  aliases: []
+  label: mass_balance_residual
+  unit: m3
+  role: output
+  file: resroot.mass (Verror column 11)
+  metric: null
+  rank: null
+decision_handles:
+  FORCING_SOURCE:
+  - .bdy
+  - RAINFALL
+  PARAMETER_SELECTION:
+  - DEM
+  - SGCbankfile, SGCwidthfile
+  - fpfric uniform OR manningfile raster
+  - gravity keyword
+  TEMPORAL_CONFIG:
+  - startfile, .start
+  UNIT_SYSTEM:
+  - bcifile, .bci
+  BOUNDARY_CONDITIONS:
+  - .par
+  - bcifile, .bci
+  - sim_time, initial_tstep, massint, saveint, adaptoff, htol, depththresh
+dependencies:
+  DEM: []
+failure_patterns:
+- id: dt_lf001
+  stage: s7_execution
+  failure_domain: io_path
+  root_cause: BUILD
+  regex: 'error while loading shared libraries: liblisflood.so'
+  severity: fatal
+- id: dt_lf002
+  stage: s7_execution
+  failure_domain: io_path
+  root_cause: IO_FORMAT
+  regex: Unable to (open|load)
+  severity: fatal
+- id: dt_lf007
+  stage: s6_config
+  failure_domain: io_path
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_lf015
+  stage: s6_config
+  failure_domain: io_path
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: fatal
+- id: dt_lf003
+  stage: s2_topobathy
+  failure_domain: file_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_lf004
+  stage: s4_forcing
+  failure_domain: boundary_condition
+  root_cause: RUNTIME
+  regex: '[Uu]nrecognized.*boundary'
+  severity: fatal
+- id: dt_lf005
+  stage: s4_forcing
+  failure_domain: boundary_condition
+  root_cause: PARAMETER
+  regex: ''
+  severity: silent
+- id: dt_lf014
+  stage: s4_forcing
+  failure_domain: boundary_condition
+  root_cause: NUMERICAL
+  regex: ''
+  severity: fatal
+- id: dt_lf006
+  stage: s6_config
+  failure_domain: solver_choice
+  root_cause: NUMERICAL
+  regex: ''
+  severity: degraded
+- id: dt_lf008
+  stage: s7_execution
+  failure_domain: timestep
+  root_cause: RUNTIME
+  regex: ''
+  severity: degraded
+- id: dt_lf012
+  stage: s6_config
+  failure_domain: timestep
+  root_cause: NUMERICAL
+  regex: NaN|nan
+  severity: fatal
+- id: dt_lf009
+  stage: s5_structures
+  failure_domain: subgrid_channel
+  root_cause: RUNTIME
+  regex: (SGCbank|SGCwidth).*Unable to (open|load)
+  severity: fatal
+- id: dt_lf010
+  stage: s8_postprocess
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_lf011
+  stage: s7_execution
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: Simulation finished
+  severity: runtime
+- id: dt_lf013
+  stage: s3_roughness
+  failure_domain: parameter
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_lf016
+  stage: s6_config
+  failure_domain: parameter
+  root_cause: OTHER
+  regex: ''
+  severity: runtime
+- id: dt_lf017
+  stage: s6_config
+  failure_domain: parameter
+  root_cause: OTHER
+  regex: ''
+  severity: runtime
+- id: dt_lf018
+  stage: s8_postprocess
+  failure_domain: postprocessing
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_lf019
+  stage: s4_forcing
+  failure_domain: boundary_condition
+  root_cause: OTHER
+  regex: Qin .* (cellsize|90|too large)
+  severity: silent
+- id: dt_lf020
+  stage: s8_postprocess
+  failure_domain: postprocessing
+  root_cause: OTHER
+  regex: (stage|WSE|water.?level).*(bias|offset|NSE).*(negative|mismatch)
+  severity: silent
+- id: dt_lf021
+  stage: s2_topobathy
+  failure_domain: domain_suitability
+  root_cause: OTHER
+  regex: (NSE.*negative|PBIAS.*(\+1[0-9]|\+2[0-9])).*(stage|WSE|level)
+  severity: degraded
+calibration:
+  params:
+  - fpfric uniform OR manningfile raster
+  targets:
+  - flood_extent
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

@@ -1,0 +1,424 @@
+schema: kimem-profile-0.1
+model: RothC
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_forcing
+- s2_soil_parameters
+- s3_crop_cover
+- s4_execution
+- s5_inverse_mode
+- s6_output_analysis
+- s7_sensitivity
+- s8_validation
+- s3b_carbon_inputs
+operators:
+- path: tools/_rothc_common.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_soil_params.py
+  stage: null
+  function: parameter_estimation
+- path: tools/compute_iom.py
+  stage: null
+  function: output_processing
+- path: tools/convert_forcing_to_rothc.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_rothc_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_grid.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_rothc.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_scenario.py
+  stage: null
+  function: forcing_prep
+- path: tools/sensitivity_analysis.py
+  stage: null
+  function: validation
+- path: tools/setup_carbon_inputs.py
+  stage: null
+  function: output_processing
+- path: tools/setup_crop_cover.py
+  stage: null
+  function: parameter_estimation
+- path: tools/solve_inverse.py
+  stage: null
+  function: forcing_prep
+- path: tools/validate_benchmarks.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: temperature
+  aliases: []
+  label: temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives fT = 47.9/(1+exp(106/(T+18.3))). Must be Celsius, not Kelvin; fT is set to NaN for any month below
+    -18.3 degC and the NaN propagates through xi into the ODE, corrupting the whole trajectory.
+  source_kind: forcing
+- name: precip
+  aliases: []
+  label: precip
+  unit: mm/month
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Feeds the topsoil moisture deficit (TSMD) and fW. Must be a monthly sum; supplying mm/day inflates SOC by
+    orders of magnitude.
+  source_kind: forcing
+- name: evaporation
+  aliases: []
+  label: evaporation
+  unit: mm/month
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Scaled by pE before the water balance M = precip - evaporation*pE. The convention (pan vs PET) must match
+    the pE coefficient or moisture stress is silently rescaled.
+  source_kind: forcing
+- name: clay
+  aliases: []
+  label: clay
+  unit: '% by weight'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Sole soil physical property in the kinetics. Sets max soil moisture deficit and the clay-dependent CO2/(BIO+HUM)
+    partition x=1.67*(1.85+1.60*exp(-0.0786*clay)). Realistic range [1,80]; formula diverges outside.
+  source_kind: dataset_lookup
+- name: soil_thickness
+  aliases: []
+  label: soil_thickness
+  unit: cm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Topsoil layer depth. max_smd is scaled by soil_thickness/23, where 23 cm is a hardcoded Rothamsted reference
+    depth inconsistent with the 25 cm default.
+  source_kind: default
+- name: DR
+  aliases: []
+  label: DR
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Decomposable/Resistant plant-material ratio; splits incoming litter via gamma=DR/(1+DR). ~1.44 agroecosystem,
+    ~0.67 woodland, ~0.25 unimproved grass.
+  source_kind: calibrated
+- name: pE
+  aliases: []
+  label: pE
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Evaporation-to-water-balance coefficient: 0.75 for open-pan evaporation, 1.0 for Penman-Monteith PET /
+    reference ET. Must be set consistently with the evaporation array type.'
+  source_kind: default
+- name: ks
+  aliases: []
+  label: ks
+  unit: yr^-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Canonical Coleman & Jenkinson 1996 per-pool first-order decay constants. ks[4] (IOM) must remain 0 or the
+    inert pool drifts.
+  source_kind: calibrated
+- name: farmyard_manure
+  aliases: []
+  label: farmyard_manure
+  unit: Mg C/ha/yr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: FYM input, hard-coded 49/49/2 split to DPM/RPM/HUM in this port (not configurable as in Fortran RothC).
+  source_kind: user_provided
+- name: C0
+  aliases: []
+  label: C0
+  unit: Mg C/ha
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Cold-start places all C in IOM with other pools zero; DPM/RPM/BIO/HUM are equilibrated by long spinup. IOM
+    must not exceed total SOC or other pools start negative. (The Falloon-1998 IOM precompute is a wrapper convenience,
+    not model source.)
+  source_kind: user_provided
+- name: input_carbon
+  aliases: []
+  label: input_carbon
+  unit: Mg C/ha/yr
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Annual plant-litter C input partitioned DPM/RPM by DR. Zero/omitted input collapses SOC to IOM only; an
+    over-long array is silently summed to a scalar total inside get_input_flux, decoupling input timing.
+  source_kind: user_provided
+- name: bare
+  aliases: []
+  label: bare
+  unit: 0/1 flag
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Bare months divide max_smd by 1.8 (faster drying). 'Bare' = no live canopy, not no residue. Must be exactly
+    length 12 (tiled); a wrong length silently breaks the moisture mask.
+  source_kind: user_provided
+- name: years
+  aliases: []
+  label: years
+  unit: yr (integer)
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Simulation length; >=500 yr is the spinup horizon to equilibrate the active pools. >=50 needed to avoid
+    IC-dominated output.
+  source_kind: user_provided
+- name: total_SOC
+  aliases: []
+  label: total_SOC
+  unit: Mg C/ha
+  role: output
+  file: compute() DataFrame row-sum (DPM+RPM+BIO+HUM+IOM)
+  metric: pbias
+  rank: 1
+- name: DPM
+  aliases: []
+  label: DPM
+  unit: Mg C/ha
+  role: output
+  file: compute() DataFrame column DPM
+  metric: pbias
+  rank: 3
+- name: RPM
+  aliases: []
+  label: RPM
+  unit: Mg C/ha
+  role: output
+  file: compute() DataFrame column RPM
+  metric: pbias
+  rank: 4
+- name: BIO
+  aliases: []
+  label: BIO
+  unit: Mg C/ha
+  role: output
+  file: compute() DataFrame column BIO
+  metric: pbias
+  rank: 5
+- name: HUM
+  aliases: []
+  label: HUM
+  unit: Mg C/ha
+  role: output
+  file: compute() DataFrame column HUM
+  metric: pbias
+  rank: 6
+- name: CO2_efflux
+  aliases: []
+  label: CO2_efflux
+  unit: Mg C/ha per step
+  role: output
+  file: derived (not a native DataFrame column; mass balance on pool decay)
+  metric: nse
+  rank: 7
+- name: delta_SOC
+  aliases: []
+  label: delta_SOC
+  unit: Mg C/ha/yr
+  role: output
+  file: derived (annual difference of total_SOC)
+  metric: pbias
+  rank: 2
+decision_handles:
+  FORCING_SOURCE:
+  - evaporation
+  - precip
+  - temperature
+  PARAMETER_SELECTION:
+  - DR
+  - clay
+  - farmyard_manure
+  - ks
+  - pE
+  - soil_thickness
+  BOUNDARY_CONDITIONS:
+  - C0
+  - bare
+  - input_carbon
+  TEMPORAL_CONFIG:
+  - years
+dependencies: {}
+failure_patterns:
+- id: ROTHC_001
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: ROTHC_002
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: critical
+- id: ROTHC_003
+  stage: null
+  failure_domain: build_error
+  root_cause: BUILD
+  regex: null
+  severity: critical
+- id: ROTHC_004
+  stage: null
+  failure_domain: silent_error
+  root_cause: INITIALIZATION
+  regex: null
+  severity: critical
+- id: ROTHC_005
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: high
+- id: ROTHC_006
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: high
+- id: ROTHC_007
+  stage: null
+  failure_domain: model_fidelity
+  root_cause: INITIALIZATION
+  regex: null
+  severity: critical
+- id: ROTHC_008
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: ROTHC_009
+  stage: null
+  failure_domain: runtime_error
+  root_cause: INITIALIZATION
+  regex: null
+  severity: high
+- id: ROTHC_011
+  stage: null
+  failure_domain: format_error
+  root_cause: UNIT
+  regex: null
+  severity: high
+- id: ROTHC_012
+  stage: null
+  failure_domain: runtime_error
+  root_cause: NUMERICAL
+  regex: null
+  severity: critical
+- id: ROTHC_013
+  stage: null
+  failure_domain: numerics
+  root_cause: PARAMETER
+  regex: null
+  severity: critical
+- id: ROTHC_020
+  stage: null
+  failure_domain: silent_error
+  root_cause: INITIALIZATION
+  regex: null
+  severity: medium
+- id: ROTHC_014
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: high
+- id: ROTHC_015
+  stage: null
+  failure_domain: model_fidelity
+  root_cause: OTHER
+  regex: null
+  severity: medium
+- id: ROTHC_024
+  stage: null
+  failure_domain: model_fidelity
+  root_cause: OTHER
+  regex: null
+  severity: medium
+- id: ROTHC_017
+  stage: null
+  failure_domain: config_error
+  root_cause: UNIT
+  regex: null
+  severity: high
+- id: ROTHC_018
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: high
+- id: ROTHC_019
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: medium
+- id: ROTHC_016
+  stage: null
+  failure_domain: silent_error
+  root_cause: COUPLING
+  regex: null
+  severity: medium
+- id: ROTHC_021
+  stage: null
+  failure_domain: coupling_error
+  root_cause: COUPLING
+  regex: null
+  severity: medium
+- id: ROTHC_022
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: medium
+- id: ROTHC_023
+  stage: null
+  failure_domain: data_error
+  root_cause: NUMERICAL
+  regex: null
+  severity: medium
+- id: ROTHC_010
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: high
+calibration:
+  params:
+  - DR
+  - ks
+  targets:
+  - total_SOC
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

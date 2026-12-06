@@ -114,12 +114,14 @@ _SKIP_GLOBS = ("!__pycache__", "!*.pyc", "!*.pyo", "!*.bak*", "!*.orig*", "!*.ba
 
 #: where the server keeps its own ripgrep (static build, copied at install); then PATH, then the
 #: copy that ships with the Kimi CLI
-RG_PLACES = ("/mnt/disk1/Hydrocraft_server/tools/ripgrep/rg",)
+RG_PLACES: tuple[str, ...] = ()
 
 
 def ripgrep() -> str | None:
-    for c in (os.environ.get("GEOFORGE_RG"), *RG_PLACES, shutil.which("rg"),
-              str(Path.home() / ".kimi-code" / "bin" / "rg")):
+    exe = "rg.exe" if os.name == "nt" else "rg"
+    bundled = str(Path(__file__).resolve().parents[2] / "tools" / "ripgrep" / exe)
+    for c in (os.environ.get("GEOFORGE_RG"), bundled, *RG_PLACES, shutil.which("rg"),
+              str(Path.home() / ".kimi-code" / "bin" / exe)):
         if c and os.path.isfile(c) and os.access(c, os.X_OK):
             return c
     return None
@@ -441,3 +443,204 @@ def check_seen(path: Path, display: str) -> None:
     st = path.stat()
     if (st.st_mtime_ns, st.st_size) != was:
         raise FileToolError(f"{display} changed since you last read it; read it again, then edit")
+
+
+# ------------------------------------------------------------------- long output
+# DeepSeek Harness packages/spill/spill-policy (index.ts, retention.ts, notice.ts) and
+# spill-local/store.ts: a long tool result is saved whole to a private per-turn folder (not the
+# project); the model sees the start, the end, and a "_tool_output/<name>" path that only this
+# turn's read and search tools map to that folder.
+
+SPILL_DIR = "_tool_output"
+SPILL_OVER = 20_000          # characters; a longer result is saved and shortened
+SPILL_HEAD = 6_000
+SPILL_TAIL = 12_000
+SPILL_FILE_MAX = 4_000_000   # characters saved at most per file (and 4,500,000 bytes: ripgrep reads <= 5 MB)
+SPILL_FILE_BYTES = 4_500_000
+SPILL_READ_BYTES = 40_000    # one read of a saved file (the project read gives 120,000)
+SPILL_FILES_MAX = 40         # saved files per turn
+SPILL_ROOT_NAME = "geoforge-spill"   # one parent in the temp folder, owned by us, mode 0700
+#: tools that already page their own output (DSH skips its `read` tool the same way)
+SPILL_SKIP = frozenset({
+    "read_ki_file", "read_project_file", "read_work_file", "search_files",
+    "list_ki_files", "list_project_files", "list_work_files", "read_conversation",
+})
+_SPILL_TURN = re.compile(r"(\d+)-[0-9a-f]{8}")   # <pid>-<random>: one folder per turn
+
+
+def keep_ends(text: str, limit: int, head_share: float = 0.2) -> str:
+    """About ``limit`` characters: the start and the end, with a line saying what was cut."""
+    if len(text) <= limit:
+        return text
+    if limit <= 0:
+        return f"[... {len(text):,} characters cut here ...]"
+    head = int(limit * head_share)
+    tail = limit - head
+    return (text[:head] + f"\n[... {len(text) - head - tail:,} characters cut here ...]\n"
+            + text[-tail:])
+
+
+def _readable_copy(text: str) -> tuple[str, bool]:
+    """Lone "\r" (progress bars) -> "\n"; lines over READ_MAX_LINE split so every part can be read."""
+    text = re.sub(r"\r(?!\n)", "\n", text)
+    if not any(len(ln) > READ_MAX_LINE for ln in text.split("\n")):
+        return text, False
+    out = []
+    for ln in text.split("\n"):
+        while len(ln) > READ_MAX_LINE:
+            out.append(ln[:READ_MAX_LINE])
+            ln = ln[READ_MAX_LINE:]
+        out.append(ln)
+    return "\n".join(out), True
+
+
+def _pid_alive(pid: int) -> bool:
+    if pid == os.getpid():
+        return True
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except (PermissionError, OSError):
+        return True                   # exists (or cannot tell): keep it
+    return True
+
+
+def _spill_parent(tmp: Path) -> Path | None:
+    """``<tmp>/geoforge-spill``: a real folder, ours, closed to others; else None (fail closed)."""
+    d = tmp / SPILL_ROOT_NAME
+    try:
+        d.mkdir(mode=0o700, exist_ok=True)
+        st = os.lstat(d)
+    except OSError:
+        return None
+    import stat as _stat
+    if not _stat.S_ISDIR(st.st_mode) or (st.st_mode & 0o077):
+        return None
+    if hasattr(os, "getuid") and st.st_uid != os.getuid():
+        return None
+    return d
+
+
+def _sweep_dead(parent: Path) -> None:
+    """Delete folders of turns whose process is gone (killed before it could clean up)."""
+    try:
+        entries = list(os.scandir(parent))
+    except OSError:
+        return
+    for e in entries:
+        m = _SPILL_TURN.fullmatch(e.name)
+        if m and e.is_dir(follow_symlinks=False) and not _pid_alive(int(m.group(1))):
+            shutil.rmtree(e.path, ignore_errors=True)
+
+
+class Spill:
+    """One turn's saved outputs. ``shorten`` per tool result; ``resolve`` for the read and search
+    tools; ``close`` when the turn ends. ``reader`` is the tool that reads the file back
+    (None: results are left as they are), ``where`` the search_files value for it."""
+
+    def __init__(self, reader: str | None, where: str | None = None, *, search: bool = True,
+                 tmp: Path | None = None):
+        if os.name == "nt":
+            # review s3: Windows has no 0700 mode bits and os.kill(pid, 0) is not a liveness probe;
+            # until the desktop port adds an ACL-aware folder check, results stay as they are
+            reader = None
+        self.reader, self.where, self.search = reader, where, search
+        self.tmp = tmp
+        self.tag = os.urandom(3).hex()           # in every shown name: an old turn's name never matches
+        self.base: Path | None = None            # <private tmp>/ ; files in base/_tool_output/
+        self.saved: dict[str, Path] = {}
+        self.count = 0
+
+    def _folder(self) -> Path | None:
+        if self.base is None:
+            import tempfile
+            parent = _spill_parent(Path(self.tmp or tempfile.gettempdir()))
+            if parent is None:
+                return None
+            _sweep_dead(parent)
+            base = parent / f"{os.getpid()}-{os.urandom(4).hex()}"
+            try:
+                base.mkdir(mode=0o700)
+                self.base = base
+                (base / SPILL_DIR).mkdir(mode=0o700)
+            except OSError:
+                return None
+        d = self.base / SPILL_DIR
+        return d if d.is_dir() and not d.is_symlink() else None
+
+    def close(self) -> None:
+        if self.base is not None:
+            shutil.rmtree(self.base, ignore_errors=True)
+        self.saved.clear()
+
+    def resolve(self, rel: str) -> Path | None:
+        """The private file or folder for "_tool_output[/<name>]" of THIS turn, else None."""
+        r = str(rel or "").replace("\\", "/").strip().strip("/")
+        if r != SPILL_DIR and not r.startswith(SPILL_DIR + "/"):
+            return None
+        if r == SPILL_DIR:
+            return self.base / SPILL_DIR if self.base is not None else None
+        return self.saved.get(r[len(SPILL_DIR) + 1:])
+
+    def _save(self, tool: str, text: str) -> tuple[str | None, str]:
+        """Write the text; return (path shown to the model, note) or (None, reason)."""
+        if len(self.saved) >= SPILL_FILES_MAX:
+            return None, f"This turn already saved {SPILL_FILES_MAX} long outputs, so this one was not saved."
+        d = self._folder()
+        if d is None:
+            return None, "The full text could not be saved."
+        self.count += 1
+        safe = re.sub(r"[^a-z0-9_]", "_", tool.lower())[:40] or "tool"
+        name = f"{self.tag}-{self.count:03d}-{safe}.txt"
+        kept = keep_ends(text, SPILL_FILE_MAX)
+        lone_cr = re.search(r"\r(?!\n)", kept) is not None
+        body, split = _readable_copy(kept)
+        cut = len(text) > SPILL_FILE_MAX
+        while len(body.encode("utf-8", "replace")) > SPILL_FILE_BYTES:     # wide characters
+            body, cut = keep_ends(body, int(len(body) * 0.9)), True
+        flags = (os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+                 | getattr(os, "O_BINARY", 0))
+        try:
+            fd = os.open(d / name, flags, 0o600)
+            with os.fdopen(fd, "w", encoding="utf-8", errors="replace", newline="") as f:
+                f.write(body)
+        except OSError:
+            return None, "The full text could not be saved."
+        self.saved[name] = d / name
+        self.lines = body.count("\n") + (not body.endswith("\n"))
+        notes = []
+        if lone_cr:
+            notes.append("lone carriage returns (progress lines) are line breaks")
+        if cut:
+            notes.append(f"the middle was cut to keep {len(body):,} characters")
+        if split:
+            notes.append(f"lines longer than {READ_MAX_LINE:,} characters are split into parts")
+        return f"{SPILL_DIR}/{name}", ("In the saved copy " + " and ".join(notes)
+                                       + f"; it has {self.lines:,} lines. ") if notes else ""
+
+    def shorten(self, tool: str, text: str) -> str:
+        if (self.reader is None or not isinstance(text, str) or len(text) <= SPILL_OVER
+                or tool in SPILL_SKIP):
+            return text
+        head = text[:SPILL_HEAD]
+        cut = head.rfind("\n")
+        if cut >= SPILL_HEAD - 1000:
+            head = head[:cut + 1]
+        tail = text[-SPILL_TAIL:]
+        cut = tail.find("\n")
+        if 0 <= cut < 1000:
+            tail = tail[cut + 1:]
+        left = len(text) - len(head) - len(tail)
+        lines = text.count("\n") + (not text.endswith("\n"))
+        rel, note = self._save(tool, text)
+        if rel is None:
+            where = note + " Ask for less output (a narrower command or a smaller range) if you need the middle."
+        else:
+            find = (f" or find lines with search_files (where=\"{self.where}\", path=\"{rel}\", "
+                    "pattern=...)") if self.search else ""
+            where = (f"The text is saved as {rel}. {note}Read parts with {self.reader} "
+                     f"(path=\"{rel}\", offset, limit){find}. It is deleted when this turn ends.")
+        return (f"{head}\n[... {left:,} characters left out here ...]\n{tail}\n\n"
+                f"(This result is {len(text):,} characters, {lines:,} lines; only the start and the end "
+                f"are shown. {where})")

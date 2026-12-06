@@ -1,0 +1,97 @@
+schema: kimem-profile-0.1
+model: aiohttp_xarray
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/__init__.py
+  stage: null
+  function: other
+- path: tools/build_app.py
+  stage: null
+  function: config_generation
+- path: tools/client_middleware.py
+  stage: null
+  function: config_generation
+- path: tools/client_request.py
+  stage: null
+  function: parameter_estimation
+- path: tools/cookie_jar.py
+  stage: null
+  function: config_generation
+- path: tools/multipart_parse.py
+  stage: null
+  function: forcing_prep
+- path: tools/multipart_upload.py
+  stage: null
+  function: other
+- path: tools/parse_response.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_server.py
+  stage: null
+  function: validation
+- path: tools/run_tests.py
+  stage: null
+  function: validation
+- path: tools/server_middleware.py
+  stage: null
+  function: config_generation
+- path: tools/static_files.py
+  stage: null
+  function: other
+- path: tools/tracing_config.py
+  stage: null
+  function: parameter_estimation
+- path: tools/websocket_client.py
+  stage: null
+  function: other
+- path: tools/websocket_server.py
+  stage: null
+  function: config_generation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: aiohttp_session_closed
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: aiohttp_session_bound_to_different_loop
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: aiohttp_handler_not_async_response
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: aiohttp_request_data_and_json_conflict
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: aiohttp_websocket_not_prepared
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: false
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

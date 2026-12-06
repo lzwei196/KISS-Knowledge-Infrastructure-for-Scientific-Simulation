@@ -1,0 +1,594 @@
+schema: kimem-profile-0.1
+model: CaMa_Flood
+ki_dir: <server-root>
+stages:
+- s0_preflight
+- s0_preflight
+- s1_prepare_runoff
+- s1_prepare_runoff
+- s2_configure_basin
+- s2_configure_basin
+- s3_execute_cama
+- s3_execute_cama
+- s4_postprocess
+- s4_postprocess
+operators:
+- path: tools/calib_run.py
+  stage: null
+  function: validation
+- path: tools/configure_simulation.py
+  stage: null
+  function: spatial_processing
+- path: tools/gfd_flood_obs.py
+  stage: null
+  function: validation
+- path: tools/parse_cama_output.py
+  stage: null
+  function: output_processing
+- path: tools/prepare_runoff_input.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_cama.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: lateral surface runoff
+  aliases: []
+  label: lateral surface runoff
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Primary external driver. Model converts mm/day to m3/s internally using per-cell catchment area via the
+    input matrix; runoff MUST NOT be pre-converted to m3/s. Interpolated to river-network cells by the input matrix
+    (CMF_FORCING).
+  source_kind: forcing
+- name: baseflow
+  aliases: []
+  label: baseflow
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Consumed only when LROSPLIT is enabled; otherwise total runoff is treated as a single field. Routed to river/groundwater
+    reservoir depending on LGDWDLY.
+  source_kind: forcing
+- name: potential water evaporation
+  aliases: []
+  label: potential water evaporation
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional open-water evaporation forcing, active only when LWEVAP is set; extracts water from open-water/floodplain
+    storage.
+  source_kind: forcing
+- name: PMANRIV
+  aliases: []
+  label: river channel Manning's n
+  unit: s m^-1/3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default 0.03 hardcoded in cmf_ctrl_nmlist_mod before namelist override. Primary calibration lever; higher
+    n slows flow, increases peak attenuation and lag.
+  source_kind: calibrated
+- name: PMANFLD
+  aliases: []
+  label: floodplain Manning's n
+  unit: s m^-1/3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default 0.10, hardcoded scalar used directly in the floodplain local-inertial momentum equation; not spatially
+    distributed.
+  source_kind: default
+- name: next-downstream cell
+  aliases: []
+  label: next-downstream cell
+  unit: cell index
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Upstream-downstream flow-direction map defining routing; derived from MERIT-Hydro-based map.
+  source_kind: dataset_lookup
+- name: unit-catchment area
+  aliases: []
+  label: unit-catchment area
+  unit: m2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: cell elevation
+  aliases: []
+  label: cell elevation
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: distance to downstream cell
+  aliases: []
+  label: distance to downstream cell
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Sets the slope length term in the local-inertial momentum equation and bounds the CFL adaptive time step.
+  source_kind: dataset_lookup
+- name: river channel length
+  aliases: []
+  label: river channel length
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: sub-grid floodplain height profile
+  aliases: []
+  label: sub-grid floodplain height profile
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Sub-grid topographic profile used to diagnose flooded depth/area/fraction from storage (Yamazaki 2011).
+  source_kind: dataset_lookup
+- name: river channel width
+  aliases: []
+  label: river channel width
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Set as empirical power law of climatological mean discharge Q (W = WC*Q^WP, WC=2.50, WP=0.60, WMIN=5.0 m)
+    during map preparation.
+  source_kind: calibrated
+- name: river channel bank height / depth
+  aliases: []
+  label: river channel bank height / depth
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Set as empirical power law of climatological mean discharge Q (H = HC*Q^HP, HC=0.10, HP=0.50, HMIN=1.0 m).
+  source_kind: calibrated
+- name: PCADP
+  aliases: []
+  label: CFL adaptive time-step coefficient
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default 0.7; DT_MIN = PCADP*dist/sqrt(g*depth) sets inner sub-step from minimum CFL across all cells.
+  source_kind: default
+- name: PDSTMTH
+  aliases: []
+  label: river-mouth downstream distance
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default 10000 m; assumed downstream distance at river-mouth cells, controlling mouth slope and mouth-cell
+    CFL.
+  source_kind: default
+- name: river channel storage
+  aliases: []
+  label: river channel storage
+  unit: m3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Carried between time steps. Empty initial storage makes first-year results unreliable; 1-2 spin-up iterations
+    of the first year recommended.
+  source_kind: user_provided
+- name: floodplain storage
+  aliases: []
+  label: floodplain storage
+  unit: m3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: downstream sea-level / ocean boundary
+  aliases: []
+  label: downstream sea-level / ocean boundary
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Sets tidal/sea-surface elevation at outlets when enabled; otherwise a default fixed sea level is assumed.
+  source_kind: user_provided
+- name: LADPSTP
+  aliases:
+  - LKINE
+  - LSLPMIX
+  - LFLDOUT
+  - LPTHOUT
+  label: flow-solver selection
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Structural switches selecting local-inertial (default) vs kinematic-wave vs slope-mixed routing, enabling
+    floodplain outflow, and enabling bifurcation pathways.
+  source_kind: user_provided
+- name: LDAMOUT
+  aliases:
+  - LLEVEE
+  - LGDWDLY
+  - LROSPLIT
+  - LWEVAP
+  label: optional sub-model activation
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Enable reservoir operation, levee scheme, groundwater delay, runoff split, and open-water evaporation respectively;
+    all off by default.
+  source_kind: user_provided
+- name: outer time step DT and I/O frequency
+  aliases: []
+  label: outer time step DT and I/O frequency
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Default DT=86400 s; DT must be a multiple of 60 (model counts time in minutes), enforced with STOP 9 in
+    CMF_CONFIG_CHECK.
+  source_kind: user_provided
+- name: outflw
+  aliases: []
+  label: outflw
+  unit: m3/s
+  role: output
+  file: o_outflw{YYYY}.nc
+  metric: nse
+  rank: 1
+- name: rivout
+  aliases: []
+  label: rivout
+  unit: m3/s
+  role: output
+  file: o_rivout{YYYY}.nc
+  metric: nse
+  rank: 2
+- name: rivdph
+  aliases: []
+  label: rivdph
+  unit: m
+  role: output
+  file: o_rivdph{YYYY}.nc
+  metric: nse
+  rank: 4
+- name: sfcelv
+  aliases: []
+  label: sfcelv
+  unit: m
+  role: output
+  file: o_sfcelv{YYYY}.nc
+  metric: nse
+  rank: 3
+- name: flddph
+  aliases: []
+  label: flddph
+  unit: m
+  role: output
+  file: o_flddph{YYYY}.nc
+  metric: csi
+  rank: 5
+- name: fldfrc
+  aliases: []
+  label: fldfrc
+  unit: '-'
+  role: output
+  file: o_fldfrc{YYYY}.nc
+  metric: csi
+  rank: 6
+- name: fldare
+  aliases: []
+  label: fldare
+  unit: m2
+  role: output
+  file: o_fldare{YYYY}.nc
+  metric: nse
+  rank: 7
+- name: rivvel
+  aliases: []
+  label: rivvel
+  unit: m/s
+  role: output
+  file: o_rivvel{YYYY}.nc
+  metric: nse
+  rank: 8
+- name: rivsto
+  aliases: []
+  label: rivsto
+  unit: m3
+  role: output
+  file: o_rivsto{YYYY}.nc
+  metric: nse
+  rank: 9
+decision_handles:
+  UNIT_SYSTEM:
+  - lateral surface runoff
+  FORCING_SOURCE:
+  - baseflow
+  - lateral surface runoff
+  - potential water evaporation
+  PARAMETER_SELECTION:
+  - PCADP
+  - PDSTMTH
+  - PMANFLD
+  - PMANRIV
+  - cell elevation
+  - distance to downstream cell
+  - next-downstream cell
+  - river channel bank height / depth
+  - river channel length
+  - river channel width
+  - sub-grid floodplain height profile
+  - unit-catchment area
+  BOUNDARY_CONDITIONS:
+  - LADPSTP
+  - LFLDOUT
+  - LKINE
+  - LPTHOUT
+  - LSLPMIX
+  - downstream sea-level / ocean boundary
+  - floodplain storage
+  - river channel storage
+  PHYSICS_OPTIONS:
+  - LDAMOUT
+  - LGDWDLY
+  - LLEVEE
+  - LROSPLIT
+  - LWEVAP
+  TEMPORAL_CONFIG:
+  - outer time step DT and I/O frequency
+dependencies:
+  PMANRIV: []
+failure_patterns:
+- id: dt_001
+  stage: s3_execution
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s0_preflight
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s1_prepare_runoff
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_004
+  stage: s1_prepare_runoff
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_005
+  stage: s1_prepare_runoff
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: s1_prepare_runoff
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: s2_configuration
+  failure_domain: grid_coupling
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s2_configuration
+  failure_domain: grid_coupling
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s1_prepare_runoff
+  failure_domain: grid_coupling
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+- id: dt_010
+  stage: s1_prepare_runoff
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_cama_012
+  stage: s2_configuration
+  failure_domain: data_shape
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_011
+  stage: s2_configuration
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_012
+  stage: s2_configuration
+  failure_domain: grid_coupling
+  root_cause: SPATIAL
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s2_configuration
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s2_configuration
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_015
+  stage: s2_configuration
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_016
+  stage: s4_postprocess
+  failure_domain: initial_conditions
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: s4_postprocess
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: s_calibration
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: null
+  severity: silent
+- id: dt_019
+  stage: s_calibration
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_020
+  stage: s4_postprocess
+  failure_domain: validation
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_021
+  stage: s_calibration
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_cama_001
+  stage: s3_execution
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_cama_002
+  stage: s2_configuration
+  failure_domain: grid_coupling
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_cama_003
+  stage: s2_configuration
+  failure_domain: grid_coupling
+  root_cause: SPATIAL
+  regex: null
+  severity: silent
+- id: dt_cama_004
+  stage: s2_configuration
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_cama_005
+  stage: s2_configuration
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_cama_006
+  stage: s1_prepare_runoff
+  failure_domain: grid_coupling
+  root_cause: UNIT
+  regex: null
+  severity: degraded
+- id: dt_cama_007
+  stage: s2_configuration
+  failure_domain: grid_coupling
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_cama_008
+  stage: s2_configuration
+  failure_domain: grid_coupling
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_cama_009
+  stage: s1_prepare_runoff
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_cama_010
+  stage: s2_configuration
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_cama_011
+  stage: s2_configuration
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_cama_013
+  stage: s2_configuration
+  failure_domain: grid_coupling
+  root_cause: SPATIAL
+  regex: null
+  severity: degraded
+- id: dt_cama_014
+  stage: s1_prepare_runoff
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_cama_015
+  stage: s4_postprocess
+  failure_domain: grid_coupling
+  root_cause: PARAMETER
+  regex: null
+  severity: silent
+- id: dt_cama_016
+  stage: s4_postprocess
+  failure_domain: configuration
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+calibration:
+  params:
+  - runoff_scale
+  - manning_river
+  - manning_flood
+  - rivwth_scale
+  - rivhgt_scale
+  - fldhgt_scale
+  targets:
+  - outflw
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: true
+fallbacks: []

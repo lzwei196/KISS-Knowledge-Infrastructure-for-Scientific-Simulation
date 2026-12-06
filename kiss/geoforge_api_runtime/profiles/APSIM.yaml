@@ -1,0 +1,555 @@
+schema: kimem-profile-0.1
+model: APSIM
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_domain_setup
+- s2_weather_preparation
+- s3_simulation_assembly
+- s4_execution
+- s5_output_parsing
+- s6_validation
+- s7_calibration
+operators:
+- path: tools/build_apsimx.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_met.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_soil.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_output.py
+  stage: null
+  function: unit_conversion
+- path: tools/run_apsim.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: radn
+  aliases: []
+  label: radn
+  unit: MJ/m^2/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives biomass via RUE x intercepted radiation; APSIM reads each value as MJ/m^2 (W/m^2 or J/m^2/day cause
+    10-50x biomass error).
+  source_kind: forcing
+- name: maxt
+  aliases: []
+  label: maxt
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Thermal time uses 3-hourly temps interpolated from daily max/min.
+  source_kind: forcing
+- name: mint
+  aliases: []
+  label: mint
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: rain
+  aliases: []
+  label: rain
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Must be daily totals; sub-daily (mm/3hr) drivers must be summed.
+  source_kind: forcing
+- name: vp
+  aliases: []
+  label: vp
+  unit: hPa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives VPD/ET; optional.
+  source_kind: forcing
+- name: wind
+  aliases: []
+  label: wind
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: pan
+  aliases: []
+  label: pan
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: co2
+  aliases: []
+  label: co2
+  unit: ppm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Defaults to ambient if absent; affects RUE and transpiration efficiency.
+  source_kind: forcing
+- name: Air pressure
+  aliases: []
+  label: Air pressure
+  unit: hPa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Silently defaults to 1010 hPa when absent from the weather file.
+  source_kind: forcing
+- name: annual average ambient temperature
+  aliases: []
+  label: annual average ambient temperature
+  unit: degC
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Drives the CERES soil-temperature model; missing tav/amp gives wrong soil temps and germination timing.
+  source_kind: dataset_lookup
+- name: annual amplitude of mean monthly temperature
+  aliases: []
+  label: annual amplitude of mean monthly temperature
+  unit: degC
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: latitude / longitude
+  aliases: []
+  label: latitude / longitude
+  unit: decimal degrees
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Latitude sets day length / radiation geometry.
+  source_kind: dataset_lookup
+- name: Layer thickness
+  aliases: []
+  label: Layer thickness
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical 100-300 mm; cm input gives a 10x-too-shallow profile.
+  source_kind: dataset_lookup
+- name: BD
+  aliases: []
+  label: Bulk density
+  unit: g/cc
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical 1.0-1.8; kg/m^3 input crashes the water balance.
+  source_kind: dataset_lookup
+- name: LL15
+  aliases:
+  - DUL
+  - SAT
+  label: AirDry / LL15 / DUL / SAT
+  unit: mm/mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Volumetric water limits; must satisfy AirDry <= LL15 <= DUL <= SAT per layer.
+  source_kind: dataset_lookup
+- name: KS
+  aliases: []
+  label: Saturated hydraulic conductivity
+  unit: mm/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: LL
+  aliases: []
+  label: Crop lower limit
+  unit: mm/mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Crop extraction limit; must be >= LL15.
+  source_kind: calibrated
+- name: KL
+  aliases: []
+  label: Root uptake rate
+  unit: /day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typically decreases with depth (0.01-0.10).
+  source_kind: calibrated
+- name: XF
+  aliases: []
+  label: Root exploration factor
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Summer/Winter
+  aliases: []
+  label: Summer/Winter
+  unit: mm; mm/d^0.5
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Ritchie stage-1 (U) and stage-2 (Cona) drying limits; defaults U=6, summer Cona 3.5 / winter 2.5.
+  source_kind: calibrated
+- name: CN2Bare
+  aliases: []
+  label: CN2Bare
+  unit: dimensionless; 0-1; 0-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: SCS-CN runoff, bare-soil albedo, per-layer drainage conductivity, unsaturated-flow diffusivity.
+  source_kind: calibrated
+- name: Crop/cultivar genetic coefficients
+  aliases: []
+  label: Crop/cultivar genetic coefficients
+  unit: mixed (degC.d, g/MJ, dimensionless)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Phenology thermal-time targets, base/optimum/ceiling temperatures, vernalisation x_vernal_temp/y_vernal_days,
+    photoperiod sensitivity, RUE, extinction coefficient, SLA, harvest index, grain-number and grain-size parameters.
+    Not all exposed as scene inputs; live in cultivar resource files.
+  source_kind: calibrated
+- name: SW
+  aliases: []
+  label: Initial soil water per layer
+  unit: mm/mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: NO3
+  aliases:
+  - NH4
+  label: Initial mineral N pools
+  unit: kg/ha
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: High initial NO3 silently inflates yield.
+  source_kind: user_provided
+- name: Initial organic C/N pools and surface residue
+  aliases: []
+  label: Initial organic C/N pools and surface residue
+  unit: kg/ha; %
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Population, Cultivar, Depth, RowSpacing
+  aliases: []
+  label: Population, Cultivar, Depth, RowSpacing
+  unit: plants/m^2; string; mm; mm
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Population is plants/m^2 (wheat ~100-250, maize ~7-10), NOT plants/ha; cultivar name must match a built-in
+    exactly.
+  source_kind: user_provided
+- name: Amount, Depth, Type
+  aliases: []
+  label: Amount, Depth, Type
+  unit: kg/ha; mm; enum (NO3N/NH4N/UreaN)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Amount, Depth, Efficiency
+  aliases: []
+  label: Amount, Depth, Efficiency
+  unit: mm; mm; 0-1
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Harvest operation
+  aliases: []
+  label: Harvest operation
+  unit: event/date
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Clock Start/End
+  aliases: []
+  label: Clock Start/End
+  unit: date
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: Zone area
+  aliases: []
+  label: Zone area
+  unit: ha
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Reported variables and reporting event
+  aliases: []
+  label: Reported variables and reporting event
+  unit: variable list; event name
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Requires [Clock].DoReport (or a crop event) to emit rows.
+  source_kind: user_provided
+- name: Grain.Wt
+  aliases: []
+  label: Grain.Wt
+  unit: g/m^2
+  role: output
+  file: SQLite Report table (.db)
+  metric: pbias
+  rank: 1
+- name: AboveGround.Wt
+  aliases: []
+  label: AboveGround.Wt
+  unit: g/m^2
+  role: output
+  file: SQLite Report table (.db)
+  metric: pbias
+  rank: 5
+- name: Leaf.LAI
+  aliases: []
+  label: Leaf.LAI
+  unit: m^2/m^2
+  role: output
+  file: SQLite Report table (.db)
+  metric: nse
+  rank: 2
+- name: Phenology.Stage / flowering & maturity date
+  aliases: []
+  label: Phenology.Stage / flowering & maturity date
+  unit: stage code / day-of-year
+  role: output
+  file: SQLite Report table (.db)
+  metric: day_bias
+  rank: 6
+- name: Root.RootingDepth
+  aliases: []
+  label: Root.RootingDepth
+  unit: mm
+  role: output
+  file: SQLite Report table (.db)
+  metric: nse
+  rank: 7
+- name: ESW
+  aliases: []
+  label: Soil.Water.SW / ESW
+  unit: mm/mm; mm
+  role: output
+  file: SQLite Report table (.db)
+  metric: r
+  rank: 3
+- name: SoilWater.Drainage / Runoff / Es
+  aliases: []
+  label: SoilWater.Drainage / Runoff / Es
+  unit: mm
+  role: output
+  file: SQLite Report table (.db)
+  metric: r
+  rank: 4
+decision_handles:
+  FORCING_SOURCE:
+  - Air pressure
+  - co2
+  - maxt
+  - mint
+  - pan
+  - radn
+  - rain
+  - vp
+  - wind
+  PARAMETER_SELECTION:
+  - BD
+  - CN2Bare
+  - Crop/cultivar genetic coefficients
+  - DUL
+  - KL
+  - KS
+  - LL
+  - LL15
+  - Layer thickness
+  - SAT
+  - Summer/Winter
+  - XF
+  - annual amplitude of mean monthly temperature
+  - annual average ambient temperature
+  - latitude / longitude
+  BOUNDARY_CONDITIONS:
+  - Amount, Depth, Efficiency
+  - Amount, Depth, Type
+  - Harvest operation
+  - Initial organic C/N pools and surface residue
+  - NH4
+  - NO3
+  - Population, Cultivar, Depth, RowSpacing
+  - Reported variables and reporting event
+  - SW
+  - Zone area
+  TEMPORAL_CONFIG:
+  - Clock Start/End
+dependencies:
+  DUL: []
+  LL: []
+failure_patterns:
+- id: dt_001
+  stage: s2_weather
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: AboveGround.Wt > 5000
+  severity: fatal
+- id: dt_002
+  stage: s2_weather
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: Unexpected emergence date
+  severity: degraded
+- id: dt_003
+  stage: s1_soil
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Water content out of range|Negative water
+  severity: fatal
+- id: dt_004
+  stage: s3_assembly
+  failure_domain: path_resolution
+  root_cause: IO_FORMAT
+  regex: Could not find file|FileNotFoundException
+  severity: fatal
+- id: dt_005
+  stage: s3_assembly
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Population > 10000|LAI > 100
+  severity: fatal
+- id: dt_006
+  stage: s5_output
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Yield comparison off by factor of 10
+  severity: silent
+- id: dt_007
+  stage: s2_weather
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: maxt > 100|mint > 100
+  severity: fatal
+- id: dt_008
+  stage: s1_soil
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Total depth < 300mm|RootingDepth limited
+  severity: fatal
+- id: dt_009
+  stage: s1_soil
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: BD > 10|Invalid bulk density
+  severity: fatal
+- id: dt_010
+  stage: s3_assembly
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: NullReferenceException|Cannot find cultivar|KeyNotFoundException
+  severity: fatal
+- id: dt_011
+  stage: s2_weather
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Annual rain < 100mm in humid region
+  severity: fatal
+- id: dt_012
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: command not found|No suitable .NET|dotnet not found
+  severity: fatal
+- id: dt_013
+  stage: s4_execution
+  failure_domain: path_resolution
+  root_cause: IO_FORMAT
+  regex: Cannot read|Invalid met file|constant temperature
+  severity: fatal
+- id: dt_014
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: database is locked|SQLite busy|SQLITE_BUSY
+  severity: degraded
+- id: dt_015
+  stage: s5_output
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: n_rows = 0|Empty report
+  severity: silent
+- id: dt_016
+  stage: s1_soil
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: IndexOutOfRangeException|array length mismatch
+  severity: fatal
+- id: dt_017
+  stage: s6_validation
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: R2 < 0.3|PBIAS > 50
+  severity: silent
+- id: dt_018
+  stage: s2_weather
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: VPD unrealistic|ET > 20mm/day
+  severity: degraded
+- id: dt_019
+  stage: s6_validation
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: PBIAS > 50 with sim/obs ratio 1.5-2.5 and sim yield physically reasonable
+  severity: silent
+- id: dt_020
+  stage: s6_validation
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: r < 0 with physically reasonable yields against a gridded/national yield aggregate
+  severity: silent
+calibration:
+  params:
+  - LL
+  - KL
+  - XF
+  - Summer/Winter
+  - CN2Bare
+  - Crop/cultivar genetic coefficients
+  targets:
+  - Grain.Wt
+  case_id: null
+  dup_tol: 0.01
+open_choices:
+- Crop/cultivar genetic coefficients
+- Population, Cultivar, Depth, RowSpacing
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

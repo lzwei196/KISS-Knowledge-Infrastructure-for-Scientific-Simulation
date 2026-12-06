@@ -1,0 +1,650 @@
+schema: kimem-profile-0.1
+model: COSIPY
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_static_file
+- s2_forcing_conversion
+- s3_parameter_config
+- s4_execution
+- s5_output_analysis
+- s6_validation
+operators:
+- path: tools/_netcdf_shim/sitecustomize.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_forcing.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_static.py
+  stage: null
+  function: spatial_processing
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_cosipy.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: T2
+  aliases: []
+  label: T2
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: 2-m air temperature; valid 223.16-316.16 K. Celsius input silently forces 100% rain in the tanh snow/rain
+    partition.
+  source_kind: forcing
+- name: RH2
+  aliases: []
+  label: RH2
+  unit: '% (0-100)'
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: 2-m relative humidity. Supplying a 0-1 fraction collapses latent heat flux to ~0.
+  source_kind: forcing
+- name: U2
+  aliases: []
+  label: U2
+  unit: m s^-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Wind speed expected at the 2-m measurement height z; 10-m reanalysis wind without log-profile correction
+    overestimates turbulent fluxes.
+  source_kind: forcing
+- name: G
+  aliases: []
+  label: G
+  unit: W m^-2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Instantaneous incoming shortwave; valid 0-1600. Accumulated J m^-2 is ~3600x too high.
+  source_kind: forcing
+- name: PRES
+  aliases: []
+  label: PRES
+  unit: hPa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Surface air pressure; Pa input makes air density and turbulent fluxes ~100x too large.
+  source_kind: forcing
+- name: RRR
+  aliases: []
+  label: RRR
+  unit: mm per timestep
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Total (liquid+solid) precipitation per timestep; the model uses the raw value and does NOT divide by dt.
+    Required unless SNOWFALL supplied.
+  source_kind: forcing
+- name: N
+  aliases: []
+  label: N
+  unit: fraction (0-1)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Cloud cover, used to parametrize incoming longwave when LWin is absent. Required unless LWin given; percent
+    input inflates LWin.
+  source_kind: forcing
+- name: LWin
+  aliases: []
+  label: LWin
+  unit: W m^-2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional measured incoming longwave; when absent it is parametrized from T2, RH2 (vapour pressure) and N
+    via a Konzelmann-type clear-sky emissivity blended with an overcast term.
+  source_kind: forcing
+- name: SNOWFALL
+  aliases: []
+  label: SNOWFALL
+  unit: m snow height per timestep
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional direct snowfall as SNOW HEIGHT (not w.e.); units differ from the w.e. SNOWFALL output. mm or m-w.e.
+    input creates hundreds of layers and hits max_layers.
+  source_kind: forcing
+- name: albedo_fresh_snow / albedo_firn / albedo_ice
+  aliases: []
+  label: albedo_fresh_snow / albedo_firn / albedo_ice
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Endpoint albedos (defaults 0.85 / 0.55 / 0.30) for the aging decay.
+  source_kind: calibrated
+- name: albedo decay timescales
+  aliases: []
+  label: albedo decay timescales
+  unit: days
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Snow-aging and depth-decay timescales of the Oerlemans98 / Bougamont05 schemes.
+  source_kind: calibrated
+- name: fresh snow / firn / ice
+  aliases: []
+  label: fresh snow / firn / ice
+  unit: m (mm in config)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Moelg12 interpolates z0 between surface types by snow age; constant for ice, time-dependent for snow. Code
+    divides the Moelg result by 1000 (mm->m).
+  source_kind: calibrated
+- name: snow/rain transfer temperature threshold and spread
+  aliases: []
+  label: snow/rain transfer temperature threshold and spread
+  unit: K
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Center/width of the tanh snow-fraction transfer function.
+  source_kind: calibrated
+- name: Boone / Vionnet / empirical
+  aliases: []
+  label: Boone / Vionnet / empirical
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Boone (c1=2.8e-6, eta0=3.7e7, rho0=150, ...) and Vionnet constants are hardcoded in-source, not in constants.toml.
+  source_kind: default
+- name: fresh-snow density coefficients
+  aliases: []
+  label: fresh-snow density coefficients
+  unit: kg m^-3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Empirical fit max(109 + 6*(T2-273.16) + 26*sqrt(U2), 50) with hardcoded coefficients and a 50 kg/m^3 floor;
+    active unless densification_method=='constant'.
+  source_kind: default
+- name: snow 17.1, ice 2.5
+  aliases: []
+  label: snow 17.1, ice 2.5
+  unit: m^-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Hardcoded extinction coefficients for subsurface shortwave penetration.
+  source_kind: default
+- name: thermal conductivity / heat-equation stability factor
+  aliases: []
+  label: thermal conductivity / heat-equation stability factor
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Explicit-conduction Courant safety factor c_stab=0.8 hardcoded; conductivity derived per-layer in Node.
+  source_kind: default
+- name: turbulent Prandtl number
+  aliases: []
+  label: turbulent Prandtl number
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Pr=0.8 hardcoded in the Monin-Obukhov bulk flux scheme.
+  source_kind: default
+- name: remesh density/temperature thresholds
+  aliases: []
+  label: remesh density/temperature thresholds
+  unit: kg m^-3 / K
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Merge thresholds (density_threshold_merging, merge_max) controlling adaptive layer merging.
+  source_kind: calibrated
+- name: measurement height z
+  aliases: []
+  label: measurement height z
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Height at which forcing is assumed representative (default 2.0 m).
+  source_kind: calibrated
+- name: initial_snowheight_constant
+  aliases: []
+  label: initial_snowheight_constant
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Default 0.2 m; HIGH influence on first months. Zero snowheight with no early snowfall pins albedo at the
+    ice value 0.3.
+  source_kind: user_provided
+- name: initial_glacier_height
+  aliases: []
+  label: initial_glacier_height
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Default 40 m; assumed thick enough that the column does not melt through.
+  source_kind: user_provided
+- name: initial_top_density_snowpack / initial_bottom_density_snowpack
+  aliases: []
+  label: initial_top_density_snowpack / initial_bottom_density_snowpack
+  unit: kg m^-3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Defaults 300 / 600 kg/m^3 setting the initial density profile.
+  source_kind: user_provided
+- name: temperature_bottom
+  aliases: []
+  label: temperature_bottom
+  unit: K
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Bottom-boundary column temperature (default 270.16 K).
+  source_kind: user_provided
+- name: initial_surface_temperature
+  aliases: []
+  label: initial_surface_temperature
+  unit: K
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Hardcoded 270.0 K seed for the across-timestep surface_temperature scalar; read by the Bougamont05 albedo
+    decay and used as the first energy-balance iteration guess. Not in constants.toml. Distinct from temperature_bottom
+    (270.16 K bottom-boundary column temperature).
+  source_kind: default
+- name: restart column state
+  aliases: []
+  label: restart column state
+  unit: various
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Full layer-resolved heights/densities/temperatures/LWC from a spinup of >=1 year; recommended for production
+    runs.
+  source_kind: user_provided
+- name: MASK
+  aliases: []
+  label: glacier mask
+  unit: boolean (0/1)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Only MASK=1 cells are simulated. All-zero mask yields empty output; NaN forcing in a MASK=1 cell aborts
+    the run.
+  source_kind: dataset_lookup
+- name: HGT
+  aliases: []
+  label: elevation/DEM
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Elevation field defining the domain.
+  source_kind: dataset_lookup
+- name: SLOPE
+  aliases:
+  - ASPECT
+  label: SLOPE / ASPECT
+  unit: degrees
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Terrain slope and aspect (0=North); used for radiation geometry. Declared in the code/KI static set but
+    not in the readthedocs static-field list.
+  source_kind: dataset_lookup
+- name: albedo_method
+  aliases: []
+  label: albedo_method
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Oerlemans98 (default) vs Bougamont05 albedo evolution scheme.
+  source_kind: user_provided
+- name: stability_correction
+  aliases: []
+  label: stability_correction
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Ri (default) vs MO Monin-Obukhov stability correction for turbulent fluxes.
+  source_kind: user_provided
+- name: densification_method
+  aliases: []
+  label: densification_method
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Boone (default) / Vionnet / empirical / constant compaction scheme.
+  source_kind: user_provided
+- name: sfc_temperature_method
+  aliases: []
+  label: sfc_temperature_method
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Secant (default) / L-BFGS-B / SLSQP solver for the surface energy balance; L-BFGS-B and SLSQP can give different
+    (potentially wrong) results since a Feb 2024 update.
+  source_kind: user_provided
+- name: remesh_method
+  aliases: []
+  label: remesh_method
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: log_profile (default, fast/smoothed) vs adaptive_profile (detailed, costlier) layer remeshing.
+  source_kind: user_provided
+- name: time step
+  aliases: []
+  label: time step
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Default 3600 s; MUST equal input forcing resolution because all flux-to-mass conversions use raw per-step
+    values.
+  source_kind: user_provided
+- name: WRF
+  aliases: []
+  label: WRF dimension flag
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects south_north/west_east WRF dimension names instead of lat/lon.
+  source_kind: user_provided
+- name: MB
+  aliases: []
+  label: MB
+  unit: m w.e.
+  role: output
+  file: output_internal (result netCDF)
+  metric: nse
+  rank: 1
+- name: surfMB
+  aliases: []
+  label: surfMB
+  unit: m w.e.
+  role: output
+  file: output_internal (result netCDF)
+  metric: nse
+  rank: 2
+- name: SNOWHEIGHT
+  aliases: []
+  label: SNOWHEIGHT
+  unit: m
+  role: output
+  file: output_internal (result netCDF)
+  metric: nse
+  rank: 4
+- name: TS
+  aliases: []
+  label: TS
+  unit: K
+  role: output
+  file: output_atm (result netCDF)
+  metric: nse
+  rank: 3
+- name: ALBEDO
+  aliases: []
+  label: ALBEDO
+  unit: '-'
+  role: output
+  file: output_atm (result netCDF)
+  metric: nse
+  rank: 5
+- name: Q
+  aliases: []
+  label: Q
+  unit: m w.e.
+  role: output
+  file: output_internal (result netCDF)
+  metric: nse
+  rank: 6
+- name: H
+  aliases: []
+  label: H
+  unit: W m^-2
+  role: output
+  file: output_atm (result netCDF)
+  metric: nse
+  rank: 7
+- name: LE
+  aliases: []
+  label: LE
+  unit: W m^-2
+  role: output
+  file: output_atm (result netCDF)
+  metric: nse
+  rank: 8
+- name: RHO
+  aliases: []
+  label: layer profiles
+  unit: K, kg m^-3, -, -, -
+  role: output
+  file: output_full (result netCDF, 4-D time,lat,lon,layer)
+  metric: pbias
+  rank: 9
+decision_handles:
+  FORCING_SOURCE:
+  - G
+  - LWin
+  - N
+  - PRES
+  - RH2
+  - RRR
+  - SNOWFALL
+  - T2
+  - U2
+  UNIT_SYSTEM:
+  - SNOWFALL
+  - time step
+  PARAMETER_SELECTION:
+  - Boone / Vionnet / empirical
+  - albedo decay timescales
+  - albedo_fresh_snow / albedo_firn / albedo_ice
+  - fresh snow / firn / ice
+  - fresh-snow density coefficients
+  - measurement height z
+  - remesh density/temperature thresholds
+  - snow 17.1, ice 2.5
+  - snow/rain transfer temperature threshold and spread
+  - thermal conductivity / heat-equation stability factor
+  - turbulent Prandtl number
+  BOUNDARY_CONDITIONS:
+  - ASPECT
+  - MASK
+  - SLOPE
+  - WRF
+  - albedo_method
+  - densification_method
+  - initial_glacier_height
+  - initial_snowheight_constant
+  - initial_surface_temperature
+  - initial_top_density_snowpack / initial_bottom_density_snowpack
+  - remesh_method
+  - restart column state
+  - sfc_temperature_method
+  - stability_correction
+  - temperature_bottom
+  SPATIAL_DOMAIN:
+  - HGT
+  TEMPORAL_CONFIG:
+  - time step
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s2_forcing_conversion
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: SNOWFALL = 0
+  severity: silent
+- id: dt_002
+  stage: s2_forcing_conversion
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: LE ~ 0
+  severity: silent
+- id: dt_003
+  stage: s2_forcing_conversion
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: unrealistic flux values
+  severity: crash_or_silent
+- id: dt_004
+  stage: s2_forcing_conversion
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_005
+  stage: s3_parameter_config
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_006
+  stage: s2_forcing_conversion
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Maximum number of layers reached
+  severity: crash
+- id: dt_007
+  stage: s2_forcing_conversion
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_008
+  stage: s2_forcing_conversion
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: NaN
+  severity: crash
+- id: dt_009
+  stage: s3_parameter_config
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: FileNotFoundError
+  severity: crash
+- id: dt_010
+  stage: s3_parameter_config
+  failure_domain: configuration
+  root_cause: INITIALIZATION
+  regex: ''
+  severity: silent
+- id: dt_011
+  stage: s3_parameter_config
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: 'KeyError: ''lat'''
+  severity: crash
+- id: dt_012
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: Starting clients
+  severity: hang
+- id: dt_013
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: NaNs in the dataset
+  severity: crash
+- id: dt_014
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: Maximum number of layers reached
+  severity: crash
+- id: dt_015
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: NaN
+  severity: crash
+- id: dt_016
+  stage: s1_static_file
+  failure_domain: data_preparation
+  root_cause: OUTPUT
+  regex: empty output
+  severity: silent
+- id: dt_017
+  stage: s1_static_file
+  failure_domain: data_preparation
+  root_cause: SPATIAL
+  regex: ''
+  severity: silent
+- id: dt_018
+  stage: s5_output_analysis
+  failure_domain: validation
+  root_cause: NUMERICAL
+  regex: all NaN
+  severity: silent
+- id: dt_019
+  stage: s5_output_analysis
+  failure_domain: validation
+  root_cause: INITIALIZATION
+  regex: ALBEDO = 0.3
+  severity: silent
+- id: dt_020
+  stage: s2_forcing_conversion
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_021
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: dt_022
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: 'OSError: [Errno -101] NetCDF: HDF error'
+  severity: null
+- id: dt_023
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: 'ERROR: Input file not found: ./data/input/.*'
+  severity: null
+calibration:
+  params:
+  - albedo_fresh_snow / albedo_firn / albedo_ice
+  - albedo decay timescales
+  - fresh snow / firn / ice
+  - snow/rain transfer temperature threshold and spread
+  - remesh density/temperature thresholds
+  - measurement height z
+  targets:
+  - MB
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

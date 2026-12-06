@@ -1,0 +1,459 @@
+schema: kimem-profile-0.1
+model: CAESAR_Lisflood
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/convert_dem_to_caesar.py
+  stage: null
+  function: spatial_processing
+- path: tools/convert_rainfall_to_caesar.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_soil_to_caesar.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_caesar_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_caesar.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: Rainfall timeseries
+  aliases: []
+  label: Rainfall timeseries
+  unit: mm/hr (instantaneous rate, independent of timestep)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: rain_data_time_step (minutes) must match the file's temporal resolution exactly. Wrong units (mm/day, m/s,
+    kg/m2/s) silently mis-scale runoff. Drives the TOPMODEL runoff module.
+  source_kind: forcing
+- name: TOPMODEL
+  aliases: []
+  label: topmodel_m_value
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Controls hydrograph shape; ~0.002-0.005 flashy, ~0.02 slow. Expects metres, not mm.
+  source_kind: calibrated
+- name: Manning roughness
+  aliases: []
+  label: Manning roughness
+  unit: s/m^(1/3)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 0.03-0.06 channels, 0.1+ floodplains. Default 0.04.
+  source_kind: calibrated
+- name: 9 fractions
+  aliases: []
+  label: 9 fractions
+  unit: m diameter; proportions sum to 1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default Swale diameters [0.000065..0.128 m] and proportions used if no grain data file supplied.
+  source_kind: dataset_lookup
+- name: active_layer_thickness
+  aliases: []
+  label: active_layer_thickness
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default 0.2; must be >= 4x erode_limit or numerical instability results.
+  source_kind: calibrated
+- name: max erode limit
+  aliases: []
+  label: max erode limit
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Max erosion/deposition per cell per step; ~0.01 for DEMs <=10 m to prevent instability.
+  source_kind: calibrated
+- name: chann_lateral_erosion / lateral erosion rate
+  aliases: []
+  label: chann_lateral_erosion / lateral erosion rate
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: In-channel ~10-20; bank rate 0.01-0.001 braided to ~0.0001 meandering.
+  source_kind: calibrated
+- name: soil creep
+  aliases: []
+  label: soil creep
+  unit: m/yr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: landslide critical angle
+  aliases: []
+  label: landslide critical angle
+  unit: degrees
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default 45 deg; can vary with j_mean soil saturation.
+  source_kind: calibrated
+- name: vegetation critical shear / grass maturity
+  aliases: []
+  label: vegetation critical shear / grass maturity
+  unit: shear-stress threshold; maturity 0-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: optional
+  aliases: []
+  label: optional
+  unit: m elevation
+  role: input
+  group: parameters
+  decision_category: PHYSICS_OPTIONS
+  trap: Hard floor below which erosion cannot occur (bedrock_layer_on).
+  source_kind: dataset_lookup
+- name: DEM
+  aliases: []
+  label: surface elevation
+  unit: m above datum
+  role: input
+  group: initial_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: 'Sets DX, grid dimensions, no_data. Must be hydrologically conditioned: sinks removed, continuous non-NODATA
+    path from interior to a single grid-edge outlet. read_fname must NOT include the .asc extension.'
+  source_kind: dataset_lookup
+- name: initial grain-size distribution per cell
+  aliases: []
+  label: initial grain-size distribution per cell
+  unit: 9 fractions across active + subsurface layers
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: optional
+  aliases: []
+  label: optional
+  unit: m head
+  role: input
+  group: initial_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: default
+- name: Outlet / water-and-sediment exit boundary
+  aliases: []
+  label: Outlet / water-and-sediment exit boundary
+  unit: grid-edge cell
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Outlet must touch DEM edge through a continuous non-NODATA path; Q is summed over ALL edge cells.
+  source_kind: user_provided
+- name: max_run_duration
+  aliases: []
+  label: max_run_duration
+  unit: hours
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Must be set to T-1 (loop condition cycle/60 < maxcycle); e.g. 71 for a 72 hr run.
+  source_kind: user_provided
+- name: courant_number
+  aliases: []
+  label: courant_number
+  unit: dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 0.3 for fine (<2 m) DEMs, up to 0.7 for 20-50 m DEMs; must not be < 0.3.
+  source_kind: user_provided
+- name: froude_num_limit
+  aliases: []
+  label: froude_num_limit
+  unit: dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Subcritical-flow cap; reduce to 0.7 if checkerboarding appears.
+  source_kind: user_provided
+- name: min_time_step / max_time_step
+  aliases: []
+  label: min_time_step / max_time_step
+  unit: seconds
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Bound the adaptive CFL timestep; reduce max_time_step (60/30 s) to cure NaN instability.
+  source_kind: user_provided
+- name: Wilcock-Crowe vs Einstein-Brown
+  aliases: []
+  label: Wilcock-Crowe vs Einstein-Brown
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: erosion on/off
+  aliases: []
+  label: erosion on/off
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: yes = hydrology only, no sediment; no = full morphodynamic model.
+  source_kind: user_provided
+- name: spatial_var_rain + hydroindex raster + num_unique_rain_cells
+  aliases: []
+  label: spatial_var_rain + hydroindex raster + num_unique_rain_cells
+  unit: boolean / integer zone IDs
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: raster_output_interval, timeseries_save_interval
+  aliases: []
+  label: raster_output_interval, timeseries_save_interval
+  unit: minutes / boolean
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Qw
+  aliases: []
+  label: Qw
+  unit: m3/s
+  role: output
+  file: catchment.dat timeseries (column 2)
+  metric: nse
+  rank: 1
+- name: Qs
+  aliases: []
+  label: Qs
+  unit: m3 per save interval (interval total, NOT a rate)
+  role: output
+  file: catchment.dat timeseries (columns 5-14)
+  metric: nse
+  rank: 2
+- name: Water depth raster
+  aliases: []
+  label: Water depth raster
+  unit: m
+  role: output
+  file: WaterDepths_NNNN.asc
+  metric: csi
+  rank: 3
+- name: Flow velocity raster
+  aliases: []
+  label: Flow velocity raster
+  unit: m/s
+  role: output
+  file: flowvel_NNNN.asc
+  metric: csi
+  rank: 4
+- name: Surface elevation raster
+  aliases: []
+  label: Surface elevation raster
+  unit: m
+  role: output
+  file: Elevations_NNNN.asc
+  metric: csi
+  rank: 5
+- name: Elevation difference raster
+  aliases: []
+  label: Elevation difference raster
+  unit: m
+  role: output
+  file: ElevationDiff_NNNN.asc
+  metric: csi
+  rank: 6
+- name: D50
+  aliases: []
+  label: Surface grain size
+  unit: m
+  role: output
+  file: Grainz_NNNN.asc
+  metric: csi
+  rank: 7
+decision_handles:
+  UNIT_SYSTEM:
+  - Rainfall timeseries
+  FORCING_SOURCE:
+  - Rainfall timeseries
+  PARAMETER_SELECTION:
+  - 9 fractions
+  - Manning roughness
+  - TOPMODEL
+  - active_layer_thickness
+  - chann_lateral_erosion / lateral erosion rate
+  - landslide critical angle
+  - max erode limit
+  - soil creep
+  - vegetation critical shear / grass maturity
+  PHYSICS_OPTIONS:
+  - Wilcock-Crowe vs Einstein-Brown
+  - erosion on/off
+  - optional
+  - spatial_var_rain + hydroindex raster + num_unique_rain_cells
+  SPATIAL_DOMAIN:
+  - DEM
+  - Outlet / water-and-sediment exit boundary
+  BOUNDARY_CONDITIONS:
+  - courant_number
+  - froude_num_limit
+  - initial grain-size distribution per cell
+  - max_run_duration
+  - min_time_step / max_time_step
+  - raster_output_interval, timeseries_save_interval
+dependencies:
+  IOD: []
+  TOPMODEL: []
+  DEM: []
+failure_patterns:
+- id: T001
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T002
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T003
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T004
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T005
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T006
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T007
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T008
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T009
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T010
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T011
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: T012
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T013
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: T014
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: T015
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: T016
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: T017
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: T018
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T019
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T020
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+calibration:
+  params:
+  - TOPMODEL
+  - Manning roughness
+  - active_layer_thickness
+  - max erode limit
+  - chann_lateral_erosion / lateral erosion rate
+  - soil creep
+  - landslide critical angle
+  - vegetation critical shear / grass maturity
+  targets:
+  - Qw
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

@@ -1,0 +1,502 @@
+schema: kimem-profile-0.1
+model: HBV
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_forcing
+- s2_config
+- s3_execution
+- s4_output_parsing
+- s5_validation
+- s6_calibration
+- s7_sensitivity
+operators:
+- path: tools/build_basin_points.py
+  stage: null
+  function: spatial_processing
+- path: tools/build_hbv_config.py
+  stage: null
+  function: forcing_prep
+- path: tools/calib_run.py
+  stage: null
+  function: validation
+- path: tools/calib_run_huaibin.py
+  stage: null
+  function: validation
+- path: tools/calibrate_hbv.py
+  stage: null
+  function: validation
+- path: tools/convert_forcing_to_hbv.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_hbv_output.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_hbv.py
+  stage: null
+  function: config_generation
+- path: tools/sensitivity_hbv.py
+  stage: null
+  function: parameter_estimation
+- path: tools/validate_hbv.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: pr
+  aliases: []
+  label: pr
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: precipitation; typical humid-temperate mean 1-5 mm/day. Loader auto-scales only when a NetCDF units attr
+    'kg m-2 s-1' or similar is present; with no/unknown units attr NO conversion is applied and data is assumed
+    already mm/day.
+  source_kind: forcing
+- name: evspsblpot
+  aliases: []
+  label: evspsblpot
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: potential evaporation. The BMI loader asserts the name 'evspsblpot'; older 'pev'/'pet' names raise AssertionError.
+    Drives interception evaporation Ei then residual feeds transpiration Ea within the same step.
+  source_kind: forcing
+- name: tas
+  aliases: []
+  label: tas
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: mean air temperature; compared against fixed Tt = -0.5 degC for rain/snow split and degree-day melt. int64
+    causes overflow in t*dt math; cast to float64. Kelvin input silently breaks the snow routine.
+  source_kind: forcing
+- name: Imax
+  aliases: []
+  label: Imax
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: interception reservoir capacity; typical 1-10 mm
+  source_kind: calibrated
+- name: Ce
+  aliases: []
+  label: Ce
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: evaporation shape factor; Ea = Ep*Su/(Sumax*Ce); typical 0.1-1.0
+  source_kind: calibrated
+- name: Sumax
+  aliases: []
+  label: Sumax
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: unsaturated root-zone capacity; typical 50-800 mm (conceptual analogue of HBV-family field capacity FC)
+  source_kind: calibrated
+- name: Beta
+  aliases: []
+  label: Beta
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: runoff-coefficient exponent; cr = (Su/Sumax)^Beta; typical 0.5-5.0
+  source_kind: calibrated
+- name: Pmax
+  aliases: []
+  label: Pmax
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: maximum percolation rate Su->Ss; Qus = Pmax*(Su/Sumax); typical 0.01-5.0
+  source_kind: calibrated
+- name: Tlag
+  aliases: []
+  label: Tlag
+  unit: d
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: triangular-lag length; calibratable float silently coerced to integer >= 1 via max(1, round(Tlag)); typical
+    1-10
+  source_kind: calibrated
+- name: Kf
+  aliases: []
+  label: Kf
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: fast-reservoir recession; Qf = Kf*Sf; keep in (0, 0.5]; values >1 drain reservoir below zero and Q explodes
+  source_kind: calibrated
+- name: Ks
+  aliases: []
+  label: Ks
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: slow-reservoir recession; Qs = Ks*Ss; keep in (1e-5, 0.1]
+  source_kind: calibrated
+- name: FM
+  aliases: []
+  label: FM
+  unit: mm/degC/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: degree-day melt factor; 0 disables melt but Sp still accumulates without bound below Tt; typical 1-3 for
+    snowy catchments
+  source_kind: calibrated
+- name: Si
+  aliases: []
+  label: Si
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: interception storage at simulation start
+  source_kind: user_provided
+- name: Su
+  aliases: []
+  label: Su
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: unsaturated root-zone storage at start; out-of-equilibrium defaults cause spin-up transient
+  source_kind: user_provided
+- name: Sf
+  aliases: []
+  label: Sf
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: fast-flow storage at start
+  source_kind: user_provided
+- name: Ss
+  aliases: []
+  label: Ss
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: slow-flow/groundwater storage at start
+  source_kind: user_provided
+- name: Sp
+  aliases: []
+  label: Sp
+  unit: mm SWE
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: snowpack storage at start; missing this 5th slot (old 4-value schema) raises a storage-length error
+  source_kind: user_provided
+- name: snow on/off via FM
+  aliases: []
+  label: snow on/off via FM
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'structural switch: with FM=0 there is no melt sink, so Sp grows without bound whenever Tmean < Tt = -0.5
+    degC'
+  source_kind: user_provided
+- name: forcing time axis / timestep
+  aliases: []
+  label: forcing time axis / timestep
+  unit: d
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: dt is derived as (time[1]-time[0]) in days; the model assumes a uniform daily axis and all flux equations
+    scale by dt
+  source_kind: user_provided
+- name: Q
+  aliases: []
+  label: Q
+  unit: mm/d
+  role: output
+  file: BMI get_value('Q') per step; written to a parsed discharge time-series CSV
+  metric: nse
+  rank: 1
+- name: Q_tot_dt
+  aliases: []
+  label: Q_tot_dt
+  unit: mm/d
+  role: output
+  file: BMI get_value('Q_tot_dt')
+  metric: nse
+  rank: 2
+- name: Qf_dt
+  aliases: []
+  label: Qf_dt
+  unit: mm/d
+  role: output
+  file: BMI get_value('Qf_dt')
+  metric: nse
+  rank: 5
+- name: Qs_dt
+  aliases: []
+  label: Qs_dt
+  unit: mm/d
+  role: output
+  file: BMI get_value('Qs_dt')
+  metric: nse
+  rank: 3
+- name: Ea_dt
+  aliases: []
+  label: Ea_dt
+  unit: mm/d
+  role: output
+  file: BMI get_value('Ea_dt')
+  metric: nse
+  rank: 4
+- name: M_dt
+  aliases: []
+  label: M_dt
+  unit: mm/d
+  role: output
+  file: BMI get_value('M_dt')
+  metric: nse
+  rank: 6
+- name: Sp
+  aliases: []
+  label: Sp
+  unit: mm SWE
+  role: output
+  file: BMI get_value('Sp')
+  metric: nse
+  rank: 7
+- name: Su
+  aliases: []
+  label: Su
+  unit: mm
+  role: output
+  file: BMI get_value('Su')
+  metric: nse
+  rank: 8
+decision_handles:
+  UNIT_SYSTEM:
+  - pr
+  FORCING_SOURCE:
+  - evspsblpot
+  - pr
+  - tas
+  PARAMETER_SELECTION:
+  - Beta
+  - Ce
+  - FM
+  - Imax
+  - Kf
+  - Ks
+  - Pmax
+  - Sumax
+  - Tlag
+  BOUNDARY_CONDITIONS:
+  - Sf
+  - Si
+  - Sp
+  - Ss
+  - Su
+  - snow on/off via FM
+  TEMPORAL_CONFIG:
+  - forcing time axis / timestep
+dependencies:
+  FM: []
+failure_patterns:
+- id: hbv_dt_001
+  stage: install
+  failure_domain: missing_dependency
+  root_cause: BUILD
+  regex: 'ModuleNotFoundError: No module named ''HBV'''
+  severity: blocker
+- id: hbv_dt_002
+  stage: s3_execute
+  failure_domain: missing_dependency
+  root_cause: BUILD
+  regex: No module named 'dask'
+  severity: blocker
+- id: hbv_dt_003
+  stage: s2_config
+  failure_domain: config_schema
+  root_cause: IO_FORMAT
+  regex: KeyError.*mean_temperature_file
+  severity: blocker
+- id: hbv_dt_004
+  stage: s2_config
+  failure_domain: config_schema
+  root_cause: OTHER
+  regex: IndexError.*out of bounds
+  severity: blocker
+- id: hbv_dt_005
+  stage: s2_config
+  failure_domain: config_schema
+  root_cause: OTHER
+  regex: ''
+  severity: blocker
+- id: hbv_dt_006
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: hbv_dt_007
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: hbv_dt_008
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: hbv_dt_009
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: hbv_dt_010
+  stage: s3_execute
+  failure_domain: variable_name
+  root_cause: IO_FORMAT
+  regex: AssertionError.*data_vars
+  severity: blocker
+- id: hbv_dt_011
+  stage: s3_execute
+  failure_domain: runtime_error
+  root_cause: IO_FORMAT
+  regex: AssertionError
+  severity: blocker
+- id: hbv_dt_012
+  stage: s3_execute
+  failure_domain: runtime_error
+  root_cause: OTHER
+  regex: 'ValueError: Unknown variable'
+  severity: blocker
+- id: hbv_dt_013
+  stage: s3_execute
+  failure_domain: runtime_error
+  root_cause: RUNTIME
+  regex: out of range for memory vector
+  severity: low
+- id: hbv_dt_014
+  stage: s3_execute
+  failure_domain: silent_noop
+  root_cause: RUNTIME
+  regex: ''
+  severity: silent
+- id: hbv_dt_015
+  stage: s5_validate
+  failure_domain: date_alignment
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: hbv_dt_016
+  stage: s5_validate
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: hbv_dt_017
+  stage: s4_output
+  failure_domain: water_balance
+  root_cause: RUNTIME
+  regex: ''
+  severity: low
+- id: hbv_dt_018
+  stage: s3_execute
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: ''
+  severity: low
+- id: hbv_dt_019
+  stage: s6_calibrate
+  failure_domain: calibration
+  root_cause: UNIT
+  regex: ''
+  severity: blocker
+- id: hbv_dt_020
+  stage: s2_config
+  failure_domain: parameter_range
+  root_cause: INITIALIZATION
+  regex: ''
+  severity: blocker
+- id: hbv_dt_021
+  stage: s3_execute
+  failure_domain: io_format
+  root_cause: IO_FORMAT
+  regex: 'OSError: [Errno -101] NetCDF: HDF error'
+  severity: blocker
+- id: hbv_dt_022
+  stage: s5_validate
+  failure_domain: variable_mapping
+  root_cause: UNIT
+  regex: ''
+  severity: warning
+- id: hbv_dt_023
+  stage: s6_calibrate
+  failure_domain: tool_bug
+  root_cause: OUTPUT
+  regex: 'KeyError: "[''Ea_dt'', ''Ei_dt''] not in index"'
+  severity: critical
+- id: hbv_dt_024
+  stage: s1_forcing
+  failure_domain: data_corruption
+  root_cause: OTHER
+  regex: forcing time axis has 366 duplicated timestamps
+  severity: critical
+- id: hbv_dt_025
+  stage: s1_forcing
+  failure_domain: spatial_representativeness
+  root_cause: OUTPUT
+  regex: ''
+  severity: warning
+- id: hbv_dt_026
+  stage: s0_basin_geometry
+  failure_domain: data_corruption
+  root_cause: OTHER
+  regex: ''
+  severity: critical
+- id: hbv_dt_027
+  stage: s6_calibration
+  failure_domain: physical_plausibility
+  root_cause: BUILD
+  regex: ''
+  severity: warning
+calibration:
+  params:
+  - Sumax
+  - Beta
+  - Ce
+  - Imax
+  - Kf
+  - Ks
+  - Pmax
+  - Tlag
+  - FM
+  targets:
+  - Q
+  case_id: GEO:32.43,115.61
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: true
+fallbacks: []

@@ -1,0 +1,402 @@
+schema: kimem-profile-0.1
+model: CAM-chem
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_mechanism_prep
+- s2_case_creation
+- s3_emissions_setup
+- s4_execution
+- s5_diagnostics
+- s6_validation
+operators:
+- path: tools/compare_to_omi_o3.py
+  stage: null
+  function: validation
+- path: tools/extract_chem_diagnostics.py
+  stage: null
+  function: validation
+- path: tools/regenerate_chem_proc.py
+  stage: null
+  function: validation
+- path: tools/select_chem_mechanism.py
+  stage: null
+  function: config_generation
+- path: tools/setup_cam_chem_emissions.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: u, v, T, q, clouds, precipitation
+  aliases: []
+  label: u, v, T, q, clouds, precipitation
+  unit: SI
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives transport, photolysis environment, scavenging, and reaction rates each timestep.
+  source_kind: forcing
+- name: srf_emis_specifier
+  aliases: []
+  label: srf_emis_specifier
+  unit: kg/m^2/s (molec flux)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: One entry per emitted gas/aerosol-precursor species (~30-50 lines).
+  source_kind: forcing
+- name: ext_frc_specifier
+  aliases: []
+  label: ext_frc_specifier
+  unit: kg/m^2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Volcanic SO2 requires an altitude-resolved 3-D file, not a surface flux. Aircraft NOx is delivered through
+    this ext_frc pathway in the FCHIST default; the legacy WACCM airpl_emis_file (chem_inparm) namelist is an alternative
+    delivery route for the same physical input.
+  source_kind: forcing
+- name: flbc
+  aliases: []
+  label: flbc
+  unit: mol/mol
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Missing/zero CH4 breaks the OH-CH4-CO-O3 chain.
+  source_kind: forcing
+- name: prescribed stratospheric aerosol surface area density
+  aliases: []
+  label: prescribed stratospheric aerosol surface area density
+  unit: cm^2/cm^3
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Enables PSC heterogeneous chemistry; OFF suppresses Antarctic ozone loss.
+  source_kind: forcing
+- name: actinic/solar radiation for photolysis
+  aliases: []
+  label: actinic/solar radiation for photolysis
+  unit: W/m^2 (actinic flux)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives J-rates; wrong/missing lookup zeros all photolysis.
+  source_kind: forcing
+- name: gas-phase reaction rate coefficients
+  aliases: []
+  label: gas-phase reaction rate coefficients
+  unit: varies (Arrhenius A, Ea)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Mechanism-specific; defines the stiff ODE system.
+  source_kind: dataset_lookup
+- name: dry-deposition resistance / Henry's-law parameters
+  aliases: []
+  label: dry-deposition resistance / Henry's-law parameters
+  unit: dimensionless / M atm^-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Wrong O3 f_0 over water gives deposition velocity >2 cm/s.
+  source_kind: dataset_lookup
+- name: wet-deposition Henry's-law constants
+  aliases: []
+  label: wet-deposition Henry's-law constants
+  unit: M atm^-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Species absent from the list are not scavenged.
+  source_kind: dataset_lookup
+- name: MEGAN
+  aliases: []
+  label: MEGAN biogenic emission factors
+  unit: varies
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Online biogenic fluxes default to zero, not to a prescribed inventory, if absent.
+  source_kind: dataset_lookup
+- name: lght_no_prd_factor
+  aliases: []
+  label: lght_no_prd_factor
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Highest-priority chemistry tuning knob in the KI calibration table.
+  source_kind: calibrated
+- name: MAM4
+  aliases: []
+  label: MAM4 modal aerosol parameters
+  unit: varies (geometric diameter, sigma)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Four log-normal modes plus cloud-borne counterparts.
+  source_kind: default
+- name: initial chemical tracer mixing ratios
+  aliases: []
+  label: initial chemical tracer mixing ratios
+  unit: mol/mol
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Requires inithist_all=.true. so custom VBS/SOA constituents are not reset to zero on restart.
+  source_kind: user_provided
+- name: stratospheric Cly/Bry reservoir spin-up
+  aliases: []
+  label: stratospheric Cly/Bry reservoir spin-up
+  unit: mol/mol
+  role: input
+  group: initial_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Slow stratospheric reservoirs need a long spin-up before validity.
+  source_kind: user_provided
+- name: --chem
+  aliases: []
+  label: --chem
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Set at CAM build time; selects pp_* tracer set and reaction system.
+  source_kind: user_provided
+- name: chem_dt
+  aliases: []
+  label: chem_dt
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Non-dividing value causes Rosenbrock-solver NaN.
+  source_kind: user_provided
+- name: xactive_prates
+  aliases: []
+  label: xactive_prates
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Online TUV vs prescribed lookup.
+  source_kind: user_provided
+- name: flbc_type / srf_emis_type / ext_frc_type / prescribed_strataero_type
+  aliases: []
+  label: flbc_type / srf_emis_type / ext_frc_type / prescribed_strataero_type
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: inithist / inithist_all
+  aliases: []
+  label: inithist / inithist_all
+  unit: categorical / boolean
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: history_chemistry / fincl / nhtfrq / mfilt
+  aliases: []
+  label: history_chemistry / fincl / nhtfrq / mfilt
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Controls which tracer fields and at what averaging frequency are written.
+  source_kind: user_provided
+- name: O3
+  aliases: []
+  label: O3
+  unit: mol/mol (3-D); DU for derived tropospheric column
+  role: output
+  file: <casename>.cam.h0.YYYY-MM.nc (O3, TMO3)
+  metric: nse
+  rank: 1
+- name: NO2
+  aliases: []
+  label: NO2
+  unit: mol/mol (3-D); molec/cm^2 for derived column
+  role: output
+  file: <casename>.cam.h0.YYYY-MM.nc
+  metric: csi
+  rank: 3
+- name: CO
+  aliases: []
+  label: CO
+  unit: mol/mol (3-D); kg/m^2 for TCO column
+  role: output
+  file: <casename>.cam.h0.YYYY-MM.nc (CO, TCO)
+  metric: nse
+  rank: 4
+- name: OH
+  aliases: []
+  label: OH
+  unit: molec/cm^3 (derived from mol/mol)
+  role: output
+  file: <casename>.cam.h0.YYYY-MM.nc (OH; derived global-mean OH, CH4 lifetime)
+  metric: pbias
+  rank: 5
+- name: AODVISdn
+  aliases: []
+  label: AODVISdn
+  unit: dimensionless
+  role: output
+  file: <casename>.cam.h0.YYYY-MM.nc (AODVISdn, AODdnDUST1..3)
+  metric: csi
+  rank: 2
+decision_handles:
+  FORCING_SOURCE:
+  - actinic/solar radiation for photolysis
+  - ext_frc_specifier
+  - flbc
+  - prescribed stratospheric aerosol surface area density
+  - srf_emis_specifier
+  - u, v, T, q, clouds, precipitation
+  PARAMETER_SELECTION:
+  - MAM4
+  - MEGAN
+  - dry-deposition resistance / Henry's-law parameters
+  - gas-phase reaction rate coefficients
+  - lght_no_prd_factor
+  - wet-deposition Henry's-law constants
+  BOUNDARY_CONDITIONS:
+  - --chem
+  - flbc_type / srf_emis_type / ext_frc_type / prescribed_strataero_type
+  - history_chemistry / fincl / nhtfrq / mfilt
+  - inithist / inithist_all
+  - initial chemical tracer mixing ratios
+  - xactive_prates
+  TEMPORAL_CONFIG:
+  - chem_dt
+  - stratospheric Cly/Bry reservoir spin-up
+dependencies:
+  N2O:
+  - OH
+failure_patterns:
+- id: dt_001
+  stage: s0_config
+  failure_domain: compset_misuse
+  root_cause: IO_FORMAT
+  regex: ncdump -h shows no chemistry tracers; only CO2_FFF, CO2_LND, CO2_OCN
+  severity: silent
+- id: dt_002
+  stage: s1_mechanism_prep
+  failure_domain: preprocessor
+  root_cause: RUNTIME
+  regex: 'svn: command not found|sh: svn: not found'
+  severity: fatal
+- id: dt_003
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: 'NaN detected|SIGFPE|chemistry: implicit_solver did not converge'
+  severity: fatal
+- id: dt_004
+  stage: s3_emissions
+  failure_domain: missing_inputs
+  root_cause: IO_FORMAT
+  regex: cannot open|No such file or directory.*emissions-cmip6
+  severity: fatal
+- id: dt_005
+  stage: s3_emissions
+  failure_domain: missing_inputs
+  root_cause: OTHER
+  regex: '404 Not Found|HTTP error: 404'
+  severity: fatal
+- id: dt_006
+  stage: s5_diagnostics
+  failure_domain: chemistry_solver
+  root_cause: OTHER
+  regex: TCO3 < 2.0e17 molec/cm^2 globally
+  severity: silent
+- id: dt_007
+  stage: s4_execution
+  failure_domain: chemistry_solver
+  root_cause: BUILD
+  regex: DF_O3 > 1e-9 kg/m^2/s globally
+  severity: silent
+- id: dt_008
+  stage: s4_execution
+  failure_domain: chemistry_solver
+  root_cause: OUTPUT
+  regex: LNO_PROD = 0.0 everywhere
+  severity: silent
+- id: dt_009
+  stage: s4_execution
+  failure_domain: chemistry_solver
+  root_cause: OTHER
+  regex: WD_HNO3 < 1e-15 kg/m^2/s globally
+  severity: silent
+- id: dt_010
+  stage: s4_execution
+  failure_domain: chemistry_solver
+  root_cause: OTHER
+  regex: jno2 = 0.0 across entire grid
+  severity: silent
+- id: dt_011
+  stage: s1_mechanism_prep
+  failure_domain: preprocessor
+  root_cause: RUNTIME
+  regex: SPECIES.*NOT DEFINED|Solution.*missing
+  severity: fatal
+- id: dt_012
+  stage: s5_diagnostics
+  failure_domain: chemistry_solver
+  root_cause: OTHER
+  regex: BURDENSOAdn < 1e9 kg globally
+  severity: silent
+- id: dt_013
+  stage: s5_diagnostics
+  failure_domain: chemistry_solver
+  root_cause: OTHER
+  regex: global mean OH < 5e5
+  severity: silent
+- id: dt_014
+  stage: s4_execution
+  failure_domain: io
+  root_cause: IO_FORMAT
+  regex: cam.r.*nc missing tracer Q_*|restart constituent count mismatch
+  severity: silent
+- id: dt_015
+  stage: s4_execution
+  failure_domain: build
+  root_cause: BUILD
+  regex: PROG_SPECIES.*blank|undefined macro CHEM
+  severity: fatal
+- id: dt_016
+  stage: s4_execution
+  failure_domain: chemistry_solver
+  root_cause: IO_FORMAT
+  regex: MEG_ISOP = 0 over Amazon
+  severity: silent
+- id: dt_017
+  stage: s5_diagnostics
+  failure_domain: chemistry_solver
+  root_cause: OTHER
+  regex: Oct SH polar O3 > 220 DU
+  severity: silent
+- id: dt_018
+  stage: s5_diagnostics
+  failure_domain: chemistry_solver
+  root_cause: BUILD
+  regex: TMSO2 (column) shows no peaks at known eruptions
+  severity: silent
+calibration:
+  params:
+  - lght_no_prd_factor
+  targets:
+  - O3
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

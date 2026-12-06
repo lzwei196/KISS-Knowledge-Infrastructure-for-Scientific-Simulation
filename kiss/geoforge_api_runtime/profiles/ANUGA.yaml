@@ -1,0 +1,458 @@
+schema: kimem-profile-0.1
+model: ANUGA
+ki_dir: <server-root>
+stages:
+- s1_convert_rainfall_forcing
+- s2_load_hydat_series
+- s3_build_inflow_hydrograph
+- s4_run_anuga_simulation
+- s5_parse_anuga_outputs
+operators:
+- path: tools/build_inflow_hydrograph.py
+  stage: null
+  function: output_processing
+- path: tools/convert_forcing_to_anuga.py
+  stage: null
+  function: forcing_prep
+- path: tools/load_hydat_series.py
+  stage: null
+  function: output_processing
+- path: tools/parse_anuga_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_anuga.py
+  stage: null
+  function: spatial_processing
+tracked_vars:
+- name: rainfall
+  aliases: []
+  label: rainfall
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Rate_operator expects a rate in m/s; it adds (or, when negative for evaporation/abstraction, removes) water
+    to the continuity equation. Negative rates also scale xmomentum/ymomentum by the local factors, so the rainfall
+    operator can modify momentum, not only stage.
+  source_kind: forcing
+- name: inflow discharge
+  aliases: []
+  label: inflow discharge
+  unit: m^3/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: DEM
+  aliases: []
+  label: DEM / bed elevation
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: ANUGA uses raw elevation values without vertical-datum awareness; DEM and any prescribed boundary water
+    levels must share the same vertical datum.
+  source_kind: dataset_lookup
+- name: friction
+  aliases: []
+  label: friction
+  unit: s/m^(1/3)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical 0.02-0.15 by land cover; 0.0 only for analytical benchmarks. manning_friction_semi_implicit is auto-appended
+    to forcing_terms in Domain.__init__, so friction is always active.
+  source_kind: calibrated
+- name: maximum_triangle_area
+  aliases: []
+  label: maximum_triangle_area
+  unit: m^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Controls spatial resolution: ~100-1000 m^2 for real-world domains up to 10 km; 1-10 m^2 for benchmark accuracy.'
+  source_kind: user_provided
+- name: gravitational acceleration
+  aliases: []
+  label: gravitational acceleration
+  unit: m/s^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Baked into the flux kernels; affects all wave-speed/celerity terms.
+  source_kind: default
+- name: minimum_storable_height
+  aliases: []
+  label: minimum_storable_height
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: H0
+  aliases: []
+  label: minimum_allowed_height
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Effective value is set by the flow_algorithm method switch (DE0 forces H0=1e-12), not by config.py default.
+  source_kind: default
+- name: CFL
+  aliases: []
+  label: Courant number
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Effective value is set by the flow_algorithm method switch (DE0 forces CFL=0.9), not by config.py default.
+  source_kind: default
+- name: initial stage
+  aliases: []
+  label: initial stage
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Constant initial stage where bed varies produces a spurious startup shock; dry-bed requires stage=elevation
+    at every vertex.
+  source_kind: user_provided
+- name: initial xmomentum
+  aliases: []
+  label: initial xmomentum
+  unit: m^2/s
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial ymomentum
+  aliases: []
+  label: initial ymomentum
+  unit: m^2/s
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: flow_algorithm
+  aliases: []
+  label: flow_algorithm
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Numerical-method / discretization switch (not a tuned physical parameter). DE0 silently overrides config-module
+    defaults (cfl->0.9, beta limiters, minimum_allowed_height->1e-12, compute_fluxes_method->DE); the effective
+    configuration is algorithm-derived, not config.py-derived.
+  source_kind: default
+- name: Reflective_boundary
+  aliases: []
+  label: Reflective_boundary
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Use on upslope/lateral edges; all-Reflective traps water and grows total volume unbounded.
+  source_kind: user_provided
+- name: Transmissive boundary
+  aliases: []
+  label: Transmissive boundary
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Required at catchment outlet so water can exit; oscillating boundary depth can spuriously inject/remove
+    water and break mass balance.
+  source_kind: user_provided
+- name: Dirichlet_boundary
+  aliases: []
+  label: Dirichlet_boundary
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Preferred for strict mass conservation at a prescribed-stage outlet.
+  source_kind: user_provided
+- name: Time_boundary
+  aliases: []
+  label: Time_boundary
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: File_boundary / Field_boundary
+  aliases: []
+  label: File_boundary / Field_boundary
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: boundary_tags
+  aliases: []
+  label: boundary_tags
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Wrong or untagged edge indices fail domain creation or misapply boundary conditions.
+  source_kind: user_provided
+- name: finaltime
+  aliases: []
+  label: finaltime
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: stage
+  aliases: []
+  label: stage
+  unit: m
+  role: output
+  file: SWW (NetCDF) dynamic variable
+  metric: nse
+  rank: 3
+- name: depth
+  aliases: []
+  label: depth
+  unit: m
+  role: output
+  file: derived from SWW (stage - elevation)
+  metric: nse
+  rank: 5
+- name: inundation_extent
+  aliases: []
+  label: inundation_extent
+  unit: km^2 (or boolean wet/dry field)
+  role: output
+  file: derived from SWW depth field
+  metric: csi
+  rank: 1
+- name: xmomentum
+  aliases: []
+  label: xmomentum
+  unit: m^2/s
+  role: output
+  file: SWW (NetCDF) dynamic variable
+  metric: nse
+  rank: 6
+- name: ymomentum
+  aliases: []
+  label: ymomentum
+  unit: m^2/s
+  role: output
+  file: SWW (NetCDF) dynamic variable
+  metric: nse
+  rank: 7
+- name: discharge
+  aliases: []
+  label: discharge
+  unit: m^3/s
+  role: output
+  file: derived via get_flow_through_cross_section()
+  metric: nse
+  rank: 2
+- name: analytical-benchmark centerline
+  aliases: []
+  label: analytical-benchmark centerline
+  unit: m
+  role: output
+  file: derived from SWW along the channel centerline
+  metric: csi
+  rank: 4
+decision_handles:
+  FORCING_SOURCE:
+  - inflow discharge
+  - rainfall
+  PARAMETER_SELECTION:
+  - CFL
+  - DEM
+  - H0
+  - friction
+  - gravitational acceleration
+  - maximum_triangle_area
+  - minimum_storable_height
+  BOUNDARY_CONDITIONS:
+  - Dirichlet_boundary
+  - File_boundary / Field_boundary
+  - Reflective_boundary
+  - Time_boundary
+  - Transmissive boundary
+  - boundary_tags
+  - finaltime
+  - flow_algorithm
+  - initial stage
+  - initial xmomentum
+  - initial ymomentum
+dependencies:
+  DEM: []
+failure_patterns:
+- id: dt_anuga_001
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_anuga_002
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_anuga_003
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_anuga_004
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_anuga_005
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_anuga_006
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: dt_anuga_007
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: dt_anuga_008
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_anuga_009
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_anuga_010
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: dt_anuga_011
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: dt_anuga_012
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: dt_anuga_013
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: dt_anuga_014
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: dt_anuga_015
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_anuga_016
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_anuga_017
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_anuga_018
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: dt_anuga_019
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: dt_anuga_020
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_anuga_021
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_anuga_022
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: dt_anuga_023
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: dt_anuga_024
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: dt_anuga_025
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+calibration:
+  params:
+  - friction
+  targets:
+  - inundation_extent
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

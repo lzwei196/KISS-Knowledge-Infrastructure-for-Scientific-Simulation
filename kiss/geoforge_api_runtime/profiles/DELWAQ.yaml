@@ -1,0 +1,371 @@
+schema: kimem-profile-0.1
+model: DELWAQ
+ki_dir: <server-root>
+stages:
+- s1_preflight
+- s2_prepare_case
+- s3_run_delwaq
+- s4_parse_monitoring
+- s5_validate_outputs
+operators:
+- path: tools/parse_mon.py
+  stage: null
+  function: other
+- path: tools/run_delwaq.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: Segment volumes
+  aliases: []
+  label: Segment volumes
+  unit: m3
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Current and new-step volumes (vol, vol2) plus a previous-step volume (voll) for closure-error correction;
+    supplied by the upstream hydrodynamic model.
+  source_kind: forcing
+- name: Exchange flows
+  aliases: []
+  label: Exchange flows
+  unit: m3/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Advective flows across each exchange; directional flows (qxk/qyk/qzk) used by layered/structured solvers.
+  source_kind: forcing
+- name: Exchange cross-sectional areas
+  aliases: []
+  label: Exchange cross-sectional areas
+  unit: m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: dispersion
+  aliases: []
+  label: dispersion
+  unit: m
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: Vertical diffusion coefficient
+  aliases: []
+  label: Vertical diffusion coefficient
+  unit: m2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Vertical eddy diffusivity inherited from the hydrodynamic model; horizontal dispersion is user input, vertical
+    dispersion is derived from hydrodynamics.
+  source_kind: forcing
+- name: Bed shear stress
+  aliases: []
+  label: Bed shear stress
+  unit: N/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives sediment resuspension/settling processes when active.
+  source_kind: forcing
+- name: Salinity / chlorinity
+  aliases: []
+  label: Salinity / chlorinity
+  unit: g/kg
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Used by salinity-dependent kinetics (e.g. oxygen saturation, E.Coli mortality via Salinchlor coupling).
+  source_kind: forcing
+- name: e.g. temperature, light/irradiation forcing
+  aliases: []
+  label: e.g. temperature, light/irradiation forcing
+  unit: varies (degC, W/m2, etc.)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Time-varying environmental forcings consumed by process routines; grazer biomass may be supplied as a forcing
+    function.
+  source_kind: forcing
+- name: e.g. algal max growth rate, mortality, respiration, nitrification/denitrification rates, mineralization
+    rate, settling velocity, critical shear, half-saturation constants, light-extinction coefficients
+  aliases: []
+  label: e.g. algal max growth rate, mortality, respiration, nitrification/denitrification rates, mineralization
+    rate, settling velocity, critical shear, half-saturation constants, light-extinction coefficients
+  unit: varies (1/d, m/d, gO2/m3, etc.)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Selected per chosen substances/processes; can be constants, spatially varying parameters, or segment functions.
+    The active process set is declared in the substance (.sub) definition.
+  source_kind: calibrated
+- name: Dh
+  aliases: []
+  label: Dh
+  unit: m2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: User input (may be spatially non-uniform); vertical dispersion by contrast comes from the hydrodynamic model.
+  source_kind: user_provided
+- name: BLOOM
+  aliases: []
+  label: BLOOM algae species coefficients
+  unit: varies
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: Initial substance concentrations per segment per layer
+  aliases: []
+  label: Initial substance concentrations per segment per layer
+  unit: substance-specific (e.g. g/m3, MPN/m3, gDM/m3)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: A previous-run map file (*.map / *_res.map) can seed the state if the grid is identical (warm restart).
+  source_kind: user_provided
+- name: Open-boundary substance concentrations
+  aliases: []
+  label: Open-boundary substance concentrations
+  unit: substance-specific (g/m3, etc.)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Concentrations of all active substances required at all open boundaries for all timesteps; closed boundaries
+    (zero flow/dispersion) need none. Boundary flows themselves come automatically from the hydrodynamic model.
+  source_kind: user_provided
+- name: Thatcher-Harleman return-time lag
+  aliases: []
+  label: Thatcher-Harleman return-time lag
+  unit: s (cosine return-time function)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Cosine time-lag function applied to re-entering (tidal return-flow) water at open boundaries; uses prior-step
+    outflow concentrations.
+  source_kind: user_provided
+- name: Waste loads / river discharges / intakes
+  aliases: []
+  label: Waste loads / river discharges / intakes
+  unit: g/s (mass flux)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Add (or, for intakes, extract) substance mass; user-defined wasteloads supported via the delwaq_user_wasteload
+    plugin for non-standard cases.
+  source_kind: user_provided
+- name: intsrt
+  aliases: []
+  label: intsrt
+  unit: scheme number
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: 'Structural choice: explicit schemes require CFL<1; implicit schemes are unconditionally stable but less
+    accurate. Governs flux-corrected-transport vs steady-state array allocation in the kernel.'
+  source_kind: user_provided
+- name: Active-substances list and ordering
+  aliases: []
+  label: Active-substances list and ordering
+  unit: ordered substance list
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Active substances are transported via the advection-diffusion solver; inactive substances are not transported.
+    Order is positional and must agree across .sub block 1, .inp block 1, boundary block 5, and load block 6.
+  source_kind: user_provided
+- name: substance_concentration_field
+  aliases: []
+  label: substance_concentration_field
+  unit: substance-specific (g/m3, MPN/m3, gDM/m3, ...)
+  role: output
+  file: runid.map (DELWAQ binary; NetCDF/NEFIS mirrors optional)
+  metric: nse
+  rank: 3
+- name: chlorophyll_a
+  aliases: []
+  label: chlorophyll_a
+  unit: mg/m3
+  role: output
+  file: runid.map / runid.his (ECO/BLOOM mode)
+  metric: nse
+  rank: 4
+- name: dissolved_oxygen
+  aliases: []
+  label: dissolved_oxygen
+  unit: g O2/m3
+  role: output
+  file: runid.map / runid.his
+  metric: nse
+  rank: 1
+- name: suspended_sediment_concentration
+  aliases: []
+  label: suspended_sediment_concentration
+  unit: g DM/m3
+  role: output
+  file: runid.map / runid.his
+  metric: pbias
+  rank: 2
+- name: mass_balance_terms
+  aliases: []
+  label: mass_balance_terms
+  unit: g/d (accumulated per monitor step)
+  role: output
+  file: runid-bal.his / runid.mon
+  metric: pbias
+  rank: 5
+decision_handles:
+  FORCING_SOURCE:
+  - Bed shear stress
+  - Exchange cross-sectional areas
+  - Exchange flows
+  - Salinity / chlorinity
+  - Segment volumes
+  - Vertical diffusion coefficient
+  - dispersion
+  - e.g. temperature, light/irradiation forcing
+  PARAMETER_SELECTION:
+  - BLOOM
+  - Dh
+  - e.g. algal max growth rate, mortality, respiration, nitrification/denitrification rates, mineralization rate,
+    settling velocity, critical shear, half-saturation constants, light-extinction coefficients
+  BOUNDARY_CONDITIONS:
+  - Active-substances list and ordering
+  - Initial substance concentrations per segment per layer
+  - Open-boundary substance concentrations
+  - Thatcher-Harleman return-time lag
+  - Waste loads / river discharges / intakes
+  PHYSICS_OPTIONS:
+  - intsrt
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: build
+  failure_domain: gfortran_strict
+  root_cause: BUILD
+  regex: null
+  severity: build_blocker
+- id: dt_002
+  stage: build
+  failure_domain: gfortran_strict
+  root_cause: BUILD
+  regex: null
+  severity: build_blocker
+- id: dt_003
+  stage: build
+  failure_domain: gfortran_strict
+  root_cause: BUILD
+  regex: null
+  severity: build_blocker
+- id: dt_004
+  stage: build
+  failure_domain: missing_use_statement
+  root_cause: BUILD
+  regex: null
+  severity: build_blocker
+- id: dt_005
+  stage: build
+  failure_domain: gfortran_strict_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: build_blocker
+- id: dt_006
+  stage: build
+  failure_domain: gfortran_strict_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: runtime_blocker
+- id: dt_007
+  stage: runtime
+  failure_domain: stale_state
+  root_cause: OTHER
+  regex: null
+  severity: runtime_blocker
+- id: dt_008
+  stage: runtime
+  failure_domain: undefined_init
+  root_cause: PARAMETER
+  regex: null
+  severity: critical_runtime_crash
+- id: dt_009
+  stage: build
+  failure_domain: undefined_link_symbol
+  root_cause: BUILD
+  regex: null
+  severity: build_blocker
+- id: dt_010
+  stage: runtime
+  failure_domain: silent_misassignment
+  root_cause: OTHER
+  regex: null
+  severity: silent_data_corruption
+- id: dt_011
+  stage: runtime
+  failure_domain: missing_proc_lib
+  root_cause: BUILD
+  regex: null
+  severity: runtime_blocker
+- id: dt_012
+  stage: runtime
+  failure_domain: cfl_violation
+  root_cause: NUMERICAL
+  regex: null
+  severity: silent_garbage_output
+- id: dt_013
+  stage: runtime
+  failure_domain: missing_hyd_files
+  root_cause: OUTPUT
+  regex: null
+  severity: runtime_blocker
+- id: dt_014
+  stage: build
+  failure_domain: petsc_required
+  root_cause: BUILD
+  regex: null
+  severity: build_blocker
+- id: dt_015
+  stage: build
+  failure_domain: proj_required
+  root_cause: OTHER
+  regex: null
+  severity: build_blocker
+- id: dt_016
+  stage: build
+  failure_domain: gtest_required
+  root_cause: BUILD
+  regex: null
+  severity: build_blocker
+- id: dt_017
+  stage: build
+  failure_domain: uuid_header_missing
+  root_cause: IO_FORMAT
+  regex: null
+  severity: build_blocker
+- id: dt_018
+  stage: runtime
+  failure_domain: missing_runtime_lib
+  root_cause: BUILD
+  regex: null
+  severity: runtime_blocker
+calibration:
+  params:
+  - e.g. algal max growth rate, mortality, respiration, nitrification/denitrification rates, mineralization rate,
+    settling velocity, critical shear, half-saturation constants, light-extinction coefficients
+  targets:
+  - dissolved_oxygen
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

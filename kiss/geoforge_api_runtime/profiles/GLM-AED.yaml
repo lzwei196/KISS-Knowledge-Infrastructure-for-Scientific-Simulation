@@ -1,0 +1,726 @@
+schema: kimem-profile-0.1
+model: GLM-AED
+ki_dir: <server-root>
+stages:
+- s1_lake_setup
+- s5_aed_modules
+- s6_execution
+- s7_output_analysis
+operators:
+- path: tools/build_init_profiles.py
+  stage: null
+  function: config_generation
+- path: tools/build_morphometry.py
+  stage: null
+  function: config_generation
+- path: tools/calib_run.py
+  stage: null
+  function: validation
+- path: tools/configure_aed_modules.py
+  stage: null
+  function: config_generation
+- path: tools/configure_glm_namelist.py
+  stage: null
+  function: config_generation
+- path: tools/configure_inflow_outflow.py
+  stage: null
+  function: config_generation
+- path: tools/convert_met_to_glm.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_aed_output.py
+  stage: null
+  function: output_processing
+- path: tools/parse_glm_output.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_glm_aed.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: ShortWave
+  aliases: []
+  label: ShortWave
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Incoming shortwave at top of canopy.
+  source_kind: forcing
+- name: LongWave
+  aliases: []
+  label: LongWave
+  unit: W/m^2 (LW_IN) or cloud-cover fraction 0-1 (LW_CC)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Column meaning is set by lw_type; LW_IN expects incoming longwave in W/m^2, LW_CC expects cloud-cover fraction.
+  source_kind: forcing
+- name: AirTemp
+  aliases: []
+  label: AirTemp
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Engine assumes degC internally (Kelvin offset 273.15 applied in the core).
+  source_kind: forcing
+- name: RelHum
+  aliases: []
+  label: RelHum
+  unit: percent (0-100)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Percent, not fraction; controls vapour-pressure deficit and evaporation.
+  source_kind: forcing
+- name: WindSpeed
+  aliases: []
+  label: WindSpeed
+  unit: m/s at 10 m
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: Rain
+  aliases: []
+  label: Rain
+  unit: m/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Engine consumes precipitation in m/day, not mm/day (hardcoded internal unit assumption in do_inflows/mb_add_inflows).
+  source_kind: forcing
+- name: Snow
+  aliases: []
+  label: Snow
+  unit: m/day SWE
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: inflow discharge
+  aliases: []
+  label: inflow discharge
+  unit: m^3/day (per inflow)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Density-driven insertion; AED loading columns are ignored unless their variable names appear in inflow_vars.
+  source_kind: forcing
+- name: outflow/withdrawal discharge
+  aliases: []
+  label: outflow/withdrawal discharge
+  unit: m^3/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Withdrawal at depth, submerged outlet, or surface overflow.
+  source_kind: forcing
+- name: H, A
+  aliases: []
+  label: H, A
+  unit: H in m above datum; A in m^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Monotone increasing, >=3 levels, len(H)=len(A)=bsn_vals; last H slightly above crest_elev to model overflow.
+  source_kind: dataset_lookup
+- name: crest_elev, bsn_len, bsn_wid
+  aliases: []
+  label: crest_elev, bsn_len, bsn_wid
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: coef_mix_*
+  aliases: []
+  label: coef_mix_*
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: light extinction coefficient Kw
+  aliases: []
+  label: light extinction coefficient Kw
+  unit: 1/m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Multi-band Beer-Lambert attenuation; key calibration parameter for thermal structure.
+  source_kind: calibrated
+- name: multi-zone
+  aliases: []
+  label: multi-zone
+  unit: varies
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: snow albedo factor
+  aliases: []
+  label: snow albedo factor
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical range 0.7-0.9; too-low values suppress ice formation.
+  source_kind: calibrated
+- name: phytoplankton group coefficients
+  aliases: []
+  label: phytoplankton group coefficients
+  unit: varies
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Row count must equal num_phytos.
+  source_kind: calibrated
+- name: zooplankton coefficients
+  aliases: []
+  label: zooplankton coefficients
+  unit: varies
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: bivalve coefficients
+  aliases: []
+  label: bivalve coefficients
+  unit: varies
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: the_depths/the_temps
+  aliases: []
+  label: the_depths/the_temps
+  unit: degC
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Observed CTD if available, else default linearly-stratified profile; depths must not exceed basin depth.
+  source_kind: user_provided
+- name: the_sals
+  aliases: []
+  label: the_sals
+  unit: ppt/psu
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: wq_names/wq_init_vals
+  aliases: []
+  label: wq_names/wq_init_vals
+  unit: mmol/m^3 (umol/L)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: If unset, all AED state variables initialise to zero/NaN; phytoplankton collapses if initial NIT_amm/PHS_frp
+    too low.
+  source_kind: user_provided
+- name: AED
+  aliases: []
+  label: wq_lib
+  unit: enum 'api' | 'aed'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: '''api'' selects new-style libaed-water/benthic, ''aed'' selects legacy single-lib. If &wq_setup absent,
+    AED silently disabled (thermal-only output).'
+  source_kind: user_provided
+- name: biogeochem integrator
+  aliases: []
+  label: biogeochem integrator
+  unit: enum 1=Euler, 4=RK4
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Compiled default 1 (Euler).
+  source_kind: user_provided
+- name: transport/biogeochem sub-stepping
+  aliases: []
+  label: transport/biogeochem sub-stepping
+  unit: integer
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Compiled default 1 (no sub-stepping).
+  source_kind: user_provided
+- name: negative-concentration clipping
+  aliases: []
+  label: negative-concentration clipping
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Compiled default .true.; clips transient negatives after each ODE step, silently altering mass.
+  source_kind: user_provided
+- name: bio-optical heat feedback
+  aliases: []
+  label: bio-optical heat feedback
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Compiled default .true.; routes AED light extinction into the GLM heat budget.
+  source_kind: user_provided
+- name: subdaily flag
+  aliases: []
+  label: subdaily flag
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Must match met CSV temporal resolution; mismatch produces spurious diurnal oscillation.
+  source_kind: user_provided
+- name: longwave input mode
+  aliases: []
+  label: longwave input mode
+  unit: enum LW_IN | LW_CC | LW_NET
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Sets the meaning of the LongWave column.
+  source_kind: user_provided
+- name: atmos_stability
+  aliases: []
+  label: atmos_stability
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Stability correction on surface fluxes; affects ice formation and heat exchange.
+  source_kind: user_provided
+- name: order-significant
+  aliases: []
+  label: order-significant
+  unit: ordered list
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Must follow dependency order: sedflux -> tracer -> ncs -> oxygen -> carbon -> silica -> nitrogen -> phosphorus
+    -> organic_matter -> phytoplankton -> zooplankton -> bivalve -> totals (totals last); wrong order aborts with
+    ''cannot find dependency variable''.'
+  source_kind: user_provided
+- name: loaded inflow constituent list
+  aliases: []
+  label: loaded inflow constituent list
+  unit: list of variable names
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Must include AED variable names (e.g. NIT_amm, PHS_frp) or those inflow columns are silently ignored.
+  source_kind: user_provided
+- name: temperature
+  aliases: []
+  label: temperature
+  unit: degC
+  role: output
+  file: output.nc (temp); lake.csv (Surface/Max/Min Temp)
+  metric: nse
+  rank: 3
+- name: thermal_stratification
+  aliases: []
+  label: thermal_stratification
+  unit: m (thermocline/mixing-layer depth); degC (top-bottom gradient)
+  role: output
+  file: output.nc (temp profile, NS layers); lake.csv (Lake Number)
+  metric: nse
+  rank: 4
+- name: lake_level
+  aliases: []
+  label: lake_level
+  unit: m
+  role: output
+  file: lake.csv (Lake Level, Volume); output.nc (lake_level, V)
+  metric: nse
+  rank: 5
+- name: ice_snow_thickness
+  aliases: []
+  label: ice_snow_thickness
+  unit: m
+  role: output
+  file: lake.csv (Blue Ice Thickness, Snow Thickness); output.nc (hice/hsnow/hwice)
+  metric: nse
+  rank: 6
+- name: dissolved_oxygen
+  aliases: []
+  label: dissolved_oxygen
+  unit: mmol/m^3
+  role: output
+  file: output.nc (OXY_oxy)
+  metric: nse
+  rank: 2
+- name: nutrients_N_P
+  aliases: []
+  label: nutrients_N_P
+  unit: mmol/m^3
+  role: output
+  file: output.nc (NIT_amm, NIT_nit, PHS_frp, TN, TP)
+  metric: pbias
+  rank: 1
+- name: phytoplankton_biomass
+  aliases: []
+  label: phytoplankton_biomass
+  unit: mmol C/m^3 (or chla equivalent)
+  role: output
+  file: output.nc (PHY_* groups)
+  metric: pbias
+  rank: 7
+decision_handles:
+  FORCING_SOURCE:
+  - AirTemp
+  - LongWave
+  - Rain
+  - RelHum
+  - ShortWave
+  - Snow
+  - WindSpeed
+  - inflow discharge
+  - outflow/withdrawal discharge
+  UNIT_SYSTEM:
+  - Rain
+  PARAMETER_SELECTION:
+  - H, A
+  - bivalve coefficients
+  - coef_mix_*
+  - crest_elev, bsn_len, bsn_wid
+  - light extinction coefficient Kw
+  - multi-zone
+  - phytoplankton group coefficients
+  - snow albedo factor
+  - zooplankton coefficients
+  BOUNDARY_CONDITIONS:
+  - AED
+  - atmos_stability
+  - bio-optical heat feedback
+  - biogeochem integrator
+  - loaded inflow constituent list
+  - negative-concentration clipping
+  - order-significant
+  - subdaily flag
+  - the_depths/the_temps
+  - the_sals
+  - transport/biogeochem sub-stepping
+  - wq_names/wq_init_vals
+  SPATIAL_DOMAIN:
+  - longwave input mode
+dependencies: {}
+failure_patterns:
+- id: glmaed_001
+  stage: s2_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: glmaed_002
+  stage: s2_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: degraded
+- id: glmaed_003
+  stage: s2_met_forcing
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: glmaed_004
+  stage: s2_met_forcing
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: glmaed_005
+  stage: s1_lake_setup
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: glmaed_006
+  stage: s1_lake_setup
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: glmaed_007
+  stage: s4_init_profiles
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: glmaed_008
+  stage: s5_aed_modules
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: glmaed_009
+  stage: s6_execution
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: glmaed_010
+  stage: s5_aed_modules
+  failure_domain: silent_error
+  root_cause: NUMERICAL
+  regex: null
+  severity: silent
+- id: glmaed_011
+  stage: s5_aed_modules
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: glmaed_012
+  stage: s6_execution
+  failure_domain: path_resolution
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: glmaed_013
+  stage: s6_execution
+  failure_domain: runtime
+  root_cause: OUTPUT
+  regex: null
+  severity: degraded
+- id: glmaed_014
+  stage: s7_output_analysis
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: glmaed_015
+  stage: s3_inflow_outflow
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: glmaed_016
+  stage: s5_aed_modules
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+- id: glmaed_017
+  stage: s5_aed_modules
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: glmaed_018
+  stage: s7_output_analysis
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: blocking
+- id: glmaed_019
+  stage: s7_output_analysis
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: blocking
+- id: glmaed_021
+  stage: s1_lake_setup
+  failure_domain: setup
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: glmaed_022
+  stage: s7_output_analysis
+  failure_domain: metric_interpretation
+  root_cause: INITIALIZATION
+  regex: null
+  severity: structural
+- id: glmaed_023
+  stage: s1_lake_setup
+  failure_domain: setup
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: glm-missing-binary
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: glm-libnetcdf-missing
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: glm-meteo-fl-relative
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: glm-met-headers-wrong
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: glm-rh-out-of-range
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: aed-modules-out-of-order
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: aed-sediment-zone-mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: aed-benthic-mode-mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: aed-wq-names-mismatch
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: aed-oxy-units-mgL
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: aed-co2-convergence
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: glm-layer-blowup
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: glm-morphometry-monotonic
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: glm-init-depth-ordering
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: glm-output-empty
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: glm-timezone-shift
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: aed-overflow-csv-missing
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: glm-ice-cover-failure
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: aed-organic-matter-explode
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: glm-version-mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: glm-obs-variable-mismatch-discharge
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: glm-outflowvol-not-streamflow
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: glm-subdaily-daily-met-cold-bias
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: glm-parse-surface-blank-4d
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: aed-link-undefined-SDF-NCS-SIL
+  stage: null
+  failure_domain: null
+  root_cause: CONFIGURATION
+  regex: null
+  severity: null
+- id: aed-lakelevel-wqp-no-stage-data
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: wqp.*water_level|water_level.*wqp|no.*(stage|gage|water level).*record
+  severity: null
+calibration:
+  params:
+  - inflow_n_load_scale
+  - inflow_org_n_frac
+  - Rdenit
+  - Kdenit
+  - Ksed_nit
+  - Fsed_amm_scale
+  - Fsed_nit_scale
+  - Rdom_minerl
+  - w_pom
+  - Kw
+  - coef_wind_stir
+  targets:
+  - nutrients_N_P
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: true
+fallbacks:
+- 'dependencies: no influence edges; stage order only'

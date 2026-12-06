@@ -1,0 +1,505 @@
+schema: kimem-profile-0.1
+model: ProSAIL
+ki_dir: <server-root>
+stages:
+- s0_overview
+- s1_prospect
+- s2_sail_prosail
+- s3_lut_inversion
+- s4_vegetation_indices
+- s5_sensitivity_validation
+- s6_thermal_lut
+operators:
+- path: tools/compute_vegetation_indices.py
+  stage: null
+  function: parameter_estimation
+- path: tools/generate_lut.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_prosail.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_prospect.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_thermal_sail.py
+  stage: null
+  function: parameter_estimation
+- path: tools/sensitivity_analysis.py
+  stage: null
+  function: parameter_estimation
+- path: tools/validate_angers.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: n
+  aliases: []
+  label: n
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Leaf structure / number of compact plate layers; ~0.8-2.5. r(800) NIR plateau tracks n.
+  source_kind: user_provided
+- name: cab
+  aliases: []
+  label: cab
+  unit: ug/cm2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Chlorophyll a+b, 0-80. Field data often mg/m2 -> divide by 100. Dominates 400-700 nm absorption.
+  source_kind: user_provided
+- name: car
+  aliases: []
+  label: car
+  unit: ug/cm2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Carotenoids, 0-20; affects 490-540 nm.
+  source_kind: user_provided
+- name: cbrown
+  aliases: []
+  label: cbrown
+  unit: '- (arbitrary)'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Brown/senescence pigment, 0-1.
+  source_kind: user_provided
+- name: cw
+  aliases: []
+  label: cw
+  unit: cm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Equivalent water thickness, 0.001-0.05. Field EWT often mm -> divide by 10. Drives SWIR water bands.
+  source_kind: user_provided
+- name: cm
+  aliases: []
+  label: cm
+  unit: g/cm2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Dry matter / LMA proxy, 0.001-0.05. Field LMA often g/m2 -> divide by 10000.
+  source_kind: user_provided
+- name: ant
+  aliases: []
+  label: ant
+  unit: ug/cm2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Anthocyanins, 0-40. PROSPECT-D/PRO only; silently ignored for prospect_version='5'.
+  source_kind: user_provided
+- name: prot
+  aliases: []
+  label: prot
+  unit: g/cm2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Protein content, 0-0.01. PROSPECT-PRO only (prosail>=2.0).
+  source_kind: user_provided
+- name: cbc
+  aliases: []
+  label: cbc
+  unit: g/cm2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Carbon-based constituents, 0-0.02. PROSPECT-PRO only (prosail>=2.0).
+  source_kind: user_provided
+- name: lai
+  aliases: []
+  label: lai
+  unit: m2/m2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Leaf area index, 0-10. lai=0 returns bare-soil spectrum. Dominant NIR control.
+  source_kind: user_provided
+- name: lidfa
+  aliases: []
+  label: lidfa
+  unit: '- (Verhoef) or deg (Campbell mean leaf angle)'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: LIDF parameter a; units depend on typelidf.
+  source_kind: user_provided
+- name: lidfb
+  aliases: []
+  label: lidfb
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: LIDF parameter b (Verhoef only, ignored for Campbell). Requires |lidfa|+|lidfb|<1 for typelidf=1.
+  source_kind: user_provided
+- name: hspot
+  aliases: []
+  label: hspot
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Hotspot parameter (leaf_size/canopy_height), 0-0.5. hspot=0 disables the retroreflection peak.
+  source_kind: user_provided
+- name: rsoil
+  aliases: []
+  label: rsoil
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Soil brightness multiplicative scale, 0-2; values >1 valid (bright sand).
+  source_kind: user_provided
+- name: psoil
+  aliases: []
+  label: psoil
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Dry/wet brightness mix: 1=dry(bright), 0=wet(dark) — NOT moisture content (inverted from intuition).'
+  source_kind: user_provided
+- name: tveg
+  aliases: []
+  label: tveg
+  unit: K
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Shaded vegetation temperature. Kelvin only; Celsius gives ~1e-9x radiance.
+  source_kind: user_provided
+- name: tsoil
+  aliases: []
+  label: tsoil
+  unit: K
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Shaded soil temperature.
+  source_kind: user_provided
+- name: tveg_sunlit
+  aliases: []
+  label: tveg_sunlit
+  unit: K
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Sunlit vegetation temperature.
+  source_kind: user_provided
+- name: tsoil_sunlit
+  aliases: []
+  label: tsoil_sunlit
+  unit: K
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Sunlit soil temperature.
+  source_kind: user_provided
+- name: t_atm
+  aliases: []
+  label: t_atm
+  unit: K
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Downwelling atmospheric/sky temperature.
+  source_kind: user_provided
+- name: tts
+  aliases: []
+  label: tts
+  unit: degrees
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Solar zenith angle, 0-90 (keep <85). Degrees, not radians; tts>=90 gives zero/flat spectrum.
+  source_kind: user_provided
+- name: tto
+  aliases: []
+  label: tto
+  unit: degrees
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: View/sensor zenith angle, 0-89.
+  source_kind: user_provided
+- name: psi
+  aliases: []
+  label: psi
+  unit: degrees
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Relative sun-view azimuth, 0-360.
+  source_kind: user_provided
+- name: typelidf
+  aliases: []
+  label: typelidf
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Leaf-angle distribution type: 1=Verhoef bimodal, 2=Campbell ellipsoidal. Source default = 2.'
+  source_kind: default
+- name: prospect_version
+  aliases: []
+  label: prospect_version
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects PROSPECT 5 / D / PRO. run_prosail defaults to '5'; run_prospect defaults to 'D' (undocumented mismatch).
+  source_kind: default
+- name: factor
+  aliases: []
+  label: factor
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Reflectance-factor selector: SDR/BHR/DHR/HDR/ALL/ALLALL; default SDR. ''ALL'' returns a list of 4 arrays.'
+  source_kind: default
+- name: rsot
+  aliases: []
+  label: rsot
+  unit: '- (reflectance factor 0-1)'
+  role: output
+  file: run_prosail return (factor='SDR')
+  metric: R
+  rank: 1
+- name: rddt
+  aliases: []
+  label: rddt
+  unit: '- (reflectance factor 0-1)'
+  role: output
+  file: run_prosail return (factor='BHR')
+  metric: R
+  rank: 5
+- name: rsdt
+  aliases: []
+  label: rsdt
+  unit: '- (reflectance factor 0-1)'
+  role: output
+  file: run_prosail return (factor='DHR')
+  metric: R
+  rank: 4
+- name: rdot
+  aliases: []
+  label: rdot
+  unit: '- (reflectance factor 0-1)'
+  role: output
+  file: run_prosail return (factor='HDR')
+  metric: R
+  rank: 6
+- name: leaf_refl_trans
+  aliases: []
+  label: leaf_refl_trans
+  unit: '- (reflectance/transmittance 0-1)'
+  role: output
+  file: run_prospect return (wv, refl, trans)
+  metric: R
+  rank: 3
+- name: vegetation_indices
+  aliases: []
+  label: vegetation_indices
+  unit: '- (index-specific)'
+  role: output
+  file: compute_vegetation_indices (derived from reflectance spectrum)
+  metric: R
+  rank: 2
+- name: thermal_brightness_temp
+  aliases: []
+  label: thermal_brightness_temp
+  unit: K (radiance W/m2/sr/um; emissivity -)
+  role: output
+  file: run_thermal_sail return (Lw, Tbright, dir_em)
+  metric: nRMSE
+  rank: 7
+decision_handles:
+  PARAMETER_SELECTION:
+  - ant
+  - cab
+  - car
+  - cbc
+  - cbrown
+  - cm
+  - cw
+  - hspot
+  - lai
+  - lidfa
+  - lidfb
+  - n
+  - prot
+  - psoil
+  - rsoil
+  - t_atm
+  - tsoil
+  - tsoil_sunlit
+  - tveg
+  - tveg_sunlit
+  UNIT_SYSTEM:
+  - lidfa
+  BOUNDARY_CONDITIONS:
+  - factor
+  - prospect_version
+  - psi
+  - tto
+  - tts
+  - typelidf
+dependencies:
+  LAI:
+  - NIR
+  ALA: []
+failure_patterns:
+- id: T001
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T002
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T003
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T004
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T005
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T006
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T007
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: T008
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T009
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T010
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T011
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T012
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T013
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T014
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T015
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T016
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T017
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T018
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T019
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T020
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: T021
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T022
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks: []

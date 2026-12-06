@@ -1,0 +1,457 @@
+schema: kimem-profile-0.1
+model: IRAS-2010
+ki_dir: <server-root>
+stages:
+- s1_build_verify
+- s2_network_inp
+- s3_forcing_policy_inputs
+- s4_run_iras
+- s5_parse_outputs
+operators:
+- path: tools/s1_installation/build_iras.py
+  stage: s1_build_verify
+  function: output_processing
+- path: tools/s1_installation/verify_iras_installation.py
+  stage: s1_build_verify
+  function: output_processing
+- path: tools/s2_network/build_network_inp.py
+  stage: s2_network_inp
+  function: spatial_processing
+- path: tools/s3_inputs/build_def_pol.py
+  stage: s3_forcing_policy_inputs
+  function: unit_conversion
+- path: tools/s3_inputs/build_flw_gag.py
+  stage: s3_forcing_policy_inputs
+  function: unit_conversion
+- path: tools/s4_run/run_iras.py
+  stage: s4_run_iras
+  function: output_processing
+- path: tools/s5_postprocess/parse_iras_outputs.py
+  stage: s5_parse_outputs
+  function: output_processing
+tracked_vars:
+- name: natural unregulated flow
+  aliases: []
+  label: natural unregulated flow
+  unit: m^3/s (internal); user units via conversion factor
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Injected at gauge nodes (Key GAUGE=1). User flow units (e.g. mm/day*km^2) are scaled to internal m^3/s by
+    the iras.unt slot-4 / iras.gag factor; a wrong factor silently rescales every inflow.
+  source_kind: forcing
+- name: optional
+  aliases: []
+  label: optional
+  unit: m^3/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Consumed only when a demand node has its time-series key flag set; otherwise demand comes from Target rule
+    tables.
+  source_kind: forcing
+- name: Evaporation rate
+  aliases: []
+  label: Evaporation rate
+  unit: m/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Applied as a loss flux on surface storage nodes (EVAPLOSS via volume-area rating).
+  source_kind: forcing
+- name: Rainfall rate
+  aliases: []
+  label: Rainfall rate
+  unit: m/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Direct gain on surface storage nodes in the Loop-1 surface balance.
+  source_kind: forcing
+- name: volume <-> elevation <-> surface area <-> outflow <-> seepage
+  aliases: []
+  label: volume <-> elevation <-> surface area <-> outflow <-> seepage
+  unit: Mm^3, m, m^2, m^3/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Drives reservoir/lake release, evaporative area, and seepage via piecewise-linear interpolation (Finterp).
+  source_kind: calibrated
+- name: seasonal storage zones, min/max release per zone
+  aliases: []
+  label: seasonal storage zones, min/max release per zone
+  unit: Mm^3 storage / m^3/s release
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Independent reservoirs use rule curves; Res_Rule(8,ZNMAX,RNMAX) holds zone corners.
+  source_kind: calibrated
+- name: Reservoir group balance table
+  aliases: []
+  label: Reservoir group balance table
+  unit: Mm^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Dependent reservoirs balanced against group or independent reservoir volume (BALANCE_GRP).
+  source_kind: calibrated
+- name: Allocation / demand-supply curves
+  aliases: []
+  label: Allocation / demand-supply curves
+  unit: dimensionless / flow
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Set release-vs-storage and demand-vs-supply decisions; distributed across outflow links by OutflowAllocation.
+  source_kind: calibrated
+- name: Link routing coefficients and method
+  aliases: []
+  label: Link routing coefficients and method
+  unit: method-dependent
+  role: input
+  group: parameters
+  decision_category: PHYSICS_OPTIONS
+  trap: Routing only needed when timestep is shorter than reach travel time; otherwise method 0 (instantaneous).
+  source_kind: calibrated
+- name: Surface-link loss rate and cross-section geometry
+  aliases: []
+  label: Surface-link loss rate and cross-section geometry
+  unit: m/day (loss rate); m (geometry)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Qloss = lr*W*l; geometry drives flow depth/width/velocity diagnostics when routing enabled.
+  source_kind: calibrated
+- name: Groundwater-link hydraulic conductivity K and volume-head rating tables
+  aliases: []
+  label: Groundwater-link hydraulic conductivity K and volume-head rating tables
+  unit: m/day (K); Mm^3, m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Darcy method Qgw = K*A*(y1-y2)/l; table methods use transfer functions (Gwlnkq).
+  source_kind: calibrated
+- name: turbine elevation, plant capacity, plant factor, efficiency
+  aliases: []
+  label: turbine elevation, plant capacity, plant factor, efficiency
+  unit: Wh capacity; dimensionless factor/efficiency
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: P = g*rho*Q*dH*efficiency; energy capped at hCap*pf*hours per sub-time-step (2725 metric constant hard-wired).
+  source_kind: calibrated
+- name: Energy and generic unit costs / prices per unit volume
+  aliases: []
+  label: Energy and generic unit costs / prices per unit volume
+  unit: currency per unit volume; energy price
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Drive operating-cost and hydropower-revenue accounting.
+  source_kind: calibrated
+- name: user units -> internal units
+  aliases: []
+  label: user units -> internal units
+  unit: multiplicative factors
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Seven slots per Policy Group map user inputs to internal length m / area m^2 / volume Mm^3 / flow Mm^3/day.
+  source_kind: calibrated
+- name: Initial reservoir/lake/aquifer/wetland storage volume
+  aliases: []
+  label: Initial reservoir/lake/aquifer/wetland storage volume
+  unit: Mm^3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Sets BSTO/ESTO at simulation start; ignored as flow-through if no storage key flag is set on the node.
+  source_kind: user_provided
+- name: NODES
+  aliases:
+  - LINKS
+  label: Network topology
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Node may be both Gauge and Reservoir; every LINKS From/To must reference an existing NODES id; Selseq derives
+    the topological solve order.
+  source_kind: user_provided
+- name: Simulation horizon and policy-group-per-year schedule
+  aliases: []
+  label: Simulation horizon and policy-group-per-year schedule
+  unit: years / days
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: stepDays sets the time-step length (1-365); totalSubsteps sets sub-time-step count; nFlowHydrologies sets
+    the number of flow-scenario runs.
+  source_kind: user_provided
+- name: Seasonal policy date ranges
+  aliases: []
+  label: Seasonal policy date ranges
+  unit: day-of-year
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Date ranges must be contiguous (no gap/overlap) or unassigned days fall to the previous policy and distort
+    seasonal targets.
+  source_kind: user_provided
+- name: Demand targets at demand/consumption nodes
+  aliases: []
+  label: Demand targets at demand/consumption nodes
+  unit: Mm^3/day or Mm^3
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: One Target line per seasonal policy; supports annual demand growth and demand restriction during shortfalls.
+  source_kind: user_provided
+- name: Minimum environmental flow constraints
+  aliases: []
+  label: Minimum environmental flow constraints
+  unit: Mm^3/day
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Reduce abstractable water (e.g. Teddington 300-800 Ml/day in the Thames application).
+  source_kind: user_provided
+- name: Performance reliability thresholds
+  aliases: []
+  label: Performance reliability thresholds
+  unit: fraction of demand target
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Without at least one Performance line, performanceN.out emits only boilerplate energy/cost headers.
+  source_kind: user_provided
+- name: Flow modification factors at gauge sites
+  aliases: []
+  label: Flow modification factors at gauge sites
+  unit: multiplicative
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Multiplicative scenario/climate-change perturbation of gauge inflows; supports multi-run hydrology ensembles.
+  source_kind: user_provided
+- name: beginning/ending volume
+  aliases: []
+  label: beginning/ending volume
+  unit: Mm^3
+  role: output
+  file: nodes_runN.out
+  metric: nse
+  rank: 2
+- name: node inflow / outflow
+  aliases: []
+  label: node inflow / outflow
+  unit: m^3/s (Mm^3 internally)
+  role: output
+  file: nodes_runN.out
+  metric: nse
+  rank: 3
+- name: link flow
+  aliases: []
+  label: link flow
+  unit: m^3/s
+  role: output
+  file: links_runN.out
+  metric: nse
+  rank: 4
+- name: channel flow depth / width / velocity
+  aliases: []
+  label: channel flow depth / width / velocity
+  unit: m, m, m/sub-time-step
+  role: output
+  file: links_runN.out
+  metric: pbias
+  rank: 1
+- name: hydropower energy / pumping energy
+  aliases: []
+  label: hydropower energy / pumping energy
+  unit: kWh (Wh internally)
+  role: output
+  file: links_runN.out / performanceN.out
+  metric: nse
+  rank: 5
+- name: operating cost / hydropower revenue
+  aliases: []
+  label: operating cost / hydropower revenue
+  unit: currency
+  role: output
+  file: performanceN.out
+  metric: pbias
+  rank: 6
+- name: Min_Dem_Reached, threshold reliability, resilience, vulnerability
+  aliases: []
+  label: Min_Dem_Reached, threshold reliability, resilience, vulnerability
+  unit: percent, fraction, dimensionless
+  role: output
+  file: performanceN.out
+  metric: pbias
+  rank: 7
+- name: SI
+  aliases: []
+  label: Shortage Index
+  unit: dimensionless index
+  role: output
+  file: performanceN.out
+  metric: spearman
+  rank: 8
+decision_handles:
+  UNIT_SYSTEM:
+  - natural unregulated flow
+  FORCING_SOURCE:
+  - Evaporation rate
+  - Rainfall rate
+  - natural unregulated flow
+  - optional
+  PARAMETER_SELECTION:
+  - Allocation / demand-supply curves
+  - Energy and generic unit costs / prices per unit volume
+  - Groundwater-link hydraulic conductivity K and volume-head rating tables
+  - Reservoir group balance table
+  - Surface-link loss rate and cross-section geometry
+  - seasonal storage zones, min/max release per zone
+  - turbine elevation, plant capacity, plant factor, efficiency
+  - user units -> internal units
+  - volume <-> elevation <-> surface area <-> outflow <-> seepage
+  PHYSICS_OPTIONS:
+  - Link routing coefficients and method
+  BOUNDARY_CONDITIONS:
+  - Demand targets at demand/consumption nodes
+  - Flow modification factors at gauge sites
+  - Initial reservoir/lake/aquifer/wetland storage volume
+  - LINKS
+  - Minimum environmental flow constraints
+  - NODES
+  - Performance reliability thresholds
+  TEMPORAL_CONFIG:
+  - Seasonal policy date ranges
+  - Simulation horizon and policy-group-per-year schedule
+dependencies: {}
+failure_patterns:
+- id: dt_iras_001
+  stage: s1_installation
+  failure_domain: build
+  root_cause: BUILD
+  regex: Type mismatch.*INTEGER\(4\)/INTEGER\(2\)
+  severity: fatal
+- id: dt_iras_002
+  stage: s1_installation
+  failure_domain: build
+  root_cause: BUILD
+  regex: Padding of \d+ bytes required before .* in COMMON
+  severity: silent
+- id: dt_iras_003
+  stage: s1_installation
+  failure_domain: build
+  root_cause: BUILD
+  regex: ''
+  severity: fatal
+- id: dt_iras_004
+  stage: s4_run
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: IEEE_DIVIDE_BY_ZERO
+  severity: warning
+- id: dt_iras_005
+  stage: s3_inputs
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_iras_006
+  stage: s2_network
+  failure_domain: parameter_format
+  root_cause: UNIT
+  regex: At line .* of file InitSys.for|Fortran runtime error
+  severity: fatal
+- id: dt_iras_007
+  stage: s3_inputs
+  failure_domain: data_quality
+  root_cause: UNIT
+  regex: Fortran runtime error.*flw|At line .* of file rd_flow_day.for
+  severity: fatal
+- id: dt_iras_008
+  stage: s3_inputs
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: degraded
+- id: dt_iras_009
+  stage: s2_network
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_iras_010
+  stage: s2_network
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_iras_011
+  stage: s2_network
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: degraded
+- id: dt_iras_012
+  stage: s4_run
+  failure_domain: environment
+  root_cause: BUILD
+  regex: ''
+  severity: warning
+- id: dt_iras_013
+  stage: s4_run
+  failure_domain: environment
+  root_cause: IO_FORMAT
+  regex: Cannot open|At line .* of file Readfiles.for
+  severity: fatal
+- id: dt_iras_014
+  stage: s5_postprocess
+  failure_domain: data_quality
+  root_cause: BUILD
+  regex: ''
+  severity: degraded
+- id: dt_iras_015
+  stage: s5_postprocess
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: column count mismatch
+  severity: fatal
+- id: dt_iras_016
+  stage: s4_run
+  failure_domain: silent_error
+  root_cause: BUILD
+  regex: ''
+  severity: silent
+calibration:
+  params:
+  - volume <-> elevation <-> surface area <-> outflow <-> seepage
+  - seasonal storage zones, min/max release per zone
+  - Reservoir group balance table
+  - Allocation / demand-supply curves
+  - Link routing coefficients and method
+  - Surface-link loss rate and cross-section geometry
+  - Groundwater-link hydraulic conductivity K and volume-head rating tables
+  - turbine elevation, plant capacity, plant factor, efficiency
+  - Energy and generic unit costs / prices per unit volume
+  - user units -> internal units
+  targets:
+  - channel flow depth / width / velocity
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

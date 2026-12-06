@@ -1,0 +1,94 @@
+schema: kimem-profile-0.1
+model: intake_esm
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/_common.py
+  stage: null
+  function: other
+- path: tools/build_catalog.py
+  stage: null
+  function: config_generation
+- path: tools/inspect_catalog.py
+  stage: null
+  function: config_generation
+- path: tools/list_formats.py
+  stage: null
+  function: other
+- path: tools/load_datasets.py
+  stage: null
+  function: config_generation
+- path: tools/load_datatree.py
+  stage: null
+  function: other
+- path: tools/load_single_dataset.py
+  stage: null
+  function: output_processing
+- path: tools/open_catalog.py
+  stage: null
+  function: config_generation
+- path: tools/parse_outputs.py
+  stage: null
+  function: output_processing
+- path: tools/register_derived_variable.py
+  stage: null
+  function: other
+- path: tools/run_intake_esm.py
+  stage: null
+  function: output_processing
+- path: tools/search_catalog.py
+  stage: null
+  function: other
+- path: tools/serialize_catalog.py
+  stage: null
+  function: output_processing
+- path: tools/tutorial_catalogs.py
+  stage: null
+  function: other
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: intake_esm_catalog_source_conflict
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: intake_esm_iterable_variable_column_not_declared
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: intake_esm_zarr3_opened_as_zarr2
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: intake_esm_groupby_column_mixed_nan
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: intake_esm_to_dask_multiple_datasets
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: false
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

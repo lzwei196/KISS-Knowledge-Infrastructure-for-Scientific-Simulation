@@ -1,0 +1,443 @@
+schema: kimem-profile-0.1
+model: OpenFOAM
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_mesh_generation
+- s2_boundary_conditions
+- s3_physical_properties
+- s4_solver_setup
+- s5_execution
+- s6_postprocessing
+- s7_validation
+operators:
+- path: tools/check_case.py
+  stage: null
+  function: config_generation
+- path: tools/configure_case.py
+  stage: null
+  function: config_generation
+- path: tools/convert_forcing_to_openfoam.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_properties_to_openfoam.py
+  stage: null
+  function: output_processing
+- path: tools/generate_mesh.py
+  stage: null
+  function: spatial_processing
+- path: tools/parse_openfoam_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_openfoam.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: Inlet velocity
+  aliases: []
+  label: Inlet velocity
+  unit: m/s (vector)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Volumetric discharge Q (m^3/s) is imposed as U = Q/A_inlet at the inlet patch; OpenFOAM consumes velocity,
+    not discharge.
+  source_kind: user_provided
+- name: Outlet / reference pressure
+  aliases: []
+  label: Outlet / reference pressure
+  unit: kinematic m^2/s^2 [0 2 -2 0 0 0 0]
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Incompressible solvers operate on kinematic pressure p/rho, NOT Pa; a dynamic-pressure (Pa) field crashes
+    at startup with a dimension mismatch.
+  source_kind: user_provided
+- name: kinematic viscosity
+  aliases: []
+  label: kinematic viscosity
+  unit: m^2/s [0 2 -1 0 0 0 0]
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Kinematic nu = mu/rho, NOT dynamic mu [Pa.s]; water 20C ~1.004e-6, air 20C ~1.516e-5, seawater 15C ~1.19e-6.
+    Sets the Reynolds number / flow regime.
+  source_kind: dataset_lookup
+- name: surface tension
+  aliases: []
+  label: surface tension
+  unit: N/m = kg/s^2 [1 0 -2 0 0 0 0]
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Water-air at 20C = 0.072 N/m. dev incompressibleVoF expects a scalar sigma in phaseProperties (not the legacy
+    ((air water) 0.07) syntax).
+  source_kind: dataset_lookup
+- name: C1
+  aliases:
+  - C2
+  label: k-epsilon closure constants
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Hardcoded constructor defaults in the kEpsilon model; overridable but undocumented in the wrapper layer.
+  source_kind: default
+- name: Initial velocity / pressure fields
+  aliases: []
+  label: Initial velocity / pressure fields
+  unit: m/s ; kinematic m^2/s^2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Vector fields require vector syntax 'uniform (0 0 0)'; a scalar 'uniform 0' for U is a fatal parse error.
+  source_kind: user_provided
+- name: k, epsilon, omega
+  aliases: []
+  label: k, epsilon, omega
+  unit: k m^2/s^2 ; epsilon m^2/s^3 ; omega 1/s
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Must be non-zero/physical: k = 1.5*(U_ref*TI)^2 with TI 0.01-0.10; epsilon = Cmu^0.75*k^1.5/l; omega =
+    k^0.5/(Cmu^0.25*l). Zero values make the closure equations singular.'
+  source_kind: user_provided
+- name: Initial phase fraction alpha.water and hydrostatic p_rgh
+  aliases: []
+  label: Initial phase fraction alpha.water and hydrostatic p_rgh
+  unit: alpha dimensionless 0-1 ; p_rgh kinematic m^2/s^2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: alpha.water=1 is water, 0 is air; uniform-0 init gives an all-air domain. p_rgh must be initialised to per-phase
+    hydrostatic values aligned with the free surface, else a large interface imbalance drives spurious velocity
+    spikes.
+  source_kind: user_provided
+- name: polyMesh
+  aliases: []
+  label: polyMesh
+  unit: m (SI)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: blockMeshDict convertToMeters scales ALL vertices; a wrong value silently rescales the domain (e.g. 1000x)
+    and every derived Re / pressure. Patch names must exactly match field-file patches.
+  source_kind: user_provided
+- name: Boundary-condition patch types
+  aliases: []
+  label: Boundary-condition patch types
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: empty for 1D/2D (faces normal to ignored direction), wedge for axisymmetric, symmetryPlane only on a perfectly
+    planar patch; cyclic requires matching face areas.
+  source_kind: user_provided
+- name: gravity
+  aliases: []
+  label: gravity
+  unit: m/s^2 (vector)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Must point downward in mesh coordinates: (0 -9.81 0) Y-up or (0 0 -9.81) Z-up; wrong sign/axis silently
+    reverses buoyancy.'
+  source_kind: user_provided
+- name: fvSchemes
+  aliases: []
+  label: fvSchemes
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Selects temporal order (Euler/backward/CrankNicolson), convection scheme (upwind/linearUpwind/QUICK/vanLeer)
+    and non-orthogonal correction; controls numerical diffusion and stability. dev VoF compression set here via
+    interfaceCompression (cAlpha removed).
+  source_kind: user_provided
+- name: fvSolution
+  aliases: []
+  label: fvSolution
+  unit: categorical / numeric
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: nOuterCorrectors=1 is PISO, >1 is PIMPLE; SIMPLE uses relaxation <1 for steady pseudo-time.
+  source_kind: user_provided
+- name: controlDict
+  aliases: []
+  label: controlDict
+  unit: categorical / numeric
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: deltaT and maxCo govern Courant stability; writeInterval units depend on writeControl mode; purgeWrite>0
+    silently deletes older time directories.
+  source_kind: user_provided
+- name: U
+  aliases: []
+  label: U
+  unit: m/s
+  role: output
+  file: time directories (caseDir/<time>/U)
+  metric: nse
+  rank: 2
+- name: p
+  aliases: []
+  label: p
+  unit: kinematic m^2/s^2 (multiply by rho for Pa)
+  role: output
+  file: time directories (caseDir/<time>/p)
+  metric: nse
+  rank: 3
+- name: phi
+  aliases: []
+  label: phi
+  unit: m^3/s (volumetric face flux)
+  role: output
+  file: time directories (caseDir/<time>/phi); flow rate via surfaceFieldValue postProcessing
+  metric: nse
+  rank: 4
+- name: alpha.water
+  aliases: []
+  label: alpha.water
+  unit: dimensionless 0-1
+  role: output
+  file: time directories (caseDir/<time>/alpha.water)
+  metric: nse
+  rank: 1
+- name: k
+  aliases: []
+  label: k
+  unit: m^2/s^2
+  role: output
+  file: time directories (caseDir/<time>/k)
+  metric: pbias
+  rank: 5
+decision_handles:
+  FORCING_SOURCE:
+  - Inlet velocity
+  - Outlet / reference pressure
+  PARAMETER_SELECTION:
+  - C1
+  - C2
+  - kinematic viscosity
+  - surface tension
+  BOUNDARY_CONDITIONS:
+  - Boundary-condition patch types
+  - Initial phase fraction alpha.water and hydrostatic p_rgh
+  - Initial velocity / pressure fields
+  - controlDict
+  - fvSolution
+  - gravity
+  - k, epsilon, omega
+  - polyMesh
+  UNIT_SYSTEM:
+  - controlDict
+  - polyMesh
+  PHYSICS_OPTIONS:
+  - fvSchemes
+dependencies:
+  SST: []
+failure_patterns:
+- id: dt_001
+  stage: s2_boundary_conditions
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: dimensions.*not equal
+  severity: fatal
+- id: dt_002
+  stage: s1_mesh_generation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_003
+  stage: s2_boundary_conditions
+  failure_domain: patch_consistency
+  root_cause: UNIT
+  regex: patch.*not found
+  severity: fatal
+- id: dt_004
+  stage: s5_execution
+  failure_domain: numerical_stability
+  root_cause: NUMERICAL
+  regex: Floating point exception|nan|inf
+  severity: fatal
+- id: dt_005
+  stage: s3_physical_properties
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_006
+  stage: s2_boundary_conditions
+  failure_domain: initialization
+  root_cause: NUMERICAL
+  regex: Solving for k.*Initial residual = 1
+  severity: fatal
+- id: dt_007
+  stage: s0_configuration
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_008
+  stage: s2_boundary_conditions
+  failure_domain: initialization
+  root_cause: INITIALIZATION
+  regex: ''
+  severity: silent
+- id: dt_009
+  stage: s5_execution
+  failure_domain: parallel
+  root_cause: RUNTIME
+  regex: processor.*does not equal|MPI_ABORT
+  severity: fatal
+- id: dt_010
+  stage: s1_mesh_generation
+  failure_domain: mesh_quality
+  root_cause: NUMERICAL
+  regex: Max non-orthogonality.*[7-9][0-9]|non-orthogonality > 70
+  severity: fatal
+- id: dt_011
+  stage: s3_physical_properties
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_012
+  stage: s2_boundary_conditions
+  failure_domain: syntax
+  root_cause: UNIT
+  regex: expected.*token|parse error
+  severity: fatal
+- id: dt_013
+  stage: s0_configuration
+  failure_domain: convergence
+  root_cause: NUMERICAL
+  regex: ''
+  severity: degraded
+- id: dt_014
+  stage: s6_postprocessing
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_015
+  stage: s5_execution
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: command not found|cannot open shared object
+  severity: fatal
+- id: dt_016
+  stage: s1_mesh_generation
+  failure_domain: mesh_quality
+  root_cause: PARAMETER
+  regex: y\+ value .* is outside
+  severity: degraded
+- id: dt_017
+  stage: s0_configuration
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_018
+  stage: s0_configuration
+  failure_domain: syntax
+  root_cause: IO_FORMAT
+  regex: keyword.*not found|unexpected.*end
+  severity: fatal
+- id: dt_019
+  stage: s3_physical_properties
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_020
+  stage: s4_solver_setup
+  failure_domain: convergence
+  root_cause: NUMERICAL
+  regex: ''
+  severity: degraded
+- id: dt_021
+  stage: s4_solver_setup
+  failure_domain: solver_selection
+  root_cause: NUMERICAL
+  regex: Phase-1 volume fraction.*0\.[0-6]
+  severity: null
+- id: dt_022
+  stage: s4_solver_setup
+  failure_domain: numerical_stability
+  root_cause: IO_FORMAT
+  regex: deltaT = [0-9.e-]{1,6}e-[0-9]{2,}
+  severity: null
+- id: dt_023
+  stage: s2_boundary_conditions
+  failure_domain: numerical_stability
+  root_cause: NUMERICAL
+  regex: 'Courant Number mean.*max: [3-9]\.'
+  severity: null
+- id: dt_024
+  stage: s4_solver_setup
+  failure_domain: library_dependency
+  root_cause: BUILD
+  regex: 找不到 -lparallel|cannot find -lparallel
+  severity: null
+- id: dt_025
+  stage: s2_boundary_conditions
+  failure_domain: initialization
+  root_cause: IO_FORMAT
+  regex: Phase-1 volume fraction.*0\.[3-6]
+  severity: null
+- id: dt_026
+  stage: s4_solver_setup
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: Deprecated and unused cAlpha
+  severity: null
+- id: dt_027
+  stage: s1_mesh_generation
+  failure_domain: initialization
+  root_cause: INITIALIZATION
+  regex: Max\(alpha\.water\) = 1\.[1-9]
+  severity: null
+- id: dt_028
+  stage: s4_solver_setup
+  failure_domain: initialization
+  root_cause: OUTPUT
+  regex: 'Courant Number mean.*max: 0\.[3-8]'
+  severity: null
+- id: dt_029
+  stage: s2_boundary_conditions
+  failure_domain: numerical_stability
+  root_cause: IO_FORMAT
+  regex: 'Courant Number mean.*max: [4-9]\.'
+  severity: null
+- id: dt_030
+  stage: s5_execution
+  failure_domain: numerical_stability
+  root_cause: RUNTIME
+  regex: 'max: [3-9]\.[0-9]'
+  severity: null
+- id: dt_031
+  stage: s6_postprocessing
+  failure_domain: output_interpretation
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: dt_032
+  stage: s3_physical_properties
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: cannot find file.*phaseProperties|keyword sigma is undefined
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks: []

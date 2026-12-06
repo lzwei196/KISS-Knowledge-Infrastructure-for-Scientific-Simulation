@@ -1,0 +1,133 @@
+schema: kimem-profile-0.1
+model: mesa_geo
+ki_dir: <server-root>
+stages:
+- s0_install_environment
+- s1_agents_creation
+- s2_geospace_layers
+- s3_raster_layers
+- s4_spatial_queries
+- s5_model_execution
+- s6_visualization
+- s7_data_export
+- s8_validation
+operators:
+- path: tools/build_geospace.py
+  stage: null
+  function: spatial_processing
+- path: tools/build_tile_layer.py
+  stage: null
+  function: spatial_processing
+- path: tools/compute_stats.py
+  stage: null
+  function: validation
+- path: tools/export_geodataframe.py
+  stage: null
+  function: spatial_processing
+- path: tools/load_raster_layer.py
+  stage: null
+  function: spatial_processing
+- path: tools/load_vector_agents.py
+  stage: null
+  function: parameter_estimation
+- path: tools/query_neighbors.py
+  stage: null
+  function: spatial_processing
+- path: tools/render_map.py
+  stage: null
+  function: output_processing
+- path: tools/reproject_crs.py
+  stage: null
+  function: spatial_processing
+- path: tools/run_abm.py
+  stage: null
+  function: validation
+- path: tools/run_geo_sir_example.py
+  stage: null
+  function: validation
+- path: tools/run_spatial_query_benchmark.py
+  stage: null
+  function: spatial_processing
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: mesa_geo_distance_in_crs_units
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: mesa_geo_layer_crs_mismatch_mutates_source
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: mesa_geo_mesa3_agent_init_signature
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: mesa_geo_geojson_crs_assumption
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: mesa_geo_raster_cell_indices_transposed
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: mesa_geo_python_env_missing_package
+  stage: null
+  failure_domain: null
+  root_cause: PLATFORM
+  regex: null
+  severity: null
+- id: mesa_geo_run_abm_model_entrypoint
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: mesa_geo_tile_provider_resolution
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: mesa_geo_export_requires_agents
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: mesa_geo_stats_index_column
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: mesa_geo_validation_self_filter
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: false
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

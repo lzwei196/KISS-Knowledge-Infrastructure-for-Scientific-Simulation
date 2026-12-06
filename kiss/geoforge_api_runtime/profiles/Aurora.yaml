@@ -1,0 +1,406 @@
+schema: kimem-profile-0.1
+model: Aurora
+ki_dir: <server-root>
+stages:
+- s1_preflight
+- s2_batch_construction
+- s3_reference_run_validation
+operators:
+- path: tools/run_reference_forecast.py
+  stage: null
+  function: other
+tracked_vars:
+- name: lsm
+  aliases: []
+  label: lsm
+  unit: 0..1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: land-sea mask; time-invariant, re-typed internally as a surface channel
+  source_kind: user_provided
+- name: z
+  aliases: []
+  label: z
+  unit: m^2/s^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: surface geopotential / orography; supplied as static_vars['z'] — distinct from the pressure-level atmos_vars['z'],
+    which shares the key name across the two dicts; the encoder internally aliases these as static_z vs z (source
+    aurora/model/encoder.py:293)
+  source_kind: user_provided
+- name: slt
+  aliases: []
+  label: slt
+  unit: categorical
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: soil type (categorical)
+  source_kind: user_provided
+- name: 2t
+  aliases: []
+  label: 2t
+  unit: K
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 2 m temperature; T axis = history length (current + previous 6 h state)
+  source_kind: user_provided
+- name: 10u
+  aliases: []
+  label: 10u
+  unit: m/s
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 10 m zonal (eastward) wind
+  source_kind: user_provided
+- name: 10v
+  aliases: []
+  label: 10v
+  unit: m/s
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 10 m meridional (northward) wind
+  source_kind: user_provided
+- name: msl
+  aliases: []
+  label: msl
+  unit: Pa
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: mean-sea-level pressure; units MUST be Pa (hPa produces non-finite output)
+  source_kind: user_provided
+- name: z
+  aliases: []
+  label: z
+  unit: m^2/s^2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: geopotential on pressure levels
+  source_kind: user_provided
+- name: u
+  aliases: []
+  label: u
+  unit: m/s
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: zonal wind on pressure levels
+  source_kind: user_provided
+- name: v
+  aliases: []
+  label: v
+  unit: m/s
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: meridional wind on pressure levels
+  source_kind: user_provided
+- name: t
+  aliases: []
+  label: t
+  unit: K
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: temperature on pressure levels
+  source_kind: user_provided
+- name: q
+  aliases: []
+  label: q
+  unit: kg/kg
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: specific humidity on pressure levels
+  source_kind: user_provided
+- name: air-quality vars
+  aliases: []
+  label: air-quality vars
+  unit: AQ-variant specific
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: AuroraAirPollution variant only — adds PM / trace-gas fields plus pollution static fields
+  source_kind: user_provided
+- name: + partitioned wind-wave/swell components
+  aliases: []
+  label: + partitioned wind-wave/swell components
+  unit: wave-variant specific
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: AuroraWave variant only — wave height/period/direction plus bathymetry static fields
+  source_kind: user_provided
+- name: lat
+  aliases: []
+  label: lat
+  unit: deg
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: must run 90 .. -90 (north to south), strictly decreasing
+  source_kind: user_provided
+- name: lon
+  aliases: []
+  label: lon
+  unit: deg
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: must run 0 .. 360 excluding 360, strictly increasing
+  source_kind: user_provided
+- name: time
+  aliases: []
+  label: time
+  unit: datetime
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: valid time(s) of the input state; drives internal Fourier time features
+  source_kind: user_provided
+- name: atmos_levels
+  aliases: []
+  label: atmos_levels
+  unit: hPa
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: pressure levels; must be a subset of the training levels; production Aurora expects the 13-level set (50,100,150,200,250,300,400,500,600,700,850,925,1000)
+  source_kind: user_provided
+- name: 2t
+  aliases: []
+  label: 2t
+  unit: K
+  role: output
+  file: prediction Batch.surf_vars['2t']
+  metric: null
+  rank: 7
+- name: 10u
+  aliases: []
+  label: 10u
+  unit: m/s
+  role: output
+  file: prediction Batch.surf_vars['10u']
+  metric: null
+  rank: 8
+- name: 10v
+  aliases: []
+  label: 10v
+  unit: m/s
+  role: output
+  file: prediction Batch.surf_vars['10v']
+  metric: null
+  rank: 9
+- name: msl
+  aliases: []
+  label: msl
+  unit: Pa
+  role: output
+  file: prediction Batch.surf_vars['msl']
+  metric: null
+  rank: 6
+- name: z
+  aliases: []
+  label: z
+  unit: m^2/s^2
+  role: output
+  file: prediction Batch.atmos_vars['z']
+  metric: null
+  rank: 1
+- name: u
+  aliases: []
+  label: u
+  unit: m/s
+  role: output
+  file: prediction Batch.atmos_vars['u']
+  metric: null
+  rank: 3
+- name: v
+  aliases: []
+  label: v
+  unit: m/s
+  role: output
+  file: prediction Batch.atmos_vars['v']
+  metric: null
+  rank: 4
+- name: t
+  aliases: []
+  label: t
+  unit: K
+  role: output
+  file: prediction Batch.atmos_vars['t']
+  metric: null
+  rank: 2
+- name: q
+  aliases: []
+  label: q
+  unit: kg/kg
+  role: output
+  file: prediction Batch.atmos_vars['q']
+  metric: null
+  rank: 5
+decision_handles:
+  PARAMETER_SELECTION:
+  - lsm
+  - slt
+  - z
+  BOUNDARY_CONDITIONS:
+  - + partitioned wind-wave/swell components
+  - 10u
+  - 10v
+  - 2t
+  - air-quality vars
+  - atmos_levels
+  - msl
+  - q
+  - t
+  - time
+  - u
+  - v
+  - z
+  UNIT_SYSTEM:
+  - msl
+  SPATIAL_DOMAIN:
+  - lat
+  - lon
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s1_preflight
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s2_checkpoint_load
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s4_forward
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: null
+  severity: fatal
+- id: dt_004
+  stage: s3_batch_construction
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: fatal
+- id: dt_005
+  stage: s3_batch_construction
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: fatal
+- id: dt_006
+  stage: s2_checkpoint_load
+  failure_domain: configuration
+  root_cause: SPATIAL
+  regex: null
+  severity: fatal
+- id: dt_007
+  stage: s3_batch_construction
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s3_batch_construction
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s3_batch_construction
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s3_batch_construction
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s3_batch_construction
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s3_batch_construction
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s3_batch_construction
+  failure_domain: grid_coupling
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_014
+  stage: s3_batch_construction
+  failure_domain: grid_coupling
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_015
+  stage: s4_forward
+  failure_domain: grid_coupling
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_016
+  stage: s4_forward
+  failure_domain: grid_coupling
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_017
+  stage: s3_batch_construction
+  failure_domain: initial_conditions
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_018
+  stage: s5_rollout
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: silent
+- id: dt_019
+  stage: s3_batch_construction
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_020
+  stage: s6_validation
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: warning
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'dependencies: no influence edges; stage order only'

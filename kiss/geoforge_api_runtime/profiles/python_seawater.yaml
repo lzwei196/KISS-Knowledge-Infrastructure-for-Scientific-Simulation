@@ -1,0 +1,165 @@
+schema: kimem-profile-0.1
+model: hydrocraft-seawater-eos80
+ki_dir: <server-root>
+stages:
+- s0_profile_ingestion
+- s1_eos_thermodynamics
+- s2_salinity_conductivity
+- s3_geostrophic_dynamics
+- s4_geophysics_extras
+- s5_execution
+- s6_parsing_validation
+- s8_validation
+operators:
+- path: tools/depth_pressure.py
+  stage: null
+  function: validation
+- path: tools/eos_properties.py
+  stage: null
+  function: validation
+- path: tools/gas_solubility.py
+  stage: null
+  function: forcing_prep
+- path: tools/geostrophic_tools.py
+  stage: null
+  function: forcing_prep
+- path: tools/navigation.py
+  stage: null
+  function: unit_conversion
+- path: tools/parse_results.py
+  stage: null
+  function: validation
+- path: tools/prepare_profile.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_seawater.py
+  stage: null
+  function: output_processing
+- path: tools/salinity_conductivity.py
+  stage: null
+  function: validation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: SEAWATER_001
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: critical
+- id: SEAWATER_002
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: critical
+- id: SEAWATER_003
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: SEAWATER_004
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: SEAWATER_005
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: major
+- id: SEAWATER_006
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: critical
+- id: SEAWATER_007
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: SEAWATER_008
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: minor
+- id: SEAWATER_009
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: major
+- id: SEAWATER_010
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: SEAWATER_011
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: major
+- id: SEAWATER_012
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: minor
+- id: SEAWATER_013
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: minor
+- id: SEAWATER_014
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: minor
+- id: SEAWATER_015
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: SEAWATER_016
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: SEAWATER_017
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: minor
+- id: SEAWATER_018
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: major
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

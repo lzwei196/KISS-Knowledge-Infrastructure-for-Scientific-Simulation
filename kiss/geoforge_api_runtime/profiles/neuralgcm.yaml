@@ -1,0 +1,445 @@
+schema: kimem-profile-0.1
+model: neuralgcm
+ki_dir: <server-root>
+stages:
+- s1_load_checkpoint_build_model
+- s2_ingest_era5_bundled
+- s3_encode_initial_state
+- s4_unroll_forecast
+- s5_decode_write_netcdf
+- s6_sanity_physics_checks
+- s7_score_vs_era5
+operators:
+- path: tools/_engine.py
+  stage: null
+  function: forcing_prep
+- path: tools/decode_to_xarray.py
+  stage: null
+  function: output_processing
+- path: tools/encode_state.py
+  stage: null
+  function: output_processing
+- path: tools/load_era5.py
+  stage: null
+  function: forcing_prep
+- path: tools/load_model.py
+  stage: null
+  function: output_processing
+- path: tools/run_forecast.py
+  stage: null
+  function: output_processing
+- path: tools/sanity_check.py
+  stage: null
+  function: output_processing
+- path: tools/score_vs_era5.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: sea_surface_temperature
+  aliases: []
+  label: sea_surface_temperature
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Held constant by persistence within a forecast rather than updated dynamically; one of two forcings hardcoded
+    in PressureLevelModel.__init__.
+  source_kind: forcing
+- name: sea_ice_cover
+  aliases: []
+  label: sea_ice_cover
+  unit: fraction (0-1)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Held by persistence during a forecast; second of the two default surface forcings.
+  source_kind: forcing
+- name: encoder, decoder, corrector, physics towers
+  aliases: []
+  label: encoder, decoder, corrector, physics towers
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Weights are the trained hybrid-physics component; distributed under CC BY-SA 4.0, separate from the Apache-2.0
+    code.
+  source_kind: dataset_lookup
+- name: RADIUS
+  aliases: []
+  label: Earth radius
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: from_checkpoint string-rewrites the dynamical-core grid radius to 1.0 to activate nondimensional Dinosaur
+    changes; the physical radius lives in the scale.
+  source_kind: default
+- name: OMEGA
+  aliases: []
+  label: angular velocity
+  unit: s^-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: gravitational acceleration
+  aliases: []
+  label: gravitational acceleration
+  unit: m/s^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: R/Cp
+  aliases: []
+  label: R/Cp
+  unit: J/kg/K ; dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: R_vapor
+  aliases: []
+  label: R_vapor
+  unit: J/kg/K
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: internal model timestep
+  aliases: []
+  label: internal model timestep
+  unit: s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Requested forecast duration must be an integral multiple of this step (tolerance 1e-6).
+  source_kind: default
+- name: geopotential
+  aliases: []
+  label: geopotential
+  unit: m^2/s^2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Encoded once at t0 to build the internal state; the forecast then runs freely.
+  source_kind: user_provided
+- name: temperature
+  aliases: []
+  label: temperature
+  unit: K
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: u_component_of_wind
+  aliases: []
+  label: u_component_of_wind
+  unit: m/s
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: v_component_of_wind
+  aliases: []
+  label: v_component_of_wind
+  unit: m/s
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: specific_humidity
+  aliases: []
+  label: specific_humidity
+  unit: kg/kg
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: specific_cloud_liquid_water_content / specific_cloud_ice_water_content
+  aliases: []
+  label: specific_cloud_liquid_water_content / specific_cloud_ice_water_content
+  unit: kg/kg
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Cloud tracers are conditionally activated by a gin-config substring sniff, not an explicit flag.
+  source_kind: user_provided
+- name: horizontal resolution / checkpoint selection
+  aliases: []
+  label: horizontal resolution / checkpoint selection
+  unit: deg
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Sets spectral truncation (TL63/127/255) and level structure; tropical-cyclone statistics are resolution-dependent.
+  source_kind: user_provided
+- name: stochastic seed
+  aliases: []
+  label: stochastic seed
+  unit: dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Deterministic checkpoints ignore it; different seeds yield different ensemble members.
+  source_kind: user_provided
+- name: temperature
+  aliases: []
+  label: temperature
+  unit: K
+  role: output
+  file: pressure-level xarray.Dataset via model.data_to_xarray() [level, longitude, latitude] per saved time
+  metric: R
+  rank: 2
+- name: geopotential
+  aliases: []
+  label: geopotential
+  unit: m^2/s^2
+  role: output
+  file: pressure-level xarray.Dataset via model.data_to_xarray()
+  metric: R
+  rank: 1
+- name: u_component_of_wind
+  aliases: []
+  label: u_component_of_wind
+  unit: m/s
+  role: output
+  file: pressure-level xarray.Dataset via model.data_to_xarray()
+  metric: R
+  rank: 3
+- name: v_component_of_wind
+  aliases: []
+  label: v_component_of_wind
+  unit: m/s
+  role: output
+  file: pressure-level xarray.Dataset via model.data_to_xarray()
+  metric: R
+  rank: 4
+- name: specific_humidity
+  aliases: []
+  label: specific_humidity
+  unit: kg/kg
+  role: output
+  file: pressure-level xarray.Dataset via model.data_to_xarray()
+  metric: R
+  rank: 5
+- name: precipitation
+  aliases: []
+  label: precipitation
+  unit: mm/day
+  role: output
+  file: pressure-level/surface xarray.Dataset via model.data_to_xarray() (precipitation checkpoints only)
+  metric: PBIAS
+  rank: 6
+decision_handles:
+  FORCING_SOURCE:
+  - sea_ice_cover
+  - sea_surface_temperature
+  PARAMETER_SELECTION:
+  - OMEGA
+  - R/Cp
+  - RADIUS
+  - R_vapor
+  - encoder, decoder, corrector, physics towers
+  - gravitational acceleration
+  - internal model timestep
+  BOUNDARY_CONDITIONS:
+  - geopotential
+  - specific_cloud_liquid_water_content / specific_cloud_ice_water_content
+  - specific_humidity
+  - stochastic seed
+  - temperature
+  - u_component_of_wind
+  - v_component_of_wind
+  SPATIAL_DOMAIN:
+  - horizontal resolution / checkpoint selection
+dependencies:
+  IMERG: []
+  ENSO: []
+  SST: []
+failure_patterns:
+- id: dt_001
+  stage: s1_load_checkpoint
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s1_load_checkpoint
+  failure_domain: configuration
+  root_cause: PLATFORM
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s1_load_checkpoint
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_004
+  stage: s1_load_checkpoint
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_005
+  stage: s1_load_checkpoint
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_006
+  stage: s2_ingest_era5
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_007
+  stage: s2_ingest_era5
+  failure_domain: configuration
+  root_cause: SPATIAL
+  regex: null
+  severity: fatal
+- id: dt_008
+  stage: s2_ingest_era5
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_009
+  stage: s2_ingest_era5
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s2_ingest_era5
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s2_ingest_era5
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s2_ingest_era5
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s2_ingest_era5
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s4_unroll_forecast
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_015
+  stage: s3_encode_initial_state
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_016
+  stage: s4_unroll_forecast
+  failure_domain: configuration
+  root_cause: SPATIAL
+  regex: null
+  severity: fatal
+- id: dt_017
+  stage: s5_decode_write_netcdf
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: s3_encode_initial_state
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+- id: dt_019
+  stage: s6_sanity_physics_checks
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_020
+  stage: s6_sanity_physics_checks
+  failure_domain: validation
+  root_cause: BUILD
+  regex: null
+  severity: warning
+- id: dt_021
+  stage: s5_decode_write_netcdf
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: warning
+- id: dt_022
+  stage: s2_ingest_era5
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: warning
+- id: dt_023
+  stage: s4_unroll_forecast
+  failure_domain: initial_conditions
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: jax_named_shape
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: forcings_time_axis_in_encode
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: negative_specific_humidity
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gcsfs_missing_for_remote_data
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: vertical_layers_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: checkpoint_download_required
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'

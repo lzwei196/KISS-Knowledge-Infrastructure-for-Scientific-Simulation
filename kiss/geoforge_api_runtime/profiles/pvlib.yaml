@@ -1,0 +1,51 @@
+schema: kimem-profile-0.1
+model: pvlib
+ki_dir: <server-root>
+stages: []
+operators: []
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: pvlib_naive_time_index_solar_position
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pvlib_irradiance_components_confused
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: pvlib_air_temperature_kelvin
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pvlib_inverter_mppt_array_length_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pvlib_pvgis_azimuth_convention_offset
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: false
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'dependencies: no influence edges; stage order only'

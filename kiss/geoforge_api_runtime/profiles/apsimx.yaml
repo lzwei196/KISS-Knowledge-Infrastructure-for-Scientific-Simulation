@@ -1,0 +1,496 @@
+schema: kimem-profile-0.1
+model: apsimx
+ki_dir: <server-root>
+stages:
+- s1_weather
+- s2_soil
+- s3_crop
+- s4_management
+- s5_report
+- s8_execution
+- s9_output
+operators:
+- path: tools/apply_config.py
+  stage: null
+  function: config_generation
+- path: tools/build_soil_from_hwsd.py
+  stage: null
+  function: parameter_estimation
+- path: tools/configure_report.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_weather_to_met.py
+  stage: null
+  function: forcing_prep
+- path: tools/edit_management.py
+  stage: null
+  function: forcing_prep
+- path: tools/factorial_setup.py
+  stage: null
+  function: config_generation
+- path: tools/make_validation_figure.py
+  stage: null
+  function: validation
+- path: tools/parse_db.py
+  stage: null
+  function: output_processing
+- path: tools/run_apsim.py
+  stage: null
+  function: config_generation
+- path: tools/select_crop.py
+  stage: null
+  function: parameter_estimation
+- path: tools/validate_outputs.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: MaxT
+  aliases: []
+  label: MaxT
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: MinT
+  aliases: []
+  label: MinT
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: Radn
+  aliases: []
+  label: Radn
+  unit: MJ/m^2/d
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: Rain
+  aliases: []
+  label: Rain
+  unit: mm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: Wind
+  aliases: []
+  label: Wind
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: VP
+  aliases: []
+  label: Vapour pressure
+  unit: hPa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: Atmospheric CO2
+  aliases: []
+  label: Atmospheric CO2
+  unit: ppm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Defaults to 350 ppm when absent from the weather file (Weather.cs).
+  source_kind: forcing
+- name: Air pressure
+  aliases: []
+  label: Air pressure
+  unit: hPa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Defaults to 1010 hPa when absent (Weather.cs).
+  source_kind: forcing
+- name: Tav
+  aliases: []
+  label: Tav
+  unit: degC
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Drives soil temperature; auto-computed if absent.
+  source_kind: dataset_lookup
+- name: Amp
+  aliases: []
+  label: Amp
+  unit: degC
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: Thickness
+  aliases: []
+  label: Thickness
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: LL15
+  aliases:
+  - DUL
+  - SAT
+  label: Soil physical hydraulic limits
+  unit: mm/mm, mm/d
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: SCS
+  aliases: []
+  label: CN2
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Source defaults CNRed=20 max reduction, CNCov=0.8 cover threshold; Ia=0.2*S.
+  source_kind: calibrated
+- name: U/ConA, summer/winter
+  aliases: []
+  label: U/ConA, summer/winter
+  unit: mm, -
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Source defaults SummerU=6, SummerCona=3.5, WinterU=6, WinterCona=2.5; switched by DaysSinceWinterSolstice
+    with hemisphere auto-swap.
+  source_kind: calibrated
+- name: FOM
+  aliases: []
+  label: Nutrient organic-matter pool parameters
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: FOM carbon fraction CinFOM defaults to 0.4 in Nutrient.cs.
+  source_kind: calibrated
+- name: RUE
+  aliases: []
+  label: Cultivar / species growth coefficients
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Crop-science coefficients are DATA in Resource files, not engine source defaults.
+  source_kind: dataset_lookup
+- name: SW
+  aliases: []
+  label: Initial soil water
+  unit: mm/mm, mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: NO3
+  aliases:
+  - NH4
+  label: Initial mineral N
+  unit: kg/ha
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: FOM
+  aliases: []
+  label: Initial soil organic-matter pools
+  unit: kg/ha C and N
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: residue mass, cover, C:N
+  aliases: []
+  label: residue mass, cover, C:N
+  unit: kg/ha, -
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Simulation start/end dates
+  aliases: []
+  label: Simulation start/end dates
+  unit: date
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: date, cultivar, population, depth
+  aliases: []
+  label: date, cultivar, population, depth
+  unit: various
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: amount, type, depth, date
+  aliases: []
+  label: amount, type, depth, date
+  unit: kg/ha, date
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: Irrigation, tillage, residue and harvest operations
+  aliases: []
+  label: Irrigation, tillage, residue and harvest operations
+  unit: various
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Tillage drives curve-number reduction state (CumWaterSinceTillage).
+  source_kind: user_provided
+- name: Report variable selection
+  aliases: []
+  label: Report variable selection
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: There is no fixed output list; the Report node names which [Units]-tagged variables are written.
+  source_kind: user_provided
+- name: Yield / crop biomass
+  aliases: []
+  label: Yield / crop biomass
+  unit: kg/ha
+  role: output
+  file: Report (.db / .csv)
+  metric: pbias
+  rank: 1
+- name: LAI
+  aliases: []
+  label: LAI
+  unit: m^2/m^2
+  role: output
+  file: Report (.db / .csv)
+  metric: nse
+  rank: 2
+- name: Phenological stage
+  aliases: []
+  label: Phenological stage
+  unit: '-'
+  role: output
+  file: Report (.db / .csv)
+  metric: nse
+  rank: 4
+- name: Drainage
+  aliases: []
+  label: Drainage
+  unit: mm
+  role: output
+  file: Report (.db / .csv)
+  metric: nse
+  rank: 5
+- name: Runoff
+  aliases: []
+  label: Runoff
+  unit: mm
+  role: output
+  file: Report (.db / .csv)
+  metric: nse
+  rank: 6
+- name: LeachNO3
+  aliases: []
+  label: LeachNO3
+  unit: kg/ha
+  role: output
+  file: Report (.db / .csv)
+  metric: pbias
+  rank: 7
+- name: SW
+  aliases: []
+  label: Soil water
+  unit: mm/mm
+  role: output
+  file: Report (.db / .csv)
+  metric: r
+  rank: 3
+- name: Soil mineralised / nitrified / denitrified N
+  aliases: []
+  label: Soil mineralised / nitrified / denitrified N
+  unit: kg/ha
+  role: output
+  file: Report (.db / .csv)
+  metric: pbias
+  rank: 8
+decision_handles:
+  FORCING_SOURCE:
+  - Air pressure
+  - Atmospheric CO2
+  - MaxT
+  - MinT
+  - Radn
+  - Rain
+  - VP
+  - Wind
+  PARAMETER_SELECTION:
+  - Amp
+  - DUL
+  - FOM
+  - LL15
+  - RUE
+  - SAT
+  - SCS
+  - Tav
+  - Thickness
+  - U/ConA, summer/winter
+  BOUNDARY_CONDITIONS:
+  - FOM
+  - Irrigation, tillage, residue and harvest operations
+  - NH4
+  - NO3
+  - Report variable selection
+  - SW
+  - residue mass, cover, C:N
+  TEMPORAL_CONFIG:
+  - Simulation start/end dates
+  - amount, type, depth, date
+  - date, cultivar, population, depth
+  UNIT_SYSTEM:
+  - Report variable selection
+dependencies: {}
+failure_patterns:
+- id: tap_001
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: tap_002
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: tap_003
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: tap_004
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: tap_005
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: tap_006
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: tap_007
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: tap_008
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: tap_009
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: tap_010
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: tap_011
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: tap_012
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: tap_013
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: tap_014
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: tap_015
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: tap_016
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: tap_017
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: tap_018
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: tap_019
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration:
+  params:
+  - SCS
+  - U/ConA, summer/winter
+  - FOM
+  targets:
+  - Yield / crop biomass
+  case_id: null
+  dup_tol: 0.01
+open_choices:
+- RUE
+- date, cultivar, population, depth
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

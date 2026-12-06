@@ -1,0 +1,430 @@
+schema: kimem-profile-0.1
+model: capytaine
+ki_dir: <server-root>
+stages:
+- s0_mesh
+- s1_body
+- s2_hydrostatics
+- s3_problem_setup
+- s5_execution
+- s6_postprocessing
+- s7_export
+operators:
+- path: tools/build_test_matrix.py
+  stage: null
+  function: unit_conversion
+- path: tools/compute_hydrostatics.py
+  stage: null
+  function: validation
+- path: tools/compute_rao.py
+  stage: null
+  function: forcing_prep
+- path: tools/configure_solver.py
+  stage: null
+  function: config_generation
+- path: tools/define_body.py
+  stage: null
+  function: spatial_processing
+- path: tools/export_results.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/postprocess_fields.py
+  stage: null
+  function: validation
+- path: tools/prepare_mesh.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_capytaine.py
+  stage: null
+  function: config_generation
+- path: tools/run_nemoh_cal.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: hull_mesh
+  aliases: []
+  label: hull_mesh
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Vertices must be in metres and panel normals must be consistent.
+  source_kind: user_provided
+- name: lid_mesh
+  aliases: []
+  label: lid_mesh
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Used to suppress irregular interior free-surface frequencies.
+  source_kind: derived
+- name: degrees_of_freedom
+  aliases: []
+  label: degrees_of_freedom
+  unit: m or rad displacement basis
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Radiation coefficients are indexed by radiating and influenced dofs.
+  source_kind: user_provided
+- name: center_of_mass
+  aliases: []
+  label: center_of_mass
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Also affects rotation axes when no explicit rotation center is supplied.
+  source_kind: user_provided
+- name: body_mass
+  aliases: []
+  label: body_mass
+  unit: kg
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: If absent, hydrostatics usually assumes neutral buoyancy from displaced sea water.
+  source_kind: user_provided
+- name: rho
+  aliases: []
+  label: rho
+  unit: kg/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Use about 1025 kg/m^3 for sea water and 1000 kg/m^3 for fresh water.
+  source_kind: user_provided
+- name: g
+  aliases: []
+  label: g
+  unit: m/s^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default is 9.81 m/s^2.
+  source_kind: default
+- name: omega
+  aliases: []
+  label: omega
+  unit: rad/s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Exactly one frequency representation should define a test matrix.
+  source_kind: user_provided
+- name: wave_direction
+  aliases: []
+  label: wave_direction
+  unit: rad
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Nemoh and WAMIT commonly use degrees; Capytaine uses radians.
+  source_kind: user_provided
+- name: water_depth
+  aliases: []
+  label: water_depth
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: In legacy Nemoh.cal, zero depth means infinite depth, not dry or shallow water.
+  source_kind: user_provided
+- name: forward_speed
+  aliases: []
+  label: forward_speed
+  unit: m/s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Approximate support is limited to a single rigid body.
+  source_kind: user_provided
+- name: bem_method
+  aliases: []
+  label: bem_method
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: The direct method is for forces only and does not support field reconstruction.
+  source_kind: user_provided
+- name: green_function
+  aliases: []
+  label: green_function
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Finite-depth cases require a compatible sea water Green function backend.
+  source_kind: user_provided
+- name: linear_solver
+  aliases: []
+  label: linear_solver
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: GMRES can fail near irregular frequencies.
+  source_kind: user_provided
+- name: diffraction_force
+  aliases: []
+  label: diffraction_force
+  unit: N (force) / N.m (moment)
+  role: output
+  file: capy_dataset.nc; WAMIT .3sc export; parsed diffraction_force.csv
+  metric: relative_error
+  rank: 1
+- name: excitation_force
+  aliases: []
+  label: excitation_force
+  unit: N / N.m
+  role: output
+  file: capy_dataset.nc; WAMIT .3 export; parsed excitation_force.csv
+  metric: relative_error
+  rank: 2
+- name: added_mass
+  aliases: []
+  label: added_mass
+  unit: kg (translation) / kg.m (mixed) / kg.m^2 (rotation)
+  role: output
+  file: capy_dataset.nc; WAMIT .1 export; parsed added_mass.csv
+  metric: relative_error
+  rank: 3
+- name: radiation_damping
+  aliases: []
+  label: radiation_damping
+  unit: kg/s (translation) / N.m.s (rotation)
+  role: output
+  file: capy_dataset.nc; WAMIT .1 export; parsed radiation_damping.csv
+  metric: relative_error
+  rank: 4
+- name: Froude_Krylov_force
+  aliases: []
+  label: Froude_Krylov_force
+  unit: N / N.m
+  role: output
+  file: capy_dataset.nc; WAMIT .3fk export; parsed Froude_Krylov_force.csv
+  metric: relative_error
+  rank: 5
+- name: rao
+  aliases: []
+  label: rao
+  unit: m/m (translation) / rad/m (rotation)
+  role: output
+  file: response NetCDF from compute_rao.py
+  metric: relative_error
+  rank: 6
+- name: hydrostatic_stiffness
+  aliases: []
+  label: hydrostatic_stiffness
+  unit: N/m / N / N.m
+  role: output
+  file: capy_dataset.nc when attached before solve; WAMIT .hst export
+  metric: relative_error
+  rank: 7
+- name: inertia_matrix
+  aliases: []
+  label: inertia_matrix
+  unit: kg / kg.m / kg.m^2
+  role: output
+  file: capy_dataset.nc when attached before solve
+  metric: relative_error
+  rank: 8
+- name: impedance
+  aliases: []
+  label: impedance
+  unit: N.s/m
+  role: output
+  file: response NetCDF from compute_rao.py
+  metric: relative_error
+  rank: 9
+- name: free_surface_elevation
+  aliases: []
+  label: free_surface_elevation
+  unit: m
+  role: output
+  file: field NetCDF from postprocess_fields.py
+  metric: rmse
+  rank: 10
+- name: pressure_field
+  aliases: []
+  label: pressure_field
+  unit: Pa
+  role: output
+  file: field NetCDF from postprocess_fields.py
+  metric: rmse
+  rank: 11
+- name: velocity_field
+  aliases: []
+  label: velocity_field
+  unit: m/s
+  role: output
+  file: field NetCDF from postprocess_fields.py
+  metric: rmse
+  rank: 12
+- name: kochin_function
+  aliases: []
+  label: kochin_function
+  unit: dimensionless
+  role: output
+  file: field NetCDF from postprocess_fields.py or dataset with theta coordinate
+  metric: relative_error
+  rank: 13
+- name: mean_drift_force
+  aliases: []
+  label: mean_drift_force
+  unit: N
+  role: output
+  file: response NetCDF from compute_rao.py
+  metric: relative_error
+  rank: 14
+decision_handles:
+  UNIT_SYSTEM:
+  - hull_mesh
+  PARAMETER_SELECTION:
+  - body_mass
+  - center_of_mass
+  - degrees_of_freedom
+  - g
+  - hull_mesh
+  - lid_mesh
+  - rho
+  BOUNDARY_CONDITIONS:
+  - bem_method
+  - forward_speed
+  - green_function
+  - linear_solver
+  - omega
+  - water_depth
+  - wave_direction
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s3_problem_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_002
+  stage: s3_problem_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_003
+  stage: s0_mesh
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_004
+  stage: s0_mesh
+  failure_domain: silent_error
+  root_cause: PARAMETER
+  regex: ''
+  severity: silent
+- id: dt_005
+  stage: s5_execution
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: warning
+- id: dt_006
+  stage: s8_parse
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_007
+  stage: s2_hydrostatics
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_008
+  stage: legacy
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_009
+  stage: s2_hydrostatics
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: ''
+  severity: warning
+- id: dt_010
+  stage: s6_postpro
+  failure_domain: silent_error
+  root_cause: NUMERICAL
+  regex: lacks inertia_matrix
+  severity: warning
+- id: dt_011
+  stage: s4_solver
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: gmres
+  severity: fatal
+- id: dt_012
+  stage: s6_postpro
+  failure_domain: silent_error
+  root_cause: SPATIAL
+  regex: keep_details
+  severity: warning
+- id: dt_013
+  stage: s6_postpro
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: theta
+  severity: warning
+- id: dt_014
+  stage: s7_export
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: forward_speed
+  severity: fatal
+- id: dt_015
+  stage: legacy
+  failure_domain: path_resolution
+  root_cause: OTHER
+  regex: No such file
+  severity: fatal
+- id: dt_016
+  stage: s0_mesh
+  failure_domain: dependency_mismatch
+  root_cause: SPATIAL
+  regex: meshio
+  severity: fatal
+- id: dt_017
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: memory
+  severity: fatal
+- id: dt_018
+  stage: s3_problem_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_019
+  stage: s8_parse
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: warning
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'

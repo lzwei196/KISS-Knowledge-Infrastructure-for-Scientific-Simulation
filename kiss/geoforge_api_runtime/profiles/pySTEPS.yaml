@@ -1,0 +1,324 @@
+schema: kimem-profile-0.1
+model: pySTEPS
+ki_dir: <server-root>
+stages:
+- s1_data_import
+- s2_motion_estimation
+- s3_nowcast
+- s4_verification
+- s5_postprocess
+operators:
+- path: tools/s1_data_import/import_radar_data.py
+  stage: s1_data_import
+  function: unit_conversion
+- path: tools/s2_motion_estimation/estimate_motion.py
+  stage: s2_motion_estimation
+  function: unit_conversion
+- path: tools/s3_nowcast/run_nowcast.py
+  stage: s3_nowcast
+  function: parameter_estimation
+- path: tools/s4_verification/verify_nowcast.py
+  stage: s4_verification
+  function: validation
+- path: tools/s5_postprocess/export_nowcast.py
+  stage: s5_postprocess
+  function: unit_conversion
+tracked_vars:
+- name: precipitation intensity field sequence
+  aliases: []
+  label: precipitation intensity field sequence
+  unit: mm/h
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: At least 2 consecutive frames required for motion estimation; typically 3-4 past frames at 5-15 min cadence.
+    May be supplied as reflectivity (dBZ) or log-rain (dBR); STEPS works internally in dBR. Unit state is carried
+    implicitly through the metadata dict, so the caller must ensure the correct trans
+  source_kind: forcing
+- name: external NWP precipitation nowcast
+  aliases: []
+  label: external NWP precipitation nowcast
+  unit: mm/h
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional. When provided to the blending module, the autoregression and advection steps are omitted for the
+    extrapolation cascade and the NWP component is blended per cascade level by skill-dependent weights.
+  source_kind: user_provided
+- name: n_ens_members
+  aliases: []
+  label: n_ens_members
+  unit: count
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Source default 24; >=20 required for stable probability estimates, 48-100 for severe-threshold research;
+    1 = deterministic.
+  source_kind: default
+- name: n_cascade_levels
+  aliases: []
+  label: n_cascade_levels
+  unit: count
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Source default 6 (chosen via upstream issue #385). Must satisfy 2^n_levels <= min(nx, ny).'
+  source_kind: default
+- name: ar_order
+  aliases: []
+  label: ar_order
+  unit: count
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Source default 2 (AR(2) standard); valid range 1-3.
+  source_kind: default
+- name: Marshall-Palmer Z-R coefficients
+  aliases: []
+  label: Marshall-Palmer Z-R coefficients
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Source defaults zr_a=200.0, zr_b=1.6 when metadata lacks them; convert dBZ to mm/h before nowcasting.
+  source_kind: default
+- name: p_par/p_perp
+  aliases: []
+  label: p_par/p_perp
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Tunable parallel/perpendicular velocity-perturbation scaling coefficients applied when the 'bps' velocity-perturbation
+    method is active; they set lead-time-dependent motion-field uncertainty and ensemble spread. (The on/off SELECTION
+    of the velocity-perturbation and noise methods is a structural swi
+  source_kind: default
+- name: antecedent radar frame sequence
+  aliases: []
+  label: antecedent radar frame sequence
+  unit: mm/h
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'pySTEPS is a stateless functional library: there is no persistent simulation state across runs; the antecedent
+    frames ARE the effective initial condition for a nowcast call.'
+  source_kind: forcing
+- name: timesteps / n_leadtimes
+  aliases: []
+  label: timesteps / n_leadtimes
+  unit: count or list
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: User choice controlling the nowcast horizon; skill degrades significantly beyond 2-3 hours (e.g. 36 steps
+    at 5-min cadence).
+  source_kind: user_provided
+- name: extrapolation / sprog / steps / sseps / anvil / linda
+  aliases: []
+  label: extrapolation / sprog / steps / sseps / anvil / linda
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Structural switch selecting deterministic vs ensemble vs localized nowcast algorithm.
+  source_kind: user_provided
+- name: noise_method / velocity_perturbation_method
+  aliases: []
+  label: noise_method / velocity_perturbation_method
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: 'Source defaults: noise active and velocity_perturbation_method=''bps'' ON for STEPS; ''bps'' requires kmperpixel
+    and timestep. Selecting/disabling these is a structural switch on ensemble spread (the tunable BPS p_par/p_perp
+    coefficients are a separate parameter entry).'
+  source_kind: default
+- name: mask_method / probmatching_method
+  aliases: []
+  label: mask_method / probmatching_method
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Incremental masking requires timestep and kmperpixel (raises ValueError if timestep=None); CDF probability
+    matching re-anchors each member to the observed field each step.
+  source_kind: default
+- name: precipitation_intensity
+  aliases: []
+  label: precipitation_intensity
+  unit: mm/h
+  role: output
+  file: nowcast array returned by nowcasts.<method>.forecast (exported to NetCDF/GeoTIFF/CSV in postprocess)
+  metric: csi
+  rank: null
+- name: exceedance_probability
+  aliases: []
+  label: exceedance_probability
+  unit: dimensionless [0,1]
+  role: output
+  file: ensemble post-processing (thresholded ensemble) / nowcasts.lagrangian_probability
+  metric: csi
+  rank: 2
+- name: motion_field
+  aliases: []
+  label: motion_field
+  unit: pixels/timestep
+  role: output
+  file: motion.<method> output (e.g. dense_lucaskanade)
+  metric: csi
+  rank: 1
+decision_handles:
+  UNIT_SYSTEM:
+  - Marshall-Palmer Z-R coefficients
+  - precipitation intensity field sequence
+  FORCING_SOURCE:
+  - external NWP precipitation nowcast
+  - precipitation intensity field sequence
+  PARAMETER_SELECTION:
+  - Marshall-Palmer Z-R coefficients
+  - ar_order
+  - n_cascade_levels
+  - n_ens_members
+  - p_par/p_perp
+  BOUNDARY_CONDITIONS:
+  - antecedent radar frame sequence
+  - mask_method / probmatching_method
+  TEMPORAL_CONFIG:
+  - timesteps / n_leadtimes
+  PHYSICS_OPTIONS:
+  - extrapolation / sprog / steps / sseps / anvil / linda
+  - noise_method / velocity_perturbation_method
+dependencies: {}
+failure_patterns:
+- id: dt_pysteps_001
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: dt_pysteps_002
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: dt_pysteps_003
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_pysteps_004
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_pysteps_005
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: dt_pysteps_006
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: dt_pysteps_007
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: dt_pysteps_008
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: dt_pysteps_009
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_pysteps_010
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: dt_pysteps_011
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_pysteps_012
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: dt_pysteps_013
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: dt_pysteps_014
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: dt_pysteps_015
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_pysteps_016
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_pysteps_017
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: dt_pysteps_018
+  stage: null
+  failure_domain: null
+  root_cause: CONFIGURATION
+  regex: null
+  severity: null
+- id: dt_pysteps_019
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: dt_pysteps_020
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'dependencies: no influence edges; stage order only'

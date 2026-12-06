@@ -1,0 +1,956 @@
+schema: kimem-profile-0.1
+model: FSM2
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/convert_forcing_to_fsm2.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_soil_params.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_fsm2_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_fsm2.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: SW
+  aliases: []
+  label: SW
+  unit: W m-2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Incoming shortwave; must be >=0. Treated as all-diffuse unless SWPART=1, which splits diffuse/direct via
+    solar position.
+  source_kind: forcing
+- name: LW
+  aliases: []
+  label: LW
+  unit: W m-2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Incoming longwave; physical range ~50-600 W m-2.
+  source_kind: forcing
+- name: Sf
+  aliases: []
+  label: Sf
+  unit: kg m-2 s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Snowfall rate; reduced by canopy interception (INTERCEPT modifies Sf inout) before reaching the snowpack
+    when VAI>0.
+  source_kind: forcing
+- name: Rf
+  aliases: []
+  label: Rf
+  unit: kg m-2 s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Rainfall rate. ENSMBL perturbed-driving path re-derives rain/snow split from a Tc rule, overriding the forcing
+    Rf/Sf phase.
+  source_kind: forcing
+- name: Ta
+  aliases: []
+  label: Ta
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Air temperature in Kelvin; physical range 200-330 K.
+  source_kind: forcing
+- name: RH
+  aliases: []
+  label: RH
+  unit: '% (0-100)'
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Relative humidity. Converted internally to specific humidity Qa via Magnus formula using Ps; the raw RH
+    is consumed in FSM2_DRIVE and does not reach the physics. DRIV1D=2 reads Qa directly.
+  source_kind: forcing
+- name: Ua
+  aliases: []
+  label: Ua
+  unit: m s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Wind speed; floored to a minimum 0.1 m s-1 inside FSM2_DRIVE.
+  source_kind: forcing
+- name: Ps
+  aliases: []
+  label: Ps
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Surface air pressure; physical range ~40000-110000 Pa; used in the RH->Qa conversion.
+  source_kind: forcing
+- name: asmn
+  aliases: []
+  label: asmn
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Minimum (melting) snow albedo, default 0.5.
+  source_kind: default
+- name: asmx
+  aliases: []
+  label: asmx
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Maximum (fresh) snow albedo, default 0.85.
+  source_kind: default
+- name: rhof
+  aliases: []
+  label: rhof
+  unit: kg m-3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Fresh snow density, default 100 (DENSTY=1/2).
+  source_kind: default
+- name: rfix
+  aliases: []
+  label: rfix
+  unit: kg m-3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Fixed snow density, default 300 (DENSTY=0).
+  source_kind: default
+- name: rhow
+  aliases: []
+  label: rhow
+  unit: kg m-3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Wind-packed snow density, default 300 (DENSTY=1,2).
+  source_kind: default
+- name: hfsn
+  aliases: []
+  label: hfsn
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Snow-cover-fraction depth scale, default 0.1.
+  source_kind: default
+- name: kfix
+  aliases: []
+  label: kfix
+  unit: W m-1 K-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Fixed snow thermal conductivity, default 0.24 (CONDCT=0).
+  source_kind: default
+- name: rgr0
+  aliases: []
+  label: rgr0
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Fresh snow grain radius, default 5e-5.
+  source_kind: default
+- name: Wirr
+  aliases: []
+  label: Wirr
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Irreducible liquid water content of snow, default 0.03 (HYDROL=1,2).
+  source_kind: default
+- name: z0sn
+  aliases: []
+  label: z0sn
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Snow surface roughness length, default 0.001.
+  source_kind: default
+- name: z0sf
+  aliases: []
+  label: z0sf
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Snow-free surface roughness length, default 0.1.
+  source_kind: default
+- name: gsat
+  aliases: []
+  label: gsat
+  unit: m s-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Surface conductance for saturated soil, default 0.01.
+  source_kind: default
+- name: alb0
+  aliases: []
+  label: alb0
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Snow-free ground albedo, default 0.2.
+  source_kind: user_provided
+- name: vegh
+  aliases: []
+  label: vegh
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Canopy height; 0 for open site. Requires VAI>0 to have radiative effect.
+  source_kind: user_provided
+- name: VAI
+  aliases: []
+  label: VAI
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Vegetation area index; 0 = open, conifer 3-6. Drives canopy presence, interception capacity, transmission,
+    longwave.
+  source_kind: user_provided
+- name: fcly
+  aliases: []
+  label: fcly
+  unit: fraction 0-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Soil clay fraction, default 0.3. Feeds Cosby-style pedotransfer (b, Vsat, sathh) computed once in the main
+    program, not per timestep.
+  source_kind: dataset_lookup
+- name: fsnd
+  aliases: []
+  label: fsnd
+  unit: fraction 0-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Soil sand fraction, default 0.6; fcly+fsnd<=1. Note hcon_soil derivation uses (1-fcly) as the sand exponent
+    (apparent internal inconsistency).
+  source_kind: dataset_lookup
+- name: lat
+  aliases: []
+  label: lat
+  unit: degrees
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Latitude in degrees, converted to radians internally (lat_rad = pi/180 * lat_deg). Used only when SWPART=1.
+  source_kind: user_provided
+- name: zT
+  aliases: []
+  label: zT
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Temperature/humidity measurement height.
+  source_kind: user_provided
+- name: zU
+  aliases: []
+  label: zU
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Wind speed measurement height.
+  source_kind: user_provided
+- name: Dzsnow
+  aliases: []
+  label: Dzsnow
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Minimum snow layer thicknesses, default 0.1,0.2,0.4 (assigned only when Nsmax=3).
+  source_kind: default
+- name: Dzsoil
+  aliases: []
+  label: Dzsoil
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Soil layer thicknesses, default 0.1,0.2,0.4,0.8 (assigned only when Nsoil=4).
+  source_kind: default
+- name: Nsnow
+  aliases: []
+  label: Nsnow
+  unit: '-'
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Number of active snow layers; cold-start = 0 (no snow) when no dump file.
+  source_kind: user_provided
+- name: albs
+  aliases: []
+  label: albs
+  unit: '-'
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial snow albedo; cold-start init 0.8.
+  source_kind: user_provided
+- name: Dsnw
+  aliases: []
+  label: Dsnw
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial snow layer thicknesses.
+  source_kind: user_provided
+- name: Sice
+  aliases: []
+  label: Sice
+  unit: kg m-2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial ice content of snow layers.
+  source_kind: user_provided
+- name: Sliq
+  aliases: []
+  label: Sliq
+  unit: kg m-2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial liquid content of snow layers.
+  source_kind: user_provided
+- name: Rgrn
+  aliases: []
+  label: Rgrn
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial snow grain radii; cold-start init rgr0=5e-5.
+  source_kind: user_provided
+- name: Tsnow
+  aliases: []
+  label: Tsnow
+  unit: K
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial snow layer temperatures; cold-start init 273.
+  source_kind: user_provided
+- name: Tsoil
+  aliases: []
+  label: Tsoil
+  unit: K
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial soil layer temperatures; default 285.
+  source_kind: user_provided
+- name: Vsmc
+  aliases: []
+  label: Vsmc
+  unit: m3 m-3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial volumetric soil moisture; cold-start init fsat*Vsat (fsat default 0.5).
+  source_kind: user_provided
+- name: Tsrf
+  aliases: []
+  label: Tsrf
+  unit: K
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial surface temperature.
+  source_kind: user_provided
+- name: Sveg
+  aliases: []
+  label: Sveg
+  unit: kg m-2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial canopy snow mass; -999 sentinel where VAI=0.
+  source_kind: user_provided
+- name: Tveg
+  aliases: []
+  label: Tveg
+  unit: K
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial vegetation layer temperatures; init 285, -999 where VAI=0.
+  source_kind: user_provided
+- name: Tcan
+  aliases: []
+  label: Tcan
+  unit: K
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial canopy air space temperatures; init 285.
+  source_kind: user_provided
+- name: Qcan
+  aliases: []
+  label: Qcan
+  unit: kg kg-1
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial canopy air space specific humidities; init 0.
+  source_kind: user_provided
+- name: ALBEDO
+  aliases: []
+  label: ALBEDO
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 1=diagnostic (temperature) / 2=prognostic (age decay + snowfall refresh) snow albedo.
+  source_kind: user_provided
+- name: DENSTY
+  aliases: []
+  label: DENSTY
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 0=fixed / 1=age-compaction / 2=overburden snow density evolution.
+  source_kind: user_provided
+- name: CONDCT
+  aliases: []
+  label: CONDCT
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 0=fixed kfix / 1=density-dependent (Yen 1981) snow thermal conductivity.
+  source_kind: user_provided
+- name: HYDROL
+  aliases: []
+  label: HYDROL
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 0=free-draining / 1=bucket / 2=gravitational drainage snow hydrology.
+  source_kind: user_provided
+- name: SGRAIN
+  aliases: []
+  label: SGRAIN
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 1=temperature / 2=temperature-gradient grain metamorphism.
+  source_kind: user_provided
+- name: SNFRAC
+  aliases: []
+  label: SNFRAC
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 1=linear / 2=tanh / 3=asymptotic snow-cover-fraction parameterization.
+  source_kind: user_provided
+- name: EXCHNG
+  aliases: []
+  label: EXCHNG
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 0=neutral fixed exchange / 1=Monin-Obukhov stability correction of turbulent exchange.
+  source_kind: user_provided
+- name: CANMOD
+  aliases: []
+  label: CANMOD
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 1=single canopy layer / 2=two canopy layers.
+  source_kind: user_provided
+- name: CANRAD
+  aliases: []
+  label: CANRAD
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 1=Beer-Lambert / 2=two-stream canopy radiative transfer.
+  source_kind: user_provided
+- name: CANINT
+  aliases: []
+  label: CANINT
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 1=linear / 2=nonlinear (exponential saturation) canopy snow interception.
+  source_kind: user_provided
+- name: CANUNL
+  aliases: []
+  label: CANUNL
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 1=time/melt-dependent / 2=temperature/wind-driven canopy snow unloading.
+  source_kind: user_provided
+- name: SWPART
+  aliases: []
+  label: SWPART
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 0=all SW diffuse (solar elevation forced 0) / 1=solar-position diffuse/direct split. Default 0 is a silent
+    partitioning pitfall.
+  source_kind: user_provided
+- name: ZOFFST
+  aliases: []
+  label: ZOFFST
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 0=height above ground / 1=height above canopy top for measurement heights.
+  source_kind: user_provided
+- name: DRIV1D
+  aliases: []
+  label: DRIV1D
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 1=FSM native met format / 2=ESM-SnowMIP format (column order and humidity handling differ).
+  source_kind: user_provided
+- name: PROFNC
+  aliases: []
+  label: PROFNC
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 0=ASCII output / 1=NetCDF profile output (valid only for Npnts=1).
+  source_kind: user_provided
+- name: Npnts
+  aliases: []
+  label: Npnts
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Number of independent simulation points; must match length of each &veg array. Default 1.
+  source_kind: user_provided
+- name: dt
+  aliases: []
+  label: dt
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Timestep, default 3600 s; must match the forcing interval.
+  source_kind: user_provided
+- name: start_file
+  aliases: []
+  label: start_file
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Optional restart dump file; if absent the model cold-starts with no snow.
+  source_kind: user_provided
+- name: snw
+  aliases: []
+  label: snw
+  unit: kg m-2
+  role: output
+  file: '{runid}stat.txt'
+  metric: nse
+  rank: 1
+- name: snd
+  aliases: []
+  label: snd
+  unit: m
+  role: output
+  file: '{runid}stat.txt'
+  metric: nse
+  rank: 2
+- name: svg
+  aliases: []
+  label: svg
+  unit: kg m-2
+  role: output
+  file: '{runid}stat.txt'
+  metric: nse
+  rank: 4
+- name: Tsrf
+  aliases: []
+  label: Tsrf
+  unit: K
+  role: output
+  file: '{runid}stat.txt'
+  metric: nse
+  rank: 5
+- name: Tsoil
+  aliases: []
+  label: Tsoil
+  unit: K
+  role: output
+  file: '{runid}stat.txt'
+  metric: nse
+  rank: 3
+- name: Tveg
+  aliases: []
+  label: Tveg
+  unit: K
+  role: output
+  file: '{runid}stat.txt'
+  metric: nse
+  rank: 6
+- name: Melt
+  aliases: []
+  label: Melt
+  unit: kg m-2 s-1
+  role: output
+  file: '{runid}flux.txt'
+  metric: nse
+  rank: 7
+- name: Roff
+  aliases: []
+  label: Roff
+  unit: kg m-2 s-1
+  role: output
+  file: '{runid}flux.txt'
+  metric: nse
+  rank: 8
+- name: subl
+  aliases: []
+  label: subl
+  unit: kg m-2 s-1
+  role: output
+  file: '{runid}flux.txt'
+  metric: nse
+  rank: 9
+- name: H
+  aliases: []
+  label: H
+  unit: W m-2
+  role: output
+  file: '{runid}flux.txt'
+  metric: nse
+  rank: 10
+- name: LE
+  aliases: []
+  label: LE
+  unit: W m-2
+  role: output
+  file: '{runid}flux.txt'
+  metric: nse
+  rank: 11
+- name: LWout
+  aliases: []
+  label: LWout
+  unit: W m-2
+  role: output
+  file: '{runid}flux.txt'
+  metric: nse
+  rank: 12
+- name: SWout
+  aliases: []
+  label: SWout
+  unit: W m-2
+  role: output
+  file: '{runid}flux.txt'
+  metric: nse
+  rank: 13
+- name: LWsub
+  aliases: []
+  label: LWsub
+  unit: W m-2
+  role: output
+  file: '{runid}subc.txt'
+  metric: nse
+  rank: 14
+- name: SWsub
+  aliases: []
+  label: SWsub
+  unit: W m-2
+  role: output
+  file: '{runid}subc.txt'
+  metric: nse
+  rank: 15
+- name: Tsub
+  aliases: []
+  label: Tsub
+  unit: K
+  role: output
+  file: '{runid}subc.txt'
+  metric: nse
+  rank: 16
+- name: Usub
+  aliases: []
+  label: Usub
+  unit: m s-1
+  role: output
+  file: '{runid}subc.txt'
+  metric: nse
+  rank: 17
+decision_handles:
+  FORCING_SOURCE:
+  - LW
+  - Ps
+  - RH
+  - Rf
+  - SW
+  - Sf
+  - Ta
+  - Ua
+  UNIT_SYSTEM:
+  - Ps
+  - RH
+  - lat
+  PARAMETER_SELECTION:
+  - Dzsnow
+  - Dzsoil
+  - VAI
+  - Wirr
+  - alb0
+  - asmn
+  - asmx
+  - fcly
+  - fsnd
+  - gsat
+  - hfsn
+  - kfix
+  - lat
+  - rfix
+  - rgr0
+  - rhof
+  - rhow
+  - vegh
+  - z0sf
+  - z0sn
+  - zT
+  - zU
+  BOUNDARY_CONDITIONS:
+  - ALBEDO
+  - CANINT
+  - CANMOD
+  - CANRAD
+  - CANUNL
+  - CONDCT
+  - DENSTY
+  - DRIV1D
+  - Dsnw
+  - EXCHNG
+  - HYDROL
+  - Nsnow
+  - PROFNC
+  - Qcan
+  - Rgrn
+  - SGRAIN
+  - SNFRAC
+  - SWPART
+  - Sice
+  - Sliq
+  - Sveg
+  - Tcan
+  - Tsnow
+  - Tsoil
+  - Tsrf
+  - Tveg
+  - Vsmc
+  - ZOFFST
+  - albs
+  - dt
+  SPATIAL_DOMAIN:
+  - Npnts
+  TEMPORAL_CONFIG:
+  - start_file
+dependencies:
+  VAI: []
+failure_patterns:
+- id: T01
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T02
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T03
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T04
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T05
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T06
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T07
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: T08
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: T09
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T10
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T11
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T12
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T13
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T14
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: T15
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T16
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T17
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T18
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T19
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T20
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T21
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: T22
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T23
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T24
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T25
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'

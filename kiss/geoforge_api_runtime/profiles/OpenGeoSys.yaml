@@ -1,0 +1,490 @@
+schema: kimem-profile-0.1
+model: OpenGeoSys
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_domain_setup
+- s2_forcing_input
+- s3_parameters
+- s4_execution
+- s5_output_parsing
+- s6_coupled_processes
+- s7_diagnostics_guide
+operators:
+- path: tools/convert_forcing_to_ogs.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_soil_to_ogs.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_ogs_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_ogs.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: recharge / surface flux
+  aliases: []
+  label: recharge / surface flux
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: OGS is agnostic to the meteorological source; it consumes only SI-unit boundary time series.
+  source_kind: user_provided
+- name: prescribed head / pressure boundary
+  aliases: []
+  label: prescribed head / pressure boundary
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: user_provided
+- name: prescribed temperature boundary
+  aliases: []
+  label: prescribed temperature boundary
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: user_provided
+- name: well pumping / injection rate
+  aliases: []
+  label: well pumping / injection rate
+  unit: m^3/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: user_provided
+- name: intrinsic permeability
+  aliases: []
+  label: intrinsic permeability
+  unit: m^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Intrinsic permeability kappa, NOT hydraulic conductivity (m/s) nor Darcy; typical 1e-18 to 1e-8 m^2.
+  source_kind: calibrated
+- name: porosity
+  aliases: []
+  label: porosity
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Must be > 0 for transient storage; typical 0.01 to 0.6.
+  source_kind: calibrated
+- name: specific storage
+  aliases: []
+  label: specific storage
+  unit: 1/Pa
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Specific storage S_s; must be > 0 for transient flow; typical 1e-12 to 1e-6.
+  source_kind: calibrated
+- name: liquid density
+  aliases: []
+  label: liquid density
+  unit: kg/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: liquid dynamic viscosity
+  aliases: []
+  label: liquid dynamic viscosity
+  unit: Pa*s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: solid density
+  aliases: []
+  label: solid density
+  unit: kg/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: thermal conductivity
+  aliases: []
+  label: thermal conductivity
+  unit: W/(m*K)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: specific heat capacity
+  aliases: []
+  label: specific heat capacity
+  unit: J/(kg*K)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: van Genuchten entry pressure
+  aliases: []
+  label: van Genuchten entry pressure
+  unit: Pa
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Entry pressure in Pa, NOT alpha in 1/cm.
+  source_kind: calibrated
+- name: van Genuchten exponent
+  aliases: []
+  label: van Genuchten exponent
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: residual liquid saturation
+  aliases: []
+  label: residual liquid saturation
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Biot coefficient
+  aliases: []
+  label: Biot coefficient
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: HydroMechanics / poromechanics; controls effective-stress computation.
+  source_kind: calibrated
+- name: Young's modulus
+  aliases: []
+  label: Young's modulus
+  unit: Pa
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Poisson's ratio
+  aliases: []
+  label: Poisson's ratio
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: thermal expansivity
+  aliases: []
+  label: thermal expansivity
+  unit: 1/K
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: initial primary-variable fields
+  aliases: []
+  label: initial primary-variable fields
+  unit: process-dependent (Pa, K, m, mol/m^3)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Every process variable requires an initial condition; a poor IC can make the Newton solver diverge (use
+    Picard or reduced first timestep).
+  source_kind: user_provided
+- name: gravity
+  aliases: []
+  label: gravity
+  unit: m/s^2
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: process type
+  aliases: []
+  label: process type
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects governing equations and the set of primary variables.
+  source_kind: user_provided
+- name: coupling scheme
+  aliases: []
+  label: coupling scheme
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: time-stepping scheme and window
+  aliases: []
+  label: time-stepping scheme and window
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: All time values in seconds (1 day = 86400 s, 1 year ~ 3.1536e7 s).
+  source_kind: user_provided
+- name: nonlinear solver type
+  aliases: []
+  label: nonlinear solver type
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: convergence criterion and tolerance
+  aliases: []
+  label: convergence criterion and tolerance
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Tolerances scale to variable magnitude (e.g. pressure DeltaX abstol ~1e-6, displacement ~1e-10).
+  source_kind: user_provided
+- name: linear solver
+  aliases: []
+  label: linear solver
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: FE
+  aliases: []
+  label: FE element order
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: pressure
+  aliases: []
+  label: pressure
+  unit: Pa
+  role: output
+  file: '{prefix}_ts_{step}_t_{time}.vtu (PointData), indexed by .pvd'
+  metric: nse
+  rank: 2
+- name: temperature
+  aliases: []
+  label: temperature
+  unit: K
+  role: output
+  file: '{prefix}_ts_{step}_t_{time}.vtu (PointData)'
+  metric: nse
+  rank: 1
+- name: displacement
+  aliases: []
+  label: displacement
+  unit: m
+  role: output
+  file: '{prefix}_ts_{step}_t_{time}.vtu (PointData)'
+  metric: nse
+  rank: 3
+- name: darcy_velocity
+  aliases: []
+  label: darcy_velocity
+  unit: m/s
+  role: output
+  file: '{prefix}_ts_{step}_t_{time}.vtu (CellData)'
+  metric: pbias
+  rank: 4
+- name: stress
+  aliases: []
+  label: stress
+  unit: Pa
+  role: output
+  file: '{prefix}_ts_{step}_t_{time}.vtu (CellData)'
+  metric: nse
+  rank: 5
+- name: saturation
+  aliases: []
+  label: saturation
+  unit: '-'
+  role: output
+  file: '{prefix}_ts_{step}_t_{time}.vtu'
+  metric: nse
+  rank: 6
+- name: concentration
+  aliases: []
+  label: concentration
+  unit: mol/m^3
+  role: output
+  file: '{prefix}_ts_{step}_t_{time}.vtu'
+  metric: nse
+  rank: 7
+decision_handles:
+  UNIT_SYSTEM:
+  - recharge / surface flux
+  FORCING_SOURCE:
+  - prescribed head / pressure boundary
+  - prescribed temperature boundary
+  - recharge / surface flux
+  - well pumping / injection rate
+  PARAMETER_SELECTION:
+  - Biot coefficient
+  - Poisson's ratio
+  - Young's modulus
+  - intrinsic permeability
+  - liquid density
+  - liquid dynamic viscosity
+  - porosity
+  - residual liquid saturation
+  - solid density
+  - specific heat capacity
+  - specific storage
+  - thermal conductivity
+  - thermal expansivity
+  - van Genuchten entry pressure
+  - van Genuchten exponent
+  BOUNDARY_CONDITIONS:
+  - FE
+  - convergence criterion and tolerance
+  - gravity
+  - initial primary-variable fields
+  - linear solver
+  - nonlinear solver type
+  - process type
+  PHYSICS_OPTIONS:
+  - coupling scheme
+  - time-stepping scheme and window
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s2_forcing_input
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_002
+  stage: s2_forcing_input
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_003
+  stage: s4_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_004
+  stage: s2_forcing_input
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_007
+  stage: s4_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_013
+  stage: s2_forcing_input
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_015
+  stage: s2_forcing_input
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_011
+  stage: s4_parameters
+  failure_domain: silent_error
+  root_cause: INITIALIZATION
+  regex: ''
+  severity: silent
+- id: dt_005
+  stage: s1_domain_setup
+  failure_domain: mesh_format
+  root_cause: IO_FORMAT
+  regex: Could not find mesh|boundary.*not found
+  severity: fatal
+- id: dt_006
+  stage: s4_execution
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: wrong number of components|assertion.*failed
+  severity: fatal
+- id: dt_010
+  stage: s4_execution
+  failure_domain: path_resolution
+  root_cause: IO_FORMAT
+  regex: not found|No such file|cannot open
+  severity: fatal
+- id: dt_014
+  stage: s4_execution
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: unknown tag|could not find|not a valid
+  severity: fatal
+- id: dt_008
+  stage: s4_execution
+  failure_domain: solver_config
+  root_cause: NUMERICAL
+  regex: not converged|max.*iterations
+  severity: degraded
+- id: dt_009
+  stage: s4_parameters
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_012
+  stage: s4_execution
+  failure_domain: solver_config
+  root_cause: NUMERICAL
+  regex: diverge|NaN|Inf
+  severity: degraded
+- id: dt_016
+  stage: s1_domain_setup
+  failure_domain: mesh_format
+  root_cause: IO_FORMAT
+  regex: assertion|shape function|element order
+  severity: degraded
+- id: dt_017
+  stage: s4_parameters
+  failure_domain: silent_error
+  root_cause: INITIALIZATION
+  regex: ''
+  severity: silent
+- id: dt_018
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: NaN|floating.*point|FPE|inf
+  severity: fatal
+calibration:
+  params:
+  - intrinsic permeability
+  - porosity
+  - specific storage
+  - thermal conductivity
+  - van Genuchten entry pressure
+  - van Genuchten exponent
+  - residual liquid saturation
+  - Biot coefficient
+  - Young's modulus
+  - Poisson's ratio
+  - thermal expansivity
+  targets:
+  - temperature
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

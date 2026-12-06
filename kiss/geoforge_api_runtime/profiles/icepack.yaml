@@ -1,0 +1,369 @@
+schema: kimem-profile-0.1
+model: icepack
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_data_acquisition
+- s2_mesh_generation
+- s3_interpolation
+- s4_diagnostic_solve
+- s5_prognostic_solve
+- s6_inverse_problem
+operators:
+- path: tools/convert_thickness_to_icepack.py
+  stage: null
+  function: parameter_estimation
+- path: tools/convert_velocity_to_icepack.py
+  stage: null
+  function: unit_conversion
+- path: tools/parse_icepack_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_icepack_simulation.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: accumulation
+  aliases: []
+  label: accumulation
+  unit: m ice/yr
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Surface mass-balance source term in the mass-continuity equation; positive = accumulation. If supplied as
+    m w.e./yr it must be scaled by rho_w/rho_i ~= 1.09 to m ice/yr.
+  source_kind: forcing
+- name: A
+  aliases: []
+  label: A
+  unit: MPa^-3 yr^-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Glen's-law rate factor; normally computed from temperature via icepack.rate_factor(T). Typical 1-100 over
+    T in [-30,0] degC. Can instead be inferred via the inverse problem.
+  source_kind: derived
+- name: T
+  aliases: []
+  label: T
+  unit: K
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Bulk ice temperature, converted to fluidity A; valid 243-273 K. rate_factor switches Arrhenius branch at
+    263.15 K (cold Q=60 kJ/mol vs warm Q=139 kJ/mol).
+  source_kind: dataset_lookup
+- name: C
+  aliases: []
+  label: C
+  unit: MPa yr^(1/m) m^(-1/m)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Weertman basal friction coefficient for grounded models; must be non-negative, typical 0.01-0.1. Can be
+    inferred via the inverse problem. m = Weertman exponent (default 3).
+  source_kind: calibrated
+- name: b
+  aliases: []
+  label: b
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Bed elevation (negative below sea level); used to compute hydrostatic surface for grounded models.
+  source_kind: dataset_lookup
+- name: n
+  aliases: []
+  label: n
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default n = 3.0.
+  source_kind: default
+- name: m
+  aliases: []
+  label: m
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default m = 3.0.
+  source_kind: default
+- name: h
+  aliases: []
+  label: h
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Primary prognostic state; must be > 0 everywhere (min_thickness default 10 m). Negative thickness makes
+    the action functional ill-defined and crashes the Newton solve.
+  source_kind: dataset_lookup
+- name: u
+  aliases: []
+  label: u
+  unit: m/yr
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial guess for the diagnostic solve; using observed velocity as the guess greatly improves Newton convergence.
+  source_kind: dataset_lookup
+- name: model_type
+  aliases: []
+  label: model_type
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects the momentum-balance physics (floating SSA, grounded SSA+friction, SIA, or 3D hybrid).
+  source_kind: user_provided
+- name: dirichlet_ids
+  aliases: []
+  label: dirichlet_ids
+  unit: boundary-id list
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Boundary segments where velocity is prescribed (Dirichlet). Must be inflow only; assigning all boundaries
+    forces u=0 everywhere.
+  source_kind: user_provided
+- name: side_wall_ids
+  aliases: []
+  label: side_wall_ids
+  unit: boundary-id list
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Boundary segments with zero normal flow (fjord side walls).
+  source_kind: user_provided
+- name: dt
+  aliases: []
+  label: dt
+  unit: yr
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Prognostic timestep, typically 0.01-0.5 yr; CFL-constrained (Courant < 1, dt < dx/max|u|) for Lax-Wendroff
+    stability.
+  source_kind: user_provided
+- name: glacier_outline
+  aliases: []
+  label: glacier_outline
+  unit: GeoJSON
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Mesh-generation input; must form a single orientable closed loop with inner features as holes.
+  source_kind: user_provided
+- name: lcar
+  aliases: []
+  label: lcar
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: ~500 m local to ~10 km continental; too small a value explodes element count and OOM-kills meshing.
+  source_kind: user_provided
+- name: velocity
+  aliases: []
+  label: velocity
+  unit: m/yr
+  role: output
+  file: diagnostic_solve return (firedrake.Function); time series exported to CSV by post-processing
+  metric: csi
+  rank: 1
+- name: thickness
+  aliases: []
+  label: thickness
+  unit: m
+  role: output
+  file: prognostic_solve return (firedrake.Function); time series exported to CSV
+  metric: csi
+  rank: 2
+- name: surface
+  aliases: []
+  label: surface
+  unit: m
+  role: output
+  file: compute_surface return (firedrake.Function)
+  metric: csi
+  rank: 3
+- name: optimized_control
+  aliases: []
+  label: optimized_control
+  unit: varies (A in MPa^-3 yr^-1, or C in Weertman units)
+  role: output
+  file: icepack.statistics MaximumProbabilityEstimator result
+  metric: csi
+  rank: 4
+- name: simulated_velocity
+  aliases: []
+  label: simulated_velocity
+  unit: m/yr
+  role: output
+  file: icepack.statistics simulation at optimum
+  metric: csi
+  rank: 5
+decision_handles:
+  FORCING_SOURCE:
+  - accumulation
+  PARAMETER_SELECTION:
+  - A
+  - C
+  - T
+  - b
+  - m
+  - n
+  UNIT_SYSTEM:
+  - T
+  BOUNDARY_CONDITIONS:
+  - dirichlet_ids
+  - glacier_outline
+  - h
+  - lcar
+  - model_type
+  - side_wall_ids
+  - u
+  TEMPORAL_CONFIG:
+  - dt
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s1_data_acquisition
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_002
+  stage: s1_data_acquisition
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ConvergenceError
+  severity: crash
+- id: dt_003
+  stage: s0_configuration
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_004
+  stage: s1_data_acquisition
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_005
+  stage: s4_diagnostic_solve
+  failure_domain: solver_convergence
+  root_cause: NUMERICAL
+  regex: invalid search direction
+  severity: crash
+- id: dt_006
+  stage: s4_diagnostic_solve
+  failure_domain: solver_convergence
+  root_cause: NUMERICAL
+  regex: did not converge
+  severity: crash
+- id: dt_007
+  stage: s4_diagnostic_solve
+  failure_domain: solver_convergence
+  root_cause: NUMERICAL
+  regex: DIVERGED_LINE_SEARCH
+  severity: crash
+- id: dt_008
+  stage: s2_mesh_generation
+  failure_domain: mesh_geometry
+  root_cause: OTHER
+  regex: not orientable
+  severity: crash
+- id: dt_009
+  stage: s2_mesh_generation
+  failure_domain: mesh_geometry
+  root_cause: OTHER
+  regex: No polygon contains
+  severity: crash
+- id: dt_010
+  stage: s2_mesh_generation
+  failure_domain: mesh_geometry
+  root_cause: RUNTIME
+  regex: Killed
+  severity: crash
+- id: dt_011
+  stage: s3_interpolation
+  failure_domain: data_interpolation
+  root_cause: NUMERICAL
+  regex: nan
+  severity: crash
+- id: dt_012
+  stage: s3_interpolation
+  failure_domain: data_interpolation
+  root_cause: SPATIAL
+  regex: ''
+  severity: silent
+- id: dt_013
+  stage: s4_diagnostic_solve
+  failure_domain: physics_error
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_014
+  stage: s5_prognostic_solve
+  failure_domain: physics_error
+  root_cause: NUMERICAL
+  regex: ''
+  severity: silent
+- id: dt_015
+  stage: s4_diagnostic_solve
+  failure_domain: physics_error
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_016
+  stage: s0_configuration
+  failure_domain: installation
+  root_cause: BUILD
+  regex: No module named 'firedrake'
+  severity: crash
+- id: dt_017
+  stage: s0_configuration
+  failure_domain: installation
+  root_cause: BUILD
+  regex: No module named
+  severity: crash
+- id: dt_018
+  stage: s4_diagnostic_solve
+  failure_domain: boundary_conditions
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_019
+  stage: s4_diagnostic_solve
+  failure_domain: boundary_conditions
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_020
+  stage: s6_inverse_problem
+  failure_domain: optimization
+  root_cause: PARAMETER
+  regex: ''
+  severity: silent
+calibration:
+  params:
+  - C
+  targets:
+  - velocity
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

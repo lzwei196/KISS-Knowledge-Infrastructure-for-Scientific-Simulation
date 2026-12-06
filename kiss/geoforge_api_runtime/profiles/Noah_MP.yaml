@@ -1,0 +1,724 @@
+schema: kimem-profile-0.1
+model: Noah-MP
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s2_soil_parameters
+- s4_forcing_preparation
+- s6_model_execution
+- s7_output_analysis
+operators:
+- path: tools/build_hrldas_setup.py
+  stage: null
+  function: parameter_estimation
+- path: tools/calib_run.py
+  stage: null
+  function: validation
+- path: tools/convert_forcing_to_noahmp.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_soil_to_noahmp.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_noahmp_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_noahmp.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: T2D
+  aliases: []
+  label: air temperature at reference height
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Physical valid range [200,340] K; Tetens/Magnus saturation-vapor-pressure terms are evaluated directly on
+    this field.
+  source_kind: forcing
+- name: Q2D
+  aliases: []
+  label: specific humidity at reference height
+  unit: kg/kg
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Specific humidity, NOT relative humidity; typical 0.001-0.025, physical ceiling ~0.04.
+  source_kind: forcing
+- name: U2D
+  aliases: []
+  label: zonal wind component
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: V2D
+  aliases: []
+  label: meridional wind component
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: PSFC
+  aliases: []
+  label: surface pressure
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Sets air density P/(R*T); scales all turbulent fluxes.
+  source_kind: forcing
+- name: LWDOWN
+  aliases: []
+  label: downward longwave radiation
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: SWDOWN
+  aliases: []
+  label: downward shortwave radiation
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Model does not internally clip to >=0; negative interpolation artifacts act as an energy sink.
+  source_kind: forcing
+- name: RAINRATE
+  aliases: []
+  label: precipitation rate
+  unit: mm/s (= kg/m2/s)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Internally partitioned into rain/snow (OPT_SNF); rate units are mm/s, not mm/hr.
+  source_kind: forcing
+- name: SMCMAX
+  aliases: []
+  label: porosity / saturated soil moisture
+  unit: m3/m3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Per soil-texture class; must satisfy SMCMAX > SMCREF > SMCWLT > 0.
+  source_kind: dataset_lookup
+- name: DKSAT
+  aliases: []
+  label: saturated hydraulic conductivity
+  unit: m/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Controls infiltration vs runoff partitioning; ~1e-7..1e-4 m/s.
+  source_kind: dataset_lookup
+- name: BEXP
+  aliases: []
+  label: Clapp-Hornberger pore-size exponent
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: SMCWLT
+  aliases: []
+  label: wilting point
+  unit: m3/m3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: MFSNO
+  aliases: []
+  label: snowmelt curve parameter
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: VCMX25
+  aliases: []
+  label: max carboxylation rate at 25C
+  unit: umol/m2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: CWPVT
+  aliases: []
+  label: canopy wind extinction parameter
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: ISLTYP
+  aliases: []
+  label: soil-type index
+  unit: class index 1-19
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: STATSGO/STAS texture; selects the soil-parameter row; 14=Water cells skipped, 15=Bedrock.
+  source_kind: dataset_lookup
+- name: IVGTYP
+  aliases: []
+  label: vegetation-type index
+  unit: class index
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Class set depends on MMINLU (USGS 27-class vs MODIFIED_IGBP_MODIS_NOAH 20-class).
+  source_kind: dataset_lookup
+- name: VEGFRA
+  aliases: []
+  label: green vegetation fraction
+  unit: '% (0-100)'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Percent, not 0-1 fraction; driver only divides by 100 when max>1.
+  source_kind: dataset_lookup
+- name: TMN
+  aliases:
+  - TBOT
+  label: deep-soil annual-mean temperature, lower BC
+  unit: K
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Lower thermal boundary condition held constant at the column base.
+  source_kind: dataset_lookup
+- name: DZS
+  aliases: []
+  label: interface depths and thicknesses
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: ZSOIL negative downward (e.g. -0.1/-0.4/-1.0/-2.0); DZS positive; NSOIL must equal the count of thickness
+    values.
+  source_kind: user_provided
+- name: SMOIS
+  aliases: []
+  label: initial volumetric soil moisture per layer
+  unit: m3/m3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Cold-start default ~0.50-0.75*SMCMAX (docs: 60% saturation); must lie between SMCWLT and SMCMAX. 3-5 yr
+    spinup recommended.'
+  source_kind: user_provided
+- name: TSLB
+  aliases: []
+  label: initial soil temperature per layer
+  unit: K
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: TSK
+  aliases: []
+  label: initial skin temperature
+  unit: K
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: SNOW
+  aliases:
+  - SNOWH
+  label: initial SWE and snow depth
+  unit: mm / m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: CANWAT
+  aliases: []
+  label: initial canopy intercepted water
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: WA
+  aliases:
+  - ZWT
+  label: Aquifer storage / water-table
+  unit: mm / m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Cold-start default aquifer ~4900 mm (~2.5 m water table).
+  source_kind: default
+- name: DVEG
+  aliases: []
+  label: dynamic_veg_option
+  unit: switch 1-7
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Vegetation dynamics / LAI source; default 4.
+  source_kind: user_provided
+- name: OPT_CRS
+  aliases: []
+  label: canopy_stomatal_resistance_option
+  unit: switch 1-2
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Ball-Berry (1) vs Jarvis (2); must be 1 when dynamic vegetation is on.
+  source_kind: user_provided
+- name: OPT_BTR
+  aliases: []
+  label: btr_option
+  unit: switch 1-3
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Noah / CLM / SSiB stress formulation.
+  source_kind: user_provided
+- name: OPT_RUN
+  aliases: []
+  label: surface_runoff_option
+  unit: switch 1-8
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: SIMGM/SIMTOP/Schaake96/BATS/VIC/Xinanjiang; very high sensitivity.
+  source_kind: user_provided
+- name: baseflow scheme
+  aliases: []
+  label: baseflow scheme
+  unit: switch 1-6
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: OPT_SFC
+  aliases: []
+  label: surface_drag_option
+  unit: switch 1-2
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Monin-Obukhov vs Chen97 exchange coefficient.
+  source_kind: user_provided
+- name: OPT_FRZ
+  aliases:
+  - INF
+  label: frozen_soil_option
+  unit: switch 1-2
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: OPT_RAD
+  aliases: []
+  label: radiative_transfer_option
+  unit: switch 1-3
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: OPT_ALB
+  aliases: []
+  label: snow_albedo_option
+  unit: switch 1-3
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: BATS / CLASS / SNICAR; SNICAR (3) needs optics files.
+  source_kind: user_provided
+- name: OPT_SNF
+  aliases: []
+  label: pcp_partition_option
+  unit: switch 1-4
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: crop_option / irrigation_option / tile_drainage_option / wetland_option
+  aliases: []
+  label: crop_option / irrigation_option / tile_drainage_option / wetland_option
+  unit: switch (0=off)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Activate optional crop, irrigation, tile-drainage, wetland modules.
+  source_kind: user_provided
+- name: MMINLU
+  aliases: []
+  label: MMINLU land-use classification choice
+  unit: string (USGS | MODIFIED_IGBP_MODIS_NOAH)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Must match the section used in NoahmpTable.TBL.
+  source_kind: user_provided
+- name: NSOIL
+  aliases: []
+  label: Time control
+  unit: s / count
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: forcing_timestep and output_timestep must be integer multiples of noah_timestep (default 900 s).
+  source_kind: user_provided
+- name: LH
+  aliases: []
+  label: LH
+  unit: W/m2
+  role: output
+  file: LDASOUT NetCDF (YYYYMMDDHH00.LDASOUT_DOMAIN1)
+  metric: nse
+  rank: 3
+- name: HFX
+  aliases: []
+  label: HFX
+  unit: W/m2
+  role: output
+  file: LDASOUT NetCDF
+  metric: nse
+  rank: 4
+- name: SMOIS
+  aliases: []
+  label: SMOIS
+  unit: m3/m3
+  role: output
+  file: LDASOUT NetCDF
+  metric: nse
+  rank: 5
+- name: TSK
+  aliases: []
+  label: TSK
+  unit: K
+  role: output
+  file: LDASOUT NetCDF
+  metric: nse
+  rank: 6
+- name: SNEQV
+  aliases: []
+  label: SNEQV
+  unit: mm
+  role: output
+  file: LDASOUT NetCDF (also SNOW/SNOWH)
+  metric: nse
+  rank: 7
+- name: SFCRUNOFF
+  aliases: []
+  label: total runoff
+  unit: m (accumulated; mm/s instantaneous in some drivers)
+  role: output
+  file: LDASOUT NetCDF
+  metric: nse
+  rank: 1
+- name: GPP
+  aliases:
+  - NEE
+  label: GPP / NEE
+  unit: g C/m2/s (GPP) ; g CO2/m2/s (NEE)
+  role: output
+  file: LDASOUT NetCDF
+  metric: nse
+  rank: 2
+- name: LAI
+  aliases: []
+  label: LAI
+  unit: m2/m2
+  role: output
+  file: LDASOUT NetCDF
+  metric: nse
+  rank: 8
+decision_handles:
+  FORCING_SOURCE:
+  - LWDOWN
+  - PSFC
+  - Q2D
+  - RAINRATE
+  - SWDOWN
+  - T2D
+  - U2D
+  - V2D
+  UNIT_SYSTEM:
+  - RAINRATE
+  PARAMETER_SELECTION:
+  - BEXP
+  - CWPVT
+  - DKSAT
+  - DZS
+  - ISLTYP
+  - IVGTYP
+  - MFSNO
+  - SMCMAX
+  - SMCWLT
+  - TBOT
+  - TMN
+  - VCMX25
+  - VEGFRA
+  BOUNDARY_CONDITIONS:
+  - CANWAT
+  - DVEG
+  - INF
+  - MMINLU
+  - NSOIL
+  - OPT_ALB
+  - OPT_BTR
+  - OPT_CRS
+  - OPT_FRZ
+  - OPT_RAD
+  - OPT_RUN
+  - OPT_SFC
+  - OPT_SNF
+  - SMOIS
+  - SNOW
+  - SNOWH
+  - TSK
+  - TSLB
+  - WA
+  - ZWT
+  - crop_option / irrigation_option / tile_drainage_option / wetland_option
+  PHYSICS_OPTIONS:
+  - baseflow scheme
+dependencies:
+  SMCMAX:
+  - LH
+  - SFCRUNOFF
+  DKSAT:
+  - SFCRUNOFF
+  BEXP:
+  - SMOIS
+  - LH
+  SMCWLT:
+  - SMOIS
+  - LH
+  FXEXP:
+  - LH
+  VCMX25:
+  - LH
+  - GPP
+  - NEE
+  QE25:
+  - GPP
+  - NEE
+  SLA:
+  - LH
+  LTOVRC:
+  - LAI
+  OPT_RUN:
+  - LH
+  - SFCRUNOFF
+  OPT_SFC:
+  - HFX
+  OPT_RAD:
+  - LH
+  OPT_BTR:
+  - LH
+failure_patterns:
+- id: dt_001
+  stage: s4_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_002
+  stage: s4_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_003
+  stage: s4_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s4_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_005
+  stage: s4_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: s2_soil
+  failure_domain: parameter
+  root_cause: OUTPUT
+  regex: null
+  severity: fatal
+- id: dt_007
+  stage: s3_vegetation
+  failure_domain: parameter
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s5_parameters
+  failure_domain: parameter
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s0_config
+  failure_domain: parameter
+  root_cause: CONFIGURATION
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s2_soil
+  failure_domain: parameter
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s2_soil
+  failure_domain: parameter
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s5_parameters
+  failure_domain: parameter
+  root_cause: PARAMETER
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s4_forcing
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_014
+  stage: s6_run
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_015
+  stage: s6_run
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: null
+  severity: fatal
+- id: dt_016
+  stage: s6_run
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: s7_postprocess
+  failure_domain: output
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: s7_postprocess
+  failure_domain: output
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_019_freedrainage_overdrain_humid
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: noahmp_unrouted_runoff_vs_discharge_and_wb_closure
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_v060_offline_wb_closure_et_snapshot
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: dt_019
+  stage: s4_forcing
+  failure_domain: time_reference
+  root_cause: RUNTIME
+  regex: null
+  severity: silent
+- id: dt_020
+  stage: s7_output
+  failure_domain: file_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_021
+  stage: s7_output
+  failure_domain: missing_data
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_022
+  stage: s2_soil
+  failure_domain: parameter_lookup
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_023
+  stage: s1_domain
+  failure_domain: input_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_024
+  stage: s0_configuration
+  failure_domain: parameter_lookup
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_025
+  stage: s7_output
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_026
+  stage: s1_domain
+  failure_domain: initialization
+  root_cause: INITIALIZATION
+  regex: null
+  severity: silent
+calibration:
+  params:
+  - VCMX25
+  - MP
+  - LAI_SCALE
+  - CWPVT
+  - CH2OP
+  - RSURF_EXP
+  - PSIWLT
+  - FSATMX
+  - TIMEAN
+  - MAXSMC
+  - WLTSMC
+  - BB
+  - SATDK
+  - SATPSI
+  targets:
+  - LH
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: true
+fallbacks: []

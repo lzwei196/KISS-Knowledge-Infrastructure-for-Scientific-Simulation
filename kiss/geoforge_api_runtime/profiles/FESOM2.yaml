@@ -1,0 +1,521 @@
+schema: kimem-profile-0.1
+model: FESOM2
+ki_dir: <server-root>
+stages:
+- s1_build_fesom_binary
+- s2_preflight_pi_inputs
+- s3_setup_pi_run
+- s4_run_pi_binary
+- s5_diagnose_pi_results
+operators:
+- path: tools/diagnose_pi.py
+  stage: null
+  function: spatial_processing
+- path: tools/run_pi_fesom.py
+  stage: null
+  function: spatial_processing
+- path: tools/setup_pi_run.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: u_10
+  aliases: []
+  label: u_10
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: v_10
+  aliases: []
+  label: v_10
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: t_10 / 2 m
+  aliases: []
+  label: t_10 / 2 m
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: reference height must match the dataset (10 m CORE2/JRA55-do, 2 m ERA5/JRA55/NCEP)
+  source_kind: forcing
+- name: q_10
+  aliases: []
+  label: q_10
+  unit: kg/kg
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: downward shortwave radiation
+  aliases: []
+  label: downward shortwave radiation
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: downward longwave radiation
+  aliases: []
+  label: downward longwave radiation
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: precipitation
+  aliases: []
+  label: precipitation
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: snowfall
+  aliases: []
+  label: snowfall
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: slp
+  aliases: []
+  label: slp
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: river runoff
+  aliases: []
+  label: river runoff
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: PHC2
+  aliases:
+  - WOA
+  label: sea-surface salinity restoring climatology
+  unit: PSU
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: restoring target; surface salt is relaxed toward this field
+  source_kind: forcing
+- name: nod2d/elem2d/aux3d
+  aliases: []
+  label: nod2d/elem2d/aux3d
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: longitude convention (signed [-180,180] vs [0,360]) must match the forcing convention; FESOM2 does not auto-shift
+  source_kind: dataset_lookup
+- name: Ce_atm_oce
+  aliases: []
+  label: Ce_atm_oce
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Large & Yeager NCAR bulk formulae; default ~1.75e-3
+  source_kind: calibrated
+- name: C_d
+  aliases: []
+  label: C_d
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: mix_coeff_PP
+  aliases: []
+  label: mix_coeff_PP
+  unit: m^2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: A_ver
+  aliases: []
+  label: A_ver
+  unit: m^2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: K_GM
+  aliases: []
+  label: Gent-McWilliams / Redi eddy diffusivity
+  unit: m^2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'resolution-scaled: ~3000 m^2/s at 100 km, ramped to 0 between 40 and 30 km'
+  source_kind: calibrated
+- name: EVP
+  aliases: []
+  label: Pstar, ellipse ratio
+  unit: Pa, -
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: defaults Pstar=30000 Pa, ellipse ratio=2.0
+  source_kind: calibrated
+- name: density_0
+  aliases: []
+  label: density_0
+  unit: kg/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: vcpw
+  aliases: []
+  label: vcpw
+  unit: J/m^3/K
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: initial T/S climatology
+  aliases: []
+  label: initial T/S climatology
+  unit: degC, PSU
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: horizontally bilinear onto nodes, vertically linear onto z* levels
+  source_kind: dataset_lookup
+- name: sea-ice initial conditions
+  aliases: []
+  label: sea-ice initial conditions
+  unit: '-'
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: off by default; ice spins up from zero
+  source_kind: dataset_lookup
+- name: fesom.clock
+  aliases: []
+  label: fesom.clock
+  unit: '-'
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: warm-start restart state
+  aliases: []
+  label: warm-start restart state
+  unit: '-'
+  role: input
+  group: initial_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: derived-type restart carries Adams-Bashforth history; omitting it changes results on warm start
+  source_kind: user_provided
+- name: which_ALE
+  aliases: []
+  label: which_ALE
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: source default is linfs; SKILL/setups recommend zstar — config overrides the compiled default
+  source_kind: user_provided
+- name: step_per_day
+  aliases: []
+  label: step_per_day
+  unit: steps/day
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: must satisfy CFL for the smallest cell (PI 96, CORE2 288, ORCA25 720, NORTHATL 2880)
+  source_kind: user_provided
+- name: vertical mixing scheme
+  aliases: []
+  label: vertical mixing scheme
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: GM
+  aliases: []
+  label: GM/Redi eddy parameterization on/off
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: sea-ice component choice
+  aliases: []
+  label: sea-ice component choice
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: EVP
+  aliases: []
+  label: EVP rheology flavor + subcycles
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: ncar_bulk_z
+  aliases: []
+  label: ncar_bulk_z
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 10 m for CORE2/JRA55-do, 2 m for ERA5/JRA55/NCEP; mismatch gives ~5 degC cold SST bias
+  source_kind: user_provided
+- name: include_fleapyear
+  aliases: []
+  label: include_fleapyear
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: chl_data_source
+  aliases: []
+  label: chl_data_source
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: RECOM_COUPLED
+  aliases: []
+  label: RECOM_COUPLED
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: temp
+  aliases: []
+  label: temp
+  unit: degC
+  role: output
+  file: oce mean NetCDF-4 output and oce.restart
+  metric: csi
+  rank: 4
+- name: salt
+  aliases: []
+  label: salt
+  unit: PSU
+  role: output
+  file: oce mean NetCDF-4 output and oce.restart
+  metric: csi
+  rank: 2
+- name: sst
+  aliases: []
+  label: sst
+  unit: degC
+  role: output
+  file: oce mean NetCDF-4 output
+  metric: csi
+  rank: 5
+- name: ssh
+  aliases: []
+  label: ssh
+  unit: m
+  role: output
+  file: oce mean NetCDF-4 output and oce.restart
+  metric: csi
+  rank: 1
+- name: u
+  aliases: []
+  label: u
+  unit: m/s
+  role: output
+  file: oce mean NetCDF-4 output and oce.restart
+  metric: nse
+  rank: 6
+- name: a_ice
+  aliases: []
+  label: a_ice
+  unit: fraction
+  role: output
+  file: ice mean NetCDF-4 output and ice.restart
+  metric: csi
+  rank: 3
+- name: m_ice
+  aliases: []
+  label: m_ice
+  unit: m
+  role: output
+  file: ice mean NetCDF-4 output and ice.restart
+  metric: csi
+  rank: 7
+decision_handles:
+  FORCING_SOURCE:
+  - PHC2
+  - WOA
+  - downward longwave radiation
+  - downward shortwave radiation
+  - precipitation
+  - q_10
+  - river runoff
+  - slp
+  - snowfall
+  - t_10 / 2 m
+  - u_10
+  - v_10
+  PARAMETER_SELECTION:
+  - A_ver
+  - C_d
+  - Ce_atm_oce
+  - EVP
+  - K_GM
+  - density_0
+  - mix_coeff_PP
+  - nod2d/elem2d/aux3d
+  - vcpw
+  BOUNDARY_CONDITIONS:
+  - EVP
+  - GM
+  - RECOM_COUPLED
+  - chl_data_source
+  - fesom.clock
+  - initial T/S climatology
+  - ncar_bulk_z
+  - sea-ice component choice
+  - sea-ice initial conditions
+  - which_ALE
+  TEMPORAL_CONFIG:
+  - include_fleapyear
+  - step_per_day
+  - warm-start restart state
+  PHYSICS_OPTIONS:
+  - vertical mixing scheme
+dependencies:
+  GM:
+  - AMOC
+  - AAIW
+  ALE: []
+  KPP: []
+  IDEMIX: []
+  TKE: []
+failure_patterns:
+- id: configure_hostname_no_match
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: cmake_lapack_libraries_unused
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: cvmix_external_project_pull
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: netcdf3_only_at_link
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: nf_config_missing
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: fesom_runpath_libfesom
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: cannot_open_fesom_clock
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: mpi_rank_partition_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: CONFIGURATION
+  regex: null
+  severity: null
+- id: lon_convention_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: cfl_blowup
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: which_ALE_zstar_vs_linfs
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: fcheck_volmean_vs_ref
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: ncar_bulk_z_wrong_for_jra
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: include_fleapyear_year1948
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: chl_data_source_warning
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+calibration:
+  params:
+  - Ce_atm_oce
+  - K_GM
+  - EVP
+  targets:
+  - ssh
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

@@ -1,0 +1,475 @@
+schema: kimem-profile-0.1
+model: PySWMM
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s2_soil_infiltration
+- s4_meteorological_forcing
+- s6_model_execution
+- s7_output_parsing
+operators:
+- path: tools/convert_forcing_to_inp.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_soil_to_inp.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_swmm_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_pyswmm.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: Rainfall intensity
+  aliases: []
+  label: Rainfall intensity
+  unit: in/hr (US) | mm/hr (SI)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Authored as INTENSITY, not cumulative depth. Authoring mm/day where mm/hr is expected under-drives rainfall
+    by 24x; gage Interval mismatched to the timeseries resolution can yield zero rainfall.
+  source_kind: forcing
+- name: Evaporation rate
+  aliases: []
+  label: Evaporation rate
+  unit: in/day (US) | mm/day (SI)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Per-DAY rate. Supplying a per-hour value applies 24x the intended evaporation loss.
+  source_kind: forcing
+- name: Subcatchment area
+  aliases: []
+  label: Subcatchment area
+  unit: acres (US) | hectares (SI)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: Percent impervious
+  aliases: []
+  label: Percent impervious
+  unit: '%'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Characteristic width
+  aliases: []
+  label: Characteristic width
+  unit: ft (US) | m (SI)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Controls overland-flow hydrograph shape; most sensitive single subcatchment routing parameter.
+  source_kind: calibrated
+- name: Subcatchment slope
+  aliases: []
+  label: Subcatchment slope
+  unit: percent
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: Manning n, impervious / pervious
+  aliases: []
+  label: Manning n, impervious / pervious
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: impervious / pervious
+  aliases: []
+  label: impervious / pervious
+  unit: in (US) | mm (SI)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: PctZero
+  aliases: []
+  label: PctZero
+  unit: '%'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Infiltration parameters
+  aliases: []
+  label: Infiltration parameters
+  unit: Horton MaxRate/MinRate in/hr or mm/hr, Decay hr⁻¹, DryTime d; Green-Ampt Suction/Conductivity/InitDef; SCS
+    CN
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: Conduit Manning's n
+  aliases: []
+  label: Conduit Manning's n
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: length, offsets, cross-section
+  aliases: []
+  label: length, offsets, cross-section
+  unit: ft / m (length, Geom1-4); dimensionless shape
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: Control-structure discharge coefficients
+  aliases: []
+  label: Control-structure discharge coefficients
+  unit: dimensionless (embeds unit system; rectangular weir ~3.33 US / ~1.84 SI)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Weir/orifice coefficients already embed the chosen unit system and must NOT be numerically converted between
+    US and SI.
+  source_kind: user_provided
+- name: LID
+  aliases: []
+  label: LID layer parameters
+  unit: various (layer thickness, porosity, field capacity, conductivity, drain coefficient/exponent, etc.)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Initial node depth
+  aliases: []
+  label: Initial node depth
+  unit: ft (US) | m (SI)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Initial link flow
+  aliases: []
+  label: Initial link flow
+  unit: flow units (CFS/CMS …)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Hotstart state
+  aliases: []
+  label: Hotstart state
+  unit: binary
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Flow units
+  aliases: []
+  label: Flow units
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects the entire US-Customary vs SI unit system and the units of all outputs.
+  source_kind: user_provided
+- name: Infiltration method
+  aliases: []
+  label: Infiltration method
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: Flow routing method
+  aliases: []
+  label: Flow routing method
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: KINWAVE cannot represent surcharging, backwater, or pressurized flow; DYNWAVE is required for those regimes
+    but is Courant-limited.
+  source_kind: user_provided
+- name: Routing / reporting time steps
+  aliases: []
+  label: Routing / reporting time steps
+  unit: s (routing) / report step
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: Outfall boundary condition
+  aliases: []
+  label: Outfall boundary condition
+  unit: ft / m or stage type
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: External / dry-weather inflows
+  aliases: []
+  label: External / dry-weather inflows
+  unit: flow units
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Real-time control logic
+  aliases: []
+  label: Real-time control logic
+  unit: rules / target_setting 0–1
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Python-defined controls take priority over native [CONTROLS] rules and execute after the engine's built-in
+    controls each timestep.
+  source_kind: user_provided
+- name: runoff_rate
+  aliases: []
+  label: runoff_rate
+  unit: CFS (US) | CMS (SI)
+  role: output
+  file: model.out (SubcatchSeries); live via Subcatchment.runoff
+  metric: nse
+  rank: 1
+- name: infiltration_loss
+  aliases: []
+  label: infiltration_loss
+  unit: in/hr (US) | mm/hr (SI)
+  role: output
+  file: model.out (SubcatchSeries)
+  metric: nse
+  rank: 2
+- name: node_invert_depth
+  aliases: []
+  label: node_invert_depth
+  unit: ft (US) | m (SI)
+  role: output
+  file: model.out (NodeSeries); live via Node.depth
+  metric: nse
+  rank: 3
+- name: node_total_inflow
+  aliases: []
+  label: node_total_inflow
+  unit: CFS (US) | CMS (SI)
+  role: output
+  file: model.out (NodeSeries); live via Node.total_inflow
+  metric: nse
+  rank: 4
+- name: node_flooding
+  aliases: []
+  label: node_flooding
+  unit: CFS (US) | CMS (SI)
+  role: output
+  file: model.out (NodeSeries flooding_losses); live via Node.flooding; summarized in model.rpt
+  metric: pbias
+  rank: 5
+- name: link_flow_rate
+  aliases: []
+  label: link_flow_rate
+  unit: CFS (US) | CMS (SI)
+  role: output
+  file: model.out (LinkSeries); live via Link.flow
+  metric: nse
+  rank: 6
+- name: link_flow_depth
+  aliases: []
+  label: link_flow_depth
+  unit: ft (US) | m (SI)
+  role: output
+  file: model.out (LinkSeries); live via Link.depth
+  metric: nse
+  rank: 7
+- name: total_outflow
+  aliases: []
+  label: total_outflow
+  unit: CFS (US) | CMS (SI)
+  role: output
+  file: model.out (SystemSeries outfall_flows / OutfallStats); live via Node.total_outflow at outfalls
+  metric: nse
+  rank: 8
+- name: runoff_error
+  aliases: []
+  label: runoff_error
+  unit: '% continuity'
+  role: output
+  file: model.rpt; live via Simulation.runoff_error
+  metric: pbias
+  rank: 9
+- name: flow_routing_error
+  aliases: []
+  label: flow_routing_error
+  unit: '% continuity'
+  role: output
+  file: model.rpt; live via Simulation.flow_routing_error
+  metric: pbias
+  rank: 10
+decision_handles:
+  FORCING_SOURCE:
+  - Evaporation rate
+  - Rainfall intensity
+  PARAMETER_SELECTION:
+  - Characteristic width
+  - Conduit Manning's n
+  - Control-structure discharge coefficients
+  - Infiltration parameters
+  - LID
+  - Manning n, impervious / pervious
+  - PctZero
+  - Percent impervious
+  - Subcatchment area
+  - Subcatchment slope
+  - impervious / pervious
+  - length, offsets, cross-section
+  UNIT_SYSTEM:
+  - Control-structure discharge coefficients
+  - Flow units
+  BOUNDARY_CONDITIONS:
+  - External / dry-weather inflows
+  - Flow units
+  - Hotstart state
+  - Initial link flow
+  - Initial node depth
+  - Outfall boundary condition
+  - Real-time control logic
+  PHYSICS_OPTIONS:
+  - Flow routing method
+  - Infiltration method
+  TEMPORAL_CONFIG:
+  - Routing / reporting time steps
+dependencies:
+  CN: []
+  LID: []
+failure_patterns:
+- id: dt_001
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: CRITICAL
+- id: dt_002
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: CRITICAL
+- id: dt_003
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: HIGH
+- id: dt_004
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: HIGH
+- id: dt_005
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: HIGH
+- id: dt_006
+  stage: null
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: CRITICAL
+- id: dt_007
+  stage: null
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: HIGH
+- id: dt_008
+  stage: null
+  failure_domain: parameter_format
+  root_cause: UNIT
+  regex: null
+  severity: HIGH
+- id: dt_009
+  stage: null
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: MEDIUM
+- id: dt_010
+  stage: null
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: null
+  severity: CRITICAL
+- id: dt_011
+  stage: null
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: null
+  severity: HIGH
+- id: dt_012
+  stage: null
+  failure_domain: runtime
+  root_cause: OUTPUT
+  regex: null
+  severity: HIGH
+- id: dt_013
+  stage: null
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: null
+  severity: CRITICAL
+- id: dt_014
+  stage: null
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: HIGH
+- id: dt_015
+  stage: null
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: null
+  severity: HIGH
+- id: dt_016
+  stage: null
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: MEDIUM
+- id: dt_017
+  stage: null
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: null
+  severity: MEDIUM
+- id: dt_018
+  stage: null
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: null
+  severity: LOW
+calibration:
+  params:
+  - Percent impervious
+  - Characteristic width
+  - Manning n, impervious / pervious
+  - impervious / pervious
+  - PctZero
+  - Conduit Manning's n
+  - LID
+  targets:
+  - runoff_rate
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

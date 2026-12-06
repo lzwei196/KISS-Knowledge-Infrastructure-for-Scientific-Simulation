@@ -1,0 +1,355 @@
+schema: kimem-profile-0.1
+model: Lohmann_Routing
+ki_dir: <server-root>
+stages:
+- s1_vic_routing_input
+- s5_routing_param
+- s6_run_and_validate
+operators:
+- path: s5_routing_param/run_build_routing_new.py
+  stage: null
+  function: spatial_processing
+- path: tools/preprocess_vic_for_routing.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: surface_runoff
+  aliases: []
+  label: surface_runoff
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Valid model range 0-500 mm/day. Read in MAKE_CONVOLUTION; converted to m3/s via FACTOR = fraction*area/86400
+    then *1/1000 (mm->m). Feeding raw 22-column VIC flux files reads the wrong column and yields extreme/negative
+    discharge.
+  source_kind: forcing
+- name: baseflow
+  aliases: []
+  label: baseflow
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Valid model range 0-100 mm/day. Summed with surface_runoff inside the routing module to give total per-cell
+    channel inflow.
+  source_kind: forcing
+- name: channel wave celerity C
+  aliases: []
+  label: channel wave celerity C
+  unit: m/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Most-calibrated channel parameter. Documented ranges 1-3 m/s (Weser), 0.5-2.0 m/s (Columbia). Used in MAKE_UHM
+    (Lohmann eq.15). Model-side valid range 0.5-5.0 m/s.
+  source_kind: calibrated
+- name: channel diffusivity D
+  aliases: []
+  label: channel diffusivity D
+  unit: m2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Controls hydrograph spreading/attenuation. Documented range 200-4000 m2/s (Weser). Used in MAKE_UHM impulse-response
+    denominator.
+  source_kind: calibrated
+- name: within-cell box UH
+  aliases: []
+  label: within-cell box UH
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Within-cell hillslope impulse response. Must be exactly 12 lines or the Fortran READ fails with 'End of
+    file'.
+  source_kind: calibrated
+- name: D8
+  aliases: []
+  label: flow_direction
+  unit: D8_code
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Defines the drainage network connecting cells to the outlet. The model's sequential 1-8 decoding differs
+    from the ArcGIS power-of-two convention some docs/prep scripts assume; mismatched codes silently misroute.
+  source_kind: dataset_lookup
+- name: fraction
+  aliases: []
+  label: fraction
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Enters FACTOR = fraction*area/86400, so it scales discharge magnitude. Supplying km2 area instead of a 0-1
+    fraction inflates discharge by orders of magnitude.
+  source_kind: dataset_lookup
+- name: flow distance
+  aliases: []
+  label: flow distance
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Flow-distance numerator in the cell impulse response (MAKE_UHM).
+  source_kind: dataset_lookup
+- name: .uh_s
+  aliases: []
+  label: .uh_s
+  unit: dimensionless
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Precomputed per-station impulse response. A stale cache from a prior basin (5-char NAME5 collision) corrupts
+    peak timing; STATUS='NEW' open fails if the file already exists.
+  source_kind: derived
+- name: staloc
+  aliases: []
+  label: staloc
+  unit: grid index + lat,lon
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Selects which grid cells produce output discharge. Missing line 2 crashes 'ERROR reading station file'.
+  source_kind: user_provided
+- name: rout_global.txt date block
+  aliases: []
+  label: rout_global.txt date block
+  unit: year-month
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: First row's year/month of each per-cell VIC flux file must match START_YEAR/START_MO or MAKE_CONVOLUTION
+    STOPs.
+  source_kind: user_provided
+- name: rout_global.txt
+  aliases: []
+  label: rout_global.txt
+  unit: flags/paths
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: When a grid toggle is .false. the model falls back to INIT_ARRAY scalar defaults (velocity 1.5, diffusion
+    800).
+  source_kind: user_provided
+- name: discharge_daily
+  aliases: []
+  label: discharge_daily
+  unit: m3/s
+  role: output
+  file: <NAME5>.day
+  metric: nse
+  rank: 1
+- name: discharge_monthly
+  aliases: []
+  label: discharge_monthly
+  unit: m3/s
+  role: output
+  file: <NAME5>.month
+  metric: nse
+  rank: 2
+- name: discharge_yearly
+  aliases: []
+  label: discharge_yearly
+  unit: m3/s
+  role: output
+  file: <NAME5>.year
+  metric: nse
+  rank: 3
+- name: discharge_daily_mm
+  aliases: []
+  label: discharge_daily_mm
+  unit: mm/day
+  role: output
+  file: <NAME5>.day_mm
+  metric: nse
+  rank: 4
+- name: discharge_monthly_mm
+  aliases: []
+  label: discharge_monthly_mm
+  unit: mm/day
+  role: output
+  file: <NAME5>.month_mm
+  metric: nse
+  rank: 5
+decision_handles:
+  UNIT_SYSTEM:
+  - surface_runoff
+  FORCING_SOURCE:
+  - baseflow
+  - surface_runoff
+  PARAMETER_SELECTION:
+  - D8
+  - channel diffusivity D
+  - channel wave celerity C
+  - flow distance
+  - fraction
+  - within-cell box UH
+  BOUNDARY_CONDITIONS:
+  - .uh_s
+  SPATIAL_DOMAIN:
+  - staloc
+  TEMPORAL_CONFIG:
+  - rout_global.txt date block
+  PHYSICS_OPTIONS:
+  - rout_global.txt
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: high
+- id: dt_002
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: high
+- id: dt_003
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: high
+- id: dt_004
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: high
+- id: dt_005
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: high
+- id: dt_006
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: high
+- id: dt_007
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: high
+- id: dt_008
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: medium
+- id: dt_009
+  stage: s5_routing_param
+  failure_domain: initial_conditions
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_010
+  stage: s5_routing_param
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s5_routing_param
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s5_routing_param
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s5_routing_param
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s5_routing_param
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s5_routing_param
+  failure_domain: grid_coupling
+  root_cause: SPATIAL
+  regex: null
+  severity: silent
+- id: dt_016
+  stage: s5_routing_param
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+- id: dt_017
+  stage: s5_routing_param
+  failure_domain: configuration
+  root_cause: INITIALIZATION
+  regex: null
+  severity: fatal
+- id: dt_018
+  stage: s5_routing_param
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_019
+  stage: s5_routing_param
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_020
+  stage: s5_routing_param
+  failure_domain: validation
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: restored_213026_00
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: restored_213026_01
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: restored_213026_02
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+calibration:
+  params:
+  - channel wave celerity C
+  - channel diffusivity D
+  - within-cell box UH
+  targets:
+  - discharge_daily
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

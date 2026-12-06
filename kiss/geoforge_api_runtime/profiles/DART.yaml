@@ -1,0 +1,334 @@
+schema: kimem-profile-0.1
+model: DART
+ki_dir: <server-root>
+stages:
+- s1_preprocessing_and_build
+- s2_observation_preparation
+- s3_ensemble_initialization
+- s4_assimilation_execution
+- s5_diagnostics
+operators:
+- path: tools/convert_obs_to_dart.py
+  stage: null
+  function: forcing_prep
+- path: tools/generate_input_nml.py
+  stage: null
+  function: config_generation
+- path: tools/parse_dart_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_dart.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: obs_seq
+  aliases: []
+  label: obs_seq
+  unit: observation-type dependent (host-model units)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Consumed per assimilation window. Error field stores VARIANCE (sigma^2), NOT standard deviation. Missing-value
+    sentinel is exactly -888888.0 (a valid float, never NaN).
+  source_kind: forcing
+- name: cutoff
+  aliases: []
+  label: cutoff
+  unit: radians (threed_sphere) / host-distance units
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Gaspari-Cohn localization half-width; observations beyond 2x cutoff have zero impact. Hardcoded default
+    0.2.
+  source_kind: user_provided
+- name: inf_initial, inf_damping, inf_lower_bound, inf_upper_bound, inf_sd_*
+  aliases: []
+  label: inf_initial, inf_damping, inf_lower_bound, inf_upper_bound, inf_sd_*
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Multiplicative covariance inflation magnitude/persistence. Defaults: inf_initial=1.0 (none), inf_damping=1.0
+    (no damping), inf_upper_bound=1e6 (effectively unbounded), inf_sd_max_change=1.05.'
+  source_kind: user_provided
+- name: ens_size
+  aliases: []
+  label: ens_size
+  unit: count
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Number of ensemble members (20-1000 typical); trades sampling error against cost and keys the sampling-error-correction
+    table. Default 20.
+  source_kind: user_provided
+- name: perturbation_amplitude
+  aliases: []
+  label: perturbation_amplitude
+  unit: state units (Gaussian sigma)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Stddev of Gaussian perturbation when building an ensemble from a single state (perturb_from_single_instance).
+    Default 0.2; near-machine-epsilon values give zero spread.
+  source_kind: user_provided
+- name: outlier_threshold / input_qc_threshold
+  aliases: []
+  label: outlier_threshold / input_qc_threshold
+  unit: innovation-stddev multiple / QC value
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: outlier_threshold default -1 (disabled); positive N rejects obs with |obs - prior_mean| > N*sqrt(spread^2
+    + obs_err^2). input_qc_threshold default 3.0 rejects high incoming QC.
+  source_kind: user_provided
+- name: ensemble state files
+  aliases: []
+  label: ensemble state files
+  unit: host-model state units
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Ensemble of host-model restart states at cycle start; dimensionality and variables set by the host model.
+    ens_size must match the available member count.
+  source_kind: user_provided
+- name: inflation restart fields
+  aliases: []
+  label: inflation restart fields
+  unit: dimensionless inflation factor
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Adaptive inflation mean/sd fields carried across cycles; required when inf_initial_from_restart=.true. Persistence
+    governed by inf_damping.
+  source_kind: user_provided
+- name: async
+  aliases: []
+  label: async
+  unit: enum {0,2,4}
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 0 = synchronous in-binary adv_1step (built-in models e.g. Lorenz); 2 = shell command adv_ens_command; 4
+    = parallel shell launching concurrent advances (external models e.g. WRF, CAM).
+  source_kind: user_provided
+- name: QCEFF
+  aliases: []
+  label: filter algorithm
+  unit: enum / per-quantity table
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: EAKF is the default per-obs increment kernel; QCEFF assigns per-quantity distributions/bounds to relax the
+    Gaussian assumption for variables like precipitation and snow depth.
+  source_kind: user_provided
+- name: select_localization
+  aliases: []
+  label: select_localization
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: 1 = Gaspari-Cohn 5th-order (default, recommended); Boxcar and Ramped Boxcar also available.
+  source_kind: default
+- name: stages_to_write
+  aliases: []
+  label: stages_to_write
+  unit: list
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects which NetCDF state stages are emitted. Default writes only the final 'output' stage; preassim/analysis
+    diagnostics are suppressed unless listed.
+  source_kind: user_provided
+- name: assimilate_these_obs_types / evaluate_these_obs_types
+  aliases: []
+  label: assimilate_these_obs_types / evaluate_these_obs_types
+  unit: list
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Types in the evaluate-only list get DART_qc=5 (forward operator computed but not assimilated).
+  source_kind: user_provided
+- name: posterior state
+  aliases: []
+  label: posterior state
+  unit: host-model state units
+  role: output
+  file: analysis_mean.nc / output_mean.nc
+  metric: nse
+  rank: 1
+- name: posterior sd
+  aliases: []
+  label: posterior sd
+  unit: host-model state units
+  role: output
+  file: analysis_sd.nc / output_sd.nc
+  metric: pbias
+  rank: 2
+- name: obs_seq.final
+  aliases: []
+  label: obs_seq.final
+  unit: observation units
+  role: output
+  file: obs_seq.final
+  metric: nse
+  rank: 3
+- name: bias, rmse, totalspread
+  aliases: []
+  label: bias, rmse, totalspread
+  unit: observation units
+  role: output
+  file: obs_diag_output.nc
+  metric: nse
+  rank: 4
+decision_handles:
+  FORCING_SOURCE:
+  - obs_seq
+  PARAMETER_SELECTION:
+  - cutoff
+  - ens_size
+  - inf_initial, inf_damping, inf_lower_bound, inf_upper_bound, inf_sd_*
+  - outlier_threshold / input_qc_threshold
+  - perturbation_amplitude
+  BOUNDARY_CONDITIONS:
+  - assimilate_these_obs_types / evaluate_these_obs_types
+  - async
+  - ensemble state files
+  - inflation restart fields
+  - stages_to_write
+  PHYSICS_OPTIONS:
+  - QCEFF
+  - select_localization
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s2_observation_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: obs assimilated = 0
+  severity: silent
+- id: dt_002
+  stage: s4_assimilation_execution
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: obs assimilated = 0
+  severity: silent
+- id: dt_003
+  stage: s2_observation_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: vertical
+  severity: silent
+- id: dt_004
+  stage: s2_observation_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: location
+  severity: silent
+- id: dt_005
+  stage: s2_observation_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: bias
+  severity: silent
+- id: dt_006
+  stage: s4_assimilation_execution
+  failure_domain: namelist_format
+  root_cause: IO_FORMAT
+  regex: namelist
+  severity: fatal
+- id: dt_007
+  stage: s4_assimilation_execution
+  failure_domain: namelist_format
+  root_cause: IO_FORMAT
+  regex: inflation
+  severity: silent
+- id: dt_008
+  stage: s4_assimilation_execution
+  failure_domain: namelist_format
+  root_cause: IO_FORMAT
+  regex: stages_to_write
+  severity: silent
+- id: dt_009
+  stage: s2_observation_preparation
+  failure_domain: namelist_format
+  root_cause: IO_FORMAT
+  regex: obs assimilated = 0
+  severity: silent
+- id: dt_010
+  stage: s2_observation_preparation
+  failure_domain: file_format
+  root_cause: IO_FORMAT
+  regex: Error reading
+  severity: fatal
+- id: dt_011
+  stage: s3_ensemble_initialization
+  failure_domain: file_format
+  root_cause: IO_FORMAT
+  regex: NetCDF
+  severity: fatal
+- id: dt_012
+  stage: s5_diagnostics
+  failure_domain: file_format
+  root_cause: IO_FORMAT
+  regex: '-888888'
+  severity: silent
+- id: dt_013
+  stage: s4_assimilation_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: NaN
+  severity: fatal
+- id: dt_014
+  stage: s4_assimilation_execution
+  failure_domain: runtime
+  root_cause: CONFIGURATION
+  regex: timeout
+  severity: fatal
+- id: dt_015
+  stage: s1_preprocessing_and_build
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: undefined reference
+  severity: fatal
+- id: dt_016
+  stage: s3_ensemble_initialization
+  failure_domain: ensemble_config
+  root_cause: OUTPUT
+  regex: spread
+  severity: silent
+- id: dt_017
+  stage: s4_assimilation_execution
+  failure_domain: ensemble_config
+  root_cause: IO_FORMAT
+  regex: ens_size
+  severity: fatal
+- id: dt_018
+  stage: s4_assimilation_execution
+  failure_domain: ensemble_config
+  root_cause: PARAMETER
+  regex: inflation
+  severity: silent
+- id: dt_019
+  stage: s4_assimilation_execution
+  failure_domain: observation_handling
+  root_cause: IO_FORMAT
+  regex: outlier
+  severity: silent
+- id: dt_020
+  stage: s6_truth_run
+  failure_domain: observation_handling
+  root_cause: RUNTIME
+  regex: forward operator
+  severity: fatal
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'

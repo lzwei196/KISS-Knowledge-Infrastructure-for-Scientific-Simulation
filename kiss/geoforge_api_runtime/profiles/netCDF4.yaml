@@ -1,0 +1,202 @@
+schema: kimem-profile-0.1
+model: netCDF4
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/cdl_convert.py
+  stage: null
+  function: config_generation
+- path: tools/cf_time.py
+  stage: null
+  function: unit_conversion
+- path: tools/compression_audit.py
+  stage: null
+  function: validation
+- path: tools/convert_format.py
+  stage: null
+  function: other
+- path: tools/create_dataset.py
+  stage: null
+  function: other
+- path: tools/inmemory_diskless.py
+  stage: null
+  function: unit_conversion
+- path: tools/inspect_dataset.py
+  stage: null
+  function: other
+- path: tools/mfdataset_aggregate.py
+  stage: null
+  function: unit_conversion
+- path: tools/read_variable.py
+  stage: null
+  function: forcing_prep
+- path: tools/roundtrip_validate.py
+  stage: null
+  function: forcing_prep
+- path: tools/user_defined_types.py
+  stage: null
+  function: other
+- path: tools/write_variable.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: path
+  aliases: []
+  label: path
+  unit: null
+  role: input
+  group: data_sources
+  decision_category: PARAMETER_SELECTION
+  trap: May also be a /vsimem/-style HDF5 buffer or a bytes object via memory= kwarg.
+- name: data
+  aliases: []
+  label: data
+  unit: null
+  role: input
+  group: data_sources
+  decision_category: PARAMETER_SELECTION
+  trap: Dtype must match the variable; shape must match the dims.
+- name: attrs
+  aliases: []
+  label: attrs
+  unit: null
+  role: input
+  group: data_sources
+  decision_category: PARAMETER_SELECTION
+  trap: Free-form CF or user attributes; library does not interpret them.
+decision_handles:
+  PARAMETER_SELECTION:
+  - attrs
+  - data
+  - path
+dependencies: {}
+failure_patterns:
+- id: import_failure_libnetcdf_abi_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: hdf5_error_no_filter_plugin
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: compression_zstd_not_in_build
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: fillvalue_set_after_create
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: compound_dtype_unaligned
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: netcdf3_groups_not_allowed
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: mfdataset_netcdf4_unsupported
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: cftime_bad_units_string
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: ncdump_or_ncgen_missing
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: chunk_default_blowup_unlimited_dim
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: maskedarray_returned_when_unwanted
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: scale_factor_offset_double_applied
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: cdf5_format_not_in_build
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: parallel_true_unsupported
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: enum_value_out_of_set
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: utf8_attribute_decode_error
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: writing_to_var_that_doesnt_exist
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: persist_diskless_overwrites_named_file
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: free_threading_segfault
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'inputs: from the manifest (no dag.yaml inputs)'
+- 'outputs: from the manifest (no dag.yaml outputs; no units)'
+- 'dependencies: no influence edges; stage order only'

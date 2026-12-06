@@ -1,0 +1,400 @@
+schema: kimem-profile-0.1
+model: VELMA
+ki_dir: <server-root>
+stages:
+- s1_forcing_preparation
+- s2_soil_parameter_setup
+- s3_model_configuration
+- s4_pet_computation
+- s5_execution
+- s6_output_parsing
+- s7_calibration
+operators:
+- path: tools/build_velma_weather_from_source.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_forcing_to_velma.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_soil_to_velma.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_output_velma.py
+  stage: null
+  function: validation
+- path: tools/run_velma.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_velma_engine.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: precipitation
+  aliases: []
+  label: precipitation
+  unit: mm/d
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: 'Applied uniformly to every cell of the delineated watershed; the snow model splits it into rain and snow.
+    Never fill or invent days: the builder stops on a missing day, and run_velma_engine.py refuses a file with fewer
+    rows than forcing_start..eyear or values outside 0..1000 mm/day.'
+  source_kind: forcing
+- name: air temperature
+  aliases: []
+  label: air temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Degrees Celsius, NOT Kelvin (the Kelvin JSON of convert_forcing_to_velma.py belongs to the surrogate only).
+    run_velma_engine.py refuses values outside -60..50.
+  source_kind: forcing
+- name: VELMA
+  aliases: []
+  label: simulation configuration
+  unit: per key (mm, mm/day, fractions, degC, gC/m2, gN/m2)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: The KI runs an existing configuration (the EPA BlueRiver_Example for HJA WS10). A VELMA 2.0 configuration
+    needs the 2.1 humus migration (dt_velma_025), which run_velma_engine.py does by default.
+  source_kind: user_provided
+- name: input_dem
+  aliases: []
+  label: input_dem
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Must be flat-processed (JPDEM) before the run. The outlet cell defines the delineated watershed whose average
+    every DailyResults.csv column reports.
+  source_kind: dataset_lookup
+- name: /soil/<name>
+  aliases: []
+  label: /soil/<name>
+  unit: surfaceKs mm/d; decay factors 1/mm; porosityFraction, fieldCapacity, wiltPoint m3/m3; soilColumnDepth mm;
+    initialHumusCarbon gC/m2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: In VELMA 2.1 humusCtoN, initialHumusCarbon and humusNmaxDecay are SOIL keys; humusCtoN = 0 gives NaN on
+    day 1 (run_velma_engine.py refuses it).
+  source_kind: calibrated
+- name: /cover/<name>
+  aliases: []
+  label: /cover/<name>
+  unit: per key (PET coefficients, gC/m2 pools, C:N ratios, day-of-year)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: snowFormationTemperature, snowMeltTemperature, snowMeltRate, rainOnSnowEffect
+  aliases: []
+  label: snowFormationTemperature, snowMeltTemperature, snowMeltRate, rainOnSnowEffect
+  unit: degC, degC, mm/degC/d, fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Below snowFormationTemperature all of the day's precipitation is snow; above snowMeltTemperature melt =
+    snowMeltRate x (airT - snowMeltTemperature) + rainOnSnowEffect x rain (VELMA 2.0 User Manual sec. 6).
+  source_kind: calibrated
+- name: spin-up end state
+  aliases: []
+  label: spin-up end state
+  unit: per map (mm, m3/m3, gC/m2, gN/m2)
+  role: input
+  group: initial_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Without a start state the run starts from the xml initial values (soil water starts at porosity). Use a
+    spin-up run that carries the site history (e.g. the 1975 WS10 clearcut) and discard the first year after any
+    change of weather source.
+  source_kind: derived
+- name: syear, eyear, forcing_start, forcing_end
+  aliases: []
+  label: syear, eyear, forcing_start, forcing_end
+  unit: year
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Driver row 1 is forcing_start-01-01; syear must be >= forcing_start.
+  source_kind: user_provided
+- name: input_runoff
+  aliases: []
+  label: input_runoff
+  unit: mm/d
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Read BY ROW from forcing_start; cut the file when forcing_start moves (dt_velma_028). It does not change
+    the simulation.
+  source_kind: user_provided
+- name: /disturbance/<name>
+  aliases: []
+  label: /disturbance/<name>
+  unit: year / day-of-year / fractions
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Q_sim_m3s
+  aliases: []
+  label: Q_sim_m3s
+  unit: m3/s
+  role: output
+  file: <output-root>/<run_index>/velma_daily_runoff.csv (column Q_sim_m3s), from the engine's DailyResults.csv
+  metric: nse
+  rank: 1
+- name: mean_runoff_mm_d
+  aliases: []
+  label: mean_runoff_mm_d
+  unit: mm/d
+  role: output
+  file: DailyResults.csv column Runoff_All(mm/day)_Delineated_Average; velma_daily_runoff.csv column runoff_mm_d
+  metric: pbias
+  rank: 2
+- name: mean_et_mm_d
+  aliases: []
+  label: mean_et_mm_d
+  unit: mm/d
+  role: output
+  file: DailyResults.csv column ET(mm/day)_Delineated_Average
+  metric: nse
+  rank: 3
+- name: final_sw_mm[4]
+  aliases: []
+  label: final_sw_mm[4]
+  unit: m3/m3
+  role: output
+  file: DailyResults.csv columns Soil_Moisture(mm)_Delineated_Average_Layer_1..4 (daily; the last row is the end
+    state)
+  metric: pbias
+  rank: 4
+- name: final_swe_mm
+  aliases: []
+  label: final_swe_mm
+  unit: mm
+  role: output
+  file: DailyResults.csv column Snow_Depth(mm)_Delineated_Average (daily; the last row is the end state)
+  metric: pbias
+  rank: 5
+decision_handles:
+  FORCING_SOURCE:
+  - air temperature
+  - precipitation
+  UNIT_SYSTEM:
+  - air temperature
+  PARAMETER_SELECTION:
+  - /cover/<name>
+  - /soil/<name>
+  - VELMA
+  - input_dem
+  - snowFormationTemperature, snowMeltTemperature, snowMeltRate, rainOnSnowEffect
+  TEMPORAL_CONFIG:
+  - spin-up end state
+  - syear, eyear, forcing_start, forcing_end
+  BOUNDARY_CONDITIONS:
+  - /disturbance/<name>
+  - input_runoff
+dependencies: {}
+failure_patterns:
+- id: dt_velma_001
+  stage: s1_forcing
+  failure_domain: UNIT
+  root_cause: UNIT
+  regex: mean daily precip < 0.1 mm/d
+  severity: silent
+- id: dt_velma_002
+  stage: s1_forcing
+  failure_domain: UNIT
+  root_cause: PARAMETER
+  regex: mean daily precip > 20 mm/d for a moderate climate basin
+  severity: silent
+- id: dt_velma_003
+  stage: s1_forcing
+  failure_domain: UNIT
+  root_cause: UNIT
+  regex: PET = 0 mm/d for all timesteps
+  severity: silent
+- id: dt_velma_004
+  stage: s1_forcing
+  failure_domain: UNIT
+  root_cause: UNIT
+  regex: PET > 50 mm/d or soil water drops to wilting point within first week
+  severity: silent
+- id: dt_velma_005
+  stage: s2_params
+  failure_domain: UNIT
+  root_cause: OUTPUT
+  regex: L1 always near saturation; L2-L4 remain dry
+  severity: silent
+- id: dt_velma_006
+  stage: s2_params
+  failure_domain: UNIT
+  root_cause: UNIT
+  regex: layer capacity > 1000 mm for L1 (10 cm layer)
+  severity: silent
+- id: dt_velma_007
+  stage: s6_output
+  failure_domain: UNIT
+  root_cause: OUTPUT
+  regex: simulated Q off by factor of 100-1000 from observed
+  severity: silent
+- id: dt_velma_008
+  stage: s1_forcing
+  failure_domain: IO_FORMAT
+  root_cause: IO_FORMAT
+  regex: 'KeyError: ''precip_mm'' or json.decoder.JSONDecodeError'
+  severity: fatal
+- id: dt_velma_009
+  stage: s1_forcing
+  failure_domain: IO_FORMAT
+  root_cause: IO_FORMAT
+  regex: KeyError|Variable.*not found|IndexError on NetCDF variable
+  severity: fatal
+- id: dt_velma_010
+  stage: s5_execute
+  failure_domain: CONFIGURATION
+  root_cause: INITIALIZATION
+  regex: calibration NSE > 0.9 but validation NSE < 0
+  severity: silent
+- id: dt_velma_011
+  stage: s5_execute
+  failure_domain: CONFIGURATION
+  root_cause: CONFIGURATION
+  regex: no output files generated or output grid is empty
+  severity: silent
+- id: dt_velma_012
+  stage: s5_execute
+  failure_domain: PARAMETER
+  root_cause: PARAMETER
+  regex: peak Q overestimated, baseflow underestimated, split > 0.8
+  severity: silent
+- id: dt_velma_013
+  stage: s5_execute
+  failure_domain: PARAMETER
+  root_cause: OUTPUT
+  regex: annual ET outside 200-1500 mm/yr for temperate basins
+  severity: silent
+- id: dt_velma_014
+  stage: s5_execute
+  failure_domain: PARAMETER
+  root_cause: PARAMETER
+  regex: L4 storage increases monotonically over years
+  severity: silent
+- id: dt_velma_015
+  stage: s5_execute
+  failure_domain: NUMERICAL
+  root_cause: IO_FORMAT
+  regex: 'RuntimeWarning: invalid value|NaN in Q_sim|negative soil water'
+  severity: fatal
+- id: dt_velma_016
+  stage: s5_execute
+  failure_domain: NUMERICAL
+  root_cause: OUTPUT
+  regex: water balance residual > 5% of total precipitation
+  severity: silent
+- id: dt_velma_017
+  stage: s5_execute
+  failure_domain: BUILD_RUNTIME
+  root_cause: BUILD
+  regex: java.lang.OutOfMemoryError|Killed|OOM
+  severity: fatal
+- id: dt_velma_018
+  stage: s5_execute
+  failure_domain: BUILD_RUNTIME
+  root_cause: BUILD
+  regex: ModuleNotFoundError|ImportError
+  severity: fatal
+- id: dt_velma_019
+  stage: s1_forcing
+  failure_domain: SPATIAL
+  root_cause: OTHER
+  regex: all precip values = 0 or temp constant across time
+  severity: silent
+- id: dt_velma_020
+  stage: s1_forcing
+  failure_domain: SPATIAL
+  root_cause: OTHER
+  regex: number of selected grid cells is 0 or 1 for a large basin
+  severity: silent
+- id: dt_velma_021
+  stage: s5_execute
+  failure_domain: INITIALIZATION
+  root_cause: INITIALIZATION
+  regex: strong transient in first year of simulation
+  severity: silent
+- id: dt_velma_022
+  stage: s5_execute
+  failure_domain: INITIALIZATION
+  root_cause: OUTPUT
+  regex: first spring melt peak missing or < 50% of subsequent years
+  severity: silent
+- id: dt_velma_023
+  stage: s5_execute
+  failure_domain: INITIALIZATION
+  root_cause: NUMERICAL
+  regex: calibration objective function improvement < 1% after 80 iterations
+  severity: silent
+- id: dt_velma_024
+  stage: s2_params
+  failure_domain: CONFIGURATION
+  root_cause: OTHER
+  regex: L1 capacity < 5 mm; all rain becomes surface runoff
+  severity: silent
+- id: dt_velma_025
+  stage: s5_execute
+  failure_domain: CONFIGURATION
+  root_cause: NUMERICAL
+  regex: NaN TRAPPED! nitrificationAmount=NaN
+  severity: fatal
+- id: dt_velma_026
+  stage: s1_forcing
+  failure_domain: UNIT
+  root_cause: IO_FORMAT
+  regex: is not deg C (Kelvin passed? VELMA weather files are Celsius)
+  severity: silent
+- id: dt_velma_027
+  stage: s5_execute
+  failure_domain: BUILD/RUNTIME
+  root_cause: BUILD
+  regex: FAIL! VELMA simulation run halted
+  severity: silent
+- id: dt_velma_028
+  stage: s6_output
+  failure_domain: IO_FORMAT
+  root_cause: IO_FORMAT
+  regex: Nash-Sutcliffe Coefficient= (low after a period change)
+  severity: silent
+- id: dt_velma_029
+  stage: s6_output
+  failure_domain: UNIT
+  root_cause: IO_FORMAT
+  regex: Soil_Moisture(mm)_Delineated_Average_Layer_n values below 1
+  severity: silent
+- id: dt_velma_030
+  stage: s6_output
+  failure_domain: SPATIAL
+  root_cause: OTHER
+  regex: q_area_km2 differs from the gauged drainage area
+  severity: silent
+calibration:
+  params:
+  - /soil/<name>
+  - /cover/<name>
+  - snowFormationTemperature, snowMeltTemperature, snowMeltRate, rainOnSnowEffect
+  targets:
+  - Q_sim_m3s
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

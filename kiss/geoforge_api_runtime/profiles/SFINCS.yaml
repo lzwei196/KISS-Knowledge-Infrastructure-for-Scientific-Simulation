@@ -1,0 +1,594 @@
+schema: kimem-profile-0.1
+model: SFINCS
+ki_dir: <server-root>
+stages:
+- s1_domain
+- s2_topobathy
+- s3_roughness
+- s4_forcing
+- s5_structures
+- s6_config
+- s7_execution
+- s8_postprocess
+operators:
+- path: tools/calib_run.py
+  stage: null
+  function: validation
+- path: tools/s1_domain/setup_sfincs_domain.py
+  stage: s1_domain
+  function: spatial_processing
+- path: tools/s2_topobathy/build_sfincs_topobathy.py
+  stage: s2_topobathy
+  function: spatial_processing
+- path: tools/s3_roughness/build_sfincs_roughness.py
+  stage: s3_roughness
+  function: parameter_estimation
+- path: tools/s4_forcing/cama_to_sfincs_boundary.py
+  stage: s4_forcing
+  function: forcing_prep
+- path: tools/s4_forcing/hydat_to_sfincs_boundary.py
+  stage: s4_forcing
+  function: spatial_processing
+- path: tools/s4_forcing/prepare_sfincs_rainfall.py
+  stage: s4_forcing
+  function: forcing_prep
+- path: tools/s4_forcing/register_vertical_datum.py
+  stage: s4_forcing
+  function: spatial_processing
+- path: tools/s6_config/generate_sfincs_inp.py
+  stage: s6_config
+  function: forcing_prep
+- path: tools/s7_execution/run_sfincs.py
+  stage: s7_execution
+  function: forcing_prep
+- path: tools/s8_postprocess/extract_sfincs_results.py
+  stage: s8_postprocess
+  function: output_processing
+- path: tools/s8_postprocess/plot_sfincs_flood_map.py
+  stage: s8_postprocess
+  function: spatial_processing
+- path: tools/s9_validation/screen_obs_independence.py
+  stage: s9_validation
+  function: output_processing
+tracked_vars:
+- name: precipitation
+  aliases: []
+  label: precipitation
+  unit: mm/hr
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Instantaneous rate in mm/hr; drives pluvial flooding. Time-interpolated each step by the meteo module into
+    prcp.
+  source_kind: forcing
+- name: river discharge boundary
+  aliases: []
+  label: river discharge boundary
+  unit: m3/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Injected as point/source discharge qsrc; the CaMa-Flood->SFINCS fluvial coupling path.
+  source_kind: forcing
+- name: water level boundary
+  aliases: []
+  label: water level boundary
+  unit: m
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Coastal/downstream water-level BC; vertical datum must match the DEM datum.
+  source_kind: forcing
+- name: wind speed and direction
+  aliases: []
+  label: wind speed and direction
+  unit: m/s, degrees
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional; produces wind stress (tauwu/tauwv) for surge/setup. Not active in default pluvial/fluvial runs.
+  source_kind: forcing
+- name: atmospheric pressure
+  aliases: []
+  label: atmospheric pressure
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional; barometric forcing for surge runs.
+  source_kind: forcing
+- name: topography/bathymetry
+  aliases: []
+  label: topography/bathymetry
+  unit: m (vertical datum must match boundary conditions)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Terrain elevation, positive upward; defines conveyance with subgrid tables.
+  source_kind: dataset_lookup
+- name: active cell mask
+  aliases: []
+  label: active cell mask
+  unit: category code
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: SKILL.md convention adopted (1=active). Interior cells must be 1; mask=3 on interior makes SFINCS prescribe
+    water level and compute zero flood depth.
+  source_kind: user_provided
+- name: active-cell index map
+  aliases: []
+  label: active-cell index map
+  unit: cell indices
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Maps active cells to grid / subgrid; header int32 must equal n_active.
+  source_kind: derived
+- name: Manning's n roughness
+  aliases: []
+  label: Manning's n roughness
+  unit: s/m^(1/3) (dimensionless n, ~0.015-0.20)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Primary calibration parameter. Precomputed once into gn2=g*n^2 at init (compute_fluxes reads gn2); editing
+    manning after init is inert. In subgrid mode roughness is embedded in the subgrid tables instead.
+  source_kind: calibrated
+- name: subgrid tables
+  aliases: []
+  label: subgrid tables
+  unit: derived (volume-depth, conveyance, roughness)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Optional but dominant control on coarse-grid accuracy; continuity maps storage volume to water level via
+    these tables.
+  source_kind: derived
+- name: infiltration parameters
+  aliases: []
+  label: infiltration parameters
+  unit: mm/hr (qinf); method-specific (CN, Green-Ampt, Horton)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Optional infiltration sink subtracted from precipitation in the continuity balance.
+  source_kind: dataset_lookup
+- name: grid definition
+  aliases: []
+  label: grid definition
+  unit: m / EPSG
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: EPSG must be a projected (UTM) CRS; geographic 4326 with metric dx/dy is fatal.
+  source_kind: user_provided
+- name: initial water level
+  aliases: []
+  label: initial water level
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Sets zs at simulation start.
+  source_kind: user_provided
+- name: restart state
+  aliases: []
+  label: restart state
+  unit: mixed
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Optional warm-start from a prior run.
+  source_kind: user_provided
+- name: momentum advection toggle
+  aliases: []
+  label: momentum advection toggle
+  unit: 0/1
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Structural switch selecting the reduced-physics regime; default 0.
+  source_kind: user_provided
+- name: huthresh
+  aliases: []
+  label: huthresh
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Wetting/drying threshold; cells below huthresh treated dry, controlling flood-extent edges and wet/dry
+    stability. Default split across streams: docs default 0.05 m (range 0.001-0.1); binary symbol __sfincs_data_MOD_huthresh
+    default 0.01 m. Unresolved across docs vs binary streams - use SFINCS-manual'
+  source_kind: default
+- name: theta
+  aliases: []
+  label: theta
+  unit: dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Momentum time-integration / numerical-smoothing weight affecting stability. Default split across streams:
+    source binary symbol __sfincs_data_MOD_theta default 0.9; docs default 1.0. Unresolved across docs vs binary
+    streams.'
+  source_kind: default
+- name: simulation time window
+  aliases: []
+  label: simulation time window
+  unit: s / datetime
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Reference, start and stop times; forcing times are relative to tref.
+  source_kind: user_provided
+- name: computational timestep control
+  aliases: []
+  label: computational timestep control
+  unit: s / dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Adaptive CFL-limited timestep; violation produces NaN crash.
+  source_kind: user_provided
+- name: output format and intervals
+  aliases: []
+  label: output format and intervals
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: outputformat must be 'net' for NetCDF map/his output; otherwise binary.
+  source_kind: user_provided
+- name: hydraulic structures
+  aliases: []
+  label: hydraulic structures
+  unit: geometry / m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Optional; override fluxes between cells inside the momentum step.
+  source_kind: user_provided
+- name: hmax
+  aliases: []
+  label: hmax
+  unit: m
+  role: output
+  file: sfincs_map.nc
+  metric: csi
+  rank: 5
+- name: zsmax
+  aliases: []
+  label: zsmax
+  unit: m
+  role: output
+  file: sfincs_map.nc
+  metric: pbias
+  rank: 2
+- name: zs
+  aliases: []
+  label: zs
+  unit: m
+  role: output
+  file: sfincs_map.nc
+  metric: nse
+  rank: 3
+- name: point_zs / point_h
+  aliases: []
+  label: point_zs / point_h
+  unit: m
+  role: output
+  file: sfincs_his.nc
+  metric: nse
+  rank: 4
+- name: derived from hmax > threshold
+  aliases: []
+  label: derived from hmax > threshold
+  unit: category / area
+  role: output
+  file: sfincs_map.nc
+  metric: csi
+  rank: 1
+decision_handles:
+  FORCING_SOURCE:
+  - atmospheric pressure
+  - precipitation
+  - river discharge boundary
+  - water level boundary
+  - wind speed and direction
+  PARAMETER_SELECTION:
+  - Manning's n roughness
+  - active cell mask
+  - active-cell index map
+  - grid definition
+  - infiltration parameters
+  - subgrid tables
+  - topography/bathymetry
+  BOUNDARY_CONDITIONS:
+  - huthresh
+  - hydraulic structures
+  - initial water level
+  - output format and intervals
+  - restart state
+  - simulation time window
+  - theta
+  PHYSICS_OPTIONS:
+  - momentum advection toggle
+  TEMPORAL_CONFIG:
+  - computational timestep control
+dependencies:
+  DEM: []
+failure_patterns:
+- id: dt_001
+  stage: s4_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: max_depth > 50
+  severity: silent
+- id: dt_002
+  stage: s4_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: max_depth < 0.01
+  severity: silent
+- id: dt_003
+  stage: s4_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: boundary discharge < 0.1
+  severity: silent
+- id: dt_004
+  stage: s2_topobathy
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_005
+  stage: s1_domain
+  failure_domain: spatial_error
+  root_cause: SPATIAL
+  regex: grid error|invalid grid
+  severity: fatal
+- id: dt_006
+  stage: s2_topobathy
+  failure_domain: spatial_error
+  root_cause: SPATIAL
+  regex: ''
+  severity: silent
+- id: dt_007
+  stage: s2_topobathy
+  failure_domain: spatial_error
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_008
+  stage: s2_topobathy
+  failure_domain: spatial_error
+  root_cause: NUMERICAL
+  regex: ''
+  severity: degraded
+- id: dt_009
+  stage: s7_execution
+  failure_domain: timestep_stability
+  root_cause: NUMERICAL
+  regex: NaN|Inf|nan|infinity
+  severity: fatal
+- id: dt_010
+  stage: s7_execution
+  failure_domain: timestep_stability
+  root_cause: NUMERICAL
+  regex: ''
+  severity: degraded
+- id: dt_011
+  stage: s7_execution
+  failure_domain: timestep_stability
+  root_cause: RUNTIME
+  regex: ''
+  severity: degraded
+- id: dt_012
+  stage: s4_forcing
+  failure_domain: boundary_condition
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_013
+  stage: s4_forcing
+  failure_domain: boundary_condition
+  root_cause: OUTPUT
+  regex: ''
+  severity: degraded
+- id: dt_014
+  stage: s4_forcing
+  failure_domain: coupling
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_015
+  stage: s4_forcing
+  failure_domain: coupling
+  root_cause: PARAMETER
+  regex: ''
+  severity: silent
+- id: dt_016
+  stage: s4_forcing
+  failure_domain: coupling
+  root_cause: RUNTIME
+  regex: ''
+  severity: degraded
+- id: dt_017
+  stage: s7_execution
+  failure_domain: io_path
+  root_cause: IO_FORMAT
+  regex: Cannot open|No such file|file not found
+  severity: fatal
+- id: dt_018
+  stage: s7_execution
+  failure_domain: io_path
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: degraded
+- id: dt_019
+  stage: s7_execution
+  failure_domain: io_path
+  root_cause: OUTPUT
+  regex: max_depth == 0
+  severity: silent
+- id: dt_020
+  stage: s3_roughness
+  failure_domain: parameter_error
+  root_cause: NUMERICAL
+  regex: NaN
+  severity: fatal
+- id: dt_v001
+  stage: s2_topobathy
+  failure_domain: file_format
+  root_cause: IO_FORMAT
+  regex: Number of active z points:\s+1
+  severity: fatal
+- id: dt_v004
+  stage: s4_forcing
+  failure_domain: file_format
+  root_cause: IO_FORMAT
+  regex: Precipitation:\s+no
+  severity: degraded
+- id: dt_v005
+  stage: s2_topobathy
+  failure_domain: boundary_condition
+  root_cause: IO_FORMAT
+  regex: max_depth == 0|hmax.*0\.0
+  severity: silent
+- id: dt_v006
+  stage: s7_execution
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: exit code.*-6|SIGABRT|signal 6
+  severity: degraded
+- id: dt_v007
+  stage: s8_postprocess
+  failure_domain: variable_selection
+  root_cause: OTHER
+  regex: max_depth > 100|all cells.*>3
+  severity: silent
+- id: dt_v008
+  stage: s6_config
+  failure_domain: config_generation
+  root_cause: IO_FORMAT
+  regex: Precipitation.*no|precip.*not found
+  severity: silent
+- id: dt_v009
+  stage: s2_topobathy
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_v010
+  stage: s4_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_v011
+  stage: s4_forcing
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: ''
+  severity: degraded
+- id: dt_v012
+  stage: s4_forcing
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Segmentation fault
+  severity: fatal
+- id: dt_v013
+  stage: s4_forcing
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_v014
+  stage: s6_config
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_v015
+  stage: s8_postprocess
+  failure_domain: variable_selection
+  root_cause: UNIT
+  regex: max_depth > 30 in lowland terrain
+  severity: silent
+- id: dt_v016
+  stage: s8_postprocess
+  failure_domain: environment
+  root_cause: IO_FORMAT
+  regex: 'NetCDF: HDF error'
+  severity: fatal
+- id: dt_v017
+  stage: s8_postprocess
+  failure_domain: silent_error
+  root_cause: NUMERICAL
+  regex: ''
+  severity: silent
+- id: dt_v018
+  stage: s4_forcing
+  failure_domain: io_path
+  root_cause: OTHER
+  regex: No precipitation files found
+  severity: fatal
+- id: dt_v019
+  stage: s2_topobathy
+  failure_domain: boundary_condition
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_v020
+  stage: s6_config
+  failure_domain: timestep
+  root_cause: NUMERICAL
+  regex: ''
+  severity: degraded
+- id: dt_v021
+  stage: s2_topobathy
+  failure_domain: boundary_conditions
+  root_cause: IO_FORMAT
+  regex: Setting water level at 0.0 m at mask boundary cells
+  severity: silent
+- id: dt_v022
+  stage: s3_roughness
+  failure_domain: input_data
+  root_cause: OTHER
+  regex: No LULC data found. Falling back to uniform
+  severity: silent
+- id: dt_v023
+  stage: s2_topobathy
+  failure_domain: file_format
+  root_cause: IO_FORMAT
+  regex: point_zb = -999
+  severity: fatal
+- id: dt_v024
+  stage: s9_validation
+  failure_domain: validation_design
+  root_cause: OUTPUT
+  regex: NSE_model <= NSE_naive_rating
+  severity: silent
+calibration:
+  params:
+  - manning_water_n
+  - manning_land_mult
+  - q_mult
+  - precip_mult
+  - qinf
+  - advection
+  targets:
+  - zsmax
+  - point_zs / point_h
+  case_id: HYDAT:08MF035
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: true
+fallbacks: []

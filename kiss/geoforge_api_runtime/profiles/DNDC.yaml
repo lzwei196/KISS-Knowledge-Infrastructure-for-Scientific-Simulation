@@ -1,0 +1,707 @@
+schema: kimem-profile-0.1
+model: DNDC
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_climate_preparation
+- s2_soil_preparation
+- s3_crop_management
+- s4_execution
+- s5_output_analysis
+operators:
+- path: tools/convert_forcing_to_dndc.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_soil_to_dndc.py
+  stage: null
+  function: parameter_estimation
+- path: tools/generate_dnd_file.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_dndc_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_dndc.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: MaxT
+  aliases: []
+  label: MaxT
+  unit: deg C
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: must be >= MinT; range -60..60
+  source_kind: forcing
+- name: MinT
+  aliases: []
+  label: MinT
+  unit: deg C
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: range -60..60
+  source_kind: forcing
+- name: Prec
+  aliases: []
+  label: Prec
+  unit: cm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: centimeters, NOT millimeters; daily total
+  source_kind: forcing
+- name: Solar radiation
+  aliases: []
+  label: Solar radiation
+  unit: MJ/m2/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: daily integral 0-45, not instantaneous flux; enables internal Penman-Monteith ET
+  source_kind: forcing
+- name: Wind speed
+  aliases: []
+  label: Wind speed
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: 0-50
+  source_kind: forcing
+- name: Relative humidity
+  aliases: []
+  label: Relative humidity
+  unit: '% (0-100)'
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: Atmospheric CO2 concentration
+  aliases: []
+  label: Atmospheric CO2 concentration
+  unit: ppm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: affects photosynthesis; time-varying atmospheric driver
+  source_kind: forcing
+- name: N concentration in rainfall
+  aliases: []
+  label: N concentration in rainfall
+  unit: mg N/L
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: Background atmospheric NH3
+  aliases: []
+  label: Background atmospheric NH3
+  unit: ug N/m3
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: affects NH3 dry deposition on plants
+  source_kind: forcing
+- name: N deposition
+  aliases: []
+  label: N deposition
+  unit: kg N/ha/yr
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: per layer, up to 10
+  aliases: []
+  label: per layer, up to 10
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: thicknesses must sum to exactly 2.0 m
+  source_kind: dataset_lookup
+- name: per layer
+  aliases: []
+  label: per layer
+  unit: g/cm3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: range 0.8-1.8
+  source_kind: dataset_lookup
+- name: Surface SOC content
+  aliases: []
+  label: Surface SOC content
+  unit: kgC/kg soil
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: mass fraction not percent; 0.001-0.30 mineral, surface 0.005-0.06 typical
+  source_kind: dataset_lookup
+- name: Soil texture class ID
+  aliases: []
+  label: Soil texture class ID
+  unit: integer 1-12 (DNDC class)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: H2O
+  aliases: []
+  label: Soil pH
+  unit: pH
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: range 3.0-9.0; gates NH4:NH3 equilibrium and denitrification
+  source_kind: dataset_lookup
+- name: Field capacity
+  aliases: []
+  label: Field capacity
+  unit: WFPS fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: WFPS = VWC/porosity, not volumetric
+  source_kind: dataset_lookup
+- name: Wilting point
+  aliases: []
+  label: Wilting point
+  unit: WFPS fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: Porosity
+  aliases: []
+  label: Porosity
+  unit: v/v fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: porosity > FC > WP must hold
+  source_kind: dataset_lookup
+- name: Saturated hydraulic conductivity
+  aliases: []
+  label: Saturated hydraulic conductivity
+  unit: m/hr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: Clay fraction
+  aliases: []
+  label: Clay fraction
+  unit: 0-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: SOC
+  aliases: []
+  label: SOC pool partitioning fractions
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: very labile/labile/resistant litter, humads, humus, biochar; must sum to 1.0; default ~97% humus
+  source_kind: default
+- name: SOC
+  aliases: []
+  label: per pool
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: bulk default ~10.09
+  source_kind: default
+- name: Topsoil SOC depth and below-topsoil decrease rate
+  aliases: []
+  label: Topsoil SOC depth and below-topsoil decrease rate
+  unit: m / factor
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: default uniform depth 0.2 m; decrease rate default 2, range 0.5-5
+  source_kind: default
+- name: per crop type, 18+ built-in
+  aliases: []
+  label: per crop type, 18+ built-in
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: biomass fractions (sum 1.0), biomass C/N ratios, thermal degree days to maturity, base/optimum temperature,
+    water demand coeff, max root length/depth, LAI max, frostkill temp, residue fraction
+  source_kind: default
+- name: N fixation index
+  aliases: []
+  label: N fixation index
+  unit: 0-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 1 for legumes (soybean/alfalfa)
+  source_kind: default
+- name: CHRMX
+  aliases:
+  - CDRMX
+  label: Perennial winterkill parameters
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: perennials only
+  source_kind: default
+- name: Site latitude
+  aliases: []
+  label: Site latitude
+  unit: deg N (-90..90)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: drives daylength / solar geometry / phenology
+  source_kind: user_provided
+- name: Site longitude and elevation
+  aliases: []
+  label: Site longitude and elevation
+  unit: deg E / m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: NH4
+  aliases: []
+  label: Initial NO3 / NH4 at surface
+  unit: mg N/kg
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: DNDC auto-defaults from SOC if unset
+  source_kind: user_provided
+- name: WFPS
+  aliases: []
+  label: Initial soil moisture / WFPS by layer
+  unit: fraction
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Initial soil temperature
+  aliases: []
+  label: Initial soil temperature
+  unit: deg C
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Initial microbial activity index
+  aliases: []
+  label: Initial microbial activity index
+  unit: 0-1
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: default 1.0 (normal non-toxic soil)
+  source_kind: default
+- name: Initial SOC pool stocks / surface litter
+  aliases: []
+  label: Initial SOC pool stocks / surface litter
+  unit: fraction of total SOC / kgC/ha
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'equilibrated by spinup: internal reset-after-10-yr or external Result/Inter/soil_* state files; >=10 yr
+    cropland, 50-100 yr natural'
+  source_kind: default
+- name: Number of simulated years and start year
+  aliases: []
+  label: Number of simulated years and start year
+  unit: integer
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: 1-100 yr; time-block years must sum to total
+  source_kind: user_provided
+- name: Climate format type
+  aliases: []
+  label: Climate format type
+  unit: integer 0-8
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: must match actual climate-file column layout; type 4/8 enables Penman-Monteith ET
+  source_kind: user_provided
+- name: Planting / harvest dates and harvest mode
+  aliases: []
+  label: Planting / harvest dates and harvest mode
+  unit: calendar date / mode 1|2
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: mode 2 (next year) required for fall-planted winter crops
+  source_kind: user_provided
+- name: Tillage events
+  aliases: []
+  label: Tillage events
+  unit: date, depth cm, mixing efficiency, inversion flag
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: none/conventional/reduced/no-till
+  source_kind: user_provided
+- name: Fertilization events
+  aliases: []
+  label: Fertilization events
+  unit: kg N/ha per form
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: elemental N per form (urea, anhydrous NH3, ammonium bicarbonate, nitrate, ammonium, etc.); mode manual/auto/precision/fertigation;
+    inhibitor efficiency/duration; controlled-release days
+  source_kind: user_provided
+- name: Manure / organic amendment events
+  aliases: []
+  label: Manure / organic amendment events
+  unit: kgC/ha, kgN/ha
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: type dairy/beef/swine/poultry/compost/biosolid; C/N ratio, pH, dry matter %; method/depth
+  source_kind: user_provided
+- name: Irrigation / controlled drainage
+  aliases: []
+  label: Irrigation / controlled drainage
+  unit: cm / index 0-1
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: event amount or trigger index; furrow/sprinkler/drip; controlled-drainage requires dynamic water table
+  source_kind: user_provided
+- name: perennials
+  aliases: []
+  label: perennials
+  unit: heads/ha, hours/day, biomass fractions
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Tile drainage / water table configuration
+  aliases: []
+  label: Tile drainage / water table configuration
+  unit: flag, depth m, spacing m, drain coeff 1/day, keDrain
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'water-table flag uses REVERSED logic: 0=dynamic WT ON, 1=free drainage'
+  source_kind: user_provided
+- name: Execution switches
+  aliases: []
+  label: Execution switches
+  unit: flags
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: record-daily-results 0/1; reset-soil-after-10-yr internal spinup; read-from-spinup-file; preferential-flow
+    toggle; dynamic layer depth (min 1-2 cm)
+  source_kind: user_provided
+- name: crop_grain_yield
+  aliases: []
+  label: crop_grain_yield
+  unit: kgC/ha
+  role: output
+  file: Summary_CropYield
+  metric: pbias
+  rank: 2
+- name: crop_N_uptake
+  aliases: []
+  label: crop_N_uptake
+  unit: kgN/ha
+  role: output
+  file: Summary_CropYield
+  metric: pbias
+  rank: 3
+- name: N2O_emission
+  aliases: []
+  label: N2O_emission
+  unit: kgN/ha/yr
+  role: output
+  file: Summary (annual N budget) / Day_SoilN (daily)
+  metric: nse
+  rank: 4
+- name: NO_emission
+  aliases: []
+  label: NO_emission
+  unit: kgN/ha/yr
+  role: output
+  file: Summary (annual N budget)
+  metric: nse
+  rank: 5
+- name: N2_emission
+  aliases: []
+  label: N2_emission
+  unit: kgN/ha/yr
+  role: output
+  file: Summary (annual N budget)
+  metric: pbias
+  rank: 6
+- name: NH3_volatilization
+  aliases: []
+  label: NH3_volatilization
+  unit: kgN/ha/yr
+  role: output
+  file: Summary (annual N budget)
+  metric: nse
+  rank: 7
+- name: CO2_soil_respiration
+  aliases: []
+  label: CO2_soil_respiration
+  unit: kgC/ha/yr
+  role: output
+  file: Summary (annual C budget)
+  metric: nse
+  rank: 8
+- name: CH4_flux
+  aliases: []
+  label: CH4_flux
+  unit: kgC/ha/yr
+  role: output
+  file: Summary (annual C budget)
+  metric: nse
+  rank: 9
+- name: NO3_leaching
+  aliases: []
+  label: NO3_leaching
+  unit: kgN/ha/yr
+  role: output
+  file: Summary (annual N budget)
+  metric: pbias
+  rank: 10
+- name: SOC_stock_and_change
+  aliases: []
+  label: SOC_stock_and_change
+  unit: kgC/ha (stock), kgC/ha/yr (change)
+  role: output
+  file: Summary_SOC
+  metric: pbias
+  rank: 1
+- name: water_balance_components
+  aliases: []
+  label: water_balance_components
+  unit: cm/yr
+  role: output
+  file: Summary_WaterBalance
+  metric: nse
+  rank: 11
+- name: soil_temperature_profile
+  aliases: []
+  label: soil_temperature_profile
+  unit: deg C (by layer)
+  role: output
+  file: Day_Climate / Day_SoilWater
+  metric: nse
+  rank: 12
+- name: soil_water_WFPS_and_water_table
+  aliases: []
+  label: soil_water_WFPS_and_water_table
+  unit: fraction / m (by layer)
+  role: output
+  file: Day_SoilWater
+  metric: r
+  rank: 13
+decision_handles:
+  FORCING_SOURCE:
+  - Atmospheric CO2 concentration
+  - Background atmospheric NH3
+  - MaxT
+  - MinT
+  - N concentration in rainfall
+  - N deposition
+  - Prec
+  - Relative humidity
+  - Solar radiation
+  - Wind speed
+  PARAMETER_SELECTION:
+  - CDRMX
+  - CHRMX
+  - Clay fraction
+  - Field capacity
+  - H2O
+  - N fixation index
+  - Porosity
+  - SOC
+  - Saturated hydraulic conductivity
+  - Site latitude
+  - Site longitude and elevation
+  - Soil texture class ID
+  - Surface SOC content
+  - Topsoil SOC depth and below-topsoil decrease rate
+  - Wilting point
+  - per crop type, 18+ built-in
+  - per layer
+  - per layer, up to 10
+  BOUNDARY_CONDITIONS:
+  - Climate format type
+  - Fertilization events
+  - Initial SOC pool stocks / surface litter
+  - Initial microbial activity index
+  - Initial soil temperature
+  - Irrigation / controlled drainage
+  - Manure / organic amendment events
+  - NH4
+  - Tile drainage / water table configuration
+  - Tillage events
+  - WFPS
+  - perennials
+  TEMPORAL_CONFIG:
+  - Number of simulated years and start year
+  - Planting / harvest dates and harvest mode
+  PHYSICS_OPTIONS:
+  - Execution switches
+dependencies:
+  SOC: []
+  WFPS: []
+failure_patterns:
+- id: dt_001
+  stage: s1_climate_prep
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_002
+  stage: s1_climate_prep
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_003
+  stage: s1_climate_prep
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_004
+  stage: s2_soil_prep
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_005
+  stage: s2_soil_prep
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: s2_soil_prep
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: s3_crop_management
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s6_output_analysis
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s2_soil_prep
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_010
+  stage: s2_soil_prep
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s1_climate_prep
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_012
+  stage: s0_config
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_013
+  stage: s3_crop_management
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s2_soil_prep
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_015
+  stage: s0_config
+  failure_domain: path_resolution
+  root_cause: PLATFORM
+  regex: null
+  severity: fatal
+- id: dt_016
+  stage: s5_execution
+  failure_domain: path_resolution
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_017
+  stage: s5_execution
+  failure_domain: path_resolution
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_018
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: null
+  severity: fatal
+- id: dt_019
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: null
+  severity: degraded
+- id: dt_020
+  stage: s6_output_analysis
+  failure_domain: silent_error
+  root_cause: SPATIAL
+  regex: null
+  severity: silent
+- id: dt_021
+  stage: s6_output_analysis
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_022
+  stage: s3_crop_management
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks: []

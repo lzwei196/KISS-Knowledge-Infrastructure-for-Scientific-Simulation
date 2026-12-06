@@ -1,0 +1,641 @@
+schema: kimem-profile-0.1
+model: HYPE
+ki_dir: <server-root>
+stages:
+- s1_subbasin_delineation
+- s2_slc_classification
+- s3_forcing_preparation
+- s4_geodata_generation
+- s5_parameter_setup
+- s6_lake_reservoir_config
+- s7_execution
+- s8_output_analysis
+- s9_water_quality
+- s10_calibration
+operators:
+- path: tools/calib_run.py
+  stage: null
+  function: output_processing
+- path: tools/s10_calibration/parse_calibration_results.py
+  stage: s10_calibration
+  function: output_processing
+- path: tools/s10_calibration/setup_calibration.py
+  stage: s10_calibration
+  function: parameter_estimation
+- path: tools/s1_subbasin_delineation/delineate_subbasins.py
+  stage: s1_subbasin_delineation
+  function: spatial_processing
+- path: tools/s1_subbasin_delineation/validate_topology.py
+  stage: s1_subbasin_delineation
+  function: spatial_processing
+- path: tools/s2_slc_classification/compute_slc_fractions.py
+  stage: s2_slc_classification
+  function: parameter_estimation
+- path: tools/s2_slc_classification/generate_geoclass.py
+  stage: s2_slc_classification
+  function: parameter_estimation
+- path: tools/s3_forcing_preparation/convert_forcing_to_hype.py
+  stage: s3_forcing_preparation
+  function: forcing_prep
+- path: tools/s4_geodata_generation/generate_geodata.py
+  stage: s4_geodata_generation
+  function: spatial_processing
+- path: tools/s4_geodata_generation/validate_geodata.py
+  stage: s4_geodata_generation
+  function: validation
+- path: tools/s5_parameter_setup/extract_wwh_params.py
+  stage: s5_parameter_setup
+  function: parameter_estimation
+- path: tools/s5_parameter_setup/setup_parameters.py
+  stage: s5_parameter_setup
+  function: parameter_estimation
+- path: tools/s6_lake_reservoir_config/generate_damdata.py
+  stage: s6_lake_reservoir_config
+  function: forcing_prep
+- path: tools/s6_lake_reservoir_config/generate_lakedata.py
+  stage: s6_lake_reservoir_config
+  function: spatial_processing
+- path: tools/s6_lake_reservoir_config/setup_lake_data.py
+  stage: s6_lake_reservoir_config
+  function: parameter_estimation
+- path: tools/s7_execution/configure_info.py
+  stage: s7_execution
+  function: config_generation
+- path: tools/s7_execution/run_hype.py
+  stage: s7_execution
+  function: output_processing
+- path: tools/s8_output_analysis/compare_vic_hype.py
+  stage: s8_output_analysis
+  function: validation
+- path: tools/s8_output_analysis/parse_hype_output.py
+  stage: s8_output_analysis
+  function: validation
+- path: tools/s8_output_analysis/plot_hype_results.py
+  stage: s8_output_analysis
+  function: output_processing
+- path: tools/s9_water_quality/configure_npc.py
+  stage: s9_water_quality
+  function: parameter_estimation
+- path: tools/s9_water_quality/generate_cropdata.py
+  stage: s9_water_quality
+  function: validation
+- path: tools/s9_water_quality/parse_npc_output.py
+  stage: s9_water_quality
+  function: output_processing
+tracked_vars:
+- name: precipitation
+  aliases: []
+  label: precipitation
+  unit: mm/time step
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Mandatory every timestep; no missing/negative values; must cover the full bdate-edate range (no interpolation/fill).
+    Header must be line 1 (no !! comment rows).
+  source_kind: forcing
+- name: air temperature
+  aliases: []
+  label: air temperature
+  unit: degree Celsius
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Mandatory every timestep; assumed valid at the subbasin's mean elevation unless lapse-rate adjusted.
+  source_kind: forcing
+- name: daily min/max temperature
+  aliases: []
+  label: daily min/max temperature
+  unit: degree Celsius
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Required by radiation-based PET models (3-5).
+  source_kind: forcing
+- name: shortwave radiation
+  aliases: []
+  label: shortwave radiation
+  unit: MJ/m^2/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Required by PET models 3-5 (Hargreaves-Samani, Priestley-Taylor, Penman-Monteith).
+  source_kind: forcing
+- name: relative humidity
+  aliases: []
+  label: relative humidity
+  unit: fraction
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Required by PET model 5 (FAO Penman-Monteith).
+  source_kind: forcing
+- name: wind speed
+  aliases: []
+  label: wind speed
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Required by PET model 5 (FAO Penman-Monteith).
+  source_kind: forcing
+- name: potential-evap reduction limit
+  aliases: []
+  label: potential-evap reduction limit
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default 0.8; limits PET draw as soil moisture declines toward field capacity.
+  source_kind: calibrated
+- name: PET
+  aliases: []
+  label: cevp
+  unit: mm/degC/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: PET
+  aliases: []
+  label: cevpam / cevpph
+  unit: '- / days'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Impose a seasonal cycle on potential evapotranspiration.
+  source_kind: calibrated
+- name: snow threshold temperature
+  aliases: []
+  label: snow threshold temperature
+  unit: degree Celsius
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: degree-day snowmelt factor
+  aliases: []
+  label: degree-day snowmelt factor
+  unit: mm/degC/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: wilting point / field capacity / effective porosity
+  aliases: []
+  label: wilting point / field capacity / effective porosity
+  unit: fraction of soil
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Must satisfy wcwp < wcfc and pore-volume sum (wcwp+wcfc+wcep) < 1; define soil-water retention and runoff
+    thresholds.
+  source_kind: calibrated
+- name: upper/lower/deep recession coefficients
+  aliases: []
+  label: upper/lower/deep recession coefficients
+  unit: 1/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: surface-runoff recession coefficient
+  aliases: []
+  label: surface-runoff recession coefficient
+  unit: 1/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: river velocity
+  aliases: []
+  label: river velocity
+  unit: m/s / -
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Set channel translation time (transtime = rivlen/(rivvel*86400)) and attenuation.
+  source_kind: calibrated
+- name: gratk, gratefk, gldepi, gldepol
+  aliases: []
+  label: gratk, gratefk, gldepi, gldepol
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: General rating-curve fallback; per-lake/dam rate-exp-w0ref-regvol come from LakeData.txt/DamData.txt dataset
+    lookup.
+  source_kind: calibrated
+- name: fastn0, humusn0, denitrlu, denitwr, denitwl, minerfn, sedon, sedpp, soilcoh, soilerod
+  aliases: []
+  label: fastn0, humusn0, denitrlu, denitwr, denitwl, minerfn, sedon, sedpp, soilcoh, soilerod
+  unit: mixed (kg/km2, kg/m2/day, 1/day)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Active only when N/P substances are enabled in info.txt.
+  source_kind: calibrated
+- name: AREA
+  aliases:
+  - RIVLEN
+  - SLC
+  label: GeoData subbasin physiography
+  unit: m^2, m, degrees, m, %, m, fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: AREA in m^2 (discharge scales linearly with area); SLC fractions per subbasin must sum to 1.0; slope_mean
+    mandatory for nutrient modelling.
+  source_kind: dataset_lookup
+- name: land use, soil, crop, vegtype, special code, tiledepth, streamdepth, numlayers, soildepth 1-3
+  aliases: []
+  label: land use, soil, crop, vegtype, special code, tiledepth, streamdepth, numlayers, soildepth 1-3
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: numlayers 1-3 with exactly that many soildepth columns; special code marks lake/water classes.
+  source_kind: dataset_lookup
+- name: Initial soil water
+  aliases: []
+  label: Initial soil water
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: Initial lake water stage
+  aliases: []
+  label: Initial lake water stage
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: fast and humus N/P, organic C
+  aliases: []
+  label: fast and humus N/P, organic C
+  unit: kg/km2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: Model state restore
+  aliases: []
+  label: Model state restore
+  unit: '-'
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: PET
+  aliases: []
+  label: petmodel 0-5
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 0 temperature-index default; 1-2 temperature-only (Jensen-Haise/McGuiness, Hargreaves); 3 Hargreaves-Samani;
+    4 Priestley-Taylor; 5 FAO Penman-Monteith. Models 3-5 require additional radiation / humidity / wind forcing.
+  source_kind: user_provided
+- name: snowmeltmodel
+  aliases: []
+  label: snowmeltmodel
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Degree-day vs degree-day-with-radiation index.
+  source_kind: user_provided
+- name: substance N P ...
+  aliases: []
+  label: substance N P ...
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: bdate, cdate, edate
+  aliases: []
+  label: bdate, cdate, edate
+  unit: date
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: MAINDOWN
+  aliases: []
+  label: MAINDOWN routing topology
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Must be acyclic with a single outlet; cycles cause an infinite routing loop.
+  source_kind: dataset_lookup
+- name: Upstream subbasin inflow
+  aliases: []
+  label: Upstream subbasin inflow
+  unit: m^3/s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: derived
+- name: Atmospheric deposition and external sources
+  aliases: []
+  label: Atmospheric deposition and external sources
+  unit: mixed
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Wet/dry N/P deposition and anthropogenic loads for water-quality simulation.
+  source_kind: dataset_lookup
+- name: Lake/dam regulation configuration
+  aliases: []
+  label: Lake/dam regulation configuration
+  unit: mixed
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: dataset_lookup
+- name: cout
+  aliases: []
+  label: cout
+  unit: m^3/s
+  role: output
+  file: timeCOUT.txt / subbasin output files
+  metric: nse
+  rank: 1
+- name: snow
+  aliases: []
+  label: snow
+  unit: mm
+  role: output
+  file: timeSNOW.txt
+  metric: nse
+  rank: 3
+- name: evap
+  aliases: []
+  label: evap
+  unit: mm/day
+  role: output
+  file: timeEVAP.txt
+  metric: nse
+  rank: 2
+- name: soim
+  aliases: []
+  label: soim
+  unit: mm
+  role: output
+  file: timeSOIM.txt
+  metric: nse
+  rank: 4
+- name: gwat
+  aliases: []
+  label: gwat
+  unit: m
+  role: output
+  file: timeGWAT.txt
+  metric: nse
+  rank: 5
+- name: wcom
+  aliases: []
+  label: wcom
+  unit: m
+  role: output
+  file: timeWCOM.txt
+  metric: nse
+  rank: 6
+- name: c1TN
+  aliases: []
+  label: c1TN
+  unit: ug/L
+  role: output
+  file: timeC1TN.txt
+  metric: nse
+  rank: 7
+- name: c1TP
+  aliases: []
+  label: c1TP
+  unit: ug/L
+  role: output
+  file: timeC1TP.txt
+  metric: nse
+  rank: 8
+decision_handles:
+  FORCING_SOURCE:
+  - air temperature
+  - daily min/max temperature
+  - precipitation
+  - relative humidity
+  - shortwave radiation
+  - wind speed
+  PARAMETER_SELECTION:
+  - AREA
+  - PET
+  - RIVLEN
+  - SLC
+  - degree-day snowmelt factor
+  - fastn0, humusn0, denitrlu, denitwr, denitwl, minerfn, sedon, sedpp, soilcoh, soilerod
+  - gratk, gratefk, gldepi, gldepol
+  - land use, soil, crop, vegtype, special code, tiledepth, streamdepth, numlayers, soildepth 1-3
+  - potential-evap reduction limit
+  - river velocity
+  - snow threshold temperature
+  - surface-runoff recession coefficient
+  - upper/lower/deep recession coefficients
+  - wilting point / field capacity / effective porosity
+  BOUNDARY_CONDITIONS:
+  - Atmospheric deposition and external sources
+  - Initial lake water stage
+  - Initial soil water
+  - Lake/dam regulation configuration
+  - MAINDOWN
+  - Model state restore
+  - PET
+  - Upstream subbasin inflow
+  - bdate, cdate, edate
+  - fast and humus N/P, organic C
+  - snowmeltmodel
+  - substance N P ...
+dependencies:
+  PET: []
+failure_patterns:
+- id: dt_b01
+  stage: installation
+  failure_domain: compilation
+  root_cause: CONFIGURATION
+  regex: undefined reference to.*netcdf
+  severity: fatal
+- id: dt_b02
+  stage: installation
+  failure_domain: compilation
+  root_cause: BUILD
+  regex: 'Error: Type mismatch in argument'
+  severity: fatal
+- id: dt_r01
+  stage: s7_execution
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Cannot open file.*info.txt
+  severity: fatal
+- id: dt_r02
+  stage: s7_execution
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: 'ERROR: too few values in parameter file'
+  severity: fatal
+- id: dt_r03
+  stage: s2_slc_classification
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: 'ERROR: No or too many soil layers'
+  severity: fatal
+- id: dt_r04
+  stage: s3_forcing_preparation
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: ERROR read Pobs, date not equal
+  severity: fatal
+- id: dt_r05
+  stage: s4_geodata_generation
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: MAINDOWN.*cycle|topology
+  severity: fatal
+- id: dt_r06
+  stage: s7_execution
+  failure_domain: runtime
+  root_cause: CONFIGURATION
+  regex: STOP 1
+  severity: fatal
+- id: dt_u01
+  stage: s3_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_u02
+  stage: s3_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_u03
+  stage: s3_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_s01
+  stage: s4_geodata_generation
+  failure_domain: silent_error
+  root_cause: SPATIAL
+  regex: ''
+  severity: silent
+- id: dt_s02
+  stage: s7_execution
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_s03
+  stage: s5_parameter_setup
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_s04
+  stage: s2_slc_classification
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_s05
+  stage: s7_execution
+  failure_domain: silent_error
+  root_cause: SPATIAL
+  regex: ''
+  severity: silent
+- id: dt_s06
+  stage: s4_geodata_generation
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_s07
+  stage: s3_forcing_preparation
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_s08
+  stage: s4_geodata_generation
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_s09
+  stage: s7_execution
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_s10
+  stage: s1_subbasin_delineation
+  failure_domain: silent_error
+  root_cause: SPATIAL
+  regex: ''
+  severity: silent
+- id: dt_c01
+  stage: s8_output_analysis
+  failure_domain: coupling
+  root_cause: OTHER
+  regex: ''
+  severity: warning
+- id: dt_c02
+  stage: s3_forcing_preparation
+  failure_domain: coupling
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_v01
+  stage: s7_execution
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: warning
+- id: dt_v02
+  stage: s3_forcing_preparation
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+calibration:
+  params:
+  - cevp
+  - cevpam
+  - cevpph
+  - lp
+  - srrcs
+  - rrcs1
+  - rrcs2
+  - rrcs3
+  - wcep
+  - wcfc
+  - wcwp
+  - rivvel
+  - damp
+  - ttmp
+  - cmlt
+  targets:
+  - cout
+  case_id: OBS:grdc_asia_discharge_daily_20260511
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: true
+fallbacks: []

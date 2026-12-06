@@ -1,0 +1,409 @@
+schema: kimem-profile-0.1
+model: NEMO_4_2
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/_make_validation_figure.py
+  stage: null
+  function: validation
+- path: tools/_nemo_paths.py
+  stage: null
+  function: config_generation
+- path: tools/build_domain.py
+  stage: null
+  function: spatial_processing
+- path: tools/configure_namelist.py
+  stage: null
+  function: config_generation
+- path: tools/configure_outputs.py
+  stage: null
+  function: config_generation
+- path: tools/configure_pisces.py
+  stage: null
+  function: config_generation
+- path: tools/configure_seaice.py
+  stage: null
+  function: config_generation
+- path: tools/convert_forcing.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_ocean_output.py
+  stage: null
+  function: output_processing
+- path: tools/parse_restart.py
+  stage: null
+  function: unit_conversion
+- path: tools/parse_run_stat.py
+  stage: null
+  function: output_processing
+- path: tools/run_nemo.py
+  stage: null
+  function: config_generation
+- path: tools/setup_experiment.py
+  stage: null
+  function: config_generation
+- path: tools/validate_outputs.py
+  stage: null
+  function: spatial_processing
+tracked_vars:
+- name: utau, vtau
+  aliases: []
+  label: utau, vtau
+  unit: N/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: qns
+  aliases: []
+  label: qns
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: evaporation minus precipitation, emp
+  aliases: []
+  label: evaporation minus precipitation, emp
+  unit: kg/m2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: TKE
+  aliases:
+  - GLS
+  label: vertical eddy mixing scheme coefficients
+  unit: varies
+  role: input
+  group: parameters
+  decision_category: PHYSICS_OPTIONS
+  source_kind: calibrated
+- name: rn_ahm momentum, rn_aht tracer; harmonic/biharmonic
+  aliases: []
+  label: rn_ahm momentum, rn_aht tracer; harmonic/biharmonic
+  unit: m2/s or m4/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: rn_a0, rn_b0, rn_lambda1/2, rn_mu1/2, rn_nu
+  aliases: []
+  label: rn_a0, rn_b0, rn_lambda1/2, rn_mu1/2, rn_nu
+  unit: varies
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: rn_a0=0.16550, rn_b0=0.76554 thermal/haline; lambda/mu/nu are cabbeling/thermobaric private coefficients.
+  source_kind: default
+- name: grav 9.80665, rho0 ~1026, von Karman 0.4, specific heats
+  aliases: []
+  label: grav 9.80665, rho0 ~1026, von Karman 0.4, specific heats
+  unit: SI
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: ts
+  aliases: []
+  label: ts
+  unit: degC, psu
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: uu, vv
+  aliases: []
+  label: uu, vv
+  unit: m/s, m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: e3t/e3u/e3v
+  aliases: []
+  label: e3t/e3u/e3v
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: derived
+- name: horizontal/vertical mesh and bathymetry
+  aliases: []
+  label: horizontal/vertical mesh and bathymetry
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: dataset_lookup
+- name: 'nn_eos: TEOS-10 / EOS-80 / simplified S-EOS'
+  aliases: []
+  label: 'nn_eos: TEOS-10 / EOS-80 / simplified S-EOS'
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: OSMOSIS
+  aliases: []
+  label: vertical mixing scheme selector
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: FCT
+  aliases:
+  - MUSCL
+  - UBS
+  - QUICKEST
+  label: tracer/momentum advection scheme selector
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: model timestep rn_Dt and time-filter coefficient rn_atfp
+  aliases: []
+  label: model timestep rn_Dt and time-filter coefficient rn_atfp
+  unit: s, -
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: open-boundary data, tidal potential, ice-shelf melt forcing
+  aliases: []
+  label: open-boundary data, tidal potential, ice-shelf melt forcing
+  unit: varies
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: dataset_lookup
+- name: votemper
+  aliases: []
+  label: votemper
+  unit: degC
+  role: output
+  file: XIOS NetCDF history (field configured via field_def/file_def)
+  metric: nse
+  rank: 4
+- name: vosaline
+  aliases: []
+  label: vosaline
+  unit: psu
+  role: output
+  file: XIOS NetCDF history
+  metric: nse
+  rank: 2
+- name: sossheig
+  aliases: []
+  label: sossheig
+  unit: m
+  role: output
+  file: XIOS NetCDF history
+  metric: nse
+  rank: 1
+- name: vozocrtx_vomecrty
+  aliases: []
+  label: vozocrtx_vomecrty
+  unit: m/s
+  role: output
+  file: XIOS NetCDF history
+  metric: nse
+  rank: 5
+- name: mldr10_1
+  aliases: []
+  label: mldr10_1
+  unit: m
+  role: output
+  file: XIOS NetCDF history (dia_hth)
+  metric: nse
+  rank: 6
+- name: rhop
+  aliases: []
+  label: rhop
+  unit: kg/m3
+  role: output
+  file: XIOS NetCDF history
+  metric: csi
+  rank: 7
+- name: ocean_heat_content
+  aliases: []
+  label: ocean_heat_content
+  unit: J/m2
+  role: output
+  file: XIOS NetCDF (dia_ar5)
+  metric: pbias
+  rank: 8
+- name: siconc
+  aliases: []
+  label: siconc
+  unit: '-'
+  role: output
+  file: XIOS NetCDF history (SI3)
+  metric: csi
+  rank: 3
+decision_handles:
+  FORCING_SOURCE:
+  - evaporation minus precipitation, emp
+  - qns
+  - utau, vtau
+  PHYSICS_OPTIONS:
+  - FCT
+  - GLS
+  - MUSCL
+  - OSMOSIS
+  - QUICKEST
+  - TKE
+  - UBS
+  - open-boundary data, tidal potential, ice-shelf melt forcing
+  PARAMETER_SELECTION:
+  - grav 9.80665, rho0 ~1026, von Karman 0.4, specific heats
+  - rn_a0, rn_b0, rn_lambda1/2, rn_mu1/2, rn_nu
+  - rn_ahm momentum, rn_aht tracer; harmonic/biharmonic
+  BOUNDARY_CONDITIONS:
+  - e3t/e3u/e3v
+  - 'nn_eos: TEOS-10 / EOS-80 / simplified S-EOS'
+  - ts
+  - uu, vv
+  SPATIAL_DOMAIN:
+  - horizontal/vertical mesh and bathymetry
+  TEMPORAL_CONFIG:
+  - model timestep rn_Dt and time-filter coefficient rn_atfp
+dependencies:
+  TKE:
+  - SST
+failure_patterns:
+- id: missing-xios
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: arch-file-not-found
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: gfortran10-argument-mismatch
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: mpi-decomposition-fail
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: oversubscribe-needed
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: unit-conversion-blowup
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: forcing-name-mismatch
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: bad-namelist-syntax
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: salinity-no-units
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: nan-in-fwf
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: tracer-drift-firststep
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: agrif-conv2-fail
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: 360day-time-mis-render
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: xios-attached-vs-server
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: netcdf4-fortran-version
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: domain-cfg-mismatch
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: ocean-output-missing
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: pisces-missing-trcdta
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: empty-history-nc
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration:
+  params:
+  - TKE
+  - rn_ahm momentum, rn_aht tracer; harmonic/biharmonic
+  targets:
+  - sossheig
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

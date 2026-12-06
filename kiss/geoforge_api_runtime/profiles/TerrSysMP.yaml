@@ -1,0 +1,52 @@
+schema: kimem-profile-0.1
+model: TerrSysMP
+ki_dir: <server-root>
+stages: []
+operators: []
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: tsmp_component_sources_http_401
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: tsmp_cosmo_license_gate
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: tsmp_build_component_directory_missing
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: tsmp_build_dependency_missing
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: tsmp_documentation_mistaken_for_execution
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: false
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

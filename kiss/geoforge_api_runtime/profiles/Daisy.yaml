@@ -1,0 +1,494 @@
+schema: kimem-profile-0.1
+model: Daisy
+ki_dir: <server-root>
+stages:
+- s1_weather_preparation
+- s2_soil_definition
+- s3_management_setup
+- s4_execution
+- s5_output_analysis
+- s6_validation
+operators:
+- path: tools/calib_run.py
+  stage: null
+  function: validation
+- path: tools/convert_soil_to_dai.py
+  stage: null
+  function: unit_conversion
+- path: tools/convert_weather_to_dwf.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_daisy_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_daisy.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: GlobRad
+  aliases: []
+  label: GlobRad
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Daisy expects daily-mean irradiance in W/m^2; supplying daily-total MJ/m^2/d (~12x too small) silently under-lights
+    the crop.
+  source_kind: forcing
+- name: AirTemp
+  aliases: []
+  label: AirTemp
+  unit: dgC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Degrees Celsius, not Kelvin.
+  source_kind: forcing
+- name: Precip
+  aliases: []
+  label: Precip
+  unit: mm/d
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Daily total; sub-daily (mm/3h, mm/h) values must be aggregated to daily before being written.
+  source_kind: forcing
+- name: RefEvap
+  aliases: []
+  label: RefEvap
+  unit: mm/d
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: If absent, Daisy falls back to a Makkink reference-ET estimate from radiation and temperature.
+  source_kind: forcing
+- name: Wind
+  aliases: []
+  label: Wind
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Required by the PMSW and SSOC SVAT options for the energy balance.
+  source_kind: forcing
+- name: RelHum
+  aliases: []
+  label: RelHum
+  unit: '% (0-100)'
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Percent, not fraction; required by hourly SVAT options.
+  source_kind: forcing
+- name: VapPres
+  aliases: []
+  label: VapPres
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: NH4
+  aliases:
+  - NO3
+  label: Atmospheric N deposition
+  unit: ppm / kg N/ha/year
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Deposition enters the chemistry solute pool as an N source term.
+  source_kind: forcing
+- name: clay / silt / sand fractions
+  aliases: []
+  label: clay / silt / sand fractions
+  unit: fraction 0-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Fractions sum to ~1.0 excluding humus; percent (0-100) input causes a sum>1 startup crash.
+  source_kind: dataset_lookup
+- name: Humus / organic fraction
+  aliases: []
+  label: Humus / organic fraction
+  unit: fraction 0-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typically 0.001-0.10 for mineral soils.
+  source_kind: dataset_lookup
+- name: Dry bulk density
+  aliases: []
+  label: Dry bulk density
+  unit: g/cm^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical 1.0-2.0 g/cm^3; kg/m^3 input yields impossibly dense soil.
+  source_kind: dataset_lookup
+- name: C/N ratio
+  aliases: []
+  label: C/N ratio
+  unit: g C / g N
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: Theta_res, Theta_sat, alpha, n
+  aliases: []
+  label: Theta_res, Theta_sat, alpha, n
+  unit: dimensionless; alpha in cm^-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: alpha expected in cm^-1 (not m^-1).
+  source_kind: calibrated
+- name: Saturated hydraulic conductivity K_sat
+  aliases: []
+  label: Saturated hydraulic conductivity K_sat
+  unit: cm/h
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Expected in cm/h; m/s input is ~360000x too high.
+  source_kind: calibrated
+- name: Crop / vegetation parameters
+  aliases: []
+  label: Crop / vegetation parameters
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Crop selected by name; names are case-sensitive and must match the library exactly.
+  source_kind: dataset_lookup
+- name: input C, root C, end depth
+  aliases: []
+  label: input C, root C, end depth
+  unit: kg C/ha/y; cm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: Initial soil water content per layer
+  aliases: []
+  label: Initial soil water content per layer
+  unit: cm^3/cm^3 (or pressure h in cm)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 1-3 year spinup recommended to equilibrate water and N pools.
+  source_kind: user_provided
+- name: NH4
+  aliases:
+  - NO3
+  label: Initial soil mineral N pools
+  unit: kg N/ha
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Initial soil organic-matter and microbial-biomass pools
+  aliases: []
+  label: Initial soil organic-matter and microbial-biomass pools
+  unit: kg C/ha; kg N/ha
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: start / stop dates
+  aliases: []
+  label: start / stop dates
+  unit: YYYY MM DD HH
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: Groundwater lower-boundary model
+  aliases: []
+  label: Groundwater lower-boundary model
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: SVAT
+  aliases: []
+  label: SVAT / energy-balance option
+  unit: categorical (None | PMSW | SSOC)
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: PMSW and SSOC require hourly wind/humidity; 'None' holds canopy/surface at free-air temperature.
+  source_kind: user_provided
+- name: MaxRootingDepth
+  aliases: []
+  label: MaxRootingDepth
+  unit: cm
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: sow, fertilize, irrigate, plow, seedbed prep, harvest, tillage
+  aliases: []
+  label: sow, fertilize, irrigate, plow, seedbed prep, harvest, tillage
+  unit: various (kg N/ha mineral; T w.w./ha organic; mm irrigation; cm tillage)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Each crop-stage wait condition should be paired with a date fallback or the run can produce no harvest /
+    hang indefinitely.
+  source_kind: user_provided
+- name: sorg_DM
+  aliases: []
+  label: sorg_DM
+  unit: Mg DM/ha
+  role: output
+  file: harvest.dlf
+  metric: pbias
+  rank: 1
+- name: harvest_index
+  aliases: []
+  label: harvest_index
+  unit: dimensionless
+  role: output
+  file: harvest.dlf
+  metric: pbias
+  rank: 2
+- name: Harvest_N
+  aliases: []
+  label: Harvest_N
+  unit: kg N/ha
+  role: output
+  file: harvest.dlf / field_nitrogen.dlf
+  metric: pbias
+  rank: 3
+- name: Leaching
+  aliases: []
+  label: Leaching
+  unit: kg N/ha
+  role: output
+  file: field_nitrogen.dlf
+  metric: nse
+  rank: 7
+- name: Denitrification
+  aliases: []
+  label: Denitrification
+  unit: kg N/ha
+  role: output
+  file: field_nitrogen.dlf
+  metric: nse
+  rank: 8
+- name: Evapotranspiration
+  aliases: []
+  label: Evapotranspiration
+  unit: mm
+  role: output
+  file: field_water.dlf
+  metric: nse
+  rank: 5
+- name: Drain / Percolation
+  aliases: []
+  label: Drain / Percolation
+  unit: mm
+  role: output
+  file: field_water.dlf
+  metric: nse
+  rank: 9
+- name: Theta
+  aliases: []
+  label: Theta
+  unit: m^3/m^3
+  role: output
+  file: soil_water.dlf
+  metric: nse
+  rank: 6
+- name: Soil temperature
+  aliases: []
+  label: Soil temperature
+  unit: dgC
+  role: output
+  file: soil_temperature.dlf (user-selected)
+  metric: nse
+  rank: 10
+- name: DS
+  aliases: []
+  label: DS
+  unit: dimensionless
+  role: output
+  file: <crop>.dlf
+  metric: csi
+  rank: 11
+- name: LAI
+  aliases: []
+  label: LAI
+  unit: m^2/m^2
+  role: output
+  file: <crop>.dlf
+  metric: nse
+  rank: 4
+decision_handles:
+  FORCING_SOURCE:
+  - AirTemp
+  - GlobRad
+  - NH4
+  - NO3
+  - Precip
+  - RefEvap
+  - RelHum
+  - VapPres
+  - Wind
+  PARAMETER_SELECTION:
+  - C/N ratio
+  - Crop / vegetation parameters
+  - Dry bulk density
+  - Humus / organic fraction
+  - Saturated hydraulic conductivity K_sat
+  - Theta_res, Theta_sat, alpha, n
+  - clay / silt / sand fractions
+  - input C, root C, end depth
+  BOUNDARY_CONDITIONS:
+  - Groundwater lower-boundary model
+  - Initial soil organic-matter and microbial-biomass pools
+  - Initial soil water content per layer
+  - MaxRootingDepth
+  - NH4
+  - NO3
+  - sow, fertilize, irrigate, plow, seedbed prep, harvest, tillage
+  TEMPORAL_CONFIG:
+  - start / stop dates
+  PHYSICS_OPTIONS:
+  - SVAT
+dependencies:
+  D0: []
+failure_patterns:
+- id: dt_001
+  stage: s1_weather_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_002
+  stage: s1_weather_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: temperature
+  severity: critical
+- id: dt_003
+  stage: s1_weather_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_004
+  stage: s2_soil_definition
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: sum
+  severity: critical
+- id: dt_005
+  stage: s2_soil_definition
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_006
+  stage: s2_soil_definition
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: horizon
+  severity: critical
+- id: dt_007
+  stage: s2_soil_definition
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_008
+  stage: s2_soil_definition
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_009
+  stage: s3_management_setup
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: Unknown
+  severity: critical
+- id: dt_010
+  stage: s3_management_setup
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_011
+  stage: s3_management_setup
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: ''
+  severity: critical
+- id: dt_012
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: not found
+  severity: critical
+- id: dt_013
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: Negative dt|convergence|Could not find solution
+  severity: warning
+- id: dt_014
+  stage: s5_output_analysis
+  failure_domain: interpretation
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: warning
+- id: dt_015
+  stage: s5_output_analysis
+  failure_domain: interpretation
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_016
+  stage: s6_validation
+  failure_domain: interpretation
+  root_cause: INITIALIZATION
+  regex: ''
+  severity: warning
+- id: dt_017
+  stage: s3_management_setup
+  failure_domain: configuration
+  root_cause: PARAMETER
+  regex: ''
+  severity: silent
+- id: dt_018
+  stage: s1_weather_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: No weather data
+  severity: critical
+- id: dt_019_discharge_wrong_variable_skip
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+calibration:
+  params:
+  - SpLAI
+  - EPext
+  - MaxPen
+  targets:
+  - Evapotranspiration
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: true
+fallbacks: []

@@ -1,0 +1,163 @@
+schema: kimem-profile-0.1
+model: siphon
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/browse_thredds_catalog.py
+  stage: null
+  function: output_processing
+- path: tools/fetch_acis_station.py
+  stage: null
+  function: forcing_prep
+- path: tools/fetch_iastate_sounding.py
+  stage: null
+  function: unit_conversion
+- path: tools/fetch_igra2_sounding.py
+  stage: null
+  function: forcing_prep
+- path: tools/fetch_ncss_subset.py
+  stage: null
+  function: forcing_prep
+- path: tools/fetch_ndbc_buoy.py
+  stage: null
+  function: forcing_prep
+- path: tools/fetch_ndbc_latest_all.py
+  stage: null
+  function: output_processing
+- path: tools/fetch_radar_level3.py
+  stage: null
+  function: forcing_prep
+- path: tools/fetch_wyoming_sounding.py
+  stage: null
+  function: unit_conversion
+- path: tools/run_siphon_smoke.py
+  stage: null
+  function: config_generation
+- path: tools/validate_outputs.py
+  stage: null
+  function: forcing_prep
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: siphon_001
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: siphon_002
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: siphon_003
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: siphon_004
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: siphon_005
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: siphon_006
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: siphon_007
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: siphon_008
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: siphon_009
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: siphon_010
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: siphon_011
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: siphon_012
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: siphon_013
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: siphon_014
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: siphon_015
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: siphon_016
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: siphon_017
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: siphon_018
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

@@ -1,0 +1,359 @@
+schema: kimem-profile-0.1
+model: GEOS_Chem_Classic
+ki_dir: <server-root>
+stages:
+- s0_overview
+- s1_create_rundir
+- s2_meteorology_grids
+- s3_emissions
+- s4_operations
+- s5_diagnostics
+- s6_dryrun_and_download
+- s7_execution
+- s8_output_parsing
+operators:
+- path: tools/_common.py
+  stage: null
+  function: config_generation
+- path: tools/compute_metrics.py
+  stage: null
+  function: validation
+- path: tools/configure_diagnostics.py
+  stage: null
+  function: config_generation
+- path: tools/configure_emissions.py
+  stage: null
+  function: config_generation
+- path: tools/configure_operations.py
+  stage: null
+  function: config_generation
+- path: tools/configure_restart.py
+  stage: null
+  function: config_generation
+- path: tools/configure_simulation.py
+  stage: null
+  function: config_generation
+- path: tools/create_rundir.py
+  stage: null
+  function: config_generation
+- path: tools/download_data.py
+  stage: null
+  function: forcing_prep
+- path: tools/dryrun_manifest.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_speciesconc.py
+  stage: null
+  function: output_processing
+- path: tools/run_model.py
+  stage: null
+  function: spatial_processing
+- path: tools/validate_config.py
+  stage: null
+  function: spatial_processing
+tracked_vars:
+- name: winds U/V, temperature, surface/edge pressures, specific humidity
+  aliases: []
+  label: winds U/V, temperature, surface/edge pressures, specific humidity
+  unit: mixed (m s-1, K, hPa, kg/kg)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Classic does not compute its own dynamics; transport, mixing and convection inherit the chosen met product.
+  source_kind: forcing
+- name: total / convective / large-scale / anvil
+  aliases: []
+  label: total / convective / large-scale / anvil
+  unit: kg m-2 s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: PBLH
+  aliases:
+  - UV
+  label: Boundary-layer height and surface radiation drivers
+  unit: mixed (m, dimensionless, Dobson units)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: derived
+- name: anthropogenic, biogenic, lightning NOx, soil NOx, biomass burning, sea salt, dust
+  aliases: []
+  label: anthropogenic, biogenic, lightning NOx, soil NOx, biomass burning, sea salt, dust
+  unit: kg m-2 s-1 (species-dependent)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: dataset_lookup
+- name: FlexChem mechanism
+  aliases: []
+  label: FlexChem mechanism
+  unit: cm3 molec-1 s-1 (reaction-dependent)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: Absorption cross-sections and quantum yields
+  aliases: []
+  label: Absorption cross-sections and quantum yields
+  unit: cm2 / dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: HO2
+  aliases: []
+  label: Aerosol reactive uptake coefficients
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: Wesely
+  aliases: []
+  label: Wesely
+  unit: s m-1 / dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: Linoz linearized-ozone climatology coefficients
+  aliases: []
+  label: Linoz linearized-ozone climatology coefficients
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: Initial 3-D species concentration field
+  aliases: []
+  label: Initial 3-D species concentration field
+  unit: mol mol-1 dry air
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: CH4
+  aliases:
+  - CO2
+  label: Simulation type selector
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: PBL
+  aliases:
+  - RRTMG
+  label: Operator toggles
+  unit: boolean / categorical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: 4x5, 2x2.5, nested 0.5x0.625 / 0.25x0.3125; 72 or 47 levels
+  aliases: []
+  label: 4x5, 2x2.5, nested 0.5x0.625 / 0.25x0.3125; 72 or 47 levels
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: Lateral boundary conditions for nested regional simulations
+  aliases: []
+  label: Lateral boundary conditions for nested regional simulations
+  unit: mol mol-1 dry air
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: dataset_lookup
+- name: species_concentration
+  aliases: []
+  label: species_concentration
+  unit: mol mol-1 dry air
+  role: output
+  file: SpeciesConc History collection (netCDF)
+  metric: R
+  rank: 1
+- name: dry_deposition
+  aliases: []
+  label: dry_deposition
+  unit: molec cm-2 s-1 (flux) / cm s-1 (velocity)
+  role: output
+  file: DryDep History collection (netCDF)
+  metric: R
+  rank: 2
+- name: wet_deposition_flux
+  aliases: []
+  label: wet_deposition_flux
+  unit: kg s-1 (per grid cell)
+  role: output
+  file: WetLossLS / WetLossConv History collections (netCDF)
+  metric: spatial_R
+  rank: 3
+- name: photolysis_rates
+  aliases: []
+  label: photolysis_rates
+  unit: s-1
+  role: output
+  file: JValues History collection (netCDF)
+  metric: null
+  rank: null
+- name: emissions_diagnostic
+  aliases: []
+  label: emissions_diagnostic
+  unit: kg m-2 s-1
+  role: output
+  file: HEMCO diagnostics collection (netCDF)
+  metric: null
+  rank: null
+decision_handles:
+  FORCING_SOURCE:
+  - PBLH
+  - UV
+  - anthropogenic, biogenic, lightning NOx, soil NOx, biomass burning, sea salt, dust
+  - total / convective / large-scale / anvil
+  - winds U/V, temperature, surface/edge pressures, specific humidity
+  PARAMETER_SELECTION:
+  - Absorption cross-sections and quantum yields
+  - FlexChem mechanism
+  - HO2
+  - Linoz linearized-ozone climatology coefficients
+  - Wesely
+  BOUNDARY_CONDITIONS:
+  - CH4
+  - CO2
+  - Initial 3-D species concentration field
+  - Lateral boundary conditions for nested regional simulations
+  PHYSICS_OPTIONS:
+  - PBL
+  - RRTMG
+  SPATIAL_DOMAIN:
+  - 4x5, 2x2.5, nested 0.5x0.625 / 0.25x0.3125; 72 or 47 levels
+dependencies:
+  NO2:
+  - O3
+  CO:
+  - HO2
+  SO2: []
+  NH3: []
+failure_patterns:
+- id: GCC_001
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: critical
+- id: GCC_002
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: critical
+- id: GCC_003
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: major
+- id: GCC_004
+  stage: null
+  failure_domain: runtime_error
+  root_cause: BUILD
+  regex: null
+  severity: critical
+- id: GCC_005
+  stage: null
+  failure_domain: path_error
+  root_cause: OUTPUT
+  regex: null
+  severity: critical
+- id: GCC_006
+  stage: null
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: GCC_007
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: GCC_008
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: major
+- id: GCC_009
+  stage: null
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: GCC_010
+  stage: null
+  failure_domain: build_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: major
+- id: GCC_011
+  stage: null
+  failure_domain: silent_error
+  root_cause: BUILD
+  regex: null
+  severity: major
+- id: GCC_012
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: major
+- id: GCC_013
+  stage: null
+  failure_domain: runtime_error
+  root_cause: INITIALIZATION
+  regex: null
+  severity: critical
+- id: GCC_014
+  stage: null
+  failure_domain: format_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: major
+- id: GCC_015
+  stage: null
+  failure_domain: silent_error
+  root_cause: INITIALIZATION
+  regex: null
+  severity: minor
+- id: GCC_016
+  stage: null
+  failure_domain: data_error
+  root_cause: UNIT
+  regex: null
+  severity: major
+- id: GCC_017
+  stage: null
+  failure_domain: runtime_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: critical
+- id: GCC_018
+  stage: null
+  failure_domain: config_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: minor
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks: []

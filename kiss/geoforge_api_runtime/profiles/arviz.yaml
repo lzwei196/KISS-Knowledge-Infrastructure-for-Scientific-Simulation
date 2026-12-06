@@ -1,0 +1,176 @@
+schema: kimem-profile-0.1
+model: hydrocraft-arviz
+ki_dir: <server-root>
+stages:
+- s1_load_inference_data
+- s2_convergence_diagnostics
+- s3_summary_stats
+- s4_model_comparison
+- s5_posterior_predictive
+- s6_diagnostic_plots
+- s7_convert_inference_data
+operators:
+- path: tools/_shared.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_to_inference_data.py
+  stage: null
+  function: forcing_prep
+- path: tools/generate_plots.py
+  stage: null
+  function: output_processing
+- path: tools/load_inference_data.py
+  stage: null
+  function: validation
+- path: tools/posterior_predictive_check.py
+  stage: null
+  function: output_processing
+- path: tools/run_comparison.py
+  stage: null
+  function: validation
+- path: tools/run_diagnostics.py
+  stage: null
+  function: forcing_prep
+- path: tools/summary_table.py
+  stage: null
+  function: forcing_prep
+- path: tools/validate_eight_schools.py
+  stage: null
+  function: validation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: arviz_001_import_error_arviz_base
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: arviz_002_version_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: arviz_003_inference_data_attr_error
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: arviz_004_rhat_nan
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: arviz_005_loo_keyerror_log_likelihood
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: arviz_006_loo_one_obs_dim_missing
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: arviz_007_compare_warning_high_pareto_k
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: arviz_008_divergences_centered_eight
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: arviz_009_from_dict_shape_error
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: arviz_010_savefig_no_attribute
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: arviz_011_netcdf_serialize_object_dtype
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: arviz_012_zarr_engine_error
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: arviz_013_no_observed_in_ppc
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: arviz_014_one_chain_compare_warns
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: arviz_015_libgmt_warning
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: arviz_016_hdi_bimodal_one_interval
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: arviz_017_negative_loo_weight
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: arviz_018_circular_kde_artifact
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: arviz_019_xarray_open_datatree_unknown
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: arviz_020_plot_pair_huge_grid
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

@@ -1,0 +1,439 @@
+schema: kimem-profile-0.1
+model: SILAM
+ki_dir: <server-root>
+stages:
+- s0_install_libs
+- s1_build_silam
+- s2_toypoint_smoke
+operators:
+- path: tools/check_source.py
+  stage: null
+  function: config_generation
+- path: tools/inspect_silam_out.py
+  stage: null
+  function: validation
+- path: tools/run_silam.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: surface pressure
+  aliases: []
+  label: surface pressure
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Must be Pa. hPa values mislabelled Pa break the air-density calculation and every mass-mixing-ratio to kg/m3
+    conversion.
+  source_kind: forcing
+- name: specific humidity
+  aliases: []
+  label: specific humidity
+  unit: kg/kg
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: g/kg vs kg/kg confusion breaks the CB-V water budget and collapses ozone.
+  source_kind: forcing
+- name: 3-D
+  aliases: []
+  label: 3-D
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Kelvin assumed by photolysis/chemistry rate constants and deposition resistances; Celsius corrupts them
+    silently.
+  source_kind: forcing
+- name: horizontal wind components U, V
+  aliases: []
+  label: horizontal wind components U, V
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Requires the correct GRIB code table per driver; staggered WRF U_M/V_M or an unrecognized table leave winds
+    at zero and the plume never advects.
+  source_kind: forcing
+- name: precipitation rate
+  aliases: []
+  label: precipitation rate
+  unit: kg/m2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives wet-scavenging removal.
+  source_kind: forcing
+- name: gridded anthropogenic emissions
+  aliases: []
+  label: gridded anthropogenic emissions
+  unit: kg/m2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Each variable needs an explicit unit attribute; a missing attribute makes SILAM assume kg/m2/s and silently
+    downscale kg/km2/h input by 3.6e6.
+  source_kind: forcing
+- name: IS4FIRES
+  aliases:
+  - GFAS
+  label: wildfire smoke emission
+  unit: kg/m2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Requires fire detections for the period; absent fire data yields zero smoke.
+  source_kind: forcing
+- name: radioactive point-source release rate
+  aliases: []
+  label: radioactive point-source release rate
+  unit: Bq/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Parser expects per-second; a value in Bq is off by the run length.
+  source_kind: forcing
+- name: land-use features
+  aliases: []
+  label: land-use features
+  unit: categorical
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Feeds dry-deposition resistances and biogenic/dust source parameterizations.
+  source_kind: dataset_lookup
+- name: heat-sum
+  aliases: []
+  label: heat-sum
+  unit: degree-day / date
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Double-threshold emission gating (cut-off ~3.5 C, accumulation from ~1 March); LU threshold maps outperform
+    combined maps.
+  source_kind: calibrated
+- name: gas-phase reaction-rate coefficients
+  aliases: []
+  label: gas-phase reaction-rate coefficients
+  unit: mechanism-dependent
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: aerosol size-bin and VBS volatility parameters
+  aliases: []
+  label: aerosol size-bin and VBS volatility parameters
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: dry-deposition resistance and wet-scavenging coefficients
+  aliases: []
+  label: dry-deposition resistance and wet-scavenging coefficients
+  unit: s/m, dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Includes hardcoded tuning constants (e.g. external leaf resistance, SO2 saturation mixing ratio, stomatal
+    night conductance).
+  source_kind: calibrated
+- name: sea-salt and dust emission coefficients
+  aliases: []
+  label: sea-salt and dust emission coefficients
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: hardcoded natural constants
+  aliases: []
+  label: hardcoded natural constants
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: g = 9.815 m/s2, equatorial Earth radius 6378 km, von Karman 0.4, scavenging freezing threshold 263 K (sub-cooled
+    water assumption, not 273.15 K).
+  source_kind: default
+- name: previous-day SILAM 3-D concentration fields
+  aliases: []
+  label: previous-day SILAM 3-D concentration fields
+  unit: kg/m3 (per species)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Operational forecasts are initialised from the prior day's SILAM analysis/forecast.
+  source_kind: dataset_lookup
+- name: chemical boundary concentrations
+  aliases: []
+  label: chemical boundary concentrations
+  unit: kg/m3 (per species)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: dataset_lookup
+- name: chemistry mechanism + aerosol module pairing
+  aliases: []
+  label: chemistry mechanism + aerosol module pairing
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Incompatible pairings leave species uninitialised and segfault mid-run.
+  source_kind: user_provided
+- name: active source-term set
+  aliases: []
+  label: active source-term set
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: per source term
+  aliases: []
+  label: per source term
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: simulation mode
+  aliases: []
+  label: simulation mode
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: domain, simulation time window, and output schedule
+  aliases: []
+  label: domain, simulation time window, and output schedule
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Source-term windows must overlap the simulation window or concentrations come out all-zero.
+  source_kind: user_provided
+- name: per-species air concentration
+  aliases: []
+  label: per-species air concentration
+  unit: kg/m3 (or ug/m3, ppb per output convention)
+  role: output
+  file: NetCDF / GRIB concentration output
+  metric: nse
+  rank: 2
+- name: tropospheric / total column and aerosol optical depth
+  aliases: []
+  label: tropospheric / total column and aerosol optical depth
+  unit: column load (DU / molec cm-2) or AOD (dimensionless)
+  role: output
+  file: NetCDF / GRIB column output
+  metric: csi
+  rank: 1
+- name: dry deposition flux
+  aliases: []
+  label: dry deposition flux
+  unit: mass per area per time (e.g. g/m2)
+  role: output
+  file: NetCDF / GRIB deposition output
+  metric: pbias
+  rank: 3
+- name: wet deposition flux
+  aliases: []
+  label: wet deposition flux
+  unit: mass per area per time (e.g. g/m2)
+  role: output
+  file: NetCDF / GRIB deposition output
+  metric: pbias
+  rank: 4
+- name: radiotracer air activity
+  aliases: []
+  label: radiotracer air activity
+  unit: Bq/m3
+  role: output
+  file: NetCDF / GRIB concentration output
+  metric: pbias
+  rank: 5
+- name: pollen number concentration
+  aliases: []
+  label: pollen number concentration
+  unit: grains/m3
+  role: output
+  file: NetCDF / GRIB concentration output
+  metric: nse
+  rank: 6
+decision_handles:
+  UNIT_SYSTEM:
+  - gridded anthropogenic emissions
+  - surface pressure
+  FORCING_SOURCE:
+  - 3-D
+  - GFAS
+  - IS4FIRES
+  - gridded anthropogenic emissions
+  - horizontal wind components U, V
+  - precipitation rate
+  - radioactive point-source release rate
+  - specific humidity
+  - surface pressure
+  PARAMETER_SELECTION:
+  - aerosol size-bin and VBS volatility parameters
+  - dry-deposition resistance and wet-scavenging coefficients
+  - gas-phase reaction-rate coefficients
+  - hardcoded natural constants
+  - heat-sum
+  - land-use features
+  - sea-salt and dust emission coefficients
+  BOUNDARY_CONDITIONS:
+  - active source-term set
+  - chemical boundary concentrations
+  - per source term
+  - previous-day SILAM 3-D concentration fields
+  - simulation mode
+  PHYSICS_OPTIONS:
+  - chemistry mechanism + aerosol module pairing
+  SPATIAL_DOMAIN:
+  - domain, simulation time window, and output schedule
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s0_install_libs
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s1_build_silam
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s1_build_silam
+  failure_domain: dependency
+  root_cause: SPATIAL
+  regex: null
+  severity: fatal
+- id: dt_004
+  stage: s2_toypoint_smoke
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_005
+  stage: s2_toypoint_smoke
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_006
+  stage: s1_build_silam
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_007
+  stage: s1_build_silam
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_008
+  stage: s2_toypoint_smoke
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_009
+  stage: s2_toypoint_smoke
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s2_toypoint_smoke
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s2_toypoint_smoke
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s2_toypoint_smoke
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s2_toypoint_smoke
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s2_toypoint_smoke
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s2_toypoint_smoke
+  failure_domain: grid_coupling
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_016
+  stage: s2_toypoint_smoke
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: null
+  severity: fatal
+- id: dt_017
+  stage: s2_toypoint_smoke
+  failure_domain: initial_conditions
+  root_cause: CONFIGURATION
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: s2_toypoint_smoke
+  failure_domain: validation
+  root_cause: IO_FORMAT
+  regex: null
+  severity: warning
+- id: dt_019
+  stage: s2_toypoint_smoke
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_020
+  stage: s2_toypoint_smoke
+  failure_domain: runtime
+  root_cause: PARAMETER
+  regex: null
+  severity: fatal
+calibration:
+  params:
+  - heat-sum
+  - dry-deposition resistance and wet-scavenging coefficients
+  - sea-salt and dust emission coefficients
+  targets:
+  - tropospheric / total column and aerosol optical depth
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

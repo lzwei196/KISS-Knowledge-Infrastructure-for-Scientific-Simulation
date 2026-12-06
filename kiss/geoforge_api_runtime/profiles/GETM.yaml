@@ -1,0 +1,422 @@
+schema: kimem-profile-0.1
+model: GETM
+ki_dir: <server-root>
+stages:
+- s1_preflight
+- s2_reference_inputs
+- s3_run_validation
+operators:
+- path: tools/diagnose_state.py
+  stage: null
+  function: output_processing
+- path: tools/make_topo.py
+  stage: null
+  function: spatial_processing
+- path: tools/run_box2d.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: u10, v10
+  aliases: []
+  label: u10, v10
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Mapped to surface wind stress; strict variable naming required or stress silently falls back to namelist
+    constants.
+  source_kind: forcing
+- name: t2
+  aliases: []
+  label: t2
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: td2 / rh2
+  aliases: []
+  label: td2 / rh2
+  unit: K / %
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: slp
+  aliases: []
+  label: slp
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: swr
+  aliases: []
+  label: swr
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: lw
+  aliases: []
+  label: lw
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: river discharge
+  aliases: []
+  label: river discharge
+  unit: m3/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Injected into transports/elevation by the optional rivers module.
+  source_kind: user_provided
+- name: bathymetry and grid geometry
+  aliases: []
+  label: bathymetry and grid geometry
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: z0_const
+  aliases: []
+  label: z0_const
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Hardcoded default 0.01 m; sets quadratic drag in bottfric_method=2.
+  source_kind: calibrated
+- name: rdrag
+  aliases: []
+  label: rdrag
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default 0.0004; linear/background drag coefficient.
+  source_kind: calibrated
+- name: rho_0
+  aliases: []
+  label: rho_0
+  unit: kg/m3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Boussinesq reference seawater density, default 1025.
+  source_kind: default
+- name: cnpar
+  aliases: []
+  label: cnpar
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default 0.9 (asymmetric, implicit-biased) for the vertical diffusion solver.
+  source_kind: default
+- name: initial temperature and salinity fields
+  aliases: []
+  label: initial temperature and salinity fields
+  unit: degC / g/kg
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial sea-surface elevation
+  aliases: []
+  label: initial sea-surface elevation
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: restart / hotstart state
+  aliases: []
+  label: restart / hotstart state
+  unit: mixed
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: elevation, velocity, T, S
+  aliases: []
+  label: elevation, velocity, T, S
+  unit: m, m/s, degC, g/kg
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Constituents indexed against a node-correction epoch; require use_epoch=.true. and start time aligned to
+    the prediction epoch.
+  source_kind: user_provided
+- name: runtype
+  aliases: []
+  label: runtype
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: vert_cord
+  aliases: []
+  label: vert_cord
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: ip_method
+  aliases: []
+  label: ip_method
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: rigid_lid
+  aliases: []
+  label: rigid_lid
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: rigid_lid=.true. zeros elevation permanently; free-surface needs rdrag>0 or bottfric_method=2.
+  source_kind: user_provided
+- name: min_depth, crit_depth
+  aliases: []
+  label: min_depth, crit_depth
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Hardcoded constraint crit_depth >= 2.5*min_depth (domain.F90 ~line 209).
+  source_kind: user_provided
+- name: dt_2d, dt_3d
+  aliases: []
+  label: dt_2d, dt_3d
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: z
+  aliases: []
+  label: z
+  unit: m
+  role: output
+  file: NetCDF output field (e.g. box2d.2d.*.nc)
+  metric: null
+  rank: 1
+- name: depth-averaged and 3-D velocity
+  aliases: []
+  label: depth-averaged and 3-D velocity
+  unit: m/s
+  role: output
+  file: NetCDF output field
+  metric: null
+  rank: 2
+- name: temp
+  aliases: []
+  label: temp
+  unit: degC
+  role: output
+  file: NetCDF output field
+  metric: null
+  rank: 3
+- name: salt
+  aliases: []
+  label: salt
+  unit: g/kg
+  role: output
+  file: NetCDF output field
+  metric: null
+  rank: 4
+- name: taubmax
+  aliases: []
+  label: taubmax
+  unit: m2/s2
+  role: output
+  file: NetCDF output field
+  metric: null
+  rank: 5
+decision_handles:
+  FORCING_SOURCE:
+  - lw
+  - river discharge
+  - slp
+  - swr
+  - t2
+  - td2 / rh2
+  - u10, v10
+  PARAMETER_SELECTION:
+  - bathymetry and grid geometry
+  - cnpar
+  - rdrag
+  - rho_0
+  - z0_const
+  BOUNDARY_CONDITIONS:
+  - initial temperature and salinity fields
+  - min_depth, crit_depth
+  - restart / hotstart state
+  - runtype
+  - vert_cord
+  SPATIAL_DOMAIN:
+  - elevation, velocity, T, S
+  - initial sea-surface elevation
+  PHYSICS_OPTIONS:
+  - ip_method
+  - rigid_lid
+  TEMPORAL_CONFIG:
+  - dt_2d, dt_3d
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s4_execution
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_003
+  stage: s2_input_preparation
+  failure_domain: configuration
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s2_input_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_005
+  stage: s2_input_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: s2_input_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_007
+  stage: s5_postprocessing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s5_postprocessing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_010
+  stage: s3_parameterization
+  failure_domain: initial_conditions
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s4_execution
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s4_execution
+  failure_domain: dependency
+  root_cause: CONFIGURATION
+  regex: null
+  severity: fatal
+- id: dt_014
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s5_validation
+  failure_domain: grid_coupling
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_016
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_017
+  stage: s1_preflight
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_018
+  stage: s1_preflight
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: warning
+- id: dt_019
+  stage: s2_input_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_020
+  stage: s5_validation
+  failure_domain: validation
+  root_cause: UNIT
+  regex: null
+  severity: degraded
+- id: dt_021
+  stage: s2_input_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+calibration:
+  params:
+  - z0_const
+  - rdrag
+  targets:
+  - z
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

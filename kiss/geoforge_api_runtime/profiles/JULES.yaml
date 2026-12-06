@@ -1,0 +1,480 @@
+schema: kimem-profile-0.1
+model: JULES
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s2_forcing
+- s4_namelists
+- s6_execution
+- s7_output_analysis
+operators:
+- path: tools/check_source.py
+  stage: null
+  function: config_generation
+- path: tools/convert_forcing_to_jules.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_jules_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_jules.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: sw_down
+  aliases: []
+  label: sw_down
+  unit: W m-2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Downward shortwave, positive down
+  source_kind: forcing
+- name: lw_down
+  aliases: []
+  label: lw_down
+  unit: W m-2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Downward longwave; must be present and positive; JULES does not derive it from temperature unless a longwave
+    estimator is explicitly enabled
+  source_kind: forcing
+- name: precip
+  aliases: []
+  label: precip
+  unit: kg m-2 s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Mass flux (= mm/s), NOT mm/day
+  source_kind: forcing
+- name: t
+  aliases: []
+  label: t
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Air temperature in Kelvin, NOT degC
+  source_kind: forcing
+- name: q
+  aliases: []
+  label: q
+  unit: kg kg-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Specific humidity, NOT relative humidity
+  source_kind: forcing
+- name: wind
+  aliases: []
+  label: wind
+  unit: m s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Total wind speed or zonal/meridional components
+  source_kind: forcing
+- name: pstar
+  aliases: []
+  label: pstar
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Surface air pressure in Pa, NOT hPa/kPa
+  source_kind: forcing
+- name: co2_mmr
+  aliases: []
+  label: co2_mmr
+  unit: kg(CO2)/kg(air)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Atmospheric CO2 as mass mixing ratio (~5.24e-4 default, ~355 ppmv); ppmv must be converted (ppmv x ~1.519e-6),
+    NOT supplied as ppmv
+  source_kind: forcing
+- name: b, sathh, satcon
+  aliases: []
+  label: b, sathh, satcon
+  unit: Brooks-Corey b dimensionless; sathh m; satcon mm/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Brooks-Corey shape (b 2-15), saturated suction (sathh 0.05-2 m), saturated hydraulic conductivity (satcon
+    1e-5-1e-2 mm/s); control runoff partitioning
+  source_kind: dataset_lookup
+- name: hcap
+  aliases: []
+  label: hcap
+  unit: J m-3 K-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Soil heat capacity (1.0-2.5e6)
+  source_kind: dataset_lookup
+- name: PFT
+  aliases: []
+  label: medlynslope / g1_stomata, oneoveralpha, rootd_ft, dgl_dt
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Stomatal slope (Medlyn medlynslope or older Jacobs g1_stomata, 1-15), inverse quantum yield (oneoveralpha
+    0.5-2.5), root-depth e-folding (rootd_ft 0.5-5 m), leaf-turnover sensitivity (dgl_dt 0.05-0.5)
+  source_kind: calibrated
+- name: surface-type fractional cover
+  aliases: []
+  label: surface-type fractional cover
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Per-gridbox fractions of the 9 standard surface types; must sum to <=1.0 (tolerance 1e-6)
+  source_kind: dataset_lookup
+- name: LAI
+  aliases: []
+  label: vegetation / LAI ancillary
+  unit: m2/m2 (LAI)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Prescribed vegetation properties / leaf area index when phenology and dynamic vegetation are off
+  source_kind: dataset_lookup
+- name: TRIFFID
+  aliases: []
+  label: TRIFFID / crop / nveg parameters
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: PFT competition, crop, and non-veg-surface coefficients used by the dynamic-vegetation, crop and surface
+    modules
+  source_kind: calibrated
+- name: initial soil moisture per layer
+  aliases: []
+  label: initial soil moisture per layer
+  unit: kg m-2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial state of each soil layer; slow state requiring spin-up
+  source_kind: user_provided
+- name: initial soil temperature per layer
+  aliases: []
+  label: initial soil temperature per layer
+  unit: K
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial sub-surface temperature per layer
+  source_kind: user_provided
+- name: snow state
+  aliases: []
+  label: snow state
+  unit: kg m-2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial lying-snow mass and multi-layer snow prognostics
+  source_kind: user_provided
+- name: cs, cv
+  aliases: []
+  label: cs, cv
+  unit: kg C m-2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial soil (cs) and vegetation (cv) carbon when biogeochem/TRIFFID enabled; require 200-1000 yr equilibration
+    spin-up
+  source_kind: user_provided
+- name: timestep_len and run window
+  aliases: []
+  label: timestep_len and run window
+  unit: s / UTC datetimes
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Model timestep and main_run start/end; l_360 selects 360-day vs Gregorian calendar and must match forcing
+  source_kind: user_provided
+- name: l_phenol, l_triffid, l_nitrogen, l_veg_compete, ncpft
+  aliases: []
+  label: l_phenol, l_triffid, l_nitrogen, l_veg_compete, ncpft
+  unit: logical/int
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Enable phenology, dynamic vegetation (TRIFFID), N limitation, PFT competition, or crop PFTs; l_triffid and
+    ncpft>0 are mutually exclusive; l_nitrogen requires l_triffid
+  source_kind: user_provided
+- name: soil_bgc_model, l_layeredc
+  aliases: []
+  label: soil_bgc_model, l_layeredc
+  unit: int/logical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 0 none / 1 prescribed pools / 2 4-pool prognostic (requires l_triffid); l_layeredc enables vertically-layered
+    soil carbon
+  source_kind: user_provided
+- name: nsmax
+  aliases: []
+  label: nsmax
+  unit: int
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 0 single-layer legacy, 3-10 multi-layer (recommended at high latitude)
+  source_kind: user_provided
+- name: l_top, l_pdm
+  aliases: []
+  label: l_top, l_pdm
+  unit: logical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: TOPMODEL saturation-excess (l_top) or PDM probability-distributed (l_pdm) runoff generation
+  source_kind: user_provided
+- name: l_rivers
+  aliases: []
+  label: l_rivers
+  unit: logical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Enables TRIP-network or RFM grid-to-grid river routing
+  source_kind: user_provided
+- name: sm_levels, dzsoil
+  aliases: []
+  label: sm_levels, dzsoil
+  unit: int / m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Number and thicknesses of soil layers (default 4 layers totalling 3.0 m; vn7+ extended to 14 layers ~10
+    m); sm_levels must equal len(dzsoil)
+  source_kind: user_provided
+- name: spin-up control
+  aliases: []
+  label: spin-up control
+  unit: cycles
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: max_spinup_cycles, spinup_start/end, terminate_on_spinup_fail; accelerated-decomposition (eq_state) for
+    soil-C equilibration
+  source_kind: user_provided
+- name: gpp
+  aliases: []
+  label: gpp
+  unit: kg C m-2 s-1
+  role: output
+  file: JULES output NetCDF (output profile)
+  metric: nse
+  rank: 1
+- name: npp
+  aliases: []
+  label: npp
+  unit: kg C m-2 s-1
+  role: output
+  file: JULES output NetCDF (output profile)
+  metric: nse
+  rank: 2
+- name: latent_heat
+  aliases: []
+  label: latent_heat
+  unit: W m-2
+  role: output
+  file: JULES output NetCDF (output profile)
+  metric: nse
+  rank: 3
+- name: ftl_gb
+  aliases: []
+  label: ftl_gb
+  unit: W m-2
+  role: output
+  file: JULES output NetCDF (output profile)
+  metric: nse
+  rank: 4
+- name: runoff
+  aliases: []
+  label: runoff
+  unit: kg m-2 s-1
+  role: output
+  file: JULES output NetCDF (output profile)
+  metric: nse
+  rank: 5
+- name: smcl
+  aliases: []
+  label: smcl
+  unit: kg m-2
+  role: output
+  file: JULES output NetCDF (output profile)
+  metric: nse
+  rank: 6
+- name: t_soil
+  aliases: []
+  label: t_soil
+  unit: K
+  role: output
+  file: JULES output NetCDF (output profile)
+  metric: nse
+  rank: 7
+- name: snow_mass
+  aliases: []
+  label: snow_mass
+  unit: kg m-2
+  role: output
+  file: JULES output NetCDF (output profile)
+  metric: nse
+  rank: 8
+decision_handles:
+  FORCING_SOURCE:
+  - co2_mmr
+  - lw_down
+  - precip
+  - pstar
+  - q
+  - sw_down
+  - t
+  - wind
+  UNIT_SYSTEM:
+  - co2_mmr
+  PARAMETER_SELECTION:
+  - LAI
+  - PFT
+  - TRIFFID
+  - b, sathh, satcon
+  - hcap
+  - surface-type fractional cover
+  BOUNDARY_CONDITIONS:
+  - cs, cv
+  - initial soil moisture per layer
+  - initial soil temperature per layer
+  - nsmax
+  - sm_levels, dzsoil
+  - snow state
+  - soil_bgc_model, l_layeredc
+  TEMPORAL_CONFIG:
+  - spin-up control
+  - timestep_len and run window
+  PHYSICS_OPTIONS:
+  - l_phenol, l_triffid, l_nitrogen, l_veg_compete, ncpft
+  - l_rivers
+  - l_top, l_pdm
+dependencies:
+  TNIR: []
+  S0: []
+  PDM: []
+  PTF: []
+  LAI: []
+failure_patterns:
+- id: T-001
+  stage: s1_source
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-002
+  stage: s2_forcing
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T-003
+  stage: s2_forcing
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: T-004
+  stage: s4_namelists
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-005
+  stage: s5_build
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T-006
+  stage: s5_build
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T-007
+  stage: s5_build
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T-008
+  stage: s6_run
+  failure_domain: null
+  root_cause: CONFIGURATION
+  regex: null
+  severity: null
+- id: T-009
+  stage: s6_run
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: T-010
+  stage: s6_run
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-011
+  stage: s6_run
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: T-012
+  stage: s7_output
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: T-013
+  stage: s7_output
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T-014
+  stage: s8_validation
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: T-015
+  stage: s4_namelists
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration:
+  params:
+  - PFT
+  - TRIFFID
+  targets:
+  - gpp
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

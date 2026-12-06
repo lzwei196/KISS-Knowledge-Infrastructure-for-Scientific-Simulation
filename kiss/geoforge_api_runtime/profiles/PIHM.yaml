@@ -1,0 +1,589 @@
+schema: kimem-profile-0.1
+model: PIHM
+ki_dir: <server-root>
+stages:
+- s3_forcing_preparation
+- s4_soil_parameterization
+- s5_configuration
+- s7_model_execution
+- s8_output_analysis
+operators:
+- path: tools/config_writer.py
+  stage: null
+  function: forcing_prep
+- path: tools/forcing_converter.py
+  stage: null
+  function: forcing_prep
+- path: tools/mesh_builder.py
+  stage: null
+  function: spatial_processing
+- path: tools/output_parser.py
+  stage: null
+  function: output_processing
+- path: tools/pihm_metrics.py
+  stage: null
+  function: validation
+- path: tools/pihm_metrics_corrected.py
+  stage: null
+  function: validation
+- path: tools/pihm_shalehills_metrics.py
+  stage: null
+  function: output_processing
+- path: tools/run_pihm.py
+  stage: null
+  function: forcing_prep
+- path: tools/soil_converter.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: PRCP
+  aliases: []
+  label: PRCP
+  unit: kg/m2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Mass flux. 1 kg/m2/s = 3600 mm/hr; passing mm/hr directly is 3600x too high and crashes CVODE.
+  source_kind: forcing
+- name: SFCTMP
+  aliases: []
+  label: SFCTMP
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Air temperature at zlvl; also sets snow/rain partition (TSNOW=-3, TRAIN=1 degC) in the non-Noah ET path.
+  source_kind: forcing
+- name: RH
+  aliases: []
+  label: RH
+  unit: '% (0-100)'
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: SFCSPD
+  aliases: []
+  label: SFCSPD
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Measurement height set by WIND_LVL header.
+  source_kind: forcing
+- name: SOLAR
+  aliases: []
+  label: SOLAR
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Incoming shortwave.
+  source_kind: forcing
+- name: LONGWV
+  aliases: []
+  label: LONGWV
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Incoming longwave.
+  source_kind: forcing
+- name: PRES
+  aliases: []
+  label: PRES
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Surface pressure; drives vapor-pressure / ET demand.
+  source_kind: forcing
+- name: LAI
+  aliases: []
+  label: LAI
+  unit: m2/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Leaf area index forcing; partitions canopy interception/transpiration.
+  source_kind: forcing
+- name: SILT
+  aliases:
+  - CLAY
+  - OM
+  - BD
+  - KINF
+  - KSATV
+  - KSATH
+  - MAXSMC
+  - MINSMC
+  - ALPHA
+  - BETA
+  - MACHF
+  - MACVF
+  - DMAC
+  - KMACV_RO
+  - KMACH_RO
+  label: soil hydraulic + macropore properties
+  unit: '% / g/cm3 / m/s / m3/m3 / 1/m / - / m'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: van Genuchten ALPHA in 1/m, BETA dimensionless; -999 triggers pedotransfer estimation from texture. KSATH
+    >= KSATV expected.
+  source_kind: dataset_lookup
+- name: KSATV
+  aliases:
+  - KSATH
+  - MAXSMC
+  - MINSMC
+  - ALPHA
+  - BETA
+  - MACHF
+  - MACVF
+  - DMAC
+  label: geology/bedrock hydraulic properties
+  unit: m/s / m3/m3 / 1/m / - / m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Deep/saturated-zone conductivity, typically 10-1000x lower than soil.
+  source_kind: dataset_lookup
+- name: roughness, albedo, rooting depth, veg fraction
+  aliases: []
+  label: roughness, albedo, rooting depth, veg fraction
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: FROM
+  aliases:
+  - TO
+  - DOWN
+  - LEFT
+  - RIGHT
+  - DPTH
+  - OINT
+  - CWID
+  - ROUGH
+  - CWR
+  - KH
+  label: river topology and hydraulics
+  unit: m / s·m^-1/3 / m/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Manning roughness and channel geometry govern channel routing.
+  source_kind: dataset_lookup
+- name: TIN
+  aliases: []
+  label: NUMELE elements NODE1-3/NABR1-3, NUMNODE nodes X/Y/ZMIN/ZMAX
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Built externally by PIHMgis from DEM + watershed boundary; the model binary does not generate it.
+  source_kind: user_provided
+- name: SOIL
+  aliases:
+  - GEOL
+  - LC
+  - METEO
+  - LAI
+  label: per-element attribute indices
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: SOIL index must match .soil ordering or wrong properties are applied silently.
+  source_kind: user_provided
+- name: KSATH
+  aliases:
+  - KSATV
+  - KINFV
+  - POROSITY
+  - ALPHA
+  - BETA
+  - DMAC
+  - AREAFH
+  - AREAFV
+  - KMACV
+  - KMACH
+  label: calibration multipliers
+  unit: '- (multiplier); SFCTMP in K (additive)'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: All entries are MULTIPLIERS on base table values (1.0 = no change), applied in InitSoil as elem.soil.X =
+    calib.X * soiltbl.X. SFCTMP is an additive K offset and PRCP is a multiplier.
+  source_kind: calibrated
+- name: surface water, unsaturated storage, groundwater, snow, canopy storage, soil temperature
+  aliases: []
+  label: surface water, unsaturated storage, groundwater, snow, canopy storage, soil temperature
+  unit: m (K for soil temperature)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Used when INIT_MODE=1; otherwise set by relaxation/spin-up.
+  source_kind: user_provided
+- name: per-river initial stage
+  aliases: []
+  label: per-river initial stage
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: TYPE
+  aliases: []
+  label: domain edge boundary conditions
+  unit: m (head) / m3/s (flux)
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: BC index 0 = no-flow edge; >0 selects a boundary time series.
+  source_kind: user_provided
+- name: INIT_MODE
+  aliases:
+  - START
+  - END
+  - LSM_STEP
+  label: simulation control switches
+  unit: various (s)
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: 'Output interval codes: -1 yearly, -2 monthly, -3 daily, -4 hourly, 0 off, positive N = every N seconds.'
+  source_kind: user_provided
+- name: CVODE
+  aliases: []
+  label: ABSTOL, RELTOL, MAX_NONLIN_ITER, step controls
+  unit: m (ABSTOL) / - (RELTOL)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: ABSTOL default 1e-4 m; loose ABSTOL (>0.01 m) degrades mass balance across all states.
+  source_kind: user_provided
+- name: GW
+  aliases: []
+  label: GW
+  unit: m
+  role: output
+  file: .gw.dat
+  metric: nse
+  rank: 2
+- name: RIVFLX1
+  aliases: []
+  label: RIVFLX1
+  unit: m3/s
+  role: output
+  file: .rivflx1.dat
+  metric: nse
+  rank: 1
+- name: SURF
+  aliases: []
+  label: SURF
+  unit: m
+  role: output
+  file: .surf.dat
+  metric: csi
+  rank: 3
+- name: UNSAT
+  aliases: []
+  label: UNSAT
+  unit: m
+  role: output
+  file: .unsat.dat
+  metric: nse
+  rank: 4
+- name: SOILM
+  aliases: []
+  label: SOILM
+  unit: m
+  role: output
+  file: .soilm.dat
+  metric: nse
+  rank: 5
+- name: ETT
+  aliases: []
+  label: ETT
+  unit: m/s
+  role: output
+  file: .ett.dat
+  metric: nse
+  rank: 6
+- name: SNOW
+  aliases: []
+  label: SNOW
+  unit: m
+  role: output
+  file: .snow.dat
+  metric: nse
+  rank: 7
+decision_handles:
+  FORCING_SOURCE:
+  - LAI
+  - LONGWV
+  - PRCP
+  - PRES
+  - RH
+  - SFCSPD
+  - SFCTMP
+  - SOLAR
+  PARAMETER_SELECTION:
+  - ALPHA
+  - AREAFH
+  - AREAFV
+  - BD
+  - BETA
+  - CLAY
+  - CWID
+  - CWR
+  - DMAC
+  - DOWN
+  - DPTH
+  - FROM
+  - GEOL
+  - KH
+  - KINF
+  - KINFV
+  - KMACH
+  - KMACH_RO
+  - KMACV
+  - KMACV_RO
+  - KSATH
+  - KSATV
+  - LAI
+  - LC
+  - LEFT
+  - MACHF
+  - MACVF
+  - MAXSMC
+  - METEO
+  - MINSMC
+  - OINT
+  - OM
+  - POROSITY
+  - RIGHT
+  - ROUGH
+  - SILT
+  - SOIL
+  - TIN
+  - TO
+  - roughness, albedo, rooting depth, veg fraction
+  BOUNDARY_CONDITIONS:
+  - CVODE
+  - per-river initial stage
+  - surface water, unsaturated storage, groundwater, snow, canopy storage, soil temperature
+  SPATIAL_DOMAIN:
+  - TYPE
+  PHYSICS_OPTIONS:
+  - END
+  - INIT_MODE
+  - LSM_STEP
+  - START
+dependencies:
+  ALPHA:
+  - RIVFLX1
+  - GW
+  - UNSAT
+  BETA:
+  - RIVFLX1
+  - UNSAT
+  POROSITY:
+  - RIVFLX1
+  - GW
+  KSATV:
+  - GW
+  - UNSAT
+  KSATH:
+  - RIVFLX1
+  DMAC:
+  - RIVFLX1
+  KMACH:
+  - RIVFLX1
+  LAI:
+  - UNSAT
+  - RECHARGE
+  - RIVFLX1
+failure_patterns:
+- id: dt_001
+  stage: s3_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: CV_TOO_MUCH_WORK
+  severity: silent
+- id: dt_002
+  stage: s3_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_003
+  stage: s3_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_004
+  stage: s3_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: degraded
+- id: dt_005
+  stage: s3_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_006
+  stage: s3_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: degraded
+- id: dt_007
+  stage: s4_soil_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_008
+  stage: s4_soil_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_009
+  stage: s4_soil_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: degraded
+- id: dt_010
+  stage: s4_soil_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_011
+  stage: s5_configuration
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_012
+  stage: s6_initial_conditions
+  failure_domain: initialization
+  root_cause: INITIALIZATION
+  regex: ''
+  severity: degraded
+- id: dt_013
+  stage: s7_model_execution
+  failure_domain: solver_config
+  root_cause: NUMERICAL
+  regex: water balance
+  severity: degraded
+- id: dt_014
+  stage: s5_configuration
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: disk full
+  severity: degraded
+- id: dt_015
+  stage: s7_model_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: CV_TOO_MUCH_WORK
+  severity: fatal
+- id: dt_016
+  stage: s1_mesh_generation
+  failure_domain: mesh_quality
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: degraded
+- id: dt_017
+  stage: s3_forcing_preparation
+  failure_domain: data_gap
+  root_cause: OUTPUT
+  regex: ''
+  severity: degraded
+- id: dt_018
+  stage: s4_soil_parameterization
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_019
+  stage: s8_output_analysis
+  failure_domain: output_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: degraded
+- id: dt_020
+  stage: s7_model_execution
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: Floating point exception
+  severity: fatal
+- id: dt_021_obs_station_type_and_newbasin_mesh_block
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_021
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_022_china_gw_yearbook_water_table_domain_skip
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: dt_023_headless_tin_fragmented_river_network_no_routed_outlet
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: dt_024_pihm_input_header_conventions
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_025_headless_tin_conventions_ccw_nabr_outlet
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: dt_026_gw_head_to_piezometric_level
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+calibration:
+  params:
+  - KSATH
+  targets:
+  - RIVFLX1
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

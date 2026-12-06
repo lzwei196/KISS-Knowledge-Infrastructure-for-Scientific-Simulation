@@ -1,0 +1,448 @@
+schema: kimem-profile-0.1
+model: UrbanSim
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_data_setup
+- s2_hedonic
+- s3_lcm
+- s4_transition_relocation
+- s5_proforma
+- s6_developer
+- s7_full_simulation
+- s8_outputs
+- s9_explorer
+operators:
+- path: tools/_common.py
+  stage: null
+  function: config_generation
+- path: tools/configure_run.py
+  stage: null
+  function: config_generation
+- path: tools/load_hdf_store.py
+  stage: null
+  function: output_processing
+- path: tools/parse_outputs.py
+  stage: null
+  function: output_processing
+- path: tools/run_developer.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_hedonic.py
+  stage: null
+  function: config_generation
+- path: tools/run_lcm.py
+  stage: null
+  function: config_generation
+- path: tools/run_proforma.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_simulation.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_transition_relocation.py
+  stage: null
+  function: other
+- path: tools/start_explorer.py
+  stage: null
+  function: unit_conversion
+- path: tools/validate_outputs.py
+  stage: null
+  function: config_generation
+- path: tools/validation_figure.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: households and jobs by year
+  aliases: []
+  label: households and jobs by year
+  unit: count/yr
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Exogenous regional growth driver; allocated across space by transition + location-choice models. Uncertainty
+    in these inputs compounds across forecast years (dominant output-uncertainty source).
+  source_kind: user_provided
+- name: travel-model accessibility skims / mode-choice logsums
+  aliases: []
+  label: travel-model accessibility skims / mode-choice logsums
+  unit: utility / minutes (impedance)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Present only when coupled to a travel-demand model (e.g. ActivitySim/MATSim; Pandana network distance is
+    the usual local source). Enters HLCM/ELCM right-hand-side as accessibility regressors.
+  source_kind: forcing
+- name: rsh
+  aliases: []
+  label: rsh
+  unit: dimensionless betas
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Estimated via statsmodels OLS; ytransform np.exp required or predictions stay in log-dollars.
+  source_kind: calibrated
+- name: nrh
+  aliases: []
+  label: nrh
+  unit: dimensionless betas
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: hlcm, segmented by income_quartile
+  aliases: []
+  label: hlcm, segmented by income_quartile
+  unit: dimensionless utilities
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: elcm, segmented by sector
+  aliases: []
+  label: elcm, segmented by sector
+  unit: dimensionless utilities
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: construction cost curve by use and height
+  aliases: []
+  label: construction cost curve by use and height
+  unit: $/sqft
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Wood/concrete/steel transition cost curve baked into the default pro forma.
+  source_kind: default
+- name: profit_factor, building_efficiency, parcel_coverage, cap_rate, height_per_story
+  aliases: []
+  label: profit_factor, building_efficiency, parcel_coverage, cap_rate, height_per_story
+  unit: profit_factor 1.1; building_efficiency 0.7; parcel_coverage 0.8; cap_rate 0.05; height_per_story 12 ft
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: cap_rate converts annual rent to present value and SALES price to annual rent.
+  source_kind: default
+- name: bldg_sqft_per_job
+  aliases: []
+  label: bldg_sqft_per_job
+  unit: sqft (default 400)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Converts non_residential_sqft to job_spaces.
+  source_kind: default
+- name: base-year parcels table
+  aliases: []
+  label: base-year parcels table
+  unit: n/a (parcel_id-indexed)
+  role: input
+  group: initial_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Coordinates and areas must be in feet / square feet (State Plane), not metric or lat/lon.
+  source_kind: dataset_lookup
+- name: stock + prices
+  aliases: []
+  label: stock + prices
+  unit: residential_units (count); non_residential_sqft (sqft); price ($/sqft)
+  role: input
+  group: initial_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: building_type_id outside 1..14 is silently dropped by the dataset loader.
+  source_kind: dataset_lookup
+- name: with placement
+  aliases: []
+  label: with placement
+  unit: count; income $/yr; persons; tenure {1 own,2 rent}
+  role: input
+  group: initial_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: dataset_lookup
+- name: with placement
+  aliases: []
+  label: with placement
+  unit: count; job_category/sector
+  role: input
+  group: initial_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: dataset_lookup
+- name: baseline / test zoning assumptions
+  aliases: []
+  label: baseline / test zoning assumptions
+  unit: categorical key
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects scenario zoning/assumption set for long-range forecasting.
+  source_kind: user_provided
+- name: zoning / development constraints
+  aliases: []
+  label: zoning / development constraints
+  unit: max_FAR; max_DUA (units/acre); max_height (ft); allowed building types
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Bounds the pro-forma feasibility search per parcel x form.
+  source_kind: user_provided
+- name: known projects to insert
+  aliases: []
+  label: known projects to insert
+  unit: buildings
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: target_vacancy, relocation_rate, transition_rate
+  aliases: []
+  label: target_vacancy, relocation_rate, transition_rate
+  unit: target_vacancy 0.15; relocation_rate 0.05/yr; transition_rate 0.05/yr
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: target_vacancy drives compute_units_to_build; a too-lax value yields target_units=0 (no construction).
+  source_kind: user_provided
+- name: residential_to_yearly, drop_after_build, fitted flags, ytransform
+  aliases: []
+  label: residential_to_yearly, drop_after_build, fitted flags, ytransform
+  unit: boolean / function
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: residential_to_yearly=False compares SALES $/sqft to yearly rent (~20x overbuild); drop_after_build removes
+    developed parcels from feasibility.
+  source_kind: user_provided
+- name: households_by_zone
+  aliases: []
+  label: households_by_zone
+  unit: count per zone/building
+  role: output
+  file: per-year simulation HDFStore (/{year}/households) + zonal indicators export
+  metric: csi
+  rank: 2
+- name: employment_by_zone
+  aliases: []
+  label: employment_by_zone
+  unit: jobs per zone/building
+  role: output
+  file: per-year simulation HDFStore (/{year}/jobs) + zonal indicators export
+  metric: csi
+  rank: 3
+- name: dwelling_units_by_type
+  aliases: []
+  label: dwelling_units_by_type
+  unit: units (by building_type_id)
+  role: output
+  file: per-year simulation HDFStore (/{year}/buildings) + simulation summary CSV
+  metric: pbias
+  rank: 4
+- name: nonresidential_floorspace
+  aliases: []
+  label: nonresidential_floorspace
+  unit: sqft
+  role: output
+  file: per-year simulation HDFStore (/{year}/buildings) + simulation summary CSV
+  metric: pbias
+  rank: 5
+- name: residential_sales_price
+  aliases: []
+  label: residential_sales_price
+  unit: $/sqft (sales)
+  role: output
+  file: per-year simulation HDFStore (/{year}/buildings.residential_sales_price)
+  metric: pbias
+  rank: 1
+- name: non_residential_rent
+  aliases: []
+  label: non_residential_rent
+  unit: $/sqft/yr
+  role: output
+  file: per-year simulation HDFStore (/{year}/buildings.non_residential_rent)
+  metric: csi
+  rank: 6
+- name: feasibility_max_profit
+  aliases: []
+  label: feasibility_max_profit
+  unit: $ (per parcel x form)
+  role: output
+  file: per-year simulation HDFStore (/{year}/feasibility)
+  metric: csi
+  rank: 7
+- name: fitted_coefficients
+  aliases: []
+  label: fitted_coefficients
+  unit: betas; R-squared; log-likelihood ratio
+  role: output
+  file: fitted YAML configs (fit_parameters, fit_rsquared, log_likelihoods) + estimation console output
+  metric: pbias
+  rank: 8
+decision_handles:
+  FORCING_SOURCE:
+  - households and jobs by year
+  - travel-model accessibility skims / mode-choice logsums
+  PARAMETER_SELECTION:
+  - bldg_sqft_per_job
+  - construction cost curve by use and height
+  - elcm, segmented by sector
+  - hlcm, segmented by income_quartile
+  - nrh
+  - profit_factor, building_efficiency, parcel_coverage, cap_rate, height_per_story
+  - rsh
+  UNIT_SYSTEM:
+  - base-year parcels table
+  - bldg_sqft_per_job
+  - profit_factor, building_efficiency, parcel_coverage, cap_rate, height_per_story
+  TEMPORAL_CONFIG:
+  - base-year parcels table
+  - stock + prices
+  - with placement
+  BOUNDARY_CONDITIONS:
+  - baseline / test zoning assumptions
+  - known projects to insert
+  - target_vacancy, relocation_rate, transition_rate
+  - zoning / development constraints
+  PHYSICS_OPTIONS:
+  - residential_to_yearly, drop_after_build, fitted flags, ytransform
+dependencies: {}
+failure_patterns:
+- id: usim_001
+  stage: null
+  failure_domain: build_error
+  root_cause: BUILD
+  regex: null
+  severity: critical
+- id: usim_002
+  stage: null
+  failure_domain: build_error
+  root_cause: BUILD
+  regex: null
+  severity: critical
+- id: usim_003
+  stage: null
+  failure_domain: data_error
+  root_cause: NUMERICAL
+  regex: null
+  severity: major
+- id: usim_004
+  stage: null
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: critical
+- id: usim_005
+  stage: null
+  failure_domain: silent_error
+  root_cause: BUILD
+  regex: null
+  severity: critical
+- id: usim_006
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: usim_007
+  stage: null
+  failure_domain: format_error
+  root_cause: OTHER
+  regex: null
+  severity: critical
+- id: usim_008
+  stage: null
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: usim_009
+  stage: null
+  failure_domain: runtime_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: critical
+- id: usim_010
+  stage: null
+  failure_domain: silent_error
+  root_cause: BUILD
+  regex: null
+  severity: major
+- id: usim_011
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: critical
+- id: usim_012
+  stage: null
+  failure_domain: runtime_error
+  root_cause: NUMERICAL
+  regex: null
+  severity: major
+- id: usim_013
+  stage: null
+  failure_domain: format_error
+  root_cause: OTHER
+  regex: null
+  severity: critical
+- id: usim_014
+  stage: null
+  failure_domain: silent_error
+  root_cause: BUILD
+  regex: null
+  severity: major
+- id: usim_015
+  stage: null
+  failure_domain: runtime_error
+  root_cause: NUMERICAL
+  regex: null
+  severity: critical
+- id: usim_016
+  stage: null
+  failure_domain: data_error
+  root_cause: BUILD
+  regex: null
+  severity: critical
+- id: usim_017
+  stage: null
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: usim_018
+  stage: null
+  failure_domain: path_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: critical
+- id: usim_019
+  stage: null
+  failure_domain: build_error
+  root_cause: BUILD
+  regex: null
+  severity: critical
+- id: usim_020
+  stage: null
+  failure_domain: build_error
+  root_cause: BUILD
+  regex: null
+  severity: critical
+calibration:
+  params:
+  - rsh
+  - nrh
+  - hlcm, segmented by income_quartile
+  - elcm, segmented by sector
+  targets:
+  - residential_sales_price
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

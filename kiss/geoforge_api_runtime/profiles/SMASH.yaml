@@ -1,0 +1,505 @@
+schema: kimem-profile-0.1
+model: SMASH
+ki_dir: <server-root>
+stages:
+- s1_mesh
+- s2_setup
+- s3_forcing
+- s5_run
+- s6_calibration
+- s7_analysis
+operators:
+- path: tools/_smash_common.py
+  stage: null
+  function: forcing_prep
+- path: tools/analyze_signatures.py
+  stage: null
+  function: spatial_processing
+- path: tools/build_mesh.py
+  stage: null
+  function: spatial_processing
+- path: tools/build_neural_network.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_setup.py
+  stage: null
+  function: config_generation
+- path: tools/convert_forcing_to_smash.py
+  stage: null
+  function: spatial_processing
+- path: tools/evaluate_model.py
+  stage: null
+  function: validation
+- path: tools/generate_samples.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/prepare_descriptors.py
+  stage: null
+  function: spatial_processing
+- path: tools/run_bayesian.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_forward.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_optimize.py
+  stage: null
+  function: validation
+- path: tools/run_regionalization.py
+  stage: null
+  function: parameter_estimation
+- path: tools/segment_hydrograph.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: precipitation
+  aliases: []
+  label: precipitation
+  unit: mm per time step (raw scaled by prcp_conversion_factor)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: prcp_conversion_factor multiplies raw raster value to mm (tenths-of-mm->0.1, mm->1.0, m->1000); read as
+    mm-per-step, not mm/day
+  source_kind: forcing
+- name: potential_evapotranspiration
+  aliases: []
+  label: potential_evapotranspiration
+  unit: mm per time step (raw scaled by pet_conversion_factor)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: mandatory model input; daily-interannual mode disaggregates with RATIO_PET_HOURLY
+  source_kind: forcing
+- name: temperature
+  aliases: []
+  label: temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: consumed only when snow_module=ssn; must be degC (not Kelvin) before the snow/PET computation
+  source_kind: forcing
+- name: snow
+  aliases: []
+  label: snow
+  unit: mm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: consumed only when snow_module=ssn
+  source_kind: forcing
+- name: cp
+  aliases: []
+  label: cp
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: production reservoir capacity; default 200; bounds from DEFAULT_BOUNDS_RR_PARAMETERS
+  source_kind: calibrated
+- name: ct
+  aliases: []
+  label: ct
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: transfer reservoir capacity; default 500
+  source_kind: calibrated
+- name: kexc
+  aliases: []
+  label: kexc
+  unit: mm per time step
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: non-conservative inter-reservoir water exchange; default 0
+  source_kind: calibrated
+- name: ci
+  aliases: []
+  label: ci
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: interception capacity; NOT optimizable, auto-recomputed by the model
+  source_kind: derived
+- name: llr
+  aliases: []
+  label: llr
+  unit: minutes (dt-rescaled internally)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: linear-reservoir routing lag (routing_module=lr); default 5; internally rescaled by a dt-dependent factor
+    — never pre-scale it
+  source_kind: calibrated
+- name: akw / bkw
+  aliases: []
+  label: akw / bkw
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: kinematic-wave routing coefficients (routing_module=kw)
+  source_kind: calibrated
+- name: nn_parameters
+  aliases: []
+  label: nn_parameters
+  unit: n/a (weights/biases)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: hybrid *_mlp / *_ude operators and ann mapping; initialised via set_nn_parameters_weight / smash.factory.Net
+  source_kind: calibrated
+- name: serr_mu / serr_sigma parameters
+  aliases: []
+  label: serr_mu / serr_sigma parameters
+  unit: parameter-specific
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: structural-error model for Bayesian estimation; calibrated by bayesian_optimize
+  source_kind: calibrated
+- name: physiographic_descriptors
+  aliases: []
+  label: physiographic_descriptors
+  unit: descriptor-specific (slope %, drainage density km^-1)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: required only for regionalization mappings (multi-linear, multi-power, ann); needs setup.nd >= 1; constant
+    descriptors give spatially constant parameters
+  source_kind: dataset_lookup
+- name: hi, hp, ht
+  aliases: []
+  label: hi, hp, ht
+  unit: normalized [0,1] (h_tilde = h/c)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: reservoir levels initialised at start_time; can optionally be estimated via VDA
+  source_kind: default
+- name: flow_direction
+  aliases: []
+  label: flow_direction
+  unit: D8 integer codes (1=N,2=NE,... clockwise)
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: mandatory, region-specific, sink-free; SMASH cannot mesh without it
+  source_kind: dataset_lookup
+- name: gauge_attributes
+  aliases: []
+  label: gauge_attributes
+  unit: x,y in metres (flwdir CRS); area in m^2
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: per-gauge outlet coordinates and drainage area; km^2 must be multiplied by 1e6
+  source_kind: user_provided
+- name: mesh
+  aliases: []
+  label: mesh
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: discretised drainage plan on which all operators run
+  source_kind: derived
+- name: simulation_window
+  aliases: []
+  label: simulation_window
+  unit: seconds (dt); 'YYYY-MM-DD HH:MM' bounds
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: ntime_step = (end-start)/dt must be >= 1
+  source_kind: user_provided
+- name: snow_module
+  aliases: []
+  label: snow_module
+  unit: selector
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: zero (no snow) | ssn (degree-day snow)
+  source_kind: user_provided
+- name: hydrological_module
+  aliases: []
+  label: hydrological_module
+  unit: selector
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: gr4/gr5/gr6/grc/grd/loieau/vic3l and *_mlp / *_ri / *_ode / *_ude hybrid variants
+  source_kind: user_provided
+- name: routing_module
+  aliases: []
+  label: routing_module
+  unit: selector
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: lag0 (instantaneous) | lr (linear reservoir) | kw (kinematic wave)
+  source_kind: user_provided
+- name: mapping
+  aliases: []
+  label: mapping
+  unit: selector
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: uniform | distributed | multi-linear | multi-power | ann; must be compatible with the optimizer
+  source_kind: user_provided
+- name: optimizer
+  aliases: []
+  label: optimizer
+  unit: selector
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: sbs/nelder-mead/powell/lbfgsb/adam/sgd/adagrad/rmsprop; defaults uniform->sbs, distributed->lbfgsb, ann->adam
+  source_kind: user_provided
+- name: observed_discharge
+  aliases: []
+  label: observed_discharge
+  unit: m^3/s (negatives = no-data)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: required for optimize / bayesian_optimize / evaluation; not used by a plain forward_run
+  source_kind: user_provided
+- name: discharge
+  aliases: []
+  label: discharge
+  unit: m^3/s
+  role: output
+  file: Model.response.q (HDF5 Model object)
+  metric: nse
+  rank: 1
+- name: rr_final_states
+  aliases: []
+  label: rr_final_states
+  unit: normalized [0,1]
+  role: output
+  file: get_rr_final_states (HDF5 Model object)
+  metric: csi
+  rank: 2
+- name: rr_parameters
+  aliases: []
+  label: rr_parameters
+  unit: parameter-specific
+  role: output
+  file: get_rr_parameters (HDF5 Model object)
+  metric: csi
+  rank: 3
+- name: hydrological_signatures
+  aliases: []
+  label: hydrological_signatures
+  unit: signature-specific
+  role: output
+  file: smash.signatures
+  metric: spearman
+  rank: 4
+- name: efficiency_metrics
+  aliases: []
+  label: efficiency_metrics
+  unit: dimensionless
+  role: output
+  file: smash.evaluation
+  metric: nse
+  rank: 5
+decision_handles:
+  UNIT_SYSTEM:
+  - precipitation
+  FORCING_SOURCE:
+  - potential_evapotranspiration
+  - precipitation
+  - snow
+  - temperature
+  PARAMETER_SELECTION:
+  - akw / bkw
+  - ci
+  - cp
+  - ct
+  - kexc
+  - llr
+  - nn_parameters
+  - physiographic_descriptors
+  - serr_mu / serr_sigma parameters
+  BOUNDARY_CONDITIONS:
+  - hi, hp, ht
+  - hydrological_module
+  - mapping
+  - observed_discharge
+  - optimizer
+  - routing_module
+  - simulation_window
+  - snow_module
+  SPATIAL_DOMAIN:
+  - flow_direction
+  - gauge_attributes
+  - mesh
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s0_environment
+  failure_domain: environment
+  root_cause: BUILD
+  regex: No module named 'smash'|undefined symbol|cannot import name
+  severity: fatal
+- id: dt_002
+  stage: s0_environment
+  failure_domain: environment
+  root_cause: BUILD
+  regex: externally-managed-environment
+  severity: fatal
+- id: dt_003
+  stage: s7_analysis
+  failure_domain: environment
+  root_cause: BUILD
+  regex: No module named 'matplotlib'
+  severity: degraded
+- id: dt_004
+  stage: s1_mesh
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_005
+  stage: s1_mesh
+  failure_domain: mesh_error
+  root_cause: SPATIAL
+  regex: ''
+  severity: degraded
+- id: dt_006
+  stage: s2_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_007
+  stage: s2_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_008
+  stage: s3_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: mean precip|runoff ratio
+  severity: silent
+- id: dt_009
+  stage: s3_forcing
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: degraded
+- id: dt_010
+  stage: s3_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: mean temp.*implausible
+  severity: fatal
+- id: dt_011
+  stage: s3_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: mean PET
+  severity: degraded
+- id: dt_012
+  stage: s2_setup
+  failure_domain: format_error
+  root_cause: UNIT
+  regex: Missing Warning|no file found|EOF|KeyError
+  severity: fatal
+- id: dt_013
+  stage: s5_run
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_014
+  stage: s6_calibration
+  failure_domain: optimization_failure
+  root_cause: OTHER
+  regex: ''
+  severity: degraded
+- id: dt_015
+  stage: s6_calibration
+  failure_domain: format_error
+  root_cause: OTHER
+  regex: needs physiographic descriptors|nd=0
+  severity: fatal
+- id: dt_016
+  stage: s6_calibration
+  failure_domain: silent_error
+  root_cause: SPATIAL
+  regex: ''
+  severity: degraded
+- id: dt_017
+  stage: s7_analysis
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Crc
+  severity: degraded
+- id: dt_018
+  stage: s7_analysis
+  failure_domain: runtime
+  root_cause: OUTPUT
+  regex: ''
+  severity: degraded
+- id: dt_019
+  stage: s2_setup
+  failure_domain: format_error
+  root_cause: IO_FORMAT
+  regex: start_time|end_time|time step
+  severity: fatal
+- id: dt_020
+  stage: s5_run
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: ''
+  severity: degraded
+- id: dt_021
+  stage: s5_run
+  failure_domain: format_error
+  root_cause: IO_FORMAT
+  regex: Resolution Warning|Overlap Warning|Out Of Bound Warning
+  severity: degraded
+- id: dt_022
+  stage: s6_calibration
+  failure_domain: optimization_failure
+  root_cause: PARAMETER
+  regex: optimizer|mapping
+  severity: fatal
+calibration:
+  params:
+  - cp
+  - ct
+  - kexc
+  - llr
+  - akw / bkw
+  - nn_parameters
+  - serr_mu / serr_sigma parameters
+  targets:
+  - discharge
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

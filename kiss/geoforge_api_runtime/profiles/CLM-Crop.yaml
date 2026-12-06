@@ -1,0 +1,420 @@
+schema: kimem-profile-0.1
+model: CLM-Crop
+ki_dir: <server-root>
+stages:
+- s0_activation
+- s1_surface_dataset
+- s2_parameterization
+- s3_grid_coupling
+- s3_runtime
+- s4_output_validation
+- s4_validation
+operators:
+- path: tools/inspect_crop_namelist.py
+  stage: null
+  function: config_generation
+- path: tools/list_crop_params.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_crop_output.py
+  stage: null
+  function: output_processing
+- path: tools/set_crop_options.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: t_ref2m
+  aliases: []
+  label: t_ref2m
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives the 10-day running-mean planting trigger and GDDPLANT accumulation.
+  source_kind: forcing
+- name: t_soisno
+  aliases: []
+  label: t_soisno
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives GDDTSOI, which controls leaf-emergence timing (phase 2 onset).
+  source_kind: forcing
+- name: via shared CLM physics
+  aliases: []
+  label: via shared CLM physics
+  unit: mm, W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Affects water stress, photosynthesis and the irrigation trigger through broader CLM/BGC physics; not crop-specific
+    forcing files.
+  source_kind: forcing
+- name: mintemp/Tp, baset, gddmin
+  aliases: []
+  label: mintemp/Tp, baset, gddmin
+  unit: degC, degC, degree-days
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 10-day mean and minimum planting-temperature thresholds, GDD base temperature, and minimum GDD8 for planting.
+  source_kind: dataset_lookup
+- name: hybgdd, gddmaturity, huileaf, huigrain fractions, mxmat
+  aliases: []
+  label: hybgdd, gddmaturity, huileaf, huigrain fractions, mxmat
+  unit: degree-days, fraction, days
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: GDDmat to maturity; phase-2 leaf-emergence at ~1-5% GDDmat; phase-3 grain-fill at ~40-65% GDDmat. Corn/sugarcane
+    GDDmat clamped to ~950-1850 in source.
+  source_kind: dataset_lookup
+- name: aleaf/astem/aroot/arepr, leafcn, declfact, bfact
+  aliases: []
+  label: aleaf/astem/aroot/arepr, leafcn, declfact, bfact
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Phase-dependent partitioning of C/N among leaf/stem/root/grain organs.
+  source_kind: dataset_lookup
+- name: slatop, max LAI, max canopy height, flnr
+  aliases: []
+  label: slatop, max LAI, max canopy height, flnr
+  unit: m2/gC, m2/m2, m, fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Govern LAI development, canopy structure, and (flnr) RuBisCO-limited photosynthetic capacity.
+  source_kind: dataset_lookup
+- name: manunitro, fertnitro
+  aliases: []
+  label: manunitro, fertnitro
+  unit: gN/m2/yr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Crop-specific fertilizer-N rate; combined as (manunitro*1000 + fertnitro)/fert_counter into the fertilizer
+    flux.
+  source_kind: dataset_lookup
+- name: PCT_CFT
+  aliases: []
+  label: crop CFT area attribution
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Per-cell CFT area fractions for indices 15-78; a 16/17pft dataset gives cft_size=0 and silently zeros the
+    crop pathway.
+  source_kind: dataset_lookup
+- name: vernalization accumulator, crop-product pool
+  aliases: []
+  label: vernalization accumulator, crop-product pool
+  unit: various
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: '>=1 year spinup needed to populate the winter-cereal vernalization accumulator; restart enforces start-date==restart-date
+    for crop continuity.'
+  source_kind: user_provided
+- name: leafc_xfer
+  aliases: []
+  label: leafc_xfer
+  unit: gC/m2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Transferred from the grain-product pool to leaf-C transfer pool at leaf onset to bootstrap growth; <1 starves
+    the crop, >10 gives an unphysical early LAI burst.
+  source_kind: default
+- name: master crop gate
+  aliases: []
+  label: master crop gate
+  unit: logical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Allocates CFT patches and runs CropPhenology; requires create_crop_landunit=.true. AND a binary built with
+    the BGC-CROP compset (-crop flag).
+  source_kind: user_provided
+- name: create_crop_landunit
+  aliases: []
+  label: create_crop_landunit
+  unit: logical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Creates the separate crop landunit/soil column; required co-gate for use_crop.
+  source_kind: user_provided
+- name: use_fertilizer, use_grainproduct, irrigate
+  aliases: []
+  label: use_fertilizer, use_grainproduct, irrigate
+  unit: logical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Enable fertilizer application, grain routing to the 1-year crop-product pool, and irrigation on irrigated
+    CFTs respectively.
+  source_kind: user_provided
+- name: + baset_latvary_intercept/slope
+  aliases: []
+  label: + baset_latvary_intercept/slope
+  unit: enum; degC; degC per deg-lat
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Structural switch: ''constant'' uses per-CFT baset; ''varytropicsbylat'' sets base T = intercept + slope*abs(lat),
+    letting tropical CFTs plant.'
+  source_kind: user_provided
+- name: modifyphoto_and_lmr_forcrop
+  aliases: []
+  label: modifyphoto_and_lmr_forcrop
+  unit: logical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Applies CLM5 crop-specific Vcmax/Jmax/Medlyn-slope/Rd0 adjustments to CFTs (Lombardozzi 2020 calibration).
+  source_kind: user_provided
+- name: dribble_crophrv_xsmrpool_2atm
+  aliases: []
+  label: dribble_crophrv_xsmrpool_2atm
+  unit: logical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: When true the residual maintenance-respiration pool at harvest leaks to atmosphere over the year; else accumulates.
+  source_kind: user_provided
+- name: irrig_method_default, irrig_target_smp, irrig_threshold_fraction, irrig_depth, irrig window/timing
+  aliases: []
+  label: irrig_method_default, irrig_target_smp, irrig_threshold_fraction, irrig_depth, irrig window/timing
+  unit: enum, mm-suction, fraction, m, s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Active only when irrigate=.true. Soil matric-potential trigger, daily window, and refill depth (top ~0.6
+    m) for irrigated CFTs.
+  source_kind: user_provided
+- name: flanduse_timeseries
+  aliases: []
+  label: flanduse_timeseries
+  unit: fraction (time-varying)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Year-by-year CFT extent driving cropland expansion/contraction and DWT_CROPPROD1C_GAIN transfers.
+  source_kind: user_provided
+- name: GRAINC
+  aliases: []
+  label: GRAINC
+  unit: gC/m2
+  role: output
+  file: clm2.h0 history tape (per-CFT via a PFTS tape)
+  metric: pbias
+  rank: 1
+- name: derived from GRAINC_TO_FOOD
+  aliases: []
+  label: derived from GRAINC_TO_FOOD
+  unit: g/m2
+  role: output
+  file: derived from GRAINC_TO_FOOD on clm2.h0 tape
+  metric: pbias
+  rank: 2
+- name: NFERTILIZATION
+  aliases: []
+  label: NFERTILIZATION
+  unit: gN/m2/s
+  role: output
+  file: clm2.h0 history tape
+  metric: pbias
+  rank: 3
+- name: CPHASE
+  aliases: []
+  label: CPHASE
+  unit: phase index
+  role: output
+  file: clm2 history tape (CFT-resolved via PFTS tape; gridcell-mean on default h0)
+  metric: day_bias
+  rank: 4
+- name: HARVDATE
+  aliases: []
+  label: HARVDATE
+  unit: day-of-year
+  role: output
+  file: clm2 PFTS history tape
+  metric: csi
+  rank: 5
+- name: GDDPLANT
+  aliases: []
+  label: GDDPLANT
+  unit: degree-days
+  role: output
+  file: clm2 PFTS history tape
+  metric: csi
+  rank: 6
+- name: CROPPROD1C
+  aliases: []
+  label: CROPPROD1C
+  unit: gC/m2
+  role: output
+  file: clm2.h0 history tape
+  metric: pbias
+  rank: 7
+decision_handles:
+  FORCING_SOURCE:
+  - t_ref2m
+  - t_soisno
+  - via shared CLM physics
+  PARAMETER_SELECTION:
+  - PCT_CFT
+  - aleaf/astem/aroot/arepr, leafcn, declfact, bfact
+  - hybgdd, gddmaturity, huileaf, huigrain fractions, mxmat
+  - manunitro, fertnitro
+  - mintemp/Tp, baset, gddmin
+  - slatop, max LAI, max canopy height, flnr
+  BOUNDARY_CONDITIONS:
+  - + baset_latvary_intercept/slope
+  - create_crop_landunit
+  - dribble_crophrv_xsmrpool_2atm
+  - flanduse_timeseries
+  - irrig_method_default, irrig_target_smp, irrig_threshold_fraction, irrig_depth, irrig window/timing
+  - leafc_xfer
+  - master crop gate
+  - modifyphoto_and_lmr_forcrop
+  - vernalization accumulator, crop-product pool
+  PHYSICS_OPTIONS:
+  - use_fertilizer, use_grainproduct, irrigate
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s0_activation
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_002
+  stage: s0_activation
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_003
+  stage: s1_surface_dataset
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s0_activation
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_005
+  stage: s1_surface_dataset
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: s2_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: s4_validation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s4_validation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s2_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s2_parameterization
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s2_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s2_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: degraded
+- id: dt_013
+  stage: s3_runtime
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: warning
+- id: dt_014
+  stage: s3_runtime
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: fatal
+- id: dt_015
+  stage: s4_validation
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: warning
+- id: dt_016
+  stage: s4_output_validation
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_017
+  stage: s4_output_validation
+  failure_domain: validation
+  root_cause: RUNTIME
+  regex: null
+  severity: warning
+- id: dt_018
+  stage: s3_grid_coupling
+  failure_domain: grid_coupling
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_019
+  stage: s4_output_validation
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_020
+  stage: s2_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'dependencies: no influence edges; stage order only'

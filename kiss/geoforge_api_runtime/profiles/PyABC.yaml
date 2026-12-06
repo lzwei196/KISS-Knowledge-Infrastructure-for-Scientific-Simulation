@@ -1,0 +1,184 @@
+schema: kimem-profile-0.1
+model: hydrocraft-pyabc-inference
+ki_dir: <server-root>
+stages:
+- s1_prior_specification
+- s2_simulator
+- s3_observed_data
+- s4_distance_epsilon_acceptor
+- s5_run_inference
+- s6_history_analysis
+- s7_visualization
+- s8_external_and_model_selection
+- s9_export_and_resume
+operators:
+- path: tools/build_distance.py
+  stage: null
+  function: forcing_prep
+- path: tools/build_external_simulator.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_prior.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_simulator.py
+  stage: null
+  function: parameter_estimation
+- path: tools/configure_inference.py
+  stage: null
+  function: config_generation
+- path: tools/export_history.py
+  stage: null
+  function: output_processing
+- path: tools/load_observed.py
+  stage: null
+  function: validation
+- path: tools/model_selection.py
+  stage: null
+  function: output_processing
+- path: tools/parse_history.py
+  stage: null
+  function: output_processing
+- path: tools/plot_diagnostics.py
+  stage: null
+  function: output_processing
+- path: tools/plot_posterior.py
+  stage: null
+  function: output_processing
+- path: tools/resume_inference.py
+  stage: null
+  function: config_generation
+- path: tools/run_inference.py
+  stage: null
+  function: validation
+- path: tools/start_visserver.py
+  stage: null
+  function: output_processing
+- path: tools/validate_conversion_reaction.py
+  stage: null
+  function: validation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s1_prior_specification
+  failure_domain: parameter_specification
+  root_cause: OTHER
+  regex: out-of-range posterior
+  severity: null
+- id: dt_002
+  stage: s5_run_inference
+  failure_domain: stopping_criteria
+  root_cause: PARAMETER
+  regex: no convergence
+  severity: null
+- id: dt_003
+  stage: s5_run_inference
+  failure_domain: distance_function
+  root_cause: NUMERICAL
+  regex: 'ValueError: The epsilon threshold .* is invalid'
+  severity: null
+- id: dt_004
+  stage: s2_simulator
+  failure_domain: serialization
+  root_cause: BUILD
+  regex: PicklingError|cannot pickle
+  severity: null
+- id: dt_005
+  stage: s5_run_inference
+  failure_domain: stochastic_consistency
+  root_cause: OTHER
+  regex: Please only use acceptor.StochasticAcceptor, epsilon.TemperatureBase and distance.StochasticKernel together
+  severity: null
+- id: dt_006
+  stage: s4_distance
+  failure_domain: scale_mismatch
+  root_cause: OTHER
+  regex: uninformative posterior on subset of parameters
+  severity: null
+- id: dt_007
+  stage: s6_history
+  failure_domain: db_version
+  root_cause: IO_FORMAT
+  regex: Database has version .* latest format version is
+  severity: null
+- id: dt_008
+  stage: s7_visualization
+  failure_domain: missing_extra
+  root_cause: OTHER
+  regex: ModuleNotFoundError.*dash|No module named 'dash'
+  severity: null
+- id: dt_009
+  stage: s3_observed
+  failure_domain: schema_mismatch
+  root_cause: OTHER
+  regex: KeyError
+  severity: null
+- id: dt_010
+  stage: s5_run_inference
+  failure_domain: db_concurrency
+  root_cause: RUNTIME
+  regex: database is locked|sqlalchemy.exc.OperationalError
+  severity: null
+- id: dt_011
+  stage: s5_run_inference
+  failure_domain: sampler_choice
+  root_cause: RUNTIME
+  regex: no progress|hang
+  severity: null
+- id: dt_012
+  stage: s5_run_inference
+  failure_domain: low_acceptance
+  root_cause: OTHER
+  regex: 'Stop: Total simulations reached'
+  severity: null
+- id: dt_013
+  stage: s6_history
+  failure_domain: weight_normalization
+  root_cause: IO_FORMAT
+  regex: 'AssertionError: Weight not close to 1'
+  severity: null
+- id: dt_014
+  stage: s4_distance
+  failure_domain: discrete_parameters
+  root_cause: OTHER
+  regex: 'TypeError: ... requires int|invalid integer'
+  severity: null
+- id: dt_015
+  stage: s2_simulator
+  failure_domain: random_seed
+  root_cause: OTHER
+  regex: identical samples
+  severity: null
+- id: dt_016
+  stage: s5_run_inference
+  failure_domain: numerical_units
+  root_cause: UNIT
+  regex: scale_factor_mismatch
+  severity: null
+- id: dt_017
+  stage: s7_visualization
+  failure_domain: missing_dependency
+  root_cause: BUILD
+  regex: ImportError|cannot import name
+  severity: null
+- id: dt_018
+  stage: s5_run_inference
+  failure_domain: external_simulator
+  root_cause: OTHER
+  regex: JSONDecodeError|empty dict
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

@@ -1,0 +1,352 @@
+schema: kimem-profile-0.1
+model: WRF-SFIRE
+ki_dir: <server-root>
+stages:
+- s1_preflight
+- s2_build_em_fire
+- s3_stage_hill_simple
+- s4_run_model
+- s5_parse_outputs
+- s6_validate_and_interpret
+operators:
+- path: tools/parse_fire_output.py
+  stage: null
+  function: output_processing
+- path: tools/setup_hill_simple.py
+  stage: null
+  function: spatial_processing
+tracked_vars:
+- name: near-surface wind
+  aliases: []
+  label: near-surface wind
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives the Rothermel rate of spread; supplied two-way by the coupled WRF dynamical core every timestep.
+  source_kind: forcing
+- name: air temperature
+  aliases: []
+  label: air temperature
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Feeds the dead fuel moisture equilibrium.
+  source_kind: forcing
+- name: relative humidity
+  aliases: []
+  label: relative humidity
+  unit: fraction
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Feeds the dead fuel moisture drying/wetting equilibrium (hysteresis).
+  source_kind: forcing
+- name: rain intensity
+  aliases: []
+  label: rain intensity
+  unit: mm/h
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives rain-wetting of dead fuel moisture.
+  source_kind: forcing
+- name: NFUEL_CAT
+  aliases: []
+  label: fuel category map
+  unit: category index (Anderson 1-13 or Scott & Burgan 1-40)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Indexes the per-category fuel property lookup table loaded from namelist.fire.
+  source_kind: dataset_lookup
+- name: fuel-category property table
+  aliases: []
+  label: fuel-category property table
+  unit: mixed (fgi kg/m^2, fueldepthm m, savr 1/m, fuelmce fraction, st, cmbcnst J/kg)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: fuel_time (e-folding consumption time) is derived as fuel_time = heat_of_combustion*fgi / (savr*(1-st)*cmbcnst);
+    mis-typed savr/st yields unphysical consumption.
+  source_kind: calibrated
+- name: sr_x, sr_y
+  aliases: []
+  label: sr_x, sr_y
+  unit: dimensionless integer
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Sets fire dx = atmos dx / sr; ignition radius must exceed fire-mesh dx.
+  source_kind: user_provided
+- name: fire_viscosity
+  aliases: []
+  label: fire_viscosity
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Stabilizes negative LFN gradients; raise if level-set instability appears.
+  source_kind: default
+- name: initial dead fuel moisture content
+  aliases: []
+  label: initial dead fuel moisture content
+  unit: fraction (or % depending on table)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Spread blocked wherever moisture exceeds the fuel's moisture of extinction.
+  source_kind: user_provided
+- name: ZSF
+  aliases: []
+  label: fire-mesh topography
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Local slope from ZSF modifies the Rothermel rate of spread.
+  source_kind: dataset_lookup
+- name: ifire
+  aliases: []
+  label: ifire
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects the SFIRE physics path.
+  source_kind: user_provided
+- name: fire_atm_feedback
+  aliases: []
+  label: fire_atm_feedback
+  unit: fraction
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Structural switch scaling the heat-flux feedback into the atmosphere.
+  source_kind: user_provided
+- name: fire_upwinding
+  aliases: []
+  label: fire_upwinding
+  unit: scheme index
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Selects the numerical scheme advecting the level-set function.
+  source_kind: user_provided
+- name: fire_grows_only
+  aliases: []
+  label: fire_grows_only
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 1 eliminates spurious perimeter oscillation but disables self-extinction modeling.
+  source_kind: user_provided
+- name: ignition specification
+  aliases: []
+  label: ignition specification
+  unit: coordinates (m from SW corner), radius (m), time (s)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Ignition disc radius must exceed fire-mesh dx; defines where and when the fire starts.
+  source_kind: user_provided
+- name: case type / domain configuration
+  aliases: []
+  label: case type / domain configuration
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Idealized cases build wrfinput_d01 directly with no WPS; real cases ingest WPS-generated forcing.
+  source_kind: user_provided
+- name: TIGN_G
+  aliases: []
+  label: TIGN_G
+  unit: s
+  role: output
+  file: wrfout_d01 NetCDF (fire-mesh)
+  metric: csi
+  rank: 2
+- name: burned_area_m2
+  aliases: []
+  label: burned_area_m2
+  unit: m^2
+  role: output
+  file: tools/parse_fire_output.py post-processing of wrfout LFN
+  metric: nse
+  rank: 1
+- name: FIRE_AREA
+  aliases: []
+  label: FIRE_AREA
+  unit: fraction
+  role: output
+  file: wrfout_d01 NetCDF
+  metric: csi
+  rank: 3
+- name: GRNHFX
+  aliases: []
+  label: GRNHFX
+  unit: W/m^2
+  role: output
+  file: wrfout_d01 NetCDF (atmos-mesh)
+  metric: nse
+  rank: 4
+- name: GRNQFX
+  aliases: []
+  label: GRNQFX
+  unit: W/m^2
+  role: output
+  file: wrfout_d01 NetCDF (atmos-mesh)
+  metric: nse
+  rank: 5
+- name: FUEL_FRAC
+  aliases: []
+  label: FUEL_FRAC
+  unit: fraction
+  role: output
+  file: wrfout_d01 NetCDF (fire-mesh)
+  metric: csi
+  rank: 6
+- name: FMC_G
+  aliases: []
+  label: FMC_G
+  unit: fraction
+  role: output
+  file: wrfout_d01 NetCDF (fire-mesh)
+  metric: nse
+  rank: 7
+decision_handles:
+  FORCING_SOURCE:
+  - air temperature
+  - near-surface wind
+  - rain intensity
+  - relative humidity
+  PARAMETER_SELECTION:
+  - NFUEL_CAT
+  - fire_viscosity
+  - fuel-category property table
+  - sr_x, sr_y
+  BOUNDARY_CONDITIONS:
+  - ZSF
+  - fire_atm_feedback
+  - fire_grows_only
+  - ifire
+  - ignition specification
+  - initial dead fuel moisture content
+  PHYSICS_OPTIONS:
+  - fire_upwinding
+  SPATIAL_DOMAIN:
+  - case type / domain configuration
+dependencies: {}
+failure_patterns:
+- id: t1_cmake_cpp
+  stage: null
+  failure_domain: build
+  root_cause: BUILD
+  regex: null
+  severity: blocking
+- id: t2_configure_interactive
+  stage: null
+  failure_domain: build
+  root_cause: BUILD
+  regex: null
+  severity: medium
+- id: t3_jasper
+  stage: null
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: low_for_em_fire
+- id: t4_m4_csh
+  stage: null
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: blocking_when_missing
+- id: t5_netcdf_abi
+  stage: null
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: blocking
+- id: t6_em_fire_vs_em_real
+  stage: null
+  failure_domain: workflow
+  root_cause: BUILD
+  regex: null
+  severity: informational
+- id: t7_two_namelists
+  stage: null
+  failure_domain: namelist
+  root_cause: OTHER
+  regex: null
+  severity: informational
+- id: t8_fuel_time_inputs
+  stage: null
+  failure_domain: namelist
+  root_cause: OTHER
+  regex: null
+  severity: medium
+- id: t9_landfire_mapping
+  stage: null
+  failure_domain: data
+  root_cause: OTHER
+  regex: null
+  severity: medium
+- id: t10_two_way_timestep
+  stage: null
+  failure_domain: stability
+  root_cause: NUMERICAL
+  regex: null
+  severity: medium
+- id: t11_smoke_passive_tracer
+  stage: null
+  failure_domain: chemistry
+  root_cause: BUILD
+  regex: null
+  severity: informational
+- id: t12_idealized_skip_ungrib_geogrid
+  stage: null
+  failure_domain: workflow
+  root_cause: BUILD
+  regex: null
+  severity: informational
+- id: t13_long_runtime_serial
+  stage: null
+  failure_domain: performance
+  root_cause: BUILD
+  regex: null
+  severity: medium
+- id: t14_link_parent_wrf
+  stage: null
+  failure_domain: layout
+  root_cause: NUMERICAL
+  regex: null
+  severity: informational
+- id: t15_fire_grows_only
+  stage: null
+  failure_domain: physics
+  root_cause: OTHER
+  regex: null
+  severity: low
+calibration:
+  params:
+  - fuel-category property table
+  targets:
+  - burned_area_m2
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

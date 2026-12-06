@@ -1,0 +1,565 @@
+schema: kimem-profile-0.1
+model: NEMO
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/compute_metrics.py
+  stage: null
+  function: validation
+- path: tools/configure_obs.py
+  stage: null
+  function: config_generation
+- path: tools/configure_pisces.py
+  stage: null
+  function: config_generation
+- path: tools/configure_si3.py
+  stage: null
+  function: config_generation
+- path: tools/convert_forcing_to_nemo.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_nemo_output.py
+  stage: null
+  function: output_processing
+- path: tools/prepare_domain.py
+  stage: null
+  function: spatial_processing
+- path: tools/prepare_initial_state.py
+  stage: null
+  function: unit_conversion
+- path: tools/run_nemo.py
+  stage: null
+  function: config_generation
+- path: tools/select_configuration.py
+  stage: null
+  function: spatial_processing
+- path: tools/update_namelist.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: t10 / sn_tair
+  aliases: []
+  label: t10 / sn_tair
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Bulk-formula path (ln_blk); valid range ~200-330 K. Must be Kelvin, not degC.
+  source_kind: forcing
+- name: q10 / sn_humi
+  aliases: []
+  label: q10 / sn_humi
+  unit: kg/kg
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Valid ~0.002-0.025 kg/kg; not g/kg or %.
+  source_kind: forcing
+- name: u10 / sn_wndi
+  aliases: []
+  label: u10 / sn_wndi
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: v10 / sn_wndj
+  aliases: []
+  label: v10 / sn_wndj
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: radsw / sn_qsr
+  aliases: []
+  label: radsw / sn_qsr
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Positive-down convention; valid 0-1500 W/m^2.
+  source_kind: forcing
+- name: radlw / sn_qlw
+  aliases: []
+  label: radlw / sn_qlw
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Valid 0-700 W/m^2.
+  source_kind: forcing
+- name: precip / sn_prec
+  aliases: []
+  label: precip / sn_prec
+  unit: kg/m^2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: kg/m^2/s = mm/s, not mm/day; salinity forcing through E-P.
+  source_kind: forcing
+- name: snow / sn_snow
+  aliases: []
+  label: snow / sn_snow
+  unit: kg/m^2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: slp / sn_slp, optional
+  aliases: []
+  label: slp / sn_slp, optional
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Inverse-barometer SSH forcing; Pa (~101325) not hPa.
+  source_kind: forcing
+- name: PISCES
+  aliases: []
+  label: atmospheric dust / iron deposition flux
+  unit: kg/m^2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Applicable only when TOP/PISCES is active.
+  source_kind: forcing
+- name: rn_Dt
+  aliases: []
+  label: rn_Dt
+  unit: s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Set to satisfy CFL for the chosen resolution; seconds, not minutes.
+  source_kind: user_provided
+- name: TKE
+  aliases:
+  - GLS
+  - OSMOSIS
+  label: vertical mixing closure coefficients
+  unit: varies (mixing length m, dimensionless constants)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Selected by &namzdf method switch.
+  source_kind: default
+- name: ldftra / ldfdyn
+  aliases: []
+  label: ldftra / ldfdyn
+  unit: m^2/s (Laplacian) or m^4/s (biharmonic)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: rn_a0, rn_b0, cabbeling, thermobaric
+  aliases: []
+  label: rn_a0, rn_b0, cabbeling, thermobaric
+  unit: varies
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Hardcoded defaults in eosbn2; rho0=1026 kg/m^3, rcp=3991.87 J/kg/K nominal.
+  source_kind: default
+- name: rn_shlat
+  aliases: []
+  label: rn_shlat
+  unit: dimensionless (0 free-slip, 2 no-slip)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: geothermal bottom heat flux
+  aliases: []
+  label: geothermal bottom heat flux
+  unit: W/m^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: PISCES
+  aliases: []
+  label: P4Z
+  unit: varies
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Applicable only when TOP/PISCES is active.
+  source_kind: default
+- name: votemper
+  aliases: []
+  label: votemper
+  unit: degC
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Conservative temperature if TEOS-10, potential temperature if EOS-80.
+  source_kind: dataset_lookup
+- name: vosaline
+  aliases: []
+  label: vosaline
+  unit: g/kg or PSU
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Absolute salinity (g/kg) if TEOS-10, practical salinity (PSU) if EOS-80; must match EOS choice.
+  source_kind: dataset_lookup
+- name: PISCES
+  aliases: []
+  label: NO3, PO4, Si, Fe, DIC, total alkalinity, O2
+  unit: umol/L, umol/kg, nmol/L
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Applicable only when TOP/PISCES is active; wrong units silently corrupt chlorophyll/production.
+  source_kind: dataset_lookup
+- name: SI3
+  aliases: []
+  label: or rest start
+  unit: fraction, m, K
+  role: input
+  group: initial_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Applicable only when SI3 is active; from-rest spin-up needs ~2-5 years for realistic ice.
+  source_kind: user_provided
+- name: domain_cfg.nc, or analytic usrdef grid
+  aliases: []
+  label: domain_cfg.nc, or analytic usrdef grid
+  unit: m (depth positive-down), m (grid spacings), deg (lon/lat)
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Depth positive downward; land-sea mask derived from bottom_level.
+  source_kind: user_provided
+- name: ln_usr / ln_flx / ln_blk / ln_cpl
+  aliases: []
+  label: ln_usr / ln_flx / ln_blk / ln_cpl
+  unit: logical flag
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Selects analytic / prescribed-flux / bulk-formula / OASIS-coupled forcing.
+  source_kind: user_provided
+- name: ln_teos10 / ln_eos80 / ln_seos
+  aliases: []
+  label: ln_teos10 / ln_eos80 / ln_seos
+  unit: logical flag
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: tracer advection / vorticity / vertical-mixing scheme selectors
+  aliases: []
+  label: tracer advection / vorticity / vertical-mixing scheme selectors
+  unit: logical/integer flags
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: e.g. FCT/UBS/MUSCL/QCK advection, EEN/ENS/ENE vorticity, TKE/GLS/OSM mixing.
+  source_kind: user_provided
+- name: nn_ice
+  aliases: []
+  label: nn_ice
+  unit: integer flag (0/1/2/3)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 2 = prognostic SI3; mis-set gives all-ice or no-ice.
+  source_kind: user_provided
+- name: nn_fwb
+  aliases: []
+  label: nn_fwb
+  unit: integer flag (0/1/2)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 1 enforces zero global-mean E-P-R for multi-year climate runs.
+  source_kind: user_provided
+- name: nn_it000 / nn_itend / nn_stock
+  aliases: []
+  label: nn_it000 / nn_itend / nn_stock
+  unit: timesteps
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: MPI
+  aliases: []
+  label: jpni, jpnj
+  unit: integer ranks
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: 0,0 = auto-select; each subdomain must be >=4x4 interior points.
+  source_kind: user_provided
+- name: regional configs
+  aliases: []
+  label: regional configs
+  unit: degC, PSU, m/s, m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Applicable only to regional configs with open boundaries (e.g. AMM).
+  source_kind: dataset_lookup
+- name: votemper
+  aliases: []
+  label: votemper
+  unit: degC
+  role: output
+  file: <cn_exp>_grid_T.nc (via XIOS)
+  metric: nse
+  rank: 1
+- name: vosaline
+  aliases: []
+  label: vosaline
+  unit: g/kg or PSU
+  role: output
+  file: <cn_exp>_grid_T.nc (via XIOS)
+  metric: nse
+  rank: 2
+- name: sossheig / ssh
+  aliases: []
+  label: sossheig / ssh
+  unit: m
+  role: output
+  file: <cn_exp>_grid_T.nc (via XIOS)
+  metric: nse
+  rank: 3
+- name: vozocrtx / vomecrty
+  aliases: []
+  label: vozocrtx / vomecrty
+  unit: m/s
+  role: output
+  file: <cn_exp>_grid_U.nc / <cn_exp>_grid_V.nc (via XIOS)
+  metric: nse
+  rank: 4
+- name: mldr10_1
+  aliases: []
+  label: mldr10_1
+  unit: m
+  role: output
+  file: <cn_exp>_grid_T.nc (dia_hth, via XIOS)
+  metric: csi
+  rank: 5
+- name: AMOC
+  aliases: []
+  label: AMOC streamfunction strength
+  unit: Sv
+  role: output
+  file: <cn_exp>_diaptr / dia_ar5 outputs (via XIOS)
+  metric: nse
+  rank: 6
+- name: siconc, sithic
+  aliases: []
+  label: siconc, sithic
+  unit: fraction, m
+  role: output
+  file: <cn_exp>_icemod.nc (via XIOS, SI3 active)
+  metric: csi
+  rank: 7
+- name: NO3
+  aliases:
+  - DIC
+  - O2
+  label: biogeochemical tracers
+  unit: mg Chl/m^3, umol/L, umol C/kg
+  role: output
+  file: <cn_exp>_ptrc_T.nc (via XIOS, TOP/PISCES active)
+  metric: pbias
+  rank: 8
+- name: model counterpart at obs
+  aliases: []
+  label: model counterpart at obs
+  unit: matches sampled variable
+  role: output
+  file: feedback NetCDF files (per obs type)
+  metric: nse
+  rank: 9
+decision_handles:
+  FORCING_SOURCE:
+  - PISCES
+  - precip / sn_prec
+  - q10 / sn_humi
+  - radlw / sn_qlw
+  - radsw / sn_qsr
+  - slp / sn_slp, optional
+  - snow / sn_snow
+  - t10 / sn_tair
+  - u10 / sn_wndi
+  - v10 / sn_wndj
+  PARAMETER_SELECTION:
+  - GLS
+  - OSMOSIS
+  - PISCES
+  - TKE
+  - geothermal bottom heat flux
+  - ldftra / ldfdyn
+  - rn_Dt
+  - rn_a0, rn_b0, cabbeling, thermobaric
+  - rn_shlat
+  BOUNDARY_CONDITIONS:
+  - PISCES
+  - nn_fwb
+  - nn_ice
+  - nn_it000 / nn_itend / nn_stock
+  - regional configs
+  - vosaline
+  - votemper
+  UNIT_SYSTEM:
+  - PISCES
+  TEMPORAL_CONFIG:
+  - SI3
+  SPATIAL_DOMAIN:
+  - MPI
+  - domain_cfg.nc, or analytic usrdef grid
+  PHYSICS_OPTIONS:
+  - ln_teos10 / ln_eos80 / ln_seos
+  - ln_usr / ln_flx / ln_blk / ln_cpl
+  - tracer advection / vorticity / vertical-mixing scheme selectors
+dependencies:
+  TKE: []
+  GLS: []
+failure_patterns:
+- id: bu_001
+  stage: s5_run
+  failure_domain: build
+  root_cause: NUMERICAL
+  regex: null
+  severity: high
+- id: bu_002
+  stage: s5_run
+  failure_domain: build
+  root_cause: BUILD
+  regex: null
+  severity: high
+- id: bu_003
+  stage: s5_run
+  failure_domain: build
+  root_cause: BUILD
+  regex: null
+  severity: medium
+- id: nt_001
+  stage: s4_parameters
+  failure_domain: namelist
+  root_cause: IO_FORMAT
+  regex: null
+  severity: critical
+- id: nt_002
+  stage: s4_parameters
+  failure_domain: namelist
+  root_cause: NUMERICAL
+  regex: null
+  severity: critical
+- id: nt_003
+  stage: s3_initial_conditions
+  failure_domain: initial_conditions
+  root_cause: PARAMETER
+  regex: null
+  severity: high
+- id: nt_004
+  stage: s4_parameters
+  failure_domain: namelist
+  root_cause: OTHER
+  regex: null
+  severity: medium
+- id: ft_001
+  stage: s2_forcing
+  failure_domain: forcing
+  root_cause: OTHER
+  regex: null
+  severity: critical
+- id: ft_002
+  stage: s2_forcing
+  failure_domain: forcing
+  root_cause: UNIT
+  regex: null
+  severity: high
+- id: ft_003
+  stage: s2_forcing
+  failure_domain: forcing
+  root_cause: UNIT
+  regex: null
+  severity: high
+- id: ft_004
+  stage: s2_forcing
+  failure_domain: forcing
+  root_cause: OTHER
+  regex: null
+  severity: high
+- id: ft_005
+  stage: s2_forcing
+  failure_domain: forcing
+  root_cause: SPATIAL
+  regex: null
+  severity: medium
+- id: dt_001
+  stage: s5_run
+  failure_domain: dynamics
+  root_cause: PARAMETER
+  regex: null
+  severity: high
+- id: dt_002
+  stage: s5_run
+  failure_domain: dynamics
+  root_cause: NUMERICAL
+  regex: null
+  severity: high
+- id: si_001
+  stage: s7_sea_ice
+  failure_domain: sea_ice
+  root_cause: OUTPUT
+  regex: null
+  severity: medium
+- id: bg_001
+  stage: s8_biogeochemistry
+  failure_domain: biogeochemistry
+  root_cause: BUILD
+  regex: null
+  severity: high
+- id: bg_002
+  stage: s8_biogeochemistry
+  failure_domain: biogeochemistry
+  root_cause: UNIT
+  regex: null
+  severity: medium
+- id: io_001
+  stage: s6_output
+  failure_domain: io
+  root_cause: BUILD
+  regex: null
+  severity: medium
+- id: io_002
+  stage: s6_output
+  failure_domain: io
+  root_cause: RUNTIME
+  regex: null
+  severity: low
+- id: io_003
+  stage: s6_output
+  failure_domain: io
+  root_cause: BUILD
+  regex: null
+  severity: low
+- id: io_004
+  stage: s6_output
+  failure_domain: io
+  root_cause: OUTPUT
+  regex: null
+  severity: medium
+- id: io_005
+  stage: s9_observations
+  failure_domain: io
+  root_cause: IO_FORMAT
+  regex: null
+  severity: low
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'

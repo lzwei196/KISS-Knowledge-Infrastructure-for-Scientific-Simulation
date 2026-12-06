@@ -1,0 +1,84 @@
+schema: kimem-profile-0.1
+model: xarray-spatial-ki
+ki_dir: <server-root>
+stages:
+- s0_input
+- s1_terrain
+- s2_focal
+- s3_zonal
+- s4_validate
+operators:
+- path: tools/load_raster.py
+  stage: null
+  function: spatial_processing
+- path: tools/run_focal.py
+  stage: null
+  function: spatial_processing
+- path: tools/run_terrain.py
+  stage: null
+  function: spatial_processing
+- path: tools/run_zonal.py
+  stage: null
+  function: spatial_processing
+- path: tools/validate_xspatial.py
+  stage: null
+  function: spatial_processing
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: import_xrspatial
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: numba_lowering
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: slope_all_nan
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: aspect_all_minus_one
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: zonal_stats_one_row
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: hillshade_constant
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: degrees_vs_meters
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

@@ -1,0 +1,51 @@
+schema: kimem-profile-0.1
+model: ESMValTool
+ki_dir: <server-root>
+stages: []
+operators: []
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: esmvaltool_esmfmkfile_missing
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: esmvaltool_deprecated_drs_configuration
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: esmvaltool_extract_levels_sample_nan
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: esmvaltool_pypi_esmpy_resolution_failure
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: esmvaltool_old_release_invalid_metadata
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: false
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'dependencies: no influence edges; stage order only'

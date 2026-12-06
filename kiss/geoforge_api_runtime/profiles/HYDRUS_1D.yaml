@@ -1,0 +1,724 @@
+schema: kimem-profile-0.1
+model: HYDRUS-1D
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/build_atmosph.py
+  stage: null
+  function: forcing_prep
+- path: tools/build_drainage.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_heat.py
+  stage: null
+  function: unit_conversion
+- path: tools/build_profile.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_root_uptake.py
+  stage: null
+  function: config_generation
+- path: tools/build_selector.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_solute.py
+  stage: null
+  function: config_generation
+- path: tools/parse_obs_node.py
+  stage: null
+  function: output_processing
+- path: tools/parse_outputs.py
+  stage: null
+  function: output_processing
+- path: tools/quick_validate.py
+  stage: null
+  function: output_processing
+- path: tools/run_hydrus.py
+  stage: null
+  function: config_generation
+- path: tools/water_balance.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: Prec
+  aliases: []
+  label: Prec
+  unit: L/T (e.g. cm/day under default LUnit=cm, TUnit=days)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Time-varying upper-boundary water flux; consumed every time step via SetBC.
+  source_kind: forcing
+- name: rSoil
+  aliases: []
+  label: rSoil
+  unit: L/T
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Demand-side surface evaporation; combined with rRoot to form atmospheric BC.
+  source_kind: forcing
+- name: rRoot
+  aliases: []
+  label: rRoot
+  unit: L/T
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: tTop
+  aliases: []
+  label: tTop
+  unit: deg C
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: cTop / cBot
+  aliases: []
+  label: cTop / cBot
+  unit: M/L^3
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: RH
+  aliases:
+  - LAI
+  label: Meteorological drivers for ET
+  unit: various
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: theta_r, theta_s, alpha, n, Ks, l
+  aliases: []
+  label: theta_r, theta_s, alpha, n, Ks, l
+  unit: (-), (-), 1/L, (-), L/T, (-)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Constitutive relations for Richards' equation; selected via iModel and (when active) iDualPor.
+  source_kind: calibrated
+- name: ParW, iHyst
+  aliases: []
+  label: ParW, iHyst
+  unit: (-)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: TolH, TolTh, MaxIt, dt, dtMin, dtMax, dMul, dMul2, ItMin, ItMax
+  aliases: []
+  label: TolH, TolTh, MaxIt, dt, dtMin, dtMax, dMul, dMul2, ItMin, ItMax
+  unit: L, (-), (-), T, T, T, (-), (-), (-), (-)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: Kd, Nu Freundlich exponent, Henry constant, dispersivity, first-order decay rates, attachment-detachment,
+    two-site sorption fractions
+  aliases: []
+  label: Kd, Nu Freundlich exponent, Henry constant, dispersivity, first-order decay rates, attachment-detachment,
+    two-site sorption fractions
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: b1, b2, b3
+  aliases: []
+  label: b1, b2, b3
+  unit: varies with length/time unit
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: P0
+  aliases:
+  - P2H
+  - P2L
+  - P3
+  label: Feddes piecewise parameters
+  unit: L (heads), L/T (potential rates)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: salt threshold ht, slope Sp
+  aliases: []
+  label: salt threshold ht, slope Sp
+  unit: L (head-equivalent), 1/(M/L^3)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: z
+  aliases: []
+  label: z
+  unit: (-) per node; T, T, L, L, 1/T
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Beta must integrate to 1 over the rooting zone when lSink=t.
+  source_kind: user_provided
+- name: N
+  aliases: []
+  label: N
+  unit: L; (int)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Compile-time max NumNPD=1001 nodes, NMatD=20 materials, NObsD=100 observation nodes.
+  source_kind: user_provided
+- name: z, t=tInit
+  aliases: []
+  label: z, t=tInit
+  unit: L or (-)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: z, t=tInit
+  aliases: []
+  label: z, t=tInit
+  unit: M/L^3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: z, t=tInit
+  aliases: []
+  label: z, t=tInit
+  unit: deg C
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: z
+  aliases: []
+  label: z
+  unit: (-)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Initial snow water equivalent SnowLayer
+  aliases: []
+  label: Initial snow water equivalent SnowLayer
+  unit: L
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: TopInf, lVariabBC, WLayer, KodTop selector
+  aliases: []
+  label: TopInf, lVariabBC, WLayer, KodTop selector
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: hCritA max suction, hCritS max ponding head
+  aliases: []
+  label: hCritA max suction, hCritS max ponding head
+  unit: L
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'hCritA (ATMOSPH.IN column, used only when TopInf=t) is the lowest allowed surface head: HYDRUS sets hCritA=-abs(value)
+    (TIME.FOR SetBC) and switches to hTop=hCritA when hNew(N)<=hCritA (WATFLOW.FOR Shift). hCritA=0 therefore means
+    a floor of 0 cm (saturated surface), which cuts evaporation off at on'
+  source_kind: user_provided
+- name: KodBot, FreeD, SeepF, qGWLF, DrainF, iPosDr
+  aliases: []
+  label: KodBot, FreeD, SeepF, qGWLF, DrainF, iPosDr
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: lWat, lTemp, lChem, lSink, lRoot, lSnow, lVapor, lEnBal, lInverse, lCentrif, iDualPor, iHyst, iModel
+  aliases: []
+  label: lWat, lTemp, lChem, lSink, lRoot, lSnow, lVapor, lEnBal, lInverse, lCentrif, iDualPor, iHyst, iModel
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: MPL
+  aliases: []
+  label: Time discretization controls
+  unit: T
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: LUnit, TUnit, MUnit
+  aliases: []
+  label: LUnit, TUnit, MUnit
+  unit: label
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Dirichlet first-type concentration or Cauchy third-type concentration flux
+  aliases: []
+  label: Dirichlet first-type concentration or Cauchy third-type concentration flux
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: z, t
+  aliases: []
+  label: z, t
+  unit: L (cm under default LUnit)
+  role: output
+  file: NOD_INF.OUT (per TPrint), OBS_NODE.OUT (per time step at selected nodes)
+  metric: nse
+  rank: 4
+- name: z, t
+  aliases: []
+  label: z, t
+  unit: (-) (cm^3 cm^-3)
+  role: output
+  file: NOD_INF.OUT (per TPrint), OBS_NODE.OUT (per time step)
+  metric: nse
+  rank: 1
+- name: z, t
+  aliases: []
+  label: z, t
+  unit: L/T (cm/day under default units)
+  role: output
+  file: NOD_INF.OUT (per TPrint), OBS_NODE.OUT (per time step)
+  metric: nse
+  rank: 5
+- name: boundary fluxes
+  aliases: []
+  label: boundary fluxes
+  unit: L/T
+  role: output
+  file: T_LEVEL.OUT (per time step)
+  metric: nse
+  rank: 6
+- name: sum-vTop, sum-vBot, sum-vRoot, sum-Infil, sum-Evap
+  aliases: []
+  label: sum-vTop, sum-vBot, sum-vRoot, sum-Infil, sum-Evap
+  unit: L
+  role: output
+  file: T_LEVEL.OUT and A_LEVEL.OUT
+  metric: nse
+  rank: 2
+- name: RunOff and sum-RunOff
+  aliases: []
+  label: RunOff and sum-RunOff
+  unit: L/T and L
+  role: output
+  file: T_LEVEL.OUT
+  metric: nse
+  rank: 7
+- name: column water storage
+  aliases: []
+  label: column water storage
+  unit: L
+  role: output
+  file: T_LEVEL.OUT (Volume column); BALANCE.OUT per sub-region
+  metric: nse
+  rank: 8
+- name: z, t
+  aliases: []
+  label: z, t
+  unit: deg C
+  role: output
+  file: NOD_INF.OUT, OBS_NODE.OUT, Meteo.out (when lTemp=t / lMeteo=t)
+  metric: nse
+  rank: 9
+- name: z, t
+  aliases: []
+  label: z, t
+  unit: M/L^3 (user-defined)
+  role: output
+  file: SOLUTE1.OUT ... SOLUTEN.OUT, NOD_INF.OUT C column
+  metric: nse
+  rank: 10
+- name: Sorbed concentration Sorb / Sorb2
+  aliases: []
+  label: Sorbed concentration Sorb / Sorb2
+  unit: M/M (user-defined)
+  role: output
+  file: NOD_INF.OUT or per-species solute file (when reported)
+  metric: pbias
+  rank: 11
+- name: sum-cvTop, sum-cvBot
+  aliases: []
+  label: sum-cvTop, sum-cvBot
+  unit: M/L^2
+  role: output
+  file: SOLUTE*.OUT, A_LEVEL.OUT
+  metric: pbias
+  rank: 12
+- name: WatBalT, WatBalR
+  aliases: []
+  label: WatBalT, WatBalR
+  unit: L; %
+  role: output
+  file: BALANCE.OUT
+  metric: pbias
+  rank: 13
+- name: Sink integrated; sum-vRoot
+  aliases: []
+  label: Sink integrated; sum-vRoot
+  unit: L/T and L
+  role: output
+  file: T_LEVEL.OUT (rRoot, sum-vRoot)
+  metric: nse
+  rank: 14
+- name: SnowLayer
+  aliases: []
+  label: SnowLayer
+  unit: L
+  role: output
+  file: T_LEVEL.OUT SnowLayer column
+  metric: nse
+  rank: 15
+- name: ETcomb
+  aliases: []
+  label: ETcomb
+  unit: L/T
+  role: output
+  file: Meteo.out (when lMeteo=t)
+  metric: nse
+  rank: 3
+decision_handles:
+  FORCING_SOURCE:
+  - LAI
+  - Prec
+  - RH
+  - cTop / cBot
+  - rRoot
+  - rSoil
+  - tTop
+  PARAMETER_SELECTION:
+  - Kd, Nu Freundlich exponent, Henry constant, dispersivity, first-order decay rates, attachment-detachment, two-site
+    sorption fractions
+  - N
+  - P0
+  - P2H
+  - P2L
+  - P3
+  - ParW, iHyst
+  - TolH, TolTh, MaxIt, dt, dtMin, dtMax, dMul, dMul2, ItMin, ItMax
+  - b1, b2, b3
+  - salt threshold ht, slope Sp
+  - theta_r, theta_s, alpha, n, Ks, l
+  - z
+  BOUNDARY_CONDITIONS:
+  - Dirichlet first-type concentration or Cauchy third-type concentration flux
+  - Initial snow water equivalent SnowLayer
+  - KodBot, FreeD, SeepF, qGWLF, DrainF, iPosDr
+  - LUnit, TUnit, MUnit
+  - MPL
+  - TopInf, lVariabBC, WLayer, KodTop selector
+  - hCritA max suction, hCritS max ponding head
+  - lWat, lTemp, lChem, lSink, lRoot, lSnow, lVapor, lEnBal, lInverse, lCentrif, iDualPor, iHyst, iModel
+  - z
+  - z, t=tInit
+dependencies:
+  DT50: []
+failure_patterns:
+- id: unit_mismatch_precip
+  stage: s1_atmospheric_input
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: high
+- id: unit_mismatch_alpha
+  stage: s3_selector_config
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: high
+- id: unit_mismatch_ks
+  stage: s3_selector_config
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: high
+- id: heat_capacity_units
+  stage: s3_selector_config
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: medium
+- id: unit_mismatch_et_columns
+  stage: s1_atmospheric_input
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: tunit_hours_template_24x
+  stage: s3_selector_config
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: unit_mismatch_solute_diffusion
+  stage: s3_selector_config
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: theta_fraction_vs_percent
+  stage: s6_validation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: profile_x_sign_inverted
+  stage: s2_soil_profile
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: maxal_mismatch
+  stage: s1_atmospheric_input
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: fatal error in atmospheric input file
+  severity: high
+- id: missing_atmosph_terminator
+  stage: s1_atmospheric_input
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: high
+- id: tatm_not_monotonic
+  stage: s1_atmospheric_input
+  failure_domain: data_quality
+  root_cause: NUMERICAL
+  regex: atmospheric data are not in chronological order
+  severity: high
+- id: hcrit_a_zero
+  stage: s1_atmospheric_input
+  failure_domain: numerical_instability
+  root_cause: NUMERICAL
+  regex: non-convergence
+  severity: fatal
+- id: hcrit_s_zero
+  stage: s1_atmospheric_input
+  failure_domain: boundary_conditions
+  root_cause: OUTPUT
+  regex: ''
+  severity: medium
+- id: maxal_undercount_silent_truncation
+  stage: s1_atmospheric_input
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: xroot_column_desync
+  stage: s1_atmospheric_input
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: llai_reinterprets_rroot_column
+  stage: s1_atmospheric_input
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: atmosph_column_count_vs_flags
+  stage: s1_atmospheric_input
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: snow_overwrites_prec_rsoil
+  stage: s1_atmospheric_input
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: nan_in_output
+  stage: s2_soil_profile
+  failure_domain: solver
+  root_cause: NUMERICAL
+  regex: null
+  severity: high
+- id: dt_too_small
+  stage: s3_selector_config
+  failure_domain: solver
+  root_cause: NUMERICAL
+  regex: no convergence
+  severity: high
+- id: nmat_too_large
+  stage: s2_soil_profile
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: ierr=4
+  severity: medium
+- id: numnpd_nobsd_compile_limits
+  stage: s2_soil_profile
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: ierr=
+  severity: crash
+- id: beta_zero_dead_roots
+  stage: s2_soil_profile
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: thr_calibration_kills_root_uptake
+  stage: s3_selector_config
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: convh_genmat_sigfpe
+  stage: s3_selector_config
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: WATFLOW.FOR:992
+  severity: fatal
+- id: lown_lowks_preprint_abort
+  stage: s3_selector_config
+  failure_domain: solver
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: crash
+- id: kodbot_unset
+  stage: s3_selector_config
+  failure_domain: boundary_conditions
+  root_cause: INITIALIZATION
+  regex: ''
+  severity: high
+- id: kodbot_flag_overrides_user_value
+  stage: s3_selector_config
+  failure_domain: boundary_conditions
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: atmbc_forces_hcrits_zero
+  stage: s3_selector_config
+  failure_domain: boundary_conditions
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: rroot_only_inside_topinf
+  stage: s3_selector_config
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: rtop_line_desync_topinf_freed
+  stage: s3_selector_config
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Error reading Water Flow Informations
+  severity: crash_or_silent
+- id: missing_kappa_line
+  stage: s3_selector_config
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: medium
+- id: solute_extra_columns
+  stage: s3_selector_config
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: ''
+  severity: high
+- id: tprint_overflow
+  stage: s3_selector_config
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: Number of TPrints exceeds NPD
+  severity: medium
+- id: mpl_tprint_count_desync
+  stage: s3_selector_config
+  failure_domain: parameter_format
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: file_not_found_selector
+  stage: s4_execution
+  failure_domain: path_resolution
+  root_cause: IO_FORMAT
+  regex: status='old'
+  severity: high
+- id: missing_level_01_dir
+  stage: s4_execution
+  failure_domain: path_resolution
+  root_cause: RUNTIME
+  regex: LEVEL_01.DIR
+  severity: high
+- id: obs_node_label_collision
+  stage: s5_output_parsing
+  failure_domain: output_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: tlevel_counter_wrap
+  stage: s5_output_parsing
+  failure_domain: output_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: build_atmosph_silent_zero_et
+  stage: s1_atmospheric_input
+  failure_domain: data_quality
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: out_files_overwritten_between_runs
+  stage: s4_execution
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: ''
+  severity: silent
+- id: template_flags_contradict_quickstart
+  stage: s4_execution
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: hwsd_overclay_surface_sm_damping
+  stage: s6_validation
+  failure_domain: validation
+  root_cause: RUNTIME
+  regex: null
+  severity: degraded
+- id: surface_theta_forcing_capped_r
+  stage: s6_validation
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+calibration:
+  params:
+  - theta_r, theta_s, alpha, n, Ks, l
+  - ParW, iHyst
+  - Kd, Nu Freundlich exponent, Henry constant, dispersivity, first-order decay rates, attachment-detachment, two-site
+    sorption fractions
+  - b1, b2, b3
+  - P0
+  - salt threshold ht, slope Sp
+  targets:
+  - z, t
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'failure_patterns: 1 regex(es) did not compile and are left out'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

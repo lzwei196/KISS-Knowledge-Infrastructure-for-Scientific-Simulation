@@ -1,0 +1,646 @@
+schema: kimem-profile-0.1
+model: MyLake_pub
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/build_forcing_csv.py
+  stage: null
+  function: forcing_prep
+- path: tools/build_init_profile.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_para.py
+  stage: null
+  function: parameter_estimation
+- path: tools/compute_ice_dates.py
+  stage: null
+  function: other
+- path: tools/compute_thermocline.py
+  stage: null
+  function: output_processing
+- path: tools/extract_profile.py
+  stage: null
+  function: output_processing
+- path: tools/parse_outputs.py
+  stage: null
+  function: output_processing
+- path: tools/run_mylake.py
+  stage: null
+  function: parameter_estimation
+- path: tools/validate_outputs.py
+  stage: null
+  function: forcing_prep
+- path: tools/xls_to_mat.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: Global radiation
+  aliases: []
+  label: Global radiation
+  unit: MJ m-2 d-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: when absent, shortwave is reconstructed from an empirical, site-fitted atmospheric transmissivity relation
+  source_kind: forcing
+- name: Cloud cover
+  aliases: []
+  label: Cloud cover
+  unit: fraction 0-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: 2 m
+  aliases: []
+  label: 2 m
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: also classifies precipitation as snow when daily mean < -1 degC
+  source_kind: forcing
+- name: 2 m
+  aliases: []
+  label: 2 m
+  unit: '%'
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: feeds the sensible+latent heat flux (Air-Sea bulk-transfer routine hfbulktc_speed)
+  source_kind: forcing
+- name: Air pressure
+  aliases: []
+  label: Air pressure
+  unit: hPa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: 10 m
+  aliases: []
+  label: 10 m
+  unit: m s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: drives wind stress and TKE-based mixed-layer deepening
+  source_kind: forcing
+- name: Precipitation
+  aliases: []
+  label: Precipitation
+  unit: mm d-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: Inflow volume
+  aliases: []
+  label: Inflow volume
+  unit: m3 d-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: inserted at the neutral-density depth, not deeper than zmax/2
+  source_kind: forcing
+- name: Inflow temperature
+  aliases: []
+  label: Inflow temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: NaN means inflow mixes into the topmost layer
+  source_kind: forcing
+- name: chlorophyll-a, suspended inorganic matter, total P, dissolved organic P
+  aliases: []
+  label: chlorophyll-a, suspended inorganic matter, total P, dissolved organic P
+  unit: mg m-3 / kg m-3 / mg m-3 / mg m-3
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: dz vertical grid length
+  aliases: []
+  label: dz vertical grid length
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: open-water / ice-covered
+  aliases: []
+  label: open-water / ice-covered
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: NaN values fall back to a Hondzo-Stefan default parameterisation
+  source_kind: calibrated
+- name: Brunt-Vaisala
+  aliases: []
+  label: Brunt-Vaisala
+  unit: s-2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Wstr wind sheltering coefficient
+  aliases: []
+  label: Wstr wind sheltering coefficient
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: NaN falls back to an Ellis et al. (1991) area-based default
+  source_kind: calibrated
+- name: lake latitude / longitude
+  aliases: []
+  label: lake latitude / longitude
+  unit: decimal degrees
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: albedo of ice / snow
+  aliases: []
+  label: albedo of ice / snow
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: fPAR fraction of PAR of total shortwave
+  aliases: []
+  label: fPAR fraction of PAR of total shortwave
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: beta / beta2 optical cross sections
+  aliases: []
+  label: beta / beta2 optical cross sections
+  unit: m2 mg-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: PAR
+  aliases: []
+  label: PAR attenuation coefficients for ice / snow
+  unit: m-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: non-PAR water extinction coefficient
+  aliases: []
+  label: non-PAR water extinction coefficient
+  unit: m-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: sediment solids volume fraction
+  aliases: []
+  label: sediment solids volume fraction
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: resuspension rates
+  aliases: []
+  label: resuspension rates
+  unit: m d-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Hsed active sediment layer depth
+  aliases: []
+  label: Hsed active sediment layer depth
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Langmuir isotherm Psat / Fmax
+  aliases: []
+  label: Langmuir isotherm Psat / Fmax
+  unit: mg m-3 / mg kg-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: PIM
+  aliases: []
+  label: settling speeds ws
+  unit: m d-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: 'Chl-a : P'
+  aliases: []
+  label: 'Chl-a : P'
+  unit: mg Chl a (mg P)-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: phytoplankton growth / death rates m20, mu20
+  aliases: []
+  label: phytoplankton growth / death rates m20, mu20
+  unit: d-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: P0
+  aliases: []
+  label: P0 phosphorus half-saturation constant
+  unit: mg m-3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Isc*
+  aliases: []
+  label: Isc*
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: 'bathymetry: depth levels and horizontal areas'
+  aliases: []
+  label: 'bathymetry: depth levels and horizontal areas'
+  unit: m / m2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: first/last depth must be 0 and lake maximum depth (a multiple of dz); first/last area must be surface area
+    and 0
+  source_kind: user_provided
+- name: initial temperature profile
+  aliases: []
+  label: initial temperature profile
+  unit: degC
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: s
+  aliases: []
+  label: s
+  unit: mg m-3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial suspended inorganic matter profile
+  aliases: []
+  label: initial suspended inorganic matter profile
+  unit: kg m-3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial total phosphorus profile
+  aliases: []
+  label: initial total phosphorus profile
+  unit: mg m-3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial dissolved organic phosphorus profile
+  aliases: []
+  label: initial dissolved organic phosphorus profile
+  unit: mg m-3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: organic / inorganic
+  aliases: []
+  label: organic / inorganic
+  unit: mg kg-1 / -
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial total ice thickness
+  aliases: []
+  label: initial total ice thickness
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial snow thickness
+  aliases: []
+  label: initial snow thickness
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: snow_compaction_switch
+  aliases: []
+  label: snow_compaction_switch
+  unit: 0/1
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: structural; enables snow compaction / Yen conductivity path
+  source_kind: default
+- name: river_inflow_switch
+  aliases: []
+  label: river_inflow_switch
+  unit: 0/1
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: structural; toggles density-based inflow insertion
+  source_kind: default
+- name: sediment_heatflux_switch
+  aliases: []
+  label: sediment_heatflux_switch
+  unit: 0/1
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: structural; when 0 the sediment-water heat flux output is identically zero
+  source_kind: default
+- name: selfshading_switch
+  aliases: []
+  label: selfshading_switch
+  unit: 0/1
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: structural; chlorophyll self-shading in the light attenuation
+  source_kind: default
+- name: tracer_switch
+  aliases: []
+  label: tracer_switch
+  unit: 0/1
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: structural; passive tracer transport
+  source_kind: default
+- name: water_temperature
+  aliases: []
+  label: water_temperature
+  unit: degC
+  role: output
+  file: solvemodel_v12 output struct (Tzt)
+  metric: NSE
+  rank: 1
+- name: ice_thickness
+  aliases: []
+  label: ice_thickness
+  unit: m
+  role: output
+  file: solvemodel_v12 ice info output (His)
+  metric: NSE
+  rank: 2
+- name: snow_thickness
+  aliases: []
+  label: snow_thickness
+  unit: m
+  role: output
+  file: solvemodel_v12 ice info output (His)
+  metric: nRMSE
+  rank: 3
+- name: dissolved_inorganic_phosphorus
+  aliases: []
+  label: dissolved_inorganic_phosphorus
+  unit: mg m-3
+  role: output
+  file: solvemodel_v12 output struct (Pzt / PPzt)
+  metric: PBIAS
+  rank: 4
+- name: chlorophyll_a
+  aliases: []
+  label: chlorophyll_a
+  unit: mg m-3
+  role: output
+  file: solvemodel_v12 output struct (Chlzt)
+  metric: PBIAS
+  rank: 5
+- name: suspended_inorganic_matter
+  aliases: []
+  label: suspended_inorganic_matter
+  unit: kg m-3
+  role: output
+  file: solvemodel_v12 output struct (Szt)
+  metric: PBIAS
+  rank: 6
+decision_handles:
+  FORCING_SOURCE:
+  - 10 m
+  - 2 m
+  - Air pressure
+  - Cloud cover
+  - Global radiation
+  - Inflow temperature
+  - Inflow volume
+  - Precipitation
+  - chlorophyll-a, suspended inorganic matter, total P, dissolved organic P
+  PARAMETER_SELECTION:
+  - Brunt-Vaisala
+  - 'Chl-a : P'
+  - Hsed active sediment layer depth
+  - Isc*
+  - Langmuir isotherm Psat / Fmax
+  - P0
+  - PAR
+  - PIM
+  - Wstr wind sheltering coefficient
+  - albedo of ice / snow
+  - 'bathymetry: depth levels and horizontal areas'
+  - beta / beta2 optical cross sections
+  - dz vertical grid length
+  - fPAR fraction of PAR of total shortwave
+  - lake latitude / longitude
+  - non-PAR water extinction coefficient
+  - open-water / ice-covered
+  - phytoplankton growth / death rates m20, mu20
+  - resuspension rates
+  - sediment solids volume fraction
+  BOUNDARY_CONDITIONS:
+  - initial dissolved organic phosphorus profile
+  - initial snow thickness
+  - initial suspended inorganic matter profile
+  - initial temperature profile
+  - initial total ice thickness
+  - initial total phosphorus profile
+  - organic / inorganic
+  - river_inflow_switch
+  - s
+  - sediment_heatflux_switch
+  - selfshading_switch
+  - snow_compaction_switch
+  - tracer_switch
+dependencies: {}
+failure_patterns:
+- id: xlsread-undefined
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: io-pkg-install-fails
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: tp-invariant-violated
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ice-flips-near-freezing
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: negative-chla-or-P
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: polar-night-divbyzero
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pressure-in-pa
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: global-rad-in-w-per-m2
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: rh-as-fraction
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: az-must-end-zero
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: bathymetry-not-monotonic
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: forcing-all-nan
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: forcing-date-gap
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ice-thickness-mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: heatflux-closure-fail
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: max-depth-vs-deepest-obs
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: pzt-vs-tp-confusion
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: czt-is-second-chl-pool
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: solver-timeout
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: vansjo-paths-windows
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+calibration:
+  params:
+  - open-water / ice-covered
+  - Brunt-Vaisala
+  - Wstr wind sheltering coefficient
+  - albedo of ice / snow
+  - fPAR fraction of PAR of total shortwave
+  - beta / beta2 optical cross sections
+  - PAR
+  - non-PAR water extinction coefficient
+  - sediment solids volume fraction
+  - resuspension rates
+  - Hsed active sediment layer depth
+  - Langmuir isotherm Psat / Fmax
+  - PIM
+  - 'Chl-a : P'
+  - phytoplankton growth / death rates m20, mu20
+  - P0
+  - Isc*
+  targets:
+  - water_temperature
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

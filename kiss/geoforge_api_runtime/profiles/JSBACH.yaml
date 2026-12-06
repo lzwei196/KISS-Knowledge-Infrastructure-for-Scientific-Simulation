@@ -1,0 +1,519 @@
+schema: kimem-profile-0.1
+model: JSBACH
+ki_dir: <server-root>
+stages:
+- s0_preflight
+- s1_forcing
+- s2_configuration
+- s3_parameterization
+- s4_validation
+operators:
+- path: tools/run_model.py
+  stage: null
+  function: forcing_prep
+- path: tools/s1_prepare_forcing.py
+  stage: s1_forcing
+  function: forcing_prep
+- path: tools/s2_patch_configuration.py
+  stage: s2_configuration
+  function: config_generation
+- path: tools/s3_parameterize_site.py
+  stage: s3_parameterization
+  function: parameter_estimation
+- path: tools/s4_parse_outputs.py
+  stage: s4_validation
+  function: output_processing
+tracked_vars:
+- name: rain + snow
+  aliases: []
+  label: rain + snow
+  unit: kg m-2 s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: partitioned into rain/snow; drives canopy interception, snowpack, infiltration and runoff
+  source_kind: forcing
+- name: Near-surface air temperature
+  aliases: []
+  label: Near-surface air temperature
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: Downward shortwave radiation
+  aliases: []
+  label: Downward shortwave radiation
+  unit: W m-2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: PAR fraction drives layered photosynthesis via RAD
+  source_kind: forcing
+- name: Downward longwave radiation
+  aliases: []
+  label: Downward longwave radiation
+  unit: W m-2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: Near-surface specific humidity
+  aliases: []
+  label: Near-surface specific humidity
+  unit: kg kg-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: Surface pressure
+  aliases: []
+  label: Surface pressure
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: Wind speed
+  aliases: []
+  label: Wind speed
+  unit: m s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: drives turbulent exchange (TURB)
+  source_kind: forcing
+- name: Atmospheric CO2 concentration
+  aliases: []
+  label: Atmospheric CO2 concentration
+  unit: mol mol-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: drives Farquhar/Collatz assimilation; absent or constant CO2 biases GPP/NPP trends
+  source_kind: forcing
+- name: vol_field_cap, vol_p_wilt, vol_porosity, vol_wres, pore_size_index, Clapp-Hornberger bclapp, hyd_cond_sat,
+    matric_pot
+  aliases: []
+  label: vol_field_cap, vol_p_wilt, vol_porosity, vol_wres, pore_size_index, Clapp-Hornberger bclapp, hyd_cond_sat,
+    matric_pot
+  unit: m3 m-3 / m s-1 / m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: describe the substrate; static within a run
+  source_kind: dataset_lookup
+- name: sand_sl, silt_sl, clay_sl, fract_org_sl, bulk_dens_sl
+  aliases: []
+  label: sand_sl, silt_sl, clay_sl, fract_org_sl, bulk_dens_sl
+  unit: fraction / kg m-3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: PFT
+  aliases: []
+  label: ~11 PFTs
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: PFT
+  aliases: []
+  label: PFT phenology heat-sum / growth-phase thresholds
+  unit: degree-day / dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: wilting-point reference
+  aliases: []
+  label: wilting-point reference
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: per PFT
+  aliases: []
+  label: per PFT
+  unit: mol CO2 m-2 s-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: sets photosynthetic capacity
+  source_kind: calibrated
+- name: ARNO
+  aliases: []
+  label: Orographic standard deviation / steepness
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: soil_depth_sl, num_sl_above_bedrock
+  aliases: []
+  label: soil_depth_sl, num_sl_above_bedrock
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: wtr_soil_sl, ice_soil_sl
+  aliases: []
+  label: wtr_soil_sl, ice_soil_sl
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: t_soil_sl
+  aliases: []
+  label: t_soil_sl
+  unit: K
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: weq_snow, snow_depth_sl, t_snow
+  aliases: []
+  label: weq_snow, snow_depth_sl, t_snow
+  unit: m / K
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: green / woody / reserve, litter, soil C
+  aliases: []
+  label: green / woody / reserve, litter, soil C
+  unit: mol C m-2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: LAI
+  aliases: []
+  label: Leaf area index
+  unit: m2 m-2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: standalone offline vs coupled online in ICON-ESM/MPI-ESM
+  aliases: []
+  label: standalone offline vs coupled online in ICON-ESM/MPI-ESM
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'structural: selects whether meteorology is prescribed or exchanged with the atmosphere'
+  source_kind: user_provided
+- name: standard ASSIMI-PHENO-CARBON chain vs QUINCY C-N-P stack
+  aliases: []
+  label: standard ASSIMI-PHENO-CARBON chain vs QUINCY C-N-P stack
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'structural: selects the biogeochemistry stack; changes emitted pools and outputs'
+  source_kind: user_provided
+- name: ALCC
+  aliases:
+  - FLCC
+  - WLCC
+  - NLCC
+  label: Land-use / land-cover-change scenario
+  unit: fraction-transition maps
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: nitrogen cycle, dynamic vegetation, disturbance
+  aliases: []
+  label: nitrogen cycle, dynamic vegetation, disturbance
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: structural
+  source_kind: user_provided
+- name: output_*_group flags
+  aliases: []
+  label: output_*_group flags
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: selects which Add_var variables are written to NetCDF
+  source_kind: user_provided
+- name: evapotranspiration
+  aliases: []
+  label: evapotranspiration
+  unit: kg m-2 s-1
+  role: output
+  file: NetCDF land output (Add_var via mo_jsb_io_netcdf)
+  metric: null
+  rank: 4
+- name: turbulent heat fluxes
+  aliases: []
+  label: turbulent heat fluxes
+  unit: W m-2
+  role: output
+  file: NetCDF land output
+  metric: null
+  rank: 3
+- name: GPP
+  aliases: []
+  label: gross_assimilation
+  unit: mol CO2 m-2 s-1
+  role: output
+  file: NetCDF land output
+  metric: null
+  rank: 1
+- name: discharge / discharge_ocean
+  aliases: []
+  label: discharge / discharge_ocean
+  unit: m3 s-1
+  role: output
+  file: NetCDF land output (HD)
+  metric: null
+  rank: 6
+- name: root-zone / layer soil moisture
+  aliases: []
+  label: root-zone / layer soil moisture
+  unit: m (convertible to m3 m-3)
+  role: output
+  file: NetCDF land output (HYDRO)
+  metric: null
+  rank: 8
+- name: soil temperature
+  aliases: []
+  label: soil temperature
+  unit: K
+  role: output
+  file: NetCDF land output (SSE)
+  metric: null
+  rank: 7
+- name: leaf area index
+  aliases: []
+  label: leaf area index
+  unit: m2 m-2
+  role: output
+  file: NetCDF land output (PHENO)
+  metric: null
+  rank: 5
+- name: NEE
+  aliases:
+  - NBP
+  label: net land carbon flux
+  unit: mol CO2 m-2 s-1
+  role: output
+  file: NetCDF land output (CARBON / QUINCY)
+  metric: null
+  rank: 2
+- name: snow water equivalent / depth
+  aliases: []
+  label: snow water equivalent / depth
+  unit: m water-eq / m
+  role: output
+  file: NetCDF land output (HYDRO/SSE)
+  metric: null
+  rank: 9
+decision_handles:
+  FORCING_SOURCE:
+  - Atmospheric CO2 concentration
+  - Downward longwave radiation
+  - Downward shortwave radiation
+  - Near-surface air temperature
+  - Near-surface specific humidity
+  - Surface pressure
+  - Wind speed
+  - rain + snow
+  PARAMETER_SELECTION:
+  - ARNO
+  - PFT
+  - per PFT
+  - sand_sl, silt_sl, clay_sl, fract_org_sl, bulk_dens_sl
+  - soil_depth_sl, num_sl_above_bedrock
+  - vol_field_cap, vol_p_wilt, vol_porosity, vol_wres, pore_size_index, Clapp-Hornberger bclapp, hyd_cond_sat, matric_pot
+  - wilting-point reference
+  BOUNDARY_CONDITIONS:
+  - ALCC
+  - FLCC
+  - LAI
+  - NLCC
+  - WLCC
+  - green / woody / reserve, litter, soil C
+  - output_*_group flags
+  - standalone offline vs coupled online in ICON-ESM/MPI-ESM
+  - standard ASSIMI-PHENO-CARBON chain vs QUINCY C-N-P stack
+  - t_soil_sl
+  - weq_snow, snow_depth_sl, t_snow
+  - wtr_soil_sl, ice_soil_sl
+  PHYSICS_OPTIONS:
+  - nitrogen cycle, dynamic vegetation, disturbance
+dependencies:
+  YASSO: []
+  Q10: []
+  CBALANCE: []
+failure_patterns:
+- id: dt_001
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_002
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_003
+  stage: s4_validation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s4_validation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_005
+  stage: s4_validation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: s4_validation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: s4_validation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s4_validation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s4_validation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_011
+  stage: s4_validation
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s4_validation
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: warning
+- id: dt_013
+  stage: s0_preflight
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_014
+  stage: s0_preflight
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_015
+  stage: s2_configuration
+  failure_domain: configuration
+  root_cause: UNIT
+  regex: null
+  severity: degraded
+- id: dt_016
+  stage: s2_configuration
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: s3_parameterization
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: degraded
+- id: dt_019
+  stage: s3_parameterization
+  failure_domain: grid_coupling
+  root_cause: OUTPUT
+  regex: null
+  severity: degraded
+- id: dt_020
+  stage: s4_validation
+  failure_domain: validation
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_021
+  stage: s4_validation
+  failure_domain: grid_coupling
+  root_cause: SPATIAL
+  regex: null
+  severity: silent
+- id: dt_022
+  stage: s4_validation
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: warning
+- id: restored_213026_00
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+calibration:
+  params:
+  - PFT
+  - wilting-point reference
+  - per PFT
+  targets:
+  - GPP
+  case_id: null
+  dup_tol: 0.01
+open_choices:
+- ALCC
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

@@ -1,0 +1,166 @@
+schema: kimem-profile-0.1
+model: hydrocraft-zarr
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/_zarr_common.py
+  stage: null
+  function: other
+- path: tools/consolidate.py
+  stage: null
+  function: output_processing
+- path: tools/convert_store.py
+  stage: null
+  function: output_processing
+- path: tools/create_array.py
+  stage: null
+  function: config_generation
+- path: tools/create_hierarchy.py
+  stage: null
+  function: unit_conversion
+- path: tools/migrate_format.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/read_array.py
+  stage: null
+  function: output_processing
+- path: tools/run_zarr.py
+  stage: null
+  function: output_processing
+- path: tools/set_attributes.py
+  stage: null
+  function: forcing_prep
+- path: tools/set_codecs.py
+  stage: null
+  function: parameter_estimation
+- path: tools/write_array.py
+  stage: null
+  function: output_processing
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: cli_missing_typer
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: numcodecs_v3_warning
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: sharding_chunk_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: zip_store_close
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: codec_order_invalid
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: unknown_codec_name
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: object_dtype_v3
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: zip_store_already_exists
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: local_store_contains_group
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: consolidated_outdated
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: consolidate_on_array_store
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: attrs_non_json
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: scale_offset_missing_dtype
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: zip_append_corrupts
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: fsspec_missing
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: migration_dry_run_first
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: chunks_auto_many_files
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: read_returns_ndarray
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

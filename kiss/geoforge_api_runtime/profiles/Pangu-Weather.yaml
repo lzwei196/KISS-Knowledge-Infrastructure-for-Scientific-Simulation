@@ -1,0 +1,377 @@
+schema: kimem-profile-0.1
+model: Pangu-Weather
+ki_dir: <server-root>
+stages:
+- s1_download_onnx_checkpoint
+- s2_ingest_ecmwf_grib
+- s3_convert_grib_to_npy
+- s4_run_24h_onnx_inference
+- s5_sanity_check_outputs
+- s6_compare_vs_era5_ifs_analysis
+- s7_iterative_multiday_forecast
+operators:
+- path: tools/validate_pangu_artifacts.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: trained 3DEST network weights
+  aliases: []
+  label: trained 3DEST network weights
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: trained end-to-end on 39 yr of ERA5 (1979-2017); not caller-supplied and not human-readable
+  source_kind: calibrated
+- name: land_mask, soil_type, topography
+  aliases: []
+  label: land_mask, soil_type, topography
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: invisible to the caller; the ONNX input contract exposes only the 4 surface variables
+  source_kind: default
+- name: mean/std
+  aliases: []
+  label: mean/std
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: Z geopotential
+  aliases: []
+  label: Z geopotential
+  unit: m2 s-2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: MUST be geopotential (m2 s-2 = geopotential-height[m] * 9.80665), NOT geopotential height; expect ~1.0e3
+    at 1000 hPa, ~5.5e4 at 500 hPa, ~2.0e5 at 50 hPa
+  source_kind: user_provided
+- name: Q specific humidity
+  aliases: []
+  label: Q specific humidity
+  unit: kg kg-1
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: MUST be specific humidity q, NOT relative humidity r
+  source_kind: user_provided
+- name: T temperature
+  aliases: []
+  label: T temperature
+  unit: K
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: U zonal wind
+  aliases: []
+  label: U zonal wind
+  unit: m s-1
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: V meridional wind
+  aliases: []
+  label: V meridional wind
+  unit: m s-1
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: MSLP
+  aliases: []
+  label: MSLP mean sea-level pressure
+  unit: Pa
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: U10
+  aliases: []
+  label: U10 10 m zonal wind
+  unit: m s-1
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: V10
+  aliases: []
+  label: V10 10 m meridional wind
+  unit: m s-1
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: T2M
+  aliases: []
+  label: T2M 2 m temperature
+  unit: K
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: checkpoint lead-time selection
+  aliases: []
+  label: checkpoint lead-time selection
+  unit: h
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: one forward pass advances the entire global state by the selected lead time
+  source_kind: user_provided
+- name: hierarchical greedy temporal aggregation
+  aliases: []
+  label: hierarchical greedy temporal aggregation
+  unit: dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: required for multi-day forecasts to limit error accumulation vs naive single-checkpoint chaining
+  source_kind: user_provided
+- name: Z geopotential
+  aliases: []
+  label: Z geopotential
+  unit: m2 s-2
+  role: output
+  file: output_upper.npy
+  metric: RMSE
+  rank: 1
+- name: T temperature
+  aliases: []
+  label: T temperature
+  unit: K
+  role: output
+  file: output_upper.npy
+  metric: RMSE
+  rank: 2
+- name: Q specific humidity
+  aliases: []
+  label: Q specific humidity
+  unit: kg kg-1
+  role: output
+  file: output_upper.npy
+  metric: RMSE
+  rank: 7
+- name: U zonal wind
+  aliases: []
+  label: U zonal wind
+  unit: m s-1
+  role: output
+  file: output_upper.npy
+  metric: RMSE
+  rank: 8
+- name: V meridional wind
+  aliases: []
+  label: V meridional wind
+  unit: m s-1
+  role: output
+  file: output_upper.npy
+  metric: RMSE
+  rank: 9
+- name: MSLP
+  aliases: []
+  label: MSLP mean sea-level pressure
+  unit: Pa
+  role: output
+  file: output_surface.npy
+  metric: RMSE
+  rank: 6
+- name: U10
+  aliases: []
+  label: U10 10 m zonal wind
+  unit: m s-1
+  role: output
+  file: output_surface.npy
+  metric: RMSE
+  rank: 4
+- name: V10
+  aliases: []
+  label: V10 10 m meridional wind
+  unit: m s-1
+  role: output
+  file: output_surface.npy
+  metric: RMSE
+  rank: 5
+- name: T2M
+  aliases: []
+  label: T2M 2 m temperature
+  unit: K
+  role: output
+  file: output_surface.npy
+  metric: RMSE
+  rank: 3
+decision_handles:
+  PARAMETER_SELECTION:
+  - land_mask, soil_type, topography
+  - mean/std
+  - trained 3DEST network weights
+  BOUNDARY_CONDITIONS:
+  - MSLP
+  - Q specific humidity
+  - T temperature
+  - T2M
+  - U zonal wind
+  - U10
+  - V meridional wind
+  - V10
+  - Z geopotential
+  - checkpoint lead-time selection
+  - hierarchical greedy temporal aggregation
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s4_run_24h_onnx_inference
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s3_convert_grib_to_npy
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_003
+  stage: s3_convert_grib_to_npy
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s3_convert_grib_to_npy
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_005
+  stage: s3_convert_grib_to_npy
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: s3_convert_grib_to_npy
+  failure_domain: grid_coupling
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: s3_convert_grib_to_npy
+  failure_domain: grid_coupling
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s3_convert_grib_to_npy
+  failure_domain: initial_conditions
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s3_convert_grib_to_npy
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s3_convert_grib_to_npy
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s2_ingest_ecmwf_grib
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_012
+  stage: s4_run_24h_onnx_inference
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_013
+  stage: s1_download_onnx_checkpoint
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_014
+  stage: s4_run_24h_onnx_inference
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_015
+  stage: s4_run_24h_onnx_inference
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_016
+  stage: s4_run_24h_onnx_inference
+  failure_domain: validation
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_017
+  stage: s5_sanity_check_outputs
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: warning
+- id: dt_018
+  stage: s5_sanity_check_outputs
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_019
+  stage: s7_iterative_multiday_forecast
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_020
+  stage: s2_ingest_ecmwf_grib
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: degraded
+- id: dt_021
+  stage: s4_run_24h_onnx_inference
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dtype
+  stage: s3_convert_grib_to_npy
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+calibration:
+  params:
+  - trained 3DEST network weights
+  targets:
+  - Z geopotential
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

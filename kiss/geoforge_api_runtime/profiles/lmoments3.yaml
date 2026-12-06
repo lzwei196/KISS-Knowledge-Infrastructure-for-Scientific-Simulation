@@ -1,0 +1,165 @@
+schema: kimem-profile-0.1
+model: hydrocraft-lmoments3-frequency
+ki_dir: <server-root>
+stages:
+- s0_sample_preparation
+- s1_lmoment_estimation
+- s2_distribution_fitting
+- s3_frequency_analysis
+- s4_goodness_of_fit
+operators:
+- path: tools/compute_quantiles.py
+  stage: null
+  function: validation
+- path: tools/distribution_lmoments.py
+  stage: null
+  function: unit_conversion
+- path: tools/estimate_lmoments.py
+  stage: null
+  function: unit_conversion
+- path: tools/fit_distribution.py
+  stage: null
+  function: parameter_estimation
+- path: tools/goodness_of_fit.py
+  stage: null
+  function: validation
+- path: tools/lmoment_ratio_diagram.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_results.py
+  stage: null
+  function: output_processing
+- path: tools/prepare_sample.py
+  stage: null
+  function: unit_conversion
+- path: tools/random_sample.py
+  stage: null
+  function: validation
+- path: tools/run_lmoments.py
+  stage: null
+  function: parameter_estimation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: T01_versioneer_build_fail
+  stage: install
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: T02_frozen_pdf_attributeerror
+  stage: s3_frequency_analysis
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: T03_gev_gpa_sign_flip
+  stage: s2_distribution_fitting
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: T04_ratio_unit_label
+  stage: s1_lmoment_estimation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: T05_lmom_vs_lmom_ratios
+  stage: s2_distribution_fitting
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: T06_return_period_probability
+  stage: s3_frequency_analysis
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: T07_too_few_data_points
+  stage: s2_distribution_fitting
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: T08_insufficient_length_nmom
+  stage: s1_lmoment_estimation
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: T09_constant_sample
+  stage: s0_sample_preparation
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: T10_lmoments_invalid_region
+  stage: s2_distribution_fitting
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: T11_returned_valueerror_object
+  stage: s2_distribution_fitting
+  failure_domain: silent_error
+  root_cause: PARAMETER
+  regex: null
+  severity: silent
+- id: T12_gam_loc_zero
+  stage: s2_distribution_fitting
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: T13_nmom_too_large
+  stage: s2_distribution_fitting
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: T14_wakeby_runtimewarning
+  stage: s4_goodness_of_fit
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: T15_non_numeric_input
+  stage: s0_sample_preparation
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: T16_module_not_found
+  stage: install
+  failure_domain: path_resolution
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: T17_aicc_small_sample_blowup
+  stage: s4_goodness_of_fit
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: T18_wrong_distribution_extrapolation
+  stage: s3_frequency_analysis
+  failure_domain: silent_error
+  root_cause: NUMERICAL
+  regex: null
+  severity: silent
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

@@ -1,0 +1,169 @@
+schema: kimem-profile-0.1
+model: pyam
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/_common.py
+  stage: null
+  function: output_processing
+- path: tools/aggregate_regions.py
+  stage: null
+  function: output_processing
+- path: tools/aggregate_variables.py
+  stage: null
+  function: output_processing
+- path: tools/arithmetic_ops.py
+  stage: null
+  function: output_processing
+- path: tools/convert_units.py
+  stage: null
+  function: unit_conversion
+- path: tools/export_data.py
+  stage: null
+  function: output_processing
+- path: tools/filter_data.py
+  stage: null
+  function: output_processing
+- path: tools/interpolate_timeseries.py
+  stage: null
+  function: output_processing
+- path: tools/load_data.py
+  stage: null
+  function: unit_conversion
+- path: tools/normalize_timeseries.py
+  stage: null
+  function: output_processing
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/plot_timeseries.py
+  stage: null
+  function: output_processing
+- path: tools/read_external.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_pipeline.py
+  stage: null
+  function: unit_conversion
+- path: tools/validate_data.py
+  stage: null
+  function: output_processing
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: pyam_import_fail
+  stage: null
+  failure_domain: null
+  root_cause: PLATFORM
+  regex: null
+  severity: null
+- id: iamc_missing_column
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: unit_dimensionality
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: unit_typo_no_space
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: filter_empty
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: filter_year_no_match
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: level_off_by_one
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: aggregate_components_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: temperature_sum_meaningless
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: normalize_div_zero
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: empty_world_aggregate
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: matplotlib_no_display
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: netcdf_missing_dep
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: external_db_offline
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: variable_path_case
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ixmp4_dependency
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: growth_rate_subannual
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

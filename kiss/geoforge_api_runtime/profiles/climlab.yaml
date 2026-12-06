@@ -1,0 +1,586 @@
+schema: kimem-profile-0.1
+model: climlab
+ki_dir: <server-root>
+stages:
+- s1_environment_setup
+- s2_state_and_domains
+- s3_model_assembly
+- s4_ebm_and_dynamics
+- s5_insolation_orbital
+- s6_execution_equilibrium
+- s7_output_parsing_validation
+operators:
+- path: tools/build_ebm.py
+  stage: null
+  function: validation
+- path: tools/build_rcm.py
+  stage: null
+  function: config_generation
+- path: tools/build_state.py
+  stage: null
+  function: forcing_prep
+- path: tools/climlab_env.py
+  stage: null
+  function: other
+- path: tools/compute_insolation.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_output.py
+  stage: null
+  function: validation
+- path: tools/run_co2_sensitivity.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_model.py
+  stage: null
+  function: output_processing
+- path: tools/validate_energy_balance.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: solar constant S0
+  aliases: []
+  label: solar constant S0
+  unit: W m-2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Trenberth & Fasullo (2012) value, not the more common 1361/1367; inherited by every insolation process.
+  source_kind: user_provided
+- name: prescribed column insolation Q
+  aliases: []
+  label: prescribed column insolation Q
+  unit: W m-2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Column models represent global, time averages with constant insolation unless a latitude/season-aware insolation
+    process is substituted. FixedInsolation defaults to S0/4 while every other insolation class defaults to full
+    S0 - an easy factor-of-4 confusion.
+  source_kind: user_provided
+- name: eccentricity, obliquity, longitude of perihelion
+  aliases: []
+  label: eccentricity, obliquity, longitude of perihelion
+  unit: dimensionless / degrees
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: 'Daily/annual-mean insolation S(lat, day) is computed internally from these. Day convention: day_type=1
+    counts days since Jan 1 in a 365.2422-day year (June solstice ~172.5); day_type=2 interprets day as solar longitude
+    (orbit-independent, preferred for paleo fixed seasons).'
+  source_kind: dataset_lookup
+- name: CH4
+  aliases:
+  - N2O
+  - O3
+  - H2O
+  label: greenhouse-gas concentrations
+  unit: mol mol-1 (volume mixing ratio)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: 'Values are mol/mol, NOT ppm: doubled CO2 is 696e-6. Defaults: CO2 348e-6 (RRTMG) / 380e-6 uniform (band
+    model); O3 zero unless a profile is supplied.'
+  source_kind: user_provided
+- name: externally prescribed state-variable tendencies
+  aliases: []
+  label: externally prescribed state-variable tendencies
+  unit: state-unit s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Used e.g. to prescribe atmospheric heat-transport convergence into a column.
+  source_kind: user_provided
+- name: grey-gas longwave absorption coefficient abs_coeff
+  aliases: []
+  label: grey-gas longwave absorption coefficient abs_coeff
+  unit: m2 kg-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Sets per-layer absorptivity from layer pressure thickness; the single greenhouse lever of the grey model.
+    Default under-greenhouses Earth (~280 K equilibrium). Grey-model shortwave absorptivity is zero (SW-transparent
+    atmosphere).
+  source_kind: default
+- name: linearized OLR coefficients A, B
+  aliases: []
+  label: linearized OLR coefficients A, B
+  unit: W m-2 (A); W m-2 degC-1 (B)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: OLR = A + B*T with T in degrees CELSIUS; A=210 is calibrated for degC, Kelvin input yields OLR ~780 W m-2
+    and a frozen model. Standalone AplusBT class default is A=200; the EBM overrides it to 210. Boltzmann variant
+    uses emissivity eps and transmissivity tau instead.
+  source_kind: default
+- name: meridional thermal diffusivity D
+  aliases: []
+  label: meridional thermal diffusivity D
+  unit: W m-2 degC-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Same units as B, NOT a kinematic diffusivity in m2/s (converted internally via domain heat capacity). Keep
+    within ~0.3-1.0; 0.555 gives ~44 K equator-pole difference. Published kinematic values produce an isothermal
+    planet.
+  source_kind: default
+- name: Budyko transport coupling coefficient b
+  aliases: []
+  label: Budyko transport coupling coefficient b
+  unit: W m-2 degC-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Relaxation of zonal temperature toward the global mean: H = -b*(T - Tbar); alternative to diffusive transport.'
+  source_kind: user_provided
+- name: albedo parameters a0, a2, ai and ice threshold Tf
+  aliases: []
+  label: albedo parameters a0, a2, ai and ice threshold Tf
+  unit: dimensionless (a0, a2, ai); degC (Tf)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Step-function albedo: alpha = a0 + a2*P2(sin lat) where Ts >= Tf, ai where Ts < Tf. Tf is CELSIUS; a Kelvin
+    value silently removes the ice-albedo feedback. EBM_seasonal switches defaults to a0=0.33, a2=0.25 and disables
+    the ice-albedo feedback entirely if ai is not passed.'
+  source_kind: default
+- name: insolation distribution coefficient s2
+  aliases: []
+  label: insolation distribution coefficient s2
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'P2Insolation: S(lat) = S0/4 * (1 + s2*P2(sin lat)).'
+  source_kind: default
+- name: critical lapse rate adj_lapse_rate
+  aliases: []
+  label: critical lapse rate adj_lapse_rate
+  unit: K km-1 (or string selector)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: None (or GreyRadiationModel) yields pure radiative equilibrium with a super-adiabatic near-surface lapse
+    rate and large surface/air discontinuity - correct for the analytic benchmark, wrong if RCE was intended.
+  source_kind: default
+- name: relative_humidity, qStrat
+  aliases: []
+  label: relative_humidity, qStrat
+  unit: fraction (RH); kg kg-1 (qStrat)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Manabe & Wetherald (1967) shape RH(p) = RH_sfc*((p/ps - 0.02)/0.98), clipped below by the qStrat specific-humidity
+    floor.
+  source_kind: default
+- name: column models
+  aliases: []
+  label: column models
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: slab-ocean depth water_depth
+  aliases: []
+  label: slab-ocean depth water_depth
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Sets surface heat capacity (rho_w*cw*depth) and thus the equilibration TIMESCALE only (~5 yr for a 2.5 m
+    column slab, ~30 yr for a 10 m EBM slab); never changes the equilibrium value.
+  source_kind: default
+- name: initial surface temperature Ts
+  aliases: []
+  label: initial surface temperature Ts
+  unit: K (columns) / degC (EBMs)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: The EBM class docstring documents T2 default as +40; the code default is -40 (warm equator, cold poles).
+    Code is authoritative.
+  source_kind: default
+- name: initial air temperature profile Tatm
+  aliases: []
+  label: initial air temperature profile Tatm
+  unit: K
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: RRTMG
+  aliases: []
+  label: initial specific humidity q
+  unit: kg kg-1
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Band radiation configurations carry q as a state variable; assembling band radiation without q and a water-vapor
+    process leaves the longwave bands dry.
+  source_kind: derived
+- name: initial model time
+  aliases: []
+  label: initial model time
+  unit: datetime
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: radiation scheme selection
+  aliases: []
+  label: radiation scheme selection
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: RRTMG/CAM3 require the compiled companion packages; the linearized and grey/band schemes are pure Python.
+  source_kind: user_provided
+- name: convection scheme selection
+  aliases: []
+  label: convection scheme selection
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: insolation formulation selection
+  aliases: []
+  label: insolation formulation selection
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: albedo formulation selection
+  aliases: []
+  label: albedo formulation selection
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: meridional transport formulation selection
+  aliases: []
+  label: meridional transport formulation selection
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: num_lev, num_lat, num_lon
+  aliases: []
+  label: num_lev, num_lat, num_lon
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: default
+- name: timestep
+  aliases: []
+  label: timestep
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Passing day counts instead of seconds gives 1-second steps or CFL-like blow-up (NaN). Subprocess timesteps
+    must be integer multiples of the parent's; fractional seconds are silently floored to integer seconds.
+  source_kind: default
+- name: process-tree coupling
+  aliases: []
+  label: process-tree coupling
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Coupling works by shared array reference: subprocesses read/write the same state Fields. Swapping a subprocess
+    does NOT rewire consumers that hold live references to its diagnostics.'
+  source_kind: user_provided
+- name: Ts
+  aliases: []
+  label: Ts
+  unit: K (column models) / degC (EBM classes)
+  role: output
+  file: in-memory model state (no model-written files; exportable via to_xarray())
+  metric: PBIAS
+  rank: 1
+- name: Tatm
+  aliases: []
+  label: Tatm
+  unit: K
+  role: output
+  file: in-memory model state (no model-written files; exportable via to_xarray())
+  metric: R
+  rank: 2
+- name: OLR
+  aliases: []
+  label: OLR
+  unit: W m-2
+  role: output
+  file: in-memory diagnostics (no model-written files; exportable via to_xarray())
+  metric: PBIAS
+  rank: 3
+- name: ASR
+  aliases: []
+  label: ASR
+  unit: W m-2
+  role: output
+  file: in-memory diagnostics (no model-written files; exportable via to_xarray())
+  metric: PBIAS
+  rank: 4
+- name: net_radiation
+  aliases: []
+  label: net_radiation
+  unit: W m-2
+  role: output
+  file: in-memory diagnostics (no model-written files; exportable via to_xarray())
+  metric: R
+  rank: 5
+- name: planetary_albedo
+  aliases: []
+  label: planetary_albedo
+  unit: dimensionless
+  role: output
+  file: in-memory diagnostics (no model-written files; exportable via to_xarray())
+  metric: PBIAS
+  rank: 6
+- name: icelat
+  aliases: []
+  label: icelat
+  unit: degrees latitude
+  role: output
+  file: in-memory diagnostics of the albedo/ice-line process (exportable via to_xarray())
+  metric: PBIAS
+  rank: 7
+- name: heat_transport
+  aliases: []
+  label: heat_transport
+  unit: PW
+  role: output
+  file: in-memory diagnostics on the staggered latitude-bounds grid (exportable via to_xarray())
+  metric: R
+  rank: 8
+- name: insolation
+  aliases: []
+  label: insolation
+  unit: W m-2
+  role: output
+  file: in-memory diagnostics (no model-written files; exportable via to_xarray())
+  metric: R
+  rank: 9
+- name: precipitation
+  aliases: []
+  label: precipitation
+  unit: kg m-2 s-1
+  role: output
+  file: in-memory diagnostics of the moist convection / condensation processes (exportable via to_xarray())
+  metric: PBIAS
+  rank: 10
+decision_handles:
+  FORCING_SOURCE:
+  - CH4
+  - H2O
+  - N2O
+  - O3
+  - eccentricity, obliquity, longitude of perihelion
+  - externally prescribed state-variable tendencies
+  - prescribed column insolation Q
+  - solar constant S0
+  PARAMETER_SELECTION:
+  - Budyko transport coupling coefficient b
+  - albedo parameters a0, a2, ai and ice threshold Tf
+  - column models
+  - critical lapse rate adj_lapse_rate
+  - grey-gas longwave absorption coefficient abs_coeff
+  - insolation distribution coefficient s2
+  - linearized OLR coefficients A, B
+  - meridional thermal diffusivity D
+  - relative_humidity, qStrat
+  - slab-ocean depth water_depth
+  UNIT_SYSTEM:
+  - meridional thermal diffusivity D
+  BOUNDARY_CONDITIONS:
+  - RRTMG
+  - albedo formulation selection
+  - initial air temperature profile Tatm
+  - initial model time
+  - initial surface temperature Ts
+  - insolation formulation selection
+  - meridional transport formulation selection
+  - process-tree coupling
+  PHYSICS_OPTIONS:
+  - convection scheme selection
+  - radiation scheme selection
+  SPATIAL_DOMAIN:
+  - num_lev, num_lat, num_lon
+  TEMPORAL_CONFIG:
+  - timestep
+dependencies:
+  CO2: []
+failure_patterns:
+- id: dt_001
+  stage: s1_environment
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+- id: dt_002
+  stage: s1_environment
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s6_output_parsing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s6_output_parsing
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_005
+  stage: s3_model_assembly
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_006
+  stage: s5_execution
+  failure_domain: configuration
+  root_cause: INITIALIZATION
+  regex: null
+  severity: warning
+- id: dt_007
+  stage: s4_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s3_model_assembly
+  failure_domain: configuration
+  root_cause: NUMERICAL
+  regex: null
+  severity: warning
+- id: dt_009
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: INITIALIZATION
+  regex: null
+  severity: degraded
+- id: dt_010
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: null
+  severity: degraded
+- id: dt_011
+  stage: s4_parameterization
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+- id: dt_012
+  stage: s4_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s4_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s4_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s3_model_assembly
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: silent
+- id: dt_016
+  stage: s3_model_assembly
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: fatal
+- id: dt_017
+  stage: s5_execution
+  failure_domain: configuration
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_018
+  stage: s6_output_parsing
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_019
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: warning
+- id: dt_020
+  stage: s1_environment
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+- id: T004
+  stage: s3_model_assembly
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: T010
+  stage: s5_execution
+  failure_domain: initial_conditions
+  root_cause: UNIT
+  regex: null
+  severity: warning
+- id: T011
+  stage: s1_environment
+  failure_domain: dependency
+  root_cause: PARAMETER
+  regex: null
+  severity: fatal
+- id: T012
+  stage: s5_execution
+  failure_domain: configuration
+  root_cause: NUMERICAL
+  regex: null
+  severity: warning
+- id: T013
+  stage: s3_model_assembly
+  failure_domain: grid_coupling
+  root_cause: INITIALIZATION
+  regex: null
+  severity: silent
+- id: T014
+  stage: s1_environment
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks: []

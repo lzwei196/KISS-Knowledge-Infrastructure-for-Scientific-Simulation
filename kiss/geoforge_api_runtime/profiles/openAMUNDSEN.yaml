@@ -1,0 +1,586 @@
+schema: kimem-profile-0.1
+model: openAMUNDSEN
+ki_dir: <server-root>
+stages:
+- s1_grid_setup
+- s2_meteo_forcing
+- s3_configuration
+- s4_model_execution
+- s5_output_analysis
+operators:
+- path: tools/convert_meteo_forcing.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_soil_params.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_output.py
+  stage: null
+  function: validation
+- path: tools/run_openamundsen.py
+  stage: null
+  function: spatial_processing
+tracked_vars:
+- name: air temperature
+  aliases: []
+  label: air temperature
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Internal T0=273.15 K. Values <200 K (e.g. Celsius input) are silently set to NaN by the input filter.
+  source_kind: forcing
+- name: precipitation
+  aliases: []
+  label: precipitation
+  unit: kg m-2 per timestep (CSV) / kg m-2 s-1 (NetCDF rate)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: CSV is per-timestep accumulation; NetCDF is a rate auto-converted to accumulation ONLY when the units attribute
+    is set to kg m-2 s-1. Phase split mutates this field in place (precip rewritten as snowfall+rainfall).
+  source_kind: forcing
+- name: relative humidity
+  aliases: []
+  label: relative humidity
+  unit: '%'
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Fraction (0-1) input is silently set to NaN by the min=1 filter.
+  source_kind: forcing
+- name: incoming shortwave radiation
+  aliases: []
+  label: incoming shortwave radiation
+  unit: W m-2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Power units, not energy. Energy units (J/MJ) are 1000-86400x too high.
+  source_kind: forcing
+- name: wind_speed
+  aliases: []
+  label: wind_speed
+  unit: m s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives undercatch correction; km/h input overscales correction ~3.6x.
+  source_kind: forcing
+- name: wind_direction
+  aliases: []
+  label: wind_direction
+  unit: degrees
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: cloud_fraction
+  aliases: []
+  label: cloud_fraction
+  unit: '% (0-100)'
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Auto-conversion from 0-1 is fragile (only when max<=1 and len>10); used to cloud-adjust shortwave/longwave
+    when interpolation is off.
+  source_kind: forcing
+- name: incoming longwave radiation
+  aliases: []
+  label: incoming longwave radiation
+  unit: W m-2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: If absent, longwave is parameterized from temperature/humidity/cloudiness.
+  source_kind: forcing
+- name: fresh-snow albedo
+  aliases: []
+  label: fresh-snow albedo
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Range 0.75-0.95, default 0.85.
+  source_kind: calibrated
+- name: old-snow albedo
+  aliases: []
+  label: old-snow albedo
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Range 0.40-0.65, default 0.55.
+  source_kind: calibrated
+- name: snow.albedo.cold_snow_decay_timescale
+  aliases: []
+  label: snow.albedo.cold_snow_decay_timescale
+  unit: h
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Range 100-1000 h, default 480.
+  source_kind: calibrated
+- name: snow.albedo.melting_snow_decay_timescale
+  aliases: []
+  label: snow.albedo.melting_snow_decay_timescale
+  unit: h
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Range 50-500 h, default 200.
+  source_kind: calibrated
+- name: snow.albedo.refresh_snowfall
+  aliases: []
+  label: snow.albedo.refresh_snowfall
+  unit: kg m-2 h-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Snowfall rate that resets albedo; default 0.5.
+  source_kind: calibrated
+- name: snow.thermal_conductivity
+  aliases: []
+  label: snow.thermal_conductivity
+  unit: W m-1 K-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Range 0.1-0.5, default 0.24.
+  source_kind: calibrated
+- name: snow.melt.degree_day_factor
+  aliases: []
+  label: snow.melt.degree_day_factor
+  unit: mm degC-1 d-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Range 0.5-6.0. Applies ONLY to temperature-index / enhanced-temperature-index melt, not the energy_balance
+    default.
+  source_kind: calibrated
+- name: meteo.interpolation.temperature.lapse_rate
+  aliases: []
+  label: meteo.interpolation.temperature.lapse_rate
+  unit: K m-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Order 0.0026-0.0065 K/m; entering K/km values (e.g. 6.5) corrupts elevation gradients.
+  source_kind: calibrated
+- name: meteo.interpolation.precipitation.lapse_rate
+  aliases: []
+  label: meteo.interpolation.precipitation.lapse_rate
+  unit: fraction m-1 (monthly)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Precipitation elevation gradient.
+  source_kind: calibrated
+- name: DEM
+  aliases: []
+  label: digital elevation model
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Required. Filename must exactly match domain+resolution. Source: SRTM/ASTER/LiDAR.'
+  source_kind: dataset_lookup
+- name: land cover grid
+  aliases: []
+  label: land cover grid
+  unit: class
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Required when canopy or ET modules enabled. Source: CORINE/ESA CCI.'
+  source_kind: dataset_lookup
+- name: soil texture / parameters grid
+  aliases: []
+  label: soil texture / parameters grid
+  unit: class
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Required for ET module. Source: HWSD.'
+  source_kind: dataset_lookup
+- name: soil layer thicknesses
+  aliases: []
+  label: soil layer thicknesses
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical [0.1,0.2,0.4,0.8] m; cm input makes soil heat flux 100x off.
+  source_kind: default
+- name: id, name, x, y, alt
+  aliases: []
+  label: id, name, x, y, alt
+  unit: x/y in meteo.crs; alt in m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: At least one station must fall inside the grid extent.
+  source_kind: dataset_lookup
+- name: initial snow water equivalent
+  aliases: []
+  label: initial snow water equivalent
+  unit: kg m-2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Default zero (snow-free start).
+  source_kind: user_provided
+- name: initial snow density / layer structure
+  aliases: []
+  label: initial snow density / layer structure
+  unit: kg m-3 / m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: g/cm3 input yields effectively massless layers (1000x error).
+  source_kind: user_provided
+- name: soil temperature profile
+  aliases: []
+  label: soil temperature profile
+  unit: K
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: surface.temp is seeded from the top soil layer temperature at init.
+  source_kind: user_provided
+- name: domain
+  aliases: []
+  label: domain
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Identifies the catchment and matches input filenames.
+  source_kind: user_provided
+- name: start_date / end_date
+  aliases: []
+  label: start_date / end_date
+  unit: date
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Simulation window, typically a water year.
+  source_kind: user_provided
+- name: resolution
+  aliases: []
+  label: resolution
+  unit: m (integer)
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Must be meters matching DEM cellsize; km input collapses grid to 1-2 cells.
+  source_kind: user_provided
+- name: timestep
+  aliases: []
+  label: timestep
+  unit: pandas frequency string
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Seconds/minutes/integers are invalid and fatal at config parse.
+  source_kind: user_provided
+- name: model grid
+  aliases: []
+  label: model grid
+  unit: EPSG
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Grid/DEM must be projected; station CSV coords are in meteo.crs (often WGS84). Conflating the two yields
+    'no stations in grid extent'.
+  source_kind: user_provided
+- name: multilayer | cryolayers
+  aliases: []
+  label: multilayer | cryolayers
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Switching schemes invalidates calibrated snow parameters.
+  source_kind: user_provided
+- name: energy_balance | temperature_index | enhanced_temperature_index
+  aliases: []
+  label: energy_balance | temperature_index | enhanced_temperature_index
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: Anderson 1976 | empirical
+  aliases: []
+  label: Anderson 1976 | empirical
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: regression+IDW | fixed/fractional lapse | MicroMet
+  aliases: []
+  label: regression+IDW | fixed/fractional lapse | MicroMet
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: canopy.enabled / evapotranspiration.enabled / glaciers.enabled
+  aliases: []
+  label: canopy.enabled / evapotranspiration.enabled / glaciers.enabled
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Enable optional modules; canopy/ET require land cover, ET requires soil texture.
+  source_kind: user_provided
+- name: meteo.precipitation_phase.threshold_temp
+  aliases: []
+  label: meteo.precipitation_phase.threshold_temp
+  unit: K
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Rain/snow 50%-snow threshold (default 273.65 K); temp or wet-bulb basis.
+  source_kind: user_provided
+- name: swe
+  aliases: []
+  label: swe
+  unit: kg m-2
+  role: output
+  file: point CSV / gridded NetCDF (user-selected output variables)
+  metric: nse
+  rank: 1
+- name: snow_depth
+  aliases: []
+  label: snow_depth
+  unit: m
+  role: output
+  file: point CSV / gridded NetCDF
+  metric: nse
+  rank: 2
+- name: area fraction / extent
+  aliases: []
+  label: area fraction / extent
+  unit: '-'
+  role: output
+  file: gridded NetCDF / GeoTIFF (derived from snow_area_fraction)
+  metric: csi
+  rank: 3
+- name: snow_melt
+  aliases: []
+  label: snow_melt
+  unit: kg m-2
+  role: output
+  file: point CSV / gridded NetCDF
+  metric: nse
+  rank: 4
+- name: snow_runoff
+  aliases: []
+  label: snow_runoff
+  unit: kg m-2
+  role: output
+  file: point CSV / gridded NetCDF
+  metric: nse
+  rank: 5
+- name: snow_density
+  aliases: []
+  label: snow_density
+  unit: kg m-3
+  role: output
+  file: point CSV / gridded NetCDF
+  metric: pbias
+  rank: 6
+- name: evapotranspiration
+  aliases: []
+  label: evapotranspiration
+  unit: kg m-2
+  role: output
+  file: point CSV / gridded NetCDF (when evapotranspiration.enabled)
+  metric: nse
+  rank: 7
+decision_handles:
+  FORCING_SOURCE:
+  - air temperature
+  - cloud_fraction
+  - incoming longwave radiation
+  - incoming shortwave radiation
+  - precipitation
+  - relative humidity
+  - wind_direction
+  - wind_speed
+  UNIT_SYSTEM:
+  - cloud_fraction
+  - incoming shortwave radiation
+  - precipitation
+  PARAMETER_SELECTION:
+  - DEM
+  - fresh-snow albedo
+  - id, name, x, y, alt
+  - land cover grid
+  - meteo.interpolation.precipitation.lapse_rate
+  - meteo.interpolation.temperature.lapse_rate
+  - old-snow albedo
+  - snow.albedo.cold_snow_decay_timescale
+  - snow.albedo.melting_snow_decay_timescale
+  - snow.albedo.refresh_snowfall
+  - snow.melt.degree_day_factor
+  - snow.thermal_conductivity
+  - soil layer thicknesses
+  - soil texture / parameters grid
+  BOUNDARY_CONDITIONS:
+  - canopy.enabled / evapotranspiration.enabled / glaciers.enabled
+  - initial snow density / layer structure
+  - initial snow water equivalent
+  - meteo.precipitation_phase.threshold_temp
+  - soil temperature profile
+  SPATIAL_DOMAIN:
+  - domain
+  - model grid
+  - resolution
+  TEMPORAL_CONFIG:
+  - start_date / end_date
+  - timestep
+  PHYSICS_OPTIONS:
+  - Anderson 1976 | empirical
+  - energy_balance | temperature_index | enhanced_temperature_index
+  - multilayer | cryolayers
+  - regression+IDW | fixed/fractional lapse | MicroMet
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s2_meteo_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: all NaN
+  severity: silent
+- id: dt_002
+  stage: s2_meteo_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: unrealistic SWE
+  severity: silent
+- id: dt_003
+  stage: s2_meteo_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: humidity NaN
+  severity: silent
+- id: dt_004
+  stage: s2_meteo_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: radiation out of range
+  severity: silent
+- id: dt_005
+  stage: s2_meteo_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: overcorrected precipitation
+  severity: degraded
+- id: dt_006
+  stage: s2_meteo_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: cloud fraction inconsistency
+  severity: silent
+- id: dt_007
+  stage: s2_meteo_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: near-zero precipitation
+  severity: silent
+- id: dt_008
+  stage: s1_grid_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: interpolation failure
+  severity: silent
+- id: dt_009
+  stage: s1_grid_setup
+  failure_domain: path_resolution
+  root_cause: IO_FORMAT
+  regex: FileNotFoundError
+  severity: fatal
+- id: dt_010
+  stage: s3_configuration
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: tiny grid
+  severity: fatal
+- id: dt_011
+  stage: s3_configuration
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: soil flux anomaly
+  severity: silent
+- id: dt_012
+  stage: s3_configuration
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: density anomaly
+  severity: silent
+- id: dt_013
+  stage: s3_configuration
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: lapse rate failure
+  severity: silent
+- id: dt_014
+  stage: s2_meteo_forcing
+  failure_domain: path_resolution
+  root_cause: SPATIAL
+  regex: no stations in grid
+  severity: fatal
+- id: dt_015
+  stage: s3_configuration
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ValueError.*frequency
+  severity: fatal
+- id: dt_016
+  stage: s5_execution
+  failure_domain: silent_error
+  root_cause: PARAMETER
+  regex: accuracy degradation
+  severity: degraded
+- id: dt_017
+  stage: s4_model_init
+  failure_domain: runtime
+  root_cause: SPATIAL
+  regex: no.*stations.*within
+  severity: fatal
+- id: dt_018
+  stage: s5_execution
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: land cover.*not found
+  severity: degraded
+calibration:
+  params:
+  - fresh-snow albedo
+  - old-snow albedo
+  - snow.albedo.cold_snow_decay_timescale
+  - snow.albedo.melting_snow_decay_timescale
+  - snow.albedo.refresh_snowfall
+  - snow.thermal_conductivity
+  - snow.melt.degree_day_factor
+  - meteo.interpolation.temperature.lapse_rate
+  - meteo.interpolation.precipitation.lapse_rate
+  targets:
+  - swe
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

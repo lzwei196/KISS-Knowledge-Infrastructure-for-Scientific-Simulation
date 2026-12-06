@@ -1,0 +1,445 @@
+schema: kimem-profile-0.1
+model: FloPy
+ki_dir: <server-root>
+stages:
+- s1_grid_discretization
+- s2_aquifer_properties
+- s3_forcing_boundaries
+- s4_model_assembly
+- s5_execution
+- s6_output_analysis
+- s7_calibration
+operators:
+- path: tools/build_grid_from_dem.py
+  stage: null
+  function: spatial_processing
+- path: tools/convert_forcing_to_modflow.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_soil_to_aquifer.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_modflow_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_modflow.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: recharge
+  aliases: []
+  label: recharge
+  unit: m/day (model L/T)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Commonly derived as R = P x recharge_fraction; source data typically in mm/day and must be divided by 1000
+    to model units. Unit mismatch is silent (heads can rise above land surface yet still converge).
+  source_kind: user_provided
+- name: evapotranspiration
+  aliases: []
+  label: evapotranspiration
+  unit: m/day (model L/T)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Head-dependent sink; source data typically in mm/day and must be converted to model length/time units. FloPy
+    EVT defaults are placeholders (nevtop=3 highest-active-cell, evtr=1e-3 L/T, exdp=1.0 L, surf=0.0); a run left
+    at default ET surf=0.0 / evtr placeholder gives meaningless extraction.
+  source_kind: user_provided
+- name: well pumping / injection
+  aliases: []
+  label: well pumping / injection
+  unit: m3/day (model L^3/T)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Extraction is NEGATIVE, injection POSITIVE in MODFLOW convention. Source rates in L/s (x86.4) or m3/hr (x24)
+    must be converted to m3/day.
+  source_kind: user_provided
+- name: K / hk
+  aliases: []
+  label: K / hk
+  unit: m/day (model L/T)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Literature K often in cm/s (x864) or m/s (x86400) to convert to m/day. Default value is an unphysical placeholder;
+    a run left at default produces meaningless heads.
+  source_kind: calibrated
+- name: K33
+  aliases: []
+  label: vertical hydraulic conductivity / anisotropy
+  unit: m/day (model L/T)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typically 0.01-0.1 x horizontal K.
+  source_kind: calibrated
+- name: Ss / ss
+  aliases: []
+  label: Ss / ss
+  unit: 1/m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical 1e-6 to 1e-4; governs confined transient storage response.
+  source_kind: calibrated
+- name: Sy / sy
+  aliases: []
+  label: Sy / sy
+  unit: dimensionless (0-1)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical 0.01-0.35; governs unconfined transient storage response.
+  source_kind: calibrated
+- name: riverbed / streambed conductance
+  aliases: []
+  label: riverbed / streambed conductance
+  unit: m2/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: C = K_bed x L_cell x W / d_bed; K_bed typically 0.01-1 m/day. Using aquifer K or wrong geometry makes the
+    river over/under-connected.
+  source_kind: calibrated
+- name: laytyp / convertible flag
+  aliases: []
+  label: laytyp / convertible flag
+  unit: dimensionless code
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default 0 (confined) is a common silent trap; water-table behavior requires convertible layers.
+  source_kind: user_provided
+- name: strt
+  aliases: []
+  label: strt
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Should be above layer bottoms to avoid initial dry cells; default 1.0 everywhere is unphysical for transient/nonlinear
+    runs.
+  source_kind: user_provided
+- name: ibound / idomain
+  aliases: []
+  label: ibound / idomain
+  unit: integer flag
+  role: input
+  group: initial_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Activates/deactivates cells for the solver; inactive cells carry the hnoflo sentinel (-999.99 FloPy default).
+  source_kind: user_provided
+- name: transport
+  aliases: []
+  label: transport
+  unit: mass/L^3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Only for solute/density-transport runs.
+  source_kind: user_provided
+- name: CHD
+  aliases: []
+  label: constant-head boundary
+  unit: m ASL
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Specified-head Dirichlet boundary; too many or too-low CHD cells can drain the model.
+  source_kind: user_provided
+- name: RIV
+  aliases:
+  - GHB
+  - DRN
+  label: river / general-head / drain boundary
+  unit: stage & rbot in m ASL
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Exchange flux = conductance x (boundary head - cell head); stage/datum must match grid elevation datum.
+  source_kind: user_provided
+- name: DIS
+  aliases:
+  - TDIS
+  label: spatial & temporal discretization
+  unit: m (cell sizes), model time units (perlen)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Steady vs transient flag per period; perlen units must match ITMUNI.
+  source_kind: user_provided
+- name: LENUNI
+  aliases:
+  - ITMUNI
+  label: unit-system codes
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: MODFLOW is unit-agnostic; all quantities must be in the chosen consistent length/time units. 0=undefined
+    is dangerous.
+  source_kind: user_provided
+- name: IMS
+  aliases:
+  - PCG
+  - NWT
+  - SMS
+  label: solver configuration
+  unit: dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Iteration limits, closure criteria, under-relaxation, and Newton formulation determine whether and how the
+    head field converges.
+  source_kind: user_provided
+- name: OC
+  aliases: []
+  label: output control
+  unit: schedule
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Heads and budget outputs are ABSENT (not zero) if OC is misconfigured; gates the existence of .hds/.cbc.
+  source_kind: user_provided
+- name: hydraulic head
+  aliases: []
+  label: hydraulic head
+  unit: m
+  role: output
+  file: .hds
+  metric: pbias
+  rank: 1
+- name: drawdown
+  aliases: []
+  label: drawdown
+  unit: m
+  role: output
+  file: .ddn
+  metric: nse
+  rank: 2
+- name: cell-by-cell flow budget
+  aliases: []
+  label: cell-by-cell flow budget
+  unit: m3/day
+  role: output
+  file: .cbc / .bud
+  metric: pbias
+  rank: 3
+- name: specific discharge
+  aliases: []
+  label: specific discharge
+  unit: m/day
+  role: output
+  file: .cbc (DATA-SPDIS record)
+  metric: csi
+  rank: 4
+- name: solute concentration
+  aliases: []
+  label: solute concentration
+  unit: mass/L^3
+  role: output
+  file: .ucn
+  metric: nse
+  rank: 5
+- name: volumetric water-balance discrepancy
+  aliases: []
+  label: volumetric water-balance discrepancy
+  unit: percent
+  role: output
+  file: .lst / .list
+  metric: pbias
+  rank: 6
+decision_handles:
+  UNIT_SYSTEM:
+  - DIS
+  - ITMUNI
+  - K / hk
+  - LENUNI
+  - TDIS
+  - evapotranspiration
+  - laytyp / convertible flag
+  - recharge
+  - well pumping / injection
+  FORCING_SOURCE:
+  - evapotranspiration
+  - recharge
+  - well pumping / injection
+  PARAMETER_SELECTION:
+  - K / hk
+  - K33
+  - Ss / ss
+  - Sy / sy
+  - laytyp / convertible flag
+  - riverbed / streambed conductance
+  TEMPORAL_CONFIG:
+  - strt
+  SPATIAL_DOMAIN:
+  - ibound / idomain
+  BOUNDARY_CONDITIONS:
+  - CHD
+  - DIS
+  - DRN
+  - GHB
+  - IMS
+  - ITMUNI
+  - LENUNI
+  - NWT
+  - OC
+  - PCG
+  - RIV
+  - SMS
+  - TDIS
+  - transport
+dependencies:
+  WEL: []
+failure_patterns:
+- id: dt_001
+  stage: s2_aquifer_properties
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_002
+  stage: s3_forcing_boundaries
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_003
+  stage: s3_forcing_boundaries
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_004
+  stage: s2_aquifer_properties
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_005
+  stage: s3_forcing_boundaries
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: degraded
+- id: dt_006
+  stage: s3_forcing_boundaries
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_007
+  stage: s4_model_assembly
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_008
+  stage: s3_forcing_boundaries
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_009
+  stage: s3_forcing_boundaries
+  failure_domain: indexing
+  root_cause: COUPLING
+  regex: ''
+  severity: silent
+- id: dt_010
+  stage: s4_model_assembly
+  failure_domain: indexing
+  root_cause: OTHER
+  regex: ''
+  severity: degraded
+- id: dt_011
+  stage: s4_model_assembly
+  failure_domain: package_configuration
+  root_cause: OTHER
+  regex: AttributeError
+  severity: crash
+- id: dt_012
+  stage: s6_output_analysis
+  failure_domain: package_configuration
+  root_cause: OUTPUT
+  regex: -1e30
+  severity: degraded
+- id: dt_013
+  stage: s6_output_analysis
+  failure_domain: package_configuration
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: degraded
+- id: dt_014
+  stage: s4_model_assembly
+  failure_domain: package_configuration
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_015
+  stage: s4_model_assembly
+  failure_domain: package_configuration
+  root_cause: RUNTIME
+  regex: ''
+  severity: silent
+- id: dt_016
+  stage: s5_execution
+  failure_domain: solver
+  root_cause: OTHER
+  regex: FAILED TO CONVERGE
+  severity: crash
+- id: dt_017
+  stage: s5_execution
+  failure_domain: solver
+  root_cause: NUMERICAL
+  regex: oscillat
+  severity: crash
+- id: dt_018
+  stage: s5_execution
+  failure_domain: solver
+  root_cause: RUNTIME
+  regex: ''
+  severity: degraded
+- id: dt_019
+  stage: s3_forcing_boundaries
+  failure_domain: boundary_conditions
+  root_cause: PARAMETER
+  regex: ''
+  severity: silent
+- id: dt_020
+  stage: s3_forcing_boundaries
+  failure_domain: boundary_conditions
+  root_cause: OTHER
+  regex: ''
+  severity: degraded
+- id: dt_021
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+calibration:
+  params:
+  - K / hk
+  - K33
+  - Ss / ss
+  - Sy / sy
+  - riverbed / streambed conductance
+  targets:
+  - hydraulic head
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

@@ -1,0 +1,414 @@
+schema: kimem-profile-0.1
+model: MITgcm
+ki_dir: <server-root>
+stages:
+- s1_build
+- s2_run
+- s3_regression
+- s4_postprocess
+- s5_extending
+operators:
+- path: tools/parse_monitor.py
+  stage: null
+  function: output_processing
+- path: tools/regression_check.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: fu, fv
+  aliases: []
+  label: fu, fv
+  unit: N/m^2 (Pa)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Wind stress is a surface momentum flux in Pa; it is NOT a velocity and must be rho-scaled inside the model,
+    not pre-converted to m/s.
+  source_kind: forcing
+- name: Qnet
+  aliases: []
+  label: Qnet
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: Qsw
+  aliases: []
+  label: Qsw
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: EmPmR, P-E+R
+  aliases: []
+  label: EmPmR, P-E+R
+  unit: kg/m^2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Enters the free-surface continuity equation as a volume source for eta.
+  source_kind: forcing
+- name: SST
+  aliases:
+  - SSS
+  label: SST / SSS relaxation targets
+  unit: degC / PSU
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: viscAh
+  aliases: []
+  label: viscAh
+  unit: m^2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: viscA4
+  aliases: []
+  label: viscA4
+  unit: m^4/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: viscAr
+  aliases: []
+  label: viscAr
+  unit: m^2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: diffKrT, diffKrS
+  aliases: []
+  label: diffKrT, diffKrS
+  unit: m^2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: bottomDragLinear, r_b
+  aliases: []
+  label: bottomDragLinear, r_b
+  unit: m/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: bottomDragQuadratic, C_d
+  aliases: []
+  label: bottomDragQuadratic, C_d
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: eosType
+  aliases: []
+  label: eosType
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: exp2 uses the linear EOS; full/polynomial EOS available.
+  source_kind: default
+- name: gravity
+  aliases: []
+  label: gravity
+  unit: m/s^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: HeatCapacity_Cp
+  aliases: []
+  label: HeatCapacity_Cp
+  unit: J/(kg K)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: cg2dMaxIters, cg2dTargetResidual
+  aliases: []
+  label: cg2dMaxIters, cg2dTargetResidual
+  unit: iterations / dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: abEps
+  aliases: []
+  label: abEps
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: T.init / theta
+  aliases: []
+  label: T.init / theta
+  unit: degC
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: S.init / salt
+  aliases: []
+  label: S.init / salt
+  unit: PSU
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: optional
+  aliases: []
+  label: optional
+  unit: m/s
+  role: input
+  group: initial_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: bathymetry.bin
+  aliases: []
+  label: bathymetry.bin
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: free-slip vs no-slip lateral boundary stress
+  aliases: []
+  label: free-slip vs no-slip lateral boundary stress
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: deltaT / deltaTMom / deltaTFreeSurf
+  aliases: []
+  label: deltaT / deltaTMom / deltaTFreeSurf
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: startTime, chkptFreq, pChkptFreq, monitorFreq
+  aliases: []
+  label: startTime, chkptFreq, pChkptFreq, monitorFreq
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: nPx, nPy; sNx, sNy, Nr, OLx, OLy
+  aliases: []
+  label: nPx, nPy; sNx, sNy, Nr, OLx, OLy
+  unit: count
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: useCDscheme
+  aliases: []
+  label: useCDscheme
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: THETA
+  aliases: []
+  label: THETA
+  unit: degC
+  role: output
+  file: T.NNNNNNNNNN.<tx>.<ty>.data (MDS big-endian f8) + %MON monitor
+  metric: nse
+  rank: 3
+- name: SALT
+  aliases: []
+  label: SALT
+  unit: PSU
+  role: output
+  file: S.NNNNNNNNNN.<tx>.<ty>.data (MDS big-endian f8) + %MON monitor
+  metric: nse
+  rank: 2
+- name: UVEL
+  aliases:
+  - VVEL
+  label: UVEL / VVEL
+  unit: m/s
+  role: output
+  file: U/V.NNNNNNNNNN.<tx>.<ty>.data (MDS big-endian f8) + %MON ke_max/ke_mean
+  metric: nse
+  rank: 4
+- name: ETAN
+  aliases: []
+  label: ETAN
+  unit: m
+  role: output
+  file: Eta.NNNNNNNNNN.<tx>.<ty>.data (MDS big-endian f8) + %MON eta_max/min
+  metric: nse
+  rank: 1
+- name: '%MON'
+  aliases: []
+  label: '%MON'
+  unit: mixed (degC, PSU, m, m^2/s^2)
+  role: output
+  file: output.txt (%MON lines, text)
+  metric: nse
+  rank: 5
+decision_handles:
+  UNIT_SYSTEM:
+  - fu, fv
+  FORCING_SOURCE:
+  - EmPmR, P-E+R
+  - Qnet
+  - Qsw
+  - SSS
+  - SST
+  - fu, fv
+  PARAMETER_SELECTION:
+  - HeatCapacity_Cp
+  - abEps
+  - bottomDragLinear, r_b
+  - bottomDragQuadratic, C_d
+  - cg2dMaxIters, cg2dTargetResidual
+  - diffKrT, diffKrS
+  - eosType
+  - gravity
+  - viscA4
+  - viscAh
+  - viscAr
+  BOUNDARY_CONDITIONS:
+  - S.init / salt
+  - T.init / theta
+  - free-slip vs no-slip lateral boundary stress
+  PHYSICS_OPTIONS:
+  - optional
+  - useCDscheme
+  SPATIAL_DOMAIN:
+  - bathymetry.bin
+  - nPx, nPy; sNx, sNy, Nr, OLx, OLy
+  TEMPORAL_CONFIG:
+  - deltaT / deltaTMom / deltaTFreeSurf
+  - startTime, chkptFreq, pChkptFreq, monitorFreq
+dependencies: {}
+failure_patterns:
+- id: genmake2_no_optfile
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: gfortran_argument_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: make_depend_missing_makedepend
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: big_endian_required
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: stop_normal_end_missing
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: nan_in_first_timestep
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: monitor_diagnostics_drift
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: pickup_files_not_written
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: mds_meta_endianness_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: tiled_output_concatenation
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: mnc_netcdf_off_by_default
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: mpi_required_but_not_built
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: si_units_assumed_celsius
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: build_takes_forever
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: regression_pass_but_field_diff
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+calibration:
+  params:
+  - viscAh
+  - viscA4
+  - viscAr
+  - diffKrT, diffKrS
+  - bottomDragLinear, r_b
+  - bottomDragQuadratic, C_d
+  - abEps
+  targets:
+  - ETAN
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

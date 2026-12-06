@@ -1,0 +1,622 @@
+schema: kimem-profile-0.1
+model: HydroTrend
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/build_hypsometry.py
+  stage: null
+  function: spatial_processing
+- path: tools/convert_climate_to_hydrotrend.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_hydrotrend_output.py
+  stage: null
+  function: validation
+- path: tools/run_hydrotrend.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: 12 months
+  aliases: []
+  label: 12 months
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: 12 months
+  aliases: []
+  label: 12 months
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Near-zero std collapses the stochastic weather generator to a flat hydrograph
+  source_kind: forcing
+- name: 12 months
+  aliases: []
+  label: 12 months
+  unit: mm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Divided by 1000 to m internally; supplying m instead of mm gives 1000x-low discharge
+  source_kind: forcing
+- name: 12 months
+  aliases: []
+  label: 12 months
+  unit: mm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: T_start, T_change, T_std
+  aliases: []
+  label: T_start, T_change, T_std
+  unit: degC, degC/yr, degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: P_start, P_change, P_std
+  aliases: []
+  label: P_start, P_change, P_std
+  unit: m/yr, m/yr^2, m/yr
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: NO internal conversion; annual P is m/yr here while monthly P is mm — supplying mm/yr gives 1000x-high discharge
+  source_kind: forcing
+- name: T, P time series
+  aliases: []
+  label: T, P time series
+  unit: degC, m/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Overrides the stochastic weather generator when present
+  source_kind: forcing
+- name: elevation vs cumulative area
+  aliases: []
+  label: elevation vs cumulative area
+  unit: m, km2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Must be monotonically increasing in both columns, first-bin area 0; defines basin area, relief, and snow/ice/lapse
+    zones. Area in km2 (m2 inflates Qs ~1000x via A^0.5)
+  source_kind: dataset_lookup
+- name: river
+  aliases: []
+  label: river
+  unit: km
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Multiplied by 1000 to m internally
+  source_kind: calibrated
+- name: Delta plain gradient
+  aliases: []
+  label: Delta plain gradient
+  unit: m/m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: L
+  aliases: []
+  label: L
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: BQART range ~0.3-3.0; multiplicative on long-term sediment load
+  source_kind: calibrated
+- name: Anthropogenic factor Eh
+  aliases: []
+  label: Anthropogenic factor Eh
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: BQART range ~0.5-8.0; soil-erosion/management term
+  source_kind: calibrated
+- name: Number of grain sizes
+  aliases: []
+  label: Number of grain sizes
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: Grain-size proportions
+  aliases: []
+  label: Grain-size proportions
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Must sum to exactly 1.0; model does NOT renormalize
+  source_kind: user_provided
+- name: Bedload rating term
+  aliases: []
+  label: Bedload rating term
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Sentinel -9999 resets to 1.0
+  source_kind: calibrated
+- name: Sediment filter
+  aliases: []
+  label: Sediment filter
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Lapse rate
+  aliases: []
+  label: Lapse rate
+  unit: degC/km
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Divided by 1000 to degC/m internally; sentinel -9999 triggers global default. Positive value => T decreases
+    with altitude
+  source_kind: calibrated
+- name: Glacier ELA change
+  aliases: []
+  label: Glacier ELA change
+  unit: m/yr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Dry-precipitation evaporation fraction
+  aliases: []
+  label: Dry-precipitation evaporation fraction
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Canopy interception alpha/beta
+  aliases: []
+  label: Canopy interception alpha/beta
+  unit: mm/d, -
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: alpha divided by 1000 to m/d internally
+  source_kind: calibrated
+- name: Evapotranspiration alpha/beta
+  aliases: []
+  label: Evapotranspiration alpha/beta
+  unit: mm/d, -
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: alpha divided by 1000 to m/d internally
+  source_kind: calibrated
+- name: Groundwater storage max/min
+  aliases: []
+  label: Groundwater storage max/min
+  unit: m3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Subsurface storm flow coefficient/exponent
+  aliases: []
+  label: Subsurface storm flow coefficient/exponent
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Saturated hydraulic conductivity Ko
+  aliases: []
+  label: Saturated hydraulic conductivity Ko
+  unit: mm/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Divided by 1000 to m/day internally
+  source_kind: calibrated
+- name: Constant annual baseflow
+  aliases: []
+  label: Constant annual baseflow
+  unit: m3/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: baseflowtot per epoch must be < epoch-mean discharge Qbartotal, else fatal
+  source_kind: calibrated
+- name: Velocity coefficient k and exponent m
+  aliases: []
+  label: Velocity coefficient k and exponent m
+  unit: m/s, -
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Width coefficient a and exponent b
+  aliases: []
+  label: Width coefficient a and exponent b
+  unit: m, -
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Depth derived: depcof=1/(velcof*widcof), deppow=1-velpow-widpow; exponents must satisfy m+b+f=1'
+  source_kind: calibrated
+- name: Reservoir volume and parameter-type flag
+  aliases: []
+  label: Reservoir volume and parameter-type flag
+  unit: km3, flag
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Volume 0 = no reservoir; a/altitude or d/drainage-area flag
+  source_kind: user_provided
+- name: Initial groundwater storage
+  aliases: []
+  label: Initial groundwater storage
+  unit: m3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Must lie between GW_min and GW_max; carried across years via gwlast
+  source_kind: user_provided
+- name: Starting glacier ELA
+  aliases: []
+  label: Starting glacier ELA
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: 0=QRT / 1=ART / 2=BQART
+  aliases: []
+  label: 0=QRT / 1=ART / 2=BQART
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: ASCII
+  aliases: []
+  label: ON/OFF
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: OFF writes only the binary .DIS; no human-readable output
+  source_kind: user_provided
+- name: Number of outlets and outlet fractions
+  aliases: []
+  label: Number of outlets and outlet fractions
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Outlet fractions must sum to 1 for multi-outlet deltas
+  source_kind: user_provided
+- name: events/yr or Qpeak threshold
+  aliases: []
+  label: events/yr or Qpeak threshold
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: year, energy, distance, duration
+  aliases: []
+  label: year, energy, distance, duration
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: River mouth longitude/latitude
+  aliases: []
+  label: River mouth longitude/latitude
+  unit: decimal degrees
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Latitude + basin Tbar select the climate-zone ART/QRT coefficient lookup
+  source_kind: user_provided
+- name: Q
+  aliases: []
+  label: Q
+  unit: m3/s
+  role: output
+  file: '{PREFIX}ASCII.Q'
+  metric: nse
+  rank: 1
+- name: Qs
+  aliases: []
+  label: Qs
+  unit: kg/s
+  role: output
+  file: '{PREFIX}ASCII.QS'
+  metric: nse
+  rank: 2
+- name: Qb
+  aliases: []
+  label: Qb
+  unit: kg/s
+  role: output
+  file: '{PREFIX}ASCII.QB'
+  metric: pbias
+  rank: 3
+- name: Cs
+  aliases: []
+  label: Cs
+  unit: kg/m3
+  role: output
+  file: '{PREFIX}ASCII.CS'
+  metric: nse
+  rank: 4
+- name: velocity_width_depth
+  aliases: []
+  label: velocity_width_depth
+  unit: m/s, m, m
+  role: output
+  file: '{PREFIX}ASCII.VWD'
+  metric: nse
+  rank: 5
+decision_handles:
+  FORCING_SOURCE:
+  - 12 months
+  - P_start, P_change, P_std
+  - T, P time series
+  - T_start, T_change, T_std
+  UNIT_SYSTEM:
+  - P_start, P_change, P_std
+  PARAMETER_SELECTION:
+  - Anthropogenic factor Eh
+  - Bedload rating term
+  - Canopy interception alpha/beta
+  - Constant annual baseflow
+  - Delta plain gradient
+  - Dry-precipitation evaporation fraction
+  - Evapotranspiration alpha/beta
+  - Glacier ELA change
+  - Grain-size proportions
+  - Groundwater storage max/min
+  - L
+  - Lapse rate
+  - Number of grain sizes
+  - Reservoir volume and parameter-type flag
+  - Saturated hydraulic conductivity Ko
+  - Sediment filter
+  - Subsurface storm flow coefficient/exponent
+  - Velocity coefficient k and exponent m
+  - Width coefficient a and exponent b
+  - elevation vs cumulative area
+  - river
+  BOUNDARY_CONDITIONS:
+  - 0=QRT / 1=ART / 2=BQART
+  - ASCII
+  - Initial groundwater storage
+  - Number of outlets and outlet fractions
+  - events/yr or Qpeak threshold
+  TEMPORAL_CONFIG:
+  - Starting glacier ELA
+  PHYSICS_OPTIONS:
+  - year, energy, distance, duration
+  SPATIAL_DOMAIN:
+  - River mouth longitude/latitude
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s1_climate_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_002
+  stage: s1_climate_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_003
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_005
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: s2_hypsometry_construction
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s1_climate_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s3_input_file_assembly
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_010
+  stage: s1_climate_preparation
+  failure_domain: configuration
+  root_cause: PARAMETER
+  regex: null
+  severity: fatal
+- id: dt_011
+  stage: s2_hypsometry_construction
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_012
+  stage: s2_hypsometry_construction
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_013
+  stage: s4_model_execution
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: null
+  severity: degraded
+- id: dt_014
+  stage: s4_model_execution
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_015
+  stage: s3_input_file_assembly
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_016
+  stage: s4_model_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: null
+  severity: fatal
+- id: dt_017
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: PARAMETER
+  regex: null
+  severity: fatal
+- id: dt_018
+  stage: s3_parameterization
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: fatal
+- id: dt_019
+  stage: s4_model_execution
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_020
+  stage: s5_output_analysis
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_021
+  stage: s3_input_file_assembly
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_022
+  stage: s3_parameterization
+  failure_domain: validation
+  root_cause: RUNTIME
+  regex: null
+  severity: warning
+- id: dt_023
+  stage: s5_output_analysis
+  failure_domain: validation
+  root_cause: UNIT
+  regex: null
+  severity: warning
+- id: dt_024
+  stage: s5_output_analysis
+  failure_domain: validation
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+- id: dt_025
+  stage: s5_output_analysis
+  failure_domain: validation
+  root_cause: OUTPUT
+  regex: null
+  severity: degraded
+- id: dt_026
+  stage: s5_output_analysis
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_027
+  stage: s3_input_file_assembly
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_028
+  stage: s4_model_execution
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: null
+  severity: degraded
+- id: dt_029
+  stage: s1_climate_preparation
+  failure_domain: validation
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+calibration:
+  params:
+  - river
+  - Delta plain gradient
+  - L
+  - Anthropogenic factor Eh
+  - Bedload rating term
+  - Sediment filter
+  - Lapse rate
+  - Glacier ELA change
+  - Dry-precipitation evaporation fraction
+  - Canopy interception alpha/beta
+  - Evapotranspiration alpha/beta
+  - Groundwater storage max/min
+  - Subsurface storm flow coefficient/exponent
+  - Saturated hydraulic conductivity Ko
+  - Constant annual baseflow
+  - Velocity coefficient k and exponent m
+  - Width coefficient a and exponent b
+  targets:
+  - Q
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

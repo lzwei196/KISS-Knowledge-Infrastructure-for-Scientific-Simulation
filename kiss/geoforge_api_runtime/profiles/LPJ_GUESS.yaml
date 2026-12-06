@@ -1,0 +1,461 @@
+schema: kimem-profile-0.1
+model: LPJ-GUESS
+ki_dir: <server-root>
+stages:
+- s1_preflight
+- s2_convert_forcing
+- s3_convert_parameters
+- s4_run_lpjguess
+- s5_parse_output
+- s6_build_cf_forcing
+- s7_build_co2_file
+- s8_run_engine
+- s9_parse_engine_output
+operators:
+- path: tools/build_lpjguess_cf_forcing.py
+  stage: null
+  function: forcing_prep
+- path: tools/build_lpjguess_co2_file.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_forcing_to_lpjguess.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_parameters_to_lpjguess.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_lpjguess_engine_output.py
+  stage: null
+  function: output_processing
+- path: tools/parse_output_lpjguess.py
+  stage: null
+  function: output_processing
+- path: tools/run_lpjguess.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_lpjguess_engine.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: temp
+  aliases: []
+  label: temp
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Rejected unless units == 'K'.
+  source_kind: forcing
+- name: prec
+  aliases: []
+  label: prec
+  unit: kg m-2 s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: mm/day / 86400.
+  source_kind: forcing
+- name: insol
+  aliases: []
+  label: insol
+  unit: W m-2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Not net radiation, not MJ.
+  source_kind: forcing
+- name: min_temp
+  aliases: []
+  label: min_temp
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Needed for BVOC/GWGEN; supplied anyway.
+  source_kind: forcing
+- name: max_temp
+  aliases: []
+  label: max_temp
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: relhum
+  aliases: []
+  label: relhum
+  unit: '1'
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Derived from specific humidity, pressure, temperature.
+  source_kind: forcing
+- name: wind
+  aliases: []
+  label: wind
+  unit: m s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: 10 m wind from the loader.
+  source_kind: forcing
+- name: co2
+  aliases: []
+  label: co2
+  unit: ppm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Built by build_lpjguess_co2_file.py (Law Dome + NOAA Mauna Loa).
+  source_kind: forcing
+- name: soil code
+  aliases: []
+  label: soil code
+  unit: categorical
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Sets texture-based water holding and thermal properties.
+  source_kind: dataset_lookup
+- name: PFT
+  aliases: []
+  label: PFT parameters
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Not calibrated by the KI.
+  source_kind: user_provided
+- name: vegmode
+  aliases: []
+  label: vegmode
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: global.ins default 'cohort'.
+  source_kind: user_provided
+- name: npatch
+  aliases: []
+  label: npatch
+  unit: count
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: nyear_spinup
+  aliases: []
+  label: nyear_spinup
+  unit: years
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: PFT
+  aliases: []
+  label: PFT selection
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: firemodel
+  aliases: []
+  label: firemodel
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: GPP
+  aliases: []
+  label: GPP
+  unit: umol/m2/s
+  role: output
+  file: mgpp.out (kgC m-2 month-1; GPP minus leaf respiration); converted to umol/m2/s by parse_lpjguess_engine_output.py
+  metric: nse
+  rank: 1
+- name: Ra
+  aliases: []
+  label: Ra
+  unit: umol/m2/s
+  role: output
+  file: mra.out; converted to umol/m2/s by parse_lpjguess_engine_output.py
+  metric: nse
+  rank: 3
+- name: Rh
+  aliases: []
+  label: Rh
+  unit: umol/m2/s
+  role: output
+  file: mrh.out; converted to umol/m2/s by parse_lpjguess_engine_output.py
+  metric: nse
+  rank: 4
+- name: Reco
+  aliases: []
+  label: Reco
+  unit: umol/m2/s
+  role: output
+  file: mra.out + mrh.out; converted to umol/m2/s by parse_lpjguess_engine_output.py
+  metric: nse
+  rank: 5
+- name: NEE
+  aliases: []
+  label: NEE
+  unit: umol/m2/s
+  role: output
+  file: mnee.out (= mrh - mnpp; fire C excluded); converted to umol/m2/s by parse_lpjguess_engine_output.py
+  metric: nse
+  rank: 6
+- name: NPP
+  aliases: []
+  label: NPP
+  unit: umol/m2/s
+  role: output
+  file: mnpp.out (= mgpp - mra); converted to umol/m2/s by parse_lpjguess_engine_output.py
+  metric: nse
+  rank: 2
+decision_handles:
+  UNIT_SYSTEM:
+  - temp
+  FORCING_SOURCE:
+  - co2
+  - insol
+  - max_temp
+  - min_temp
+  - prec
+  - relhum
+  - temp
+  - wind
+  PARAMETER_SELECTION:
+  - PFT
+  - soil code
+  BOUNDARY_CONDITIONS:
+  - PFT
+  - firemodel
+  - npatch
+  - nyear_spinup
+  - vegmode
+dependencies: {}
+failure_patterns:
+- id: dt_lpjguess_001
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_lpjguess_002
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_lpjguess_003
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_lpjguess_004
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_lpjguess_005
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_lpjguess_006
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_lpjguess_007
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_lpjguess_008
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: dt_lpjguess_009
+  stage: null
+  failure_domain: null
+  root_cause: CONFIGURATION
+  regex: null
+  severity: null
+- id: dt_lpjguess_010
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: dt_lpjguess_011
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: dt_lpjguess_012
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: dt_lpjguess_013
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: dt_lpjguess_014
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: dt_lpjguess_015
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: dt_lpjguess_016
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: dt_lpjguess_017
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: dt_lpjguess_018
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: dt_lpjguess_019
+  stage: s4_run_engine
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_lpjguess_020
+  stage: s4_run_engine
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_lpjguess_021
+  stage: s2_build_cf_forcing
+  failure_domain: configuration
+  root_cause: INITIALIZATION
+  regex: null
+  severity: fatal
+- id: dt_lpjguess_022
+  stage: s3_build_co2
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_lpjguess_023
+  stage: s2_build_cf_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_lpjguess_024
+  stage: s2_build_cf_forcing
+  failure_domain: grid_coupling
+  root_cause: PARAMETER
+  regex: null
+  severity: fatal
+- id: dt_lpjguess_025
+  stage: s5_parse_engine_output
+  failure_domain: validation
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: dt_lpjguess_026
+  stage: s5_parse_engine_output
+  failure_domain: validation
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_lpjguess_027
+  stage: s4_run_engine
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: null
+  severity: degraded
+- id: dt_lpjguess_028
+  stage: s4_run_engine
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_lpjguess_029
+  stage: s2_build_cf_forcing
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_lpjguess_030
+  stage: s4_run_engine
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: null
+  severity: silent
+- id: dt_lpjguess_031
+  stage: s4_run_engine
+  failure_domain: configuration
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_lpjguess_032
+  stage: s4_run_engine
+  failure_domain: validation
+  root_cause: BUILD
+  regex: null
+  severity: warning
+- id: dt_lpjguess_033
+  stage: s4_run_engine
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_lpjguess_034
+  stage: s5_parse_engine_output
+  failure_domain: validation
+  root_cause: INITIALIZATION
+  regex: null
+  severity: degraded
+- id: dt_lpjguess_035
+  stage: s4_run_engine
+  failure_domain: dependency
+  root_cause: PARAMETER
+  regex: null
+  severity: degraded
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'

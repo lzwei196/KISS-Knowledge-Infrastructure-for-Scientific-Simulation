@@ -1,0 +1,456 @@
+schema: kimem-profile-0.1
+model: TOPMODEL
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_forcing_preparation
+- s2_topographic_index
+- s3_parameter_setup
+- s4_execution
+- s5_output_analysis
+- s6_calibration
+operators:
+- path: tools/calibrate_topmodel.py
+  stage: null
+  function: validation
+- path: tools/convert_forcing_to_topmodel.py
+  stage: null
+  function: forcing_prep
+- path: tools/generate_twi_subcat.py
+  stage: null
+  function: spatial_processing
+- path: tools/parse_topmodel_output.py
+  stage: null
+  function: validation
+- path: tools/run_topmodel.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: rain
+  aliases: []
+  label: rain
+  unit: m/hr
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Internally treated as a per-step depth in metres; the 'h-1' BMI label is a misnomer when dt != 1 h, and
+    the model is structurally only safe for dt = 1.0 in the inputs.dat header.
+  source_kind: forcing
+- name: pe
+  aliases: []
+  label: pe
+  unit: m/hr
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: TOPMODEL does NOT compute PET internally; it must be supplied (e.g., from Hargreaves or Penman-Monteith).
+  source_kind: forcing
+- name: Qobs
+  aliases: []
+  label: Qobs
+  unit: m/hr
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Read by inputs() in standalone mode; not a BMI input variable. Used by results() to compute internal NSE
+    and to write the observed column of hyd.out.
+  source_kind: forcing
+- name: szm
+  aliases: []
+  label: szm
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Exponential transmissivity-decay parameter; controls baseflow recession shape. szm > 0 is required (zero
+    -> division by zero in qb = szq*exp(-sbar/szm)).
+  source_kind: calibrated
+- name: ln T0
+  aliases: []
+  label: ln T0
+  unit: ln(m/hr)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Input is the natural log of saturated surface transmissivity, NOT linear T0. The binary computes szq = exp(t0
+    + log(dt) - tl); supplying linear T0 silently mis-scales baseflow.
+  source_kind: calibrated
+- name: td
+  aliases: []
+  label: td
+  unit: hr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Unsaturated-zone time delay per unit local saturation deficit.
+  source_kind: calibrated
+- name: chv
+  aliases: []
+  label: chv
+  unit: m/hr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Main-channel routing velocity used in the time-delay histogram.
+  source_kind: calibrated
+- name: rv
+  aliases: []
+  label: rv
+  unit: m/hr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Internal (overland) routing velocity used in the time-delay histogram.
+  source_kind: calibrated
+- name: srmax
+  aliases: []
+  label: srmax
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Maximum root-zone storage deficit; cap on ET supply and root-zone water available for percolation.
+  source_kind: calibrated
+- name: xk0
+  aliases: []
+  label: xk0
+  unit: m/hr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Surface saturated hydraulic conductivity for the Green-Ampt option; consumed only when infex=1.
+  source_kind: calibrated
+- name: hf
+  aliases: []
+  label: hf
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Green-Ampt wetting-front suction; consumed only when infex=1.
+  source_kind: calibrated
+- name: dth
+  aliases: []
+  label: dth
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Green-Ampt water-content change at the wetting front; consumed only when infex=1.
+  source_kind: calibrated
+- name: TWI
+  aliases: []
+  label: lnaotb, dist_area_lnaotb
+  unit: ln(m), -
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Derived from a depressionless DEM. Must be ordered HIGH to LOW TWI; the code does not check ordering and
+    silently produces wrong qof if reversed. Area fractions must sum to ~1.0 (water-balance error otherwise).
+  source_kind: dataset_lookup
+- name: cum_dist_area, dist_from_outlet
+  aliases: []
+  label: cum_dist_area, dist_from_outlet
+  unit: -, m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Combined with chv and rv to build the time-delay histogram. Channel distances must be in metres, not km.
+  source_kind: dataset_lookup
+- name: subcatchment area
+  aliases: []
+  label: subcatchment area
+  unit: m^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Used to convert per-step depth fluxes to volumetric discharge.
+  source_kind: dataset_lookup
+- name: Q0
+  aliases: []
+  label: Q0
+  unit: m/hr
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial subsurface flow; init_water_balance computes sbar = -szm*log(Q0/szq). Q0 = 0 produces -inf and silently
+    propagates as NaN.
+  source_kind: user_provided
+- name: sr0
+  aliases: []
+  label: sr0
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial root-zone deficit; must satisfy sr0 <= srmax (otherwise initial water-balance error).
+  source_kind: user_provided
+- name: infiltration-excess flag
+  aliases: []
+  label: infiltration-excess flag
+  unit: flag (0/1)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Structural switch enabling the Green-Ampt infiltration-excess path; default 0 (off).
+  source_kind: user_provided
+- name: stand_alone flag
+  aliases: []
+  label: stand_alone flag
+  unit: flag (0/1)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Structural switch: 1 = standalone driver (reads inputs.dat, writes topmod.out/hyd.out); 0 = BMI framework
+    coupling (rain/PE injected by caller).'
+  source_kind: user_provided
+- name: catchment outlet
+  aliases: []
+  label: catchment outlet
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: TOPMODEL assumes a single outlet per subcatchment; basin boundary delineated externally from the DEM.
+  source_kind: user_provided
+- name: timestep length
+  aliases: []
+  label: timestep length
+  unit: hr
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Internally the code uses dt as an integer array index; the C binary is structurally safe only at dt = 1.0.
+    Sub-hourly or daily dt values silently mis-index the rain/PE arrays and can read past the buffer.
+  source_kind: user_provided
+- name: simulated discharge
+  aliases: []
+  label: simulated discharge
+  unit: m/hr (per-step depth; convert to m^3/s via Q_m3s = Q_mhr * basin_area_m^2 / 3600)
+  role: output
+  file: hyd.out (column 3) and topmod.out (column 4 'Q[it]')
+  metric: nse
+  rank: 1
+- name: baseflow
+  aliases: []
+  label: baseflow
+  unit: m/hr (per-step depth)
+  role: output
+  file: topmod.out column 'qb'
+  metric: nse
+  rank: 3
+- name: saturation/Hortonian overland flow
+  aliases: []
+  label: saturation/Hortonian overland flow
+  unit: m/hr (per-step depth)
+  role: output
+  file: topmod.out column 'qof'
+  metric: null
+  rank: null
+- name: mean saturation deficit
+  aliases: []
+  label: mean saturation deficit
+  unit: m
+  role: output
+  file: topmod.out column 'sbar'
+  metric: nse
+  rank: 4
+- name: saturated contributing-area fraction
+  aliases: []
+  label: saturated contributing-area fraction
+  unit: '-'
+  role: output
+  file: topmod.out internal field; max_contrib_area summarized at end-of-run
+  metric: csi
+  rank: 5
+- name: actual evapotranspiration
+  aliases: []
+  label: actual evapotranspiration
+  unit: m/hr (per-step depth)
+  role: output
+  file: topmod.out via 'ep' column and accumulated into sumae
+  metric: nse
+  rank: 2
+- name: water-balance residual
+  aliases: []
+  label: water-balance residual
+  unit: m
+  role: output
+  file: topmod.out trailing summary (BAL)
+  metric: null
+  rank: null
+decision_handles:
+  FORCING_SOURCE:
+  - Qobs
+  - pe
+  - rain
+  PARAMETER_SELECTION:
+  - TWI
+  - chv
+  - cum_dist_area, dist_from_outlet
+  - dth
+  - hf
+  - ln T0
+  - rv
+  - srmax
+  - subcatchment area
+  - szm
+  - td
+  - xk0
+  UNIT_SYSTEM:
+  - cum_dist_area, dist_from_outlet
+  - subcatchment area
+  - td
+  BOUNDARY_CONDITIONS:
+  - Q0
+  - catchment outlet
+  - infiltration-excess flag
+  - sr0
+  - stand_alone flag
+  TEMPORAL_CONFIG:
+  - timestep length
+dependencies:
+  DEM:
+  - TWI
+  TWI: []
+  PET: []
+failure_patterns:
+- id: dt_001
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_002
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_003
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_005
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: s5_output
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s2_twi
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_009
+  stage: s2_twi
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_010
+  stage: s2_twi
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_011
+  stage: s3_params
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_012
+  stage: s3_params
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_013
+  stage: s4_execution
+  failure_domain: path_resolution
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_014
+  stage: s4_execution
+  failure_domain: path_resolution
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_015
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: OUTPUT
+  regex: null
+  severity: fatal
+- id: dt_016
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_017
+  stage: s3_params
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: s2_twi
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_019
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+calibration:
+  params:
+  - szm
+  - ln T0
+  - td
+  - chv
+  - rv
+  - srmax
+  - xk0
+  - hf
+  - dth
+  targets:
+  - simulated discharge
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

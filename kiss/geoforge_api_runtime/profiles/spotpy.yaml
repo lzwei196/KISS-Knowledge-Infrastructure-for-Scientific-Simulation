@@ -1,0 +1,177 @@
+schema: kimem-profile-0.1
+model: hydrocraft-spotpy
+ki_dir: <server-root>
+stages:
+- s0_setup_wrapper
+- s1_parameters
+- s2_algorithm_choice
+- s3_run_sampler
+- s4_parse_results
+- s5_sensitivity
+- s6_signatures
+operators:
+- path: tools/compute_signatures.py
+  stage: null
+  function: output_processing
+- path: tools/list_algorithms.py
+  stage: null
+  function: parameter_estimation
+- path: tools/make_spot_setup.py
+  stage: null
+  function: validation
+- path: tools/parse_results.py
+  stage: null
+  function: validation
+- path: tools/pick_algorithm.py
+  stage: null
+  function: parameter_estimation
+- path: tools/pick_objective.py
+  stage: null
+  function: validation
+- path: tools/plot_results.py
+  stage: null
+  function: validation
+- path: tools/run_spotpy.py
+  stage: null
+  function: validation
+- path: tools/sensitivity_analysis.py
+  stage: null
+  function: parameter_estimation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: t01_import_error
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: t02_syntaxwarning_on_import
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: t03_objective_returns_nan
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: t04_wrong_direction
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: t05_ram_oom
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: t06_dbname_collision
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t07_optguess_outside_bounds
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t08_unequal_length_sim_obs
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: t09_mpi_silently_serial
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: t10_dream_diverges
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: t11_fast_too_few_reps
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t12_csv_load_basename
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: t13_h5py_missing
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: t14_classvar_name_clash
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t15_negative_nse_at_optimum
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t16_long_warmup
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: t17_constant_param_in_csv
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t18_random_state_not_reproducible
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t19_evaluation_observes_modified_in_place
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t20_mc_progress_bar_freeze
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'inputs: from the manifest (no dag.yaml inputs)'
+- 'dependencies: no influence edges; stage order only'

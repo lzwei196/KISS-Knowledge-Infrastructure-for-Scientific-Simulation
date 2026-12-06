@@ -1,0 +1,213 @@
+schema: kimem-profile-0.1
+model: h5py
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/_env.py
+  stage: null
+  function: output_processing
+- path: tools/attach_dimension_scales.py
+  stage: null
+  function: validation
+- path: tools/build_virtual_dataset.py
+  stage: null
+  function: validation
+- path: tools/inspect_file.py
+  stage: null
+  function: output_processing
+- path: tools/read_dataset.py
+  stage: null
+  function: other
+- path: tools/roundtrip_benchmark.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_pytest_subset.py
+  stage: null
+  function: output_processing
+- path: tools/write_attributes.py
+  stage: null
+  function: unit_conversion
+- path: tools/write_dataset.py
+  stage: null
+  function: config_generation
+- path: tools/write_group_hierarchy.py
+  stage: null
+  function: other
+- path: tools/write_special_types.py
+  stage: null
+  function: other
+- path: tools/write_swmr.py
+  stage: null
+  function: other
+tracked_vars:
+- name: array
+  aliases: []
+  label: array
+  unit: null
+  role: input
+  group: data_sources
+  decision_category: PARAMETER_SELECTION
+  trap: 'Whatever the caller wants to persist. h5py does not invent data --
+
+    it just talks to libhdf5.
+
+    '
+- name: filename
+  aliases: []
+  label: filename
+  unit: null
+  role: input
+  group: data_sources
+  decision_category: PARAMETER_SELECTION
+  trap: 'Local POSIX path, S3/HTTP URI for driver=''ros3'', /vsimem/ via OS
+
+    fileobj, or a Python file-like for driver=''fileobj''.
+
+    '
+decision_handles:
+  PARAMETER_SELECTION:
+  - array
+  - filename
+dependencies: {}
+failure_patterns:
+- id: hdf5_file_default_read_only
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: vds_libver_too_old
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: swmr_reader_missing_data
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gzip_filter_unavailable
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: lzf_dtype_unsupported
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: szip_license_missing
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: chunks_must_be_set_for_resize
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: maxshape_smaller_than_shape
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: nested_compound_unsupported
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: vlen_dtype_wrong
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: strings_returned_as_bytes
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: ros3_driver_not_built
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: mpi_not_built
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: scaleoffset_not_lossless
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: cannot_open_inside_install_dir
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: object_ref_cross_file_fails
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: enum_invalid_value
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: track_order_off_silent
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: file_corruption_after_crash
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: virtualdataset_shape_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: cython_so_not_found
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'inputs: from the manifest (no dag.yaml inputs)'
+- 'outputs: from the manifest (no dag.yaml outputs; no units)'
+- 'dependencies: no influence edges; stage order only'

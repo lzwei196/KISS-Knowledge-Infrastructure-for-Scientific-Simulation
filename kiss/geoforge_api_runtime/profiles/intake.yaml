@@ -1,0 +1,160 @@
+schema: kimem-profile-0.1
+model: intake
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/_common.py
+  stage: null
+  function: parameter_estimation
+- path: tools/add_user_parameter.py
+  stage: null
+  function: forcing_prep
+- path: tools/build_catalog.py
+  stage: null
+  function: output_processing
+- path: tools/build_pipeline.py
+  stage: null
+  function: output_processing
+- path: tools/list_capabilities.py
+  stage: null
+  function: parameter_estimation
+- path: tools/open_catalog.py
+  stage: null
+  function: output_processing
+- path: tools/reader_from_call.py
+  stage: null
+  function: output_processing
+- path: tools/recommend_datatype.py
+  stage: null
+  function: output_processing
+- path: tools/recommend_reader.py
+  stage: null
+  function: output_processing
+- path: tools/run_reader.py
+  stage: null
+  function: output_processing
+- path: tools/validate_roundtrip.py
+  stage: null
+  function: validation
+- path: tools/write_output.py
+  stage: null
+  function: output_processing
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: t01_bounded_param_min_max
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t02_list_catalog_empty
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t03_reader_from_call_name_error
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t04_open_catalog_v2_yaml
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: t05_recommend_set_iteration
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t06_readers_recommend_dict
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t07_output_writer_needs_read
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t08_matplotlib_png_needs_figure
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: t09_zarr_writes_directory
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t10_recommend_no_match
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: t11_magic_byte_vs_extension
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t12_no_importable_reader
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t13_v1_open_attribute_error
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: t14_handwritten_catalog_yaml_invalid
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t15_alias_vs_entry_confusion
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t16_storage_options_at_wrong_level
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t17_discover_vs_read_size
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: false
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

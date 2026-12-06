@@ -1,0 +1,791 @@
+schema: kimem-profile-0.1
+model: HSPF_Py
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/configure_pwater.py
+  stage: null
+  function: parameter_estimation
+- path: tools/configure_quality.py
+  stage: null
+  function: parameter_estimation
+- path: tools/configure_rchres.py
+  stage: null
+  function: spatial_processing
+- path: tools/configure_sediment.py
+  stage: null
+  function: parameter_estimation
+- path: tools/configure_snow.py
+  stage: null
+  function: forcing_prep
+- path: tools/configure_water_quality.py
+  stage: null
+  function: forcing_prep
+- path: tools/import_uci_to_hdf5.py
+  stage: null
+  function: config_generation
+- path: tools/parse_results.py
+  stage: null
+  function: unit_conversion
+- path: tools/prepare_forcing.py
+  stage: null
+  function: forcing_prep
+- path: tools/read_legacy.py
+  stage: null
+  function: output_processing
+- path: tools/run_hsp2.py
+  stage: null
+  function: config_generation
+- path: tools/uci_edit.py
+  stage: null
+  function: config_generation
+- path: tools/validate_run.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: PREC
+  aliases: []
+  label: precipitation
+  unit: inch/interval (UNIT SYSTEM 1)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: HSPF expects English-unit accumulated depth per simulation interval; mm/day input without conversion produces
+    ~25x runoff inflation.
+  source_kind: forcing
+- name: PETINP
+  aliases:
+  - POTEV
+  label: potential evapotranspiration
+  unit: inch/interval
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: EXT SOURCES Mult/Tran column can apply a scalar (test10 applies 0.7 DIV); demand-side flux consumed by PWATER
+    ET calculation.
+  source_kind: forcing
+- name: AIRTMP
+  aliases:
+  - GATMP
+  label: air temperature
+  unit: degF
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: DTMPG
+  aliases: []
+  label: dewpoint
+  unit: degF
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Required only when SNOW or PWTGAS active.
+  source_kind: forcing
+- name: WINMOV
+  aliases: []
+  label: wind movement
+  unit: mile/interval
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Required only when SNOW active.
+  source_kind: forcing
+- name: SOLRAD
+  aliases: []
+  label: solar radiation
+  unit: langley/interval
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Required when SNOW or HTRCH active.
+  source_kind: forcing
+- name: CLOUD
+  aliases: []
+  label: cloud cover
+  unit: tenths (0-10)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: Point-source / waste-discharge time series
+  aliases: []
+  label: Point-source / waste-discharge time series
+  unit: flow + constituent concentration
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional; consumed by RCHRES quality modules when supplied.
+  source_kind: forcing
+- name: FOREST
+  aliases:
+  - LZSN
+  - INFILT
+  - LSUR
+  - SLSUR
+  - KVARY
+  - AGWRC
+  label: PWAT-PARM2 set
+  unit: mixed (LZSN in; INFILT in/hr; AGWRC /day ratio <1.0)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: AGWRC is a daily recession ratio and must be <1.0 (typ 0.85-0.999); AGWRC>=1.0 is rejected and groundwater
+    never recedes.
+  source_kind: calibrated
+- name: PETMAX
+  aliases:
+  - PETMIN
+  - INFEXP
+  - INFILD
+  - DEEPFR
+  - BASETP
+  - AGWETP
+  label: PWAT-PARM3 set
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: CEPSC
+  aliases:
+  - UZSN
+  - NSUR
+  - INTFW
+  - IRC
+  - LZETP
+  label: PWAT-PARM4 set
+  unit: mixed (CEPSC, UZSN in; IRC dimensionless)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: LAT
+  aliases:
+  - MELEV
+  - SHADE
+  - SNOWCF
+  - COVIND
+  label: SNOW-PARM1
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: KRER
+  aliases:
+  - JRER
+  - AFFIX
+  - COVER
+  - KSER
+  - JSER
+  label: SED-PARM2
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: FTBUCI
+  aliases:
+  - LEN
+  - DELTH
+  - STCOR
+  - KS
+  - DB50
+  label: HYDR-PARM2
+  unit: LEN mi; DELTH ft; KS 0-0.99 routing weight
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: FTABLE
+  aliases: []
+  label: stage-area-volume-discharge function
+  unit: depth ft, area acre, vol ac-ft, discharge cfs
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Required state function for HYDR; SEDTRN additionally requires AUX1FG/AUX2FG/AUX3FG to be on so HYDR exposes
+    depth/topwidth/shear.
+  source_kind: dataset_lookup
+- name: POTFW
+  aliases:
+  - ACQOP
+  - SQOLIM
+  - WSQOP
+  label: QUAL-PROPS / QUAL-INPUT
+  unit: per-constituent units
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Same parameter family for PQUAL (pervious) and IQUAL (impervious).
+  source_kind: calibrated
+- name: NUT-*, OX-*, PLNK-*, PH-*, GQ-* kinetic coefficients
+  aliases: []
+  label: NUT-*, OX-*, PLNK-*, PH-*, GQ-* kinetic coefficients
+  unit: rate (1/day), Q10, half-saturation
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: PSTEMP
+  aliases: []
+  label: TGRND, TSTOP
+  unit: degF
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: PWATER
+  aliases: []
+  label: CEPS, SURS, UZS, IFWS, LZS, AGWS, GWVS
+  unit: inch
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: IWATER
+  aliases: []
+  label: RETS, SURS
+  unit: inch
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: SNOW
+  aliases: []
+  label: PACKF, PACKW, SNOCOV, RDENPF
+  unit: inch water-equivalent / fraction
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: HYDR
+  aliases: []
+  label: VOL, STAGE
+  unit: ac-ft / ft
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: DOX
+  aliases:
+  - BOD
+  - NO3
+  - NH4
+  - NO2
+  - PO4
+  - ORN
+  - ORP
+  - ORC
+  - TIC
+  - GQUAL
+  label: Initial in-stream concentrations
+  unit: mg/L (concentrations); tons (bed sediment); pH units
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: GLOBAL
+  aliases: []
+  label: START, END, UNIT SYSTEM
+  unit: date; integer (UNIT SYSTEM 1 = English)
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: OPN
+  aliases:
+  - INDELT
+  label: simulation timestep, operation order
+  unit: HH:MM
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: SCHEMATIC
+  aliases:
+  - LINKS
+  label: segment linkages, AFACTR area factors
+  unit: acre (AFACTR)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: OXRX
+  aliases:
+  - ACTIVITY
+  label: 'per-module on/off: ATEMP, SNOW, PWATER, SEDMNT, PSTEMP, PWTGAS, PQUAL, IWATER, SOLIDS, IWTGAS, IQUAL,
+    HYDR, ADCALC, CONS, HTRCH, SEDTRN, RQUAL{OXRX/NUTRX/PLANK/PHCARB}, GQUAL'
+  unit: 0/1
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: AUX
+  aliases: []
+  label: AUX1FG, AUX2FG, AUX3FG
+  unit: 0/1
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Several flags are silently copied into other modules' parameter dicts at runtime (e.g., CSNOFG -> SEDMNT/PWTGAS;
+    AIRTFG -> PSTEMP; NUTRX TAMFG/ADNHFG/PO4FG/ADPOFG promoted to top-level ACTIVITY) and are NOT visible in the
+    consuming module's own UCI section.
+  source_kind: user_provided
+- name: EXT
+  aliases: []
+  label: external time-series-to-operation mapping
+  unit: —
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: The integer after 'WDM' must equal the TS### DSN being injected; mismatch silently leaves input at zero.
+  source_kind: user_provided
+- name: PERO
+  aliases: []
+  label: PERO
+  unit: inch/interval
+  role: output
+  file: HDF5 /RESULTS/PERLND_P<NNN>/PWATER
+  metric: nse
+  rank: 8
+- name: SURO
+  aliases: []
+  label: SURO
+  unit: inch/interval
+  role: output
+  file: HDF5 /RESULTS/PERLND_P<NNN>/PWATER and /RESULTS/IMPLND_I<NNN>/IWATER
+  metric: nse
+  rank: 9
+- name: IFWO
+  aliases: []
+  label: IFWO
+  unit: inch/interval
+  role: output
+  file: HDF5 /RESULTS/PERLND_P<NNN>/PWATER
+  metric: nse
+  rank: 10
+- name: AGWO
+  aliases: []
+  label: AGWO
+  unit: inch/interval
+  role: output
+  file: HDF5 /RESULTS/PERLND_P<NNN>/PWATER
+  metric: nse
+  rank: 11
+- name: TAET
+  aliases: []
+  label: TAET
+  unit: inch/interval
+  role: output
+  file: HDF5 /RESULTS/PERLND_P<NNN>/PWATER
+  metric: csi
+  rank: 12
+- name: RO
+  aliases: []
+  label: RO
+  unit: ft^3/s (cfs) under UNIT SYSTEM 1
+  role: output
+  file: HDF5 /RESULTS/RCHRES_R<NNN>/HYDR
+  metric: nse
+  rank: 13
+- name: ROVOL
+  aliases: []
+  label: ROVOL
+  unit: acre-ft/interval
+  role: output
+  file: HDF5 /RESULTS/RCHRES_R<NNN>/HYDR
+  metric: nse
+  rank: 14
+- name: VOL
+  aliases: []
+  label: VOL
+  unit: acre-ft
+  role: output
+  file: HDF5 /RESULTS/RCHRES_R<NNN>/HYDR
+  metric: nse
+  rank: 15
+- name: TW
+  aliases: []
+  label: TW
+  unit: degF (written under UNIT SYSTEM 1)
+  role: output
+  file: HDF5 /RESULTS/RCHRES_R<NNN>/HTRCH
+  metric: nse
+  rank: 16
+- name: SSED1
+  aliases:
+  - SSED2
+  - SSED3
+  label: SSED1/SSED2/SSED3
+  unit: mg/L
+  role: output
+  file: HDF5 /RESULTS/RCHRES_R<NNN>/SEDTRN
+  metric: nse
+  rank: 6
+- name: DOX
+  aliases: []
+  label: DOX
+  unit: mg/L
+  role: output
+  file: HDF5 /RESULTS/RCHRES_R<NNN>/OXRX
+  metric: nse
+  rank: 2
+- name: BOD
+  aliases: []
+  label: BOD
+  unit: mg/L
+  role: output
+  file: HDF5 /RESULTS/RCHRES_R<NNN>/OXRX
+  metric: nse
+  rank: 3
+- name: NO3
+  aliases: []
+  label: NO3
+  unit: mg/L
+  role: output
+  file: HDF5 /RESULTS/RCHRES_R<NNN>/NUTRX
+  metric: pbias
+  rank: 1
+- name: TAM
+  aliases: []
+  label: NH4
+  unit: mg/L
+  role: output
+  file: HDF5 /RESULTS/RCHRES_R<NNN>/NUTRX
+  metric: nse
+  rank: 4
+- name: PO4
+  aliases: []
+  label: PO4
+  unit: mg/L
+  role: output
+  file: HDF5 /RESULTS/RCHRES_R<NNN>/NUTRX
+  metric: nse
+  rank: 5
+- name: PHYTO
+  aliases: []
+  label: PHYTO
+  unit: mg/L biomass
+  role: output
+  file: HDF5 /RESULTS/RCHRES_R<NNN>/PLANK
+  metric: nse
+  rank: 17
+- name: PH
+  aliases: []
+  label: PH
+  unit: pH units
+  role: output
+  file: HDF5 /RESULTS/RCHRES_R<NNN>/PHCARB
+  metric: nse
+  rank: 18
+- name: GQUAL_constituents
+  aliases: []
+  label: GQUAL_constituents
+  unit: user-defined
+  role: output
+  file: HDF5 /RESULTS/RCHRES_R<NNN>/GQUAL
+  metric: nse
+  rank: 19
+- name: PACKF
+  aliases:
+  - PACKW
+  - SNOCOV
+  label: PACKF / PACKW / SNOCOV
+  unit: inch (water-equiv); fraction
+  role: output
+  file: HDF5 /RESULTS/PERLND_P<NNN>/SNOW
+  metric: nse
+  rank: 20
+- name: SOSLD
+  aliases: []
+  label: SOSLD
+  unit: tons/acre/interval
+  role: output
+  file: HDF5 /RESULTS/PERLND_P<NNN>/SEDMNT and /RESULTS/IMPLND_I<NNN>/SOLIDS
+  metric: nse
+  rank: 7
+decision_handles:
+  UNIT_SYSTEM:
+  - PREC
+  FORCING_SOURCE:
+  - AIRTMP
+  - CLOUD
+  - DTMPG
+  - GATMP
+  - PETINP
+  - POTEV
+  - PREC
+  - Point-source / waste-discharge time series
+  - SOLRAD
+  - WINMOV
+  PARAMETER_SELECTION:
+  - ACQOP
+  - AFFIX
+  - AGWETP
+  - AGWRC
+  - BASETP
+  - CEPSC
+  - COVER
+  - COVIND
+  - DB50
+  - DEEPFR
+  - DELTH
+  - FOREST
+  - FTABLE
+  - FTBUCI
+  - INFEXP
+  - INFILD
+  - INFILT
+  - INTFW
+  - IRC
+  - JRER
+  - JSER
+  - KRER
+  - KS
+  - KSER
+  - KVARY
+  - LAT
+  - LEN
+  - LSUR
+  - LZETP
+  - LZSN
+  - MELEV
+  - NSUR
+  - NUT-*, OX-*, PLNK-*, PH-*, GQ-* kinetic coefficients
+  - PETMAX
+  - PETMIN
+  - POTFW
+  - PSTEMP
+  - SHADE
+  - SLSUR
+  - SNOWCF
+  - SQOLIM
+  - STCOR
+  - UZSN
+  - WSQOP
+  BOUNDARY_CONDITIONS:
+  - ACTIVITY
+  - AUX
+  - BOD
+  - DOX
+  - EXT
+  - GQUAL
+  - HYDR
+  - IWATER
+  - LINKS
+  - NH4
+  - NO2
+  - NO3
+  - ORC
+  - ORN
+  - ORP
+  - OXRX
+  - PO4
+  - PWATER
+  - SCHEMATIC
+  - SNOW
+  - TIC
+  TEMPORAL_CONFIG:
+  - GLOBAL
+  - INDELT
+  - OPN
+dependencies:
+  LZSN:
+  - PERO
+  - AGWO
+  INFILT:
+  - PERO
+  - SURO
+  UZSN:
+  - PERO
+  INTFW:
+  - IFWO
+  IRC:
+  - IFWO
+  AGWRC:
+  - AGWO
+  DEEPFR:
+  - AGWO
+  BASETP:
+  - TAET
+  AGWETP:
+  - TAET
+  LZETP:
+  - TAET
+  CEPSC:
+  - CEPS
+  PETMAX:
+  - PERO
+  ACQOP: []
+  SQOLIM: []
+  WSQOP: []
+  KNI03:
+  - NO3
+  KDSAM:
+  - TAM
+  KMP:
+  - PO4
+  PREC:
+  - PERO
+  PETINP:
+  - TAET
+failure_patterns:
+- id: pandas_to_numeric_crash
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: numpy2_abi_break
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: wdm_first_int_not_998
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: wrong_number_timeseries
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: missing_results_group
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: result_path_keyerror
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: english_unit_forcing
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pet_div_factor
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: uci_column_drift
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: agwrc_ge_one
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: snow_missing_forcing
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: htrch_temp_over_66
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: cmfd_filenotfound
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ext_sources_dsn_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: noop_modules
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: ftable_for_new_basin
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: obs_unit_35x
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: hbn_read_for_reference
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: htrch_tw_degF
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: htrch_needs_full_met
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: wqp_lake_profile_vs_mixed_reach
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: nasa_power_ws2m_artifact
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration:
+  params:
+  - FOREST
+  - PETMAX
+  - CEPSC
+  - LAT
+  - KRER
+  - FTBUCI
+  - POTFW
+  - NUT-*, OX-*, PLNK-*, PH-*, GQ-* kinetic coefficients
+  targets:
+  - NO3
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

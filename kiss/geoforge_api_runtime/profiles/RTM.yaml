@@ -1,0 +1,411 @@
+schema: kimem-profile-0.1
+model: RTM
+ki_dir: <server-root>
+stages:
+- s0_compset
+- s1_build
+- s2_namelist
+- s3_initialization
+- s4_run_restart
+- s5_validation
+operators:
+- path: tools/inspect_rtm_namelist.py
+  stage: null
+  function: config_generation
+- path: tools/list_rtm_params.py
+  stage: null
+  function: config_generation
+- path: tools/parse_rtm_output.py
+  stage: null
+  function: output_processing
+- path: tools/set_rtm_options.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: surface runoff
+  aliases: []
+  label: surface runoff
+  unit: mm/s (coupler flux; echoed as m3/s in history field QSUR)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Surface runoff from the active land model, consumed every routing step as a source term (0.001*totrunin*area).
+  source_kind: forcing
+- name: subsurface drainage
+  aliases: []
+  label: subsurface drainage
+  unit: mm/s (coupler flux; echoed as m3/s in QSUB)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Subsurface drainage from the land model.
+  source_kind: forcing
+- name: glacier/wetland/lake runoff
+  aliases: []
+  label: glacier/wetland/lake runoff
+  unit: mm/s (coupler flux; echoed as m3/s in QGWL)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: May be negative; combined with surface+subsurface into the liquid source term.
+  source_kind: forcing
+- name: snow-capping ice runoff
+  aliases: []
+  label: snow-capping ice runoff
+  unit: mm/s (coupler flux)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Routed as a distinct ICE tracer only when ice_runoff=.true.; otherwise folded into the liquid stream.
+  source_kind: forcing
+- name: irrigation withdrawal
+  aliases: []
+  label: irrigation withdrawal
+  unit: mm/s (coupler flux)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Irrigation flux withdrawn from the routed water by the land model; an optional management term.
+  source_kind: forcing
+- name: RDIR
+  aliases:
+  - MAX_VOLR
+  label: frivinp_rtm river-direction network
+  unit: RDIR dimensionless D8 codes 0-8; area m2; slope m/m; MAX_VOLR m3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Fixes downstream pointers and routing paths, cell area, slope (drives effective velocity when rtm_effvel=ACTIVE)
+    and bankfull MAX_VOLR (drives the flood threshold). Most RTM behaviour is set by this file rather than by tunables.
+    Downstream distance ddist is NOT taken from this file; it is computed f
+  source_kind: dataset_lookup
+- name: constant-velocity value, slope coefficient, minimum floor
+  aliases: []
+  label: constant-velocity value, slope coefficient, minimum floor
+  unit: m/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Constant downstream velocity 0.35 m/s when rtm_effvel=NULL; when ACTIVE the per-cell velocity is a slope
+    function coefficient*sqrt(slope) clamped at a 0.05 m/s floor. These coefficients are not exposed via namelist;
+    per-cell tuning requires editing the river-direction slope field.
+  source_kind: default
+- name: CFL
+  aliases: []
+  label: cfl_scale
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Safety margin on the maximum stable substep delt_rtm_max; a smaller value forces more subcycles.
+  source_kind: default
+- name: slope multiplier and floor
+  aliases: []
+  label: slope multiplier and floor
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Sets per-cell bankfull storage above which overflow becomes flood flux; the 3.0 multiplier and 0.005 floor
+    are undocumented tuning constants.
+  source_kind: default
+- name: initial volr distribution
+  aliases: []
+  label: initial volr distribution
+  unit: m3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Sets initial channel storage everywhere; the sim_year must match the compset epoch (e.g. 1850 vs 2000) or
+    early-run discharge is wrong.
+  source_kind: dataset_lookup
+- name: branch-run master restart
+  aliases: []
+  label: branch-run master restart
+  unit: m3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Used only on branch runs; restart also restores fluxout so cell-to-cell outflux is continuous across resume.
+  source_kind: dataset_lookup
+- name: rtm_mode
+  aliases: []
+  label: rtm_mode
+  unit: enum (ACTIVE|NULL)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: ACTIVE runs prognostic routing; NULL sets rof_present=false and skips routing entirely.
+  source_kind: user_provided
+- name: rtm_effvel
+  aliases: []
+  label: rtm_effvel
+  unit: enum (ACTIVE|NULL)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Structural choice of velocity scheme: ACTIVE computes slope-derived effective velocity (requires a valid
+    slope field); NULL uses the constant 0.35 m/s velocity.'
+  source_kind: user_provided
+- name: flood_mode
+  aliases: []
+  label: flood_mode
+  unit: enum (ACTIVE|NULL)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: ACTIVE enables floodplain return-flow to land; requires SLOPE and MAX_VOLR present in the river-direction
+    file.
+  source_kind: user_provided
+- name: ice_runoff
+  aliases: []
+  label: ice_runoff
+  unit: logical (.true.|.false.)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Splits runoff into liquid + ice streams; defaults .false. on coarse grids (T31, 48x96) where the sub-grid
+    partition is unphysical.
+  source_kind: user_provided
+- name: via ROF_NCPL
+  aliases: []
+  label: via ROF_NCPL
+  unit: seconds
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Nominal RTM coupling timestep; the model further subcycles internally to satisfy CFL.
+  source_kind: user_provided
+- name: QCHANR
+  aliases: []
+  label: QCHANR
+  unit: m3/s
+  role: output
+  file: <case>.rtm.h0.*.nc history tape
+  metric: nse
+  rank: 1
+- name: QCHANR_ICE
+  aliases:
+  - QCHOCNR_ICE
+  label: QCHANR_ICE / QCHOCNR_ICE
+  unit: m3/s
+  role: output
+  file: <case>.rtm.h0.*.nc history tape
+  metric: nse
+  rank: 2
+- name: QCHOCNR
+  aliases: []
+  label: QCHOCNR
+  unit: m3/s
+  role: output
+  file: <case>.rtm.h0.*.nc history tape
+  metric: nse
+  rank: 3
+- name: VOLR
+  aliases: []
+  label: VOLR_LIQ, VOLR_ICE
+  unit: m3
+  role: output
+  file: <case>.rtm.h0.*.nc history tape and restart file
+  metric: nse
+  rank: 6
+- name: DVOLRDT_LND
+  aliases:
+  - DVOLRDT_OCN
+  label: DVOLRDT_LND / DVOLRDT_OCN
+  unit: mm/s
+  role: output
+  file: <case>.rtm.h0.*.nc history tape (when enabled)
+  metric: csi
+  rank: 7
+- name: RTMFLOOD
+  aliases: []
+  label: RTMFLOOD / FLOODPLAIN_RETURN
+  unit: m3/s
+  role: output
+  file: <case>.rtm.h0.*.nc history tape (flood_mode=ACTIVE)
+  metric: csi
+  rank: 4
+- name: Forr_rofl / Forr_rofi
+  aliases: []
+  label: Forr_rofl / Forr_rofi
+  unit: kg/m2/s
+  role: output
+  file: coupler (cpl) history
+  metric: pbias
+  rank: 5
+decision_handles:
+  FORCING_SOURCE:
+  - glacier/wetland/lake runoff
+  - irrigation withdrawal
+  - snow-capping ice runoff
+  - subsurface drainage
+  - surface runoff
+  PARAMETER_SELECTION:
+  - CFL
+  - MAX_VOLR
+  - RDIR
+  - constant-velocity value, slope coefficient, minimum floor
+  - slope multiplier and floor
+  BOUNDARY_CONDITIONS:
+  - branch-run master restart
+  - flood_mode
+  - ice_runoff
+  - initial volr distribution
+  - rtm_effvel
+  - rtm_mode
+  TEMPORAL_CONFIG:
+  - via ROF_NCPL
+dependencies:
+  RDIR:
+  - QCHANR
+failure_patterns:
+- id: dt_001
+  stage: s2_namelist
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: null
+  severity: silent
+- id: dt_002
+  stage: s0_compset
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: dt_003
+  stage: s1_build
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s3_initialization
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_005
+  stage: s3_initialization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: s4_run
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: s5_validation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s5_validation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s5_validation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s2_namelist
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: degraded
+- id: dt_011
+  stage: s3_initialization
+  failure_domain: initial_conditions
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s4_restart
+  failure_domain: initial_conditions
+  root_cause: NUMERICAL
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s2_namelist
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s5_validation
+  failure_domain: validation
+  root_cause: OUTPUT
+  regex: null
+  severity: warning
+- id: dt_015
+  stage: s2_namelist
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_016
+  stage: s3_initialization
+  failure_domain: configuration
+  root_cause: NUMERICAL
+  regex: null
+  severity: fatal
+- id: dt_017
+  stage: s3_initialization
+  failure_domain: grid_coupling
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: s5_validation
+  failure_domain: validation
+  root_cause: OUTPUT
+  regex: null
+  severity: warning
+- id: dt_019
+  stage: s4_run
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: null
+  severity: degraded
+- id: dt_020
+  stage: s4_run
+  failure_domain: validation
+  root_cause: INITIALIZATION
+  regex: null
+  severity: fatal
+- id: dt_021
+  stage: s2_namelist
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: warning
+- id: dt_022
+  stage: s3_initialization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_023
+  stage: s3_initialization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'

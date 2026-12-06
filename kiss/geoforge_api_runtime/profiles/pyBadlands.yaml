@@ -1,0 +1,515 @@
+schema: kimem-profile-0.1
+model: pyBadlands
+ki_dir: <server-root>
+stages:
+- s1_domain_setup
+- s2_dem_preparation
+- s3_forcing_preparation
+- s4_parameter_calibration
+- s5_execution
+- s6_output_analysis
+operators:
+- path: tools/s3_forcing/convert_forcing_to_badlands.py
+  stage: s3_forcing_preparation
+  function: forcing_prep
+- path: tools/s4_parameters/convert_soil_params.py
+  stage: s4_parameter_calibration
+  function: parameter_estimation
+- path: tools/s5_run/run_badlands.py
+  stage: s5_execution
+  function: parameter_estimation
+- path: tools/s6_output/parse_badlands_output.py
+  stage: s6_output_analysis
+  function: output_processing
+tracked_vars:
+- name: rval
+  aliases: []
+  label: rval
+  unit: m/year
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Units are m/year, NOT mm/year or mm/day; convert mm/day via *365.25/1000. rval=0 yields zero runoff and
+    no fluvial erosion.
+  source_kind: forcing
+- name: spatial rainfall map
+  aliases: []
+  label: spatial rainfall map
+  unit: m/year
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: ortime, rbgd, rmin, rmax, windx, windy
+  aliases: []
+  label: ortime, rbgd, rmin, rmax, windx, windy
+  unit: m/year, m
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Elevation-dependent precipitation recomputed every ortime interval; couples topography back to rainfall.
+  source_kind: forcing
+- name: sea-level curve
+  aliases: []
+  label: sea-level curve
+  unit: years, m
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Time column in years, NOT ka/Ma.
+  source_kind: forcing
+- name: uplift/subsidence
+  aliases: []
+  label: uplift/subsidence
+  unit: m (total over event)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Map holds TOTAL displacement over the event duration, NOT a rate (m/year).
+  source_kind: forcing
+- name: 3D
+  aliases: []
+  label: 3D
+  unit: m (total over event)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: rQw discharge, rQs sediment load, rposX/rposY
+  aliases: []
+  label: rQw discharge, rQs sediment load, rposX/rposY
+  unit: m^3/s; Mt/year; m
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: rQw in m^3/s (NOT L/s); rQs in Mt/year (internally qs_m3 = rQs*1e9/rhoS, so kg/year is 1e9x too large).
+  source_kind: forcing
+- name: SPL
+  aliases: []
+  label: SPLm
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default 0.5 when absent; canonical XML tag is <sp_law>/<m> (not <SPLm>).
+  source_kind: calibrated
+- name: SPL
+  aliases: []
+  label: SPLn
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default 1.0 when absent.
+  source_kind: calibrated
+- name: SPL
+  aliases: []
+  label: SPLero
+  unit: m^(1-2m)/year
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default 0.0 -> NO fluvial erosion unless set (silent no-op). Units are dimensionally m-dependent; literature
+    Kd must be calibrated with the same m,n. Bedrock ~1e-8-1e-5, alluvial ~1e-5-1e-3.
+  source_kind: calibrated
+- name: precipitation exponent l
+  aliases: []
+  label: precipitation exponent l
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default 0 (off); climate-dependent weathering term, secondary.
+  source_kind: calibrated
+- name: subaerial
+  aliases: []
+  label: subaerial
+  unit: m^2/year
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: m^2/year NOT m^2/kyr. Dominant denudation control on low-relief (<200 m) domains.
+  source_kind: calibrated
+- name: submarine
+  aliases: []
+  label: submarine
+  unit: m^2/year
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: non-linear diffusion threshold, cslp
+  aliases: []
+  label: non-linear diffusion threshold, cslp
+  unit: m/m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: criver
+  aliases: []
+  label: criver
+  unit: m^2/year
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: sfail
+  aliases: []
+  label: sfail
+  unit: m/m; m^2/year
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: kt, mt, nt, modeltype
+  aliases: []
+  label: kt, mt, nt, modeltype
+  unit: variable
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: dmantle, dsediment, youngMod, poisson, elasticH
+  aliases: []
+  label: dmantle, dsediment, youngMod, poisson, elasticH
+  unit: kg/m^3, Pa, m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: elasticH in metres NOT km (typical 5e3-100e3 m); youngMod default 6.5e10 Pa, dmantle ~3300, dsediment ~2500
+    kg/m^3.
+  source_kind: calibrated
+- name: poro0, poroC
+  aliases: []
+  label: poro0, poroC
+  unit: dimensionless, /km; kg/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: poro0/poroC default 0 disables compaction -> stratigraphic thickness 2-3x too large. rhoS default 2650 kg/m^3.
+  source_kind: calibrated
+- name: wbase, d50, hs, dir, wEro
+  aliases: []
+  label: wbase, d50, hs, dir, wEro
+  unit: m; m; m; degrees; m/year
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: d50 in metres NOT mm/um (sand 1e-4-1e-3 m); hs in metres NOT cm; wbase default 20 m.
+  source_kind: calibrated
+- name: growth_sp1, growth_sp2
+  aliases: []
+  label: growth_sp1, growth_sp2
+  unit: m/year
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: depthControl curve must be monotonic peaking in the shallow photic zone (0-20 m).
+  source_kind: calibrated
+- name: erocst/eromap, thcst/thmap, actlay
+  aliases: []
+  label: erocst/eromap, thcst/thmap, actlay
+  unit: Kd m^(1-2m)/year; thickness m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: When active, per-node erodibility is dynamically updated from net erosion depth each step (not static).
+  source_kind: dataset_lookup
+- name: DEM
+  aliases: []
+  label: initial topography
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Elevation must be in metres with no NoData/NaN; regular uniform grid. cm/mm/feet silently corrupt all slope-dependent
+    erosion.
+  source_kind: user_provided
+- name: initial erodibility/thickness layers
+  aliases: []
+  label: initial erodibility/thickness layers
+  unit: m thickness
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: rfolder, rstep
+  aliases: []
+  label: rfolder, rstep
+  unit: dimensionless
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: domain boundary type
+  aliases: []
+  label: domain boundary type
+  unit: category
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Must match domain geometry; 'fixed'/'wall' on an open landscape ponds water at edges and prevents erosion.
+    'slope' for open domains, 'outlet' for single-outlet catchments.
+  source_kind: user_provided
+- name: boundary_W/E/S/N
+  aliases: []
+  label: boundary_W/E/S/N
+  unit: category
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: resfactor
+  aliases: []
+  label: resfactor
+  unit: dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Too large drops effective resolution below feature scale; keep key features > 3x (DEM_res * resfactor).
+  source_kind: user_provided
+- name: start, end, display, mindt, maxdt
+  aliases: []
+  label: start, end, display, mindt, maxdt
+  unit: years
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: mindt default 1.0, maxdt default 1e6 yr; maxdt too large with high Kd causes numerical overshoot/NaN and
+    checkerboard oscillation.
+  source_kind: user_provided
+- name: elevation
+  aliases: []
+  label: elevation
+  unit: m
+  role: output
+  file: h5/tin.time*.hdf5
+  metric: csi
+  rank: 2
+- name: cumdiff
+  aliases: []
+  label: cumdiff
+  unit: m
+  role: output
+  file: h5/tin.time*.hdf5
+  metric: csi
+  rank: 3
+- name: stratigraphy
+  aliases: []
+  label: stratigraphy
+  unit: m
+  role: output
+  file: h5/sed.time*.hdf5 (and carb mesh hdf5)
+  metric: csi
+  rank: 4
+- name: discharge
+  aliases: []
+  label: discharge
+  unit: m^3/year
+  role: output
+  file: h5/flow.time*.hdf5
+  metric: csi
+  rank: 1
+decision_handles:
+  UNIT_SYSTEM:
+  - DEM
+  - SPL
+  - rval
+  FORCING_SOURCE:
+  - 3D
+  - ortime, rbgd, rmin, rmax, windx, windy
+  - rQw discharge, rQs sediment load, rposX/rposY
+  - rval
+  - sea-level curve
+  - spatial rainfall map
+  - uplift/subsidence
+  PARAMETER_SELECTION:
+  - SPL
+  - criver
+  - dmantle, dsediment, youngMod, poisson, elasticH
+  - erocst/eromap, thcst/thmap, actlay
+  - growth_sp1, growth_sp2
+  - kt, mt, nt, modeltype
+  - non-linear diffusion threshold, cslp
+  - poro0, poroC
+  - precipitation exponent l
+  - sfail
+  - subaerial
+  - submarine
+  - wbase, d50, hs, dir, wEro
+  BOUNDARY_CONDITIONS:
+  - DEM
+  - boundary_W/E/S/N
+  - initial erodibility/thickness layers
+  - rfolder, rstep
+  SPATIAL_DOMAIN:
+  - domain boundary type
+  - resfactor
+  TEMPORAL_CONFIG:
+  - start, end, display, mindt, maxdt
+dependencies:
+  SPL: []
+failure_patterns:
+- id: dt_001
+  stage: s3_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: cumdiff values exceeding DEM relief within first output step
+  severity: silent
+- id: dt_002
+  stage: s3_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Massive deposition around river source coordinates
+  severity: silent
+- id: dt_003
+  stage: s2_dem
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Elevation values far outside expected range (e.g., max > 100000)
+  severity: silent
+- id: dt_004
+  stage: s3_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Rapid alternation of marine/subaerial conditions
+  severity: silent
+- id: dt_005
+  stage: s3_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Expected km-scale uplift but only see metres of change
+  severity: silent
+- id: dt_006
+  stage: s4_parameters
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Denudation rate doesn't match literature for similar settings
+  severity: degraded
+- id: dt_007
+  stage: s4_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Diffusion dominates over fluvial incision
+  severity: silent
+- id: dt_008
+  stage: s1_domain
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Elevation increases at boundary; ponding visible
+  severity: fatal
+- id: dt_009
+  stage: s5_run
+  failure_domain: path_resolution
+  root_cause: RUNTIME
+  regex: FileNotFoundError or OSError when writing HDF5
+  severity: fatal
+- id: dt_010
+  stage: s3_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Sediment transport magnitude wrong by orders
+  severity: silent
+- id: dt_011
+  stage: s3_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: River discharge too low to drive erosion at source
+  severity: silent
+- id: dt_012
+  stage: s5_run
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: 'numpy RuntimeWarning: invalid value encountered'
+  severity: fatal
+- id: dt_013
+  stage: s1_domain
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Landscape smoother than expected; valleys/ridges absent
+  severity: degraded
+- id: dt_014
+  stage: s3_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Coastal erosion/deposition rate unrealistic
+  severity: silent
+- id: dt_015
+  stage: s4_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: cumflex values zero or orders of magnitude wrong
+  severity: silent
+- id: dt_016
+  stage: s5_run
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: Alternating positive/negative cumdiff at adjacent nodes
+  severity: fatal
+- id: dt_017
+  stage: s3_forcing
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: cumdiff remains zero throughout simulation
+  severity: degraded
+- id: dt_018
+  stage: s5_run
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: numpy.core module not found or ABI incompatibility
+  severity: fatal
+- id: dt_019
+  stage: s4_parameters
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Reef grows everywhere or nowhere
+  severity: degraded
+- id: dt_020
+  stage: s4_parameters
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: Layer thickness matches raw deposition without volume reduction
+  severity: silent
+- id: dt_021
+  stage: s4_parameters
+  failure_domain: calibration
+  root_cause: OUTPUT
+  regex: denudation rate unchanged despite 100-1000x change in erodibility
+  severity: silent
+- id: dt_022
+  stage: s4_parameters
+  failure_domain: calibration
+  root_cause: PARAMETER
+  regex: denudation > 100 mm/kyr on well-lithified bedrock with < 2000 m relief
+  severity: silent
+calibration:
+  params:
+  - SPL
+  - SPL
+  - SPL
+  - precipitation exponent l
+  - subaerial
+  - submarine
+  - non-linear diffusion threshold, cslp
+  - criver
+  - sfail
+  - kt, mt, nt, modeltype
+  - dmantle, dsediment, youngMod, poisson, elasticH
+  - poro0, poroC
+  - wbase, d50, hs, dir, wEro
+  - growth_sp1, growth_sp2
+  targets:
+  - discharge
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

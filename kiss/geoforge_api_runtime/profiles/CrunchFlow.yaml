@@ -1,0 +1,471 @@
+schema: kimem-profile-0.1
+model: CrunchFlow
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/build_database.py
+  stage: null
+  function: forcing_prep
+- path: tools/build_geochemical_condition.py
+  stage: null
+  function: forcing_prep
+- path: tools/build_input_file.py
+  stage: null
+  function: forcing_prep
+- path: tools/build_isotope_config.py
+  stage: null
+  function: config_generation
+- path: tools/build_kinetics_db.py
+  stage: null
+  function: config_generation
+- path: tools/build_pest_interface.py
+  stage: null
+  function: config_generation
+- path: tools/build_richards_flow.py
+  stage: null
+  function: forcing_prep
+- path: tools/build_workspace.py
+  stage: null
+  function: config_generation
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_crunchflow.py
+  stage: null
+  function: config_generation
+- path: tools/sweep_database.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: constant_flow
+  aliases: []
+  label: constant_flow
+  unit: space_unit/time_unit (default m/yr)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Advective driver of TRANSPORT; for unsaturated runs the Richards solver supplies the flux field instead.
+  source_kind: user_provided
+- name: Inlet/boundary geochemical composition
+  aliases: []
+  label: Inlet/boundary geochemical composition
+  unit: mol/kg water (molality) default; per-CONDITION override
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Time-invariant unless a transient BC is specified; a speciated CONDITION recipe applied at the domain boundary.
+  source_kind: user_provided
+- name: e.g. CO2(g
+  aliases: []
+  label: e.g. CO2(g
+  unit: bars
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: user_provided
+- name: primary/secondary/gas/mineral
+  aliases: []
+  label: primary/secondary/gas/mineral
+  unit: dimensionless log10K, temperature-interpolated over DB T-points
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: DB temperature-point count (e.g. 7 vs 8) must match the per-entry logK array length or load fails.
+  source_kind: dataset_lookup
+- name: 25C
+  aliases: []
+  label: 25C
+  unit: log10(mol/m2/s) at 25C (dissolution-positive)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: log10 convention — opposite of the LINEAR aqueous-kinetics convention.
+  source_kind: calibrated
+- name: Reactive mineral surface area
+  aliases: []
+  label: Reactive mineral surface area
+  unit: m2 mineral / m3 porous medium (bulk_surface_area) or m2/g (ssa)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Defaults to ~100 m2/m3 if a volume fraction is given without an area; for Monod-type minerals the source
+    forcibly resets surface area to 1.0.
+  source_kind: calibrated
+- name: Aqueous/microbial kinetic rate25C and Monod terms
+  aliases: []
+  label: Aqueous/microbial kinetic rate25C and Monod terms
+  unit: LINEAR mol/kg water/yr (rate25C); Monod half-saturation in mol/kg
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: rate25C is LINEAR, not log10. Dependence species must be primary or tot_<primary>; secondary species silently
+    give rate=0.
+  source_kind: calibrated
+- name: Arrhenius
+  aliases: []
+  label: Arrhenius
+  unit: kcal/mol (NOT kJ/mol)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: longitudinal & transverse
+  aliases: []
+  label: longitudinal & transverse
+  unit: space_unit (default m)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: fix_diffusion
+  aliases: []
+  label: fix_diffusion
+  unit: m2/s or m2/yr per explicit time_units (reference d0 = 1e-9 m2/s); cementation exponent dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Effective diffusion = theta x tortuosity x fix_diffusion; set time_units AND distance_units explicitly to
+    avoid 86400x mis-scaling.
+  source_kind: calibrated
+- name: intrinsic
+  aliases: []
+  label: intrinsic
+  unit: m2 (NOT Ksat m/s)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: theta_r, theta_s, alpha, n
+  aliases: []
+  label: theta_r, theta_s, alpha, n
+  unit: theta dimensionless; alpha 1/m (literature 1/cm => x100); n dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Mualem pore-connectivity exponent l is hardcoded to 0.5 and is NOT user-configurable despite alpha/n/theta
+    being read in.
+  source_kind: calibrated
+- name: Isotope fractionation factor / isotopologue rate ratio
+  aliases: []
+  label: Isotope fractionation factor / isotopologue rate ratio
+  unit: dimensionless ratio or per-mil
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: total/species/activity/pH/gas/mineral/charge constraints
+  aliases: []
+  label: total/species/activity/pH/gas/mineral/charge constraints
+  unit: mol/kg water default (per-CONDITION units override)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Each CONDITION must include 'H2O 55.50843506' and species names are case-sensitive (Ca++ != Ca2+); speciated
+    by an aqueous Newton loop at start.
+  source_kind: user_provided
+- name: Initial mineral volume fractions
+  aliases: []
+  label: Initial mineral volume fractions
+  unit: dimensionless m3/m3 (cannot exceed 1)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Restart state
+  aliases: []
+  label: Restart state
+  unit: serialized full state
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: xzones/yzones/zzones, cell sizes
+  aliases: []
+  label: xzones/yzones/zzones, cell sizes
+  unit: space_unit
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: Spatial boundary-condition assignment
+  aliases: []
+  label: Spatial boundary-condition assignment
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: gimrt true=GIMRT default; gimrt false=OS3D disabled
+  aliases: []
+  label: gimrt true=GIMRT default; gimrt false=OS3D disabled
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: speciate_only / database_sweep / reaction_path / full RT
+  aliases: []
+  label: speciate_only / database_sweep / reaction_path / full RT
+  unit: boolean flags
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Timestep control and master tolerance species
+  aliases: []
+  label: Timestep control and master tolerance species
+  unit: time_unit; master is a species name
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: constant saturated flow vs Richards transient unsaturated
+  aliases: []
+  label: constant saturated flow vs Richards transient unsaturated
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: rate + pumpunits
+  aliases: []
+  label: rate + pumpunits
+  unit: per pumpunits (cm3_sec / liter_sec / m3_min etc.)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Temperature field / profile
+  aliases: []
+  label: Temperature field / profile
+  unit: Celsius (NOT Kelvin)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Erosion/burial rate
+  aliases: []
+  label: Erosion/burial rate
+  unit: space_unit/time_unit (default m/yr)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: pH
+  aliases: []
+  label: pH
+  unit: pH unit
+  role: output
+  file: pH<n>.dat (profile) / <input>.out (speciation tables) / <series>.out
+  metric: nse
+  rank: 1
+- name: totcon<species>
+  aliases: []
+  label: totcon<species>
+  unit: mol/kg water
+  role: output
+  file: totcon<species>.out / <series>.out
+  metric: nse
+  rank: 2
+- name: Volume<mineral>
+  aliases: []
+  label: Volume<mineral>
+  unit: dimensionless m3/m3
+  role: output
+  file: Volume<mineral>.dat / <input>.tec
+  metric: csi
+  rank: 3
+- name: Rate<mineral>
+  aliases: []
+  label: Rate<mineral>
+  unit: mol/m2/s
+  role: output
+  file: Rate<mineral>.dat
+  metric: csi
+  rank: 4
+- name: velocity
+  aliases: []
+  label: velocity
+  unit: space_unit/time_unit
+  role: output
+  file: velocity.dat
+  metric: csi
+  rank: 5
+- name: Saturation / WaterContent
+  aliases: []
+  label: Saturation / WaterContent
+  unit: dimensionless / m3/m3
+  role: output
+  file: Saturation<n>.dat / WaterContent<n>.dat / Pressure<n>.dat
+  metric: nse
+  rank: 6
+- name: isotope time series
+  aliases: []
+  label: isotope time series
+  unit: per-mil (e.g. δ34S)
+  role: output
+  file: <isotope_ts>.out
+  metric: nse
+  rank: 7
+decision_handles:
+  FORCING_SOURCE:
+  - Inlet/boundary geochemical composition
+  - constant_flow
+  - e.g. CO2(g
+  PARAMETER_SELECTION:
+  - 25C
+  - Aqueous/microbial kinetic rate25C and Monod terms
+  - Arrhenius
+  - Isotope fractionation factor / isotopologue rate ratio
+  - Reactive mineral surface area
+  - fix_diffusion
+  - intrinsic
+  - longitudinal & transverse
+  - primary/secondary/gas/mineral
+  - theta_r, theta_s, alpha, n
+  BOUNDARY_CONDITIONS:
+  - Erosion/burial rate
+  - Initial mineral volume fractions
+  - Restart state
+  - Spatial boundary-condition assignment
+  - Temperature field / profile
+  - constant saturated flow vs Richards transient unsaturated
+  - gimrt true=GIMRT default; gimrt false=OS3D disabled
+  - rate + pumpunits
+  - speciate_only / database_sweep / reaction_path / full RT
+  - total/species/activity/pH/gas/mineral/charge constraints
+  SPATIAL_DOMAIN:
+  - xzones/yzones/zzones, cell sizes
+  TEMPORAL_CONFIG:
+  - Timestep control and master tolerance species
+dependencies: {}
+failure_patterns:
+- id: CRUNCH_001
+  stage: null
+  failure_domain: build_error
+  root_cause: BUILD
+  regex: null
+  severity: critical
+- id: CRUNCH_002
+  stage: null
+  failure_domain: build_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: major
+- id: CRUNCH_003
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: critical
+- id: CRUNCH_004
+  stage: null
+  failure_domain: format_error
+  root_cause: OTHER
+  regex: null
+  severity: critical
+- id: CRUNCH_005
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: CRUNCH_006
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: major
+- id: CRUNCH_007
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: major
+- id: CRUNCH_008
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: CRUNCH_009
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: major
+- id: CRUNCH_010
+  stage: null
+  failure_domain: config_error
+  root_cause: NUMERICAL
+  regex: null
+  severity: critical
+- id: CRUNCH_011
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: major
+- id: CRUNCH_012
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: major
+- id: CRUNCH_013
+  stage: null
+  failure_domain: format_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: major
+- id: CRUNCH_014
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: minor
+- id: CRUNCH_015
+  stage: null
+  failure_domain: format_error
+  root_cause: RUNTIME
+  regex: null
+  severity: major
+- id: CRUNCH_016
+  stage: null
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: minor
+- id: CRUNCH_017
+  stage: null
+  failure_domain: data_error
+  root_cause: BUILD
+  regex: null
+  severity: major
+calibration:
+  params:
+  - 25C
+  - Reactive mineral surface area
+  - Aqueous/microbial kinetic rate25C and Monod terms
+  - Arrhenius
+  - longitudinal & transverse
+  - fix_diffusion
+  - intrinsic
+  - theta_r, theta_s, alpha, n
+  - Isotope fractionation factor / isotopologue rate ratio
+  targets:
+  - pH
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

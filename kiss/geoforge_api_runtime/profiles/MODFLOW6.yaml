@@ -1,0 +1,590 @@
+schema: kimem-profile-0.1
+model: MODFLOW6
+ki_dir: <server-root>
+stages:
+- s1_installation
+- s2_grid_discretization
+- s3_layer_properties
+- s4_boundary_conditions
+- s5_stress_periods
+- s6_solver
+- s7_execution
+- s8_output_extraction
+- s9_postprocessing
+operators:
+- path: tools/calib_run.py
+  stage: null
+  function: validation
+- path: tools/s1/verify_mf6_installation.py
+  stage: null
+  function: config_generation
+- path: tools/s10_transport/configure_gwt.py
+  stage: s10_transport
+  function: config_generation
+- path: tools/s10_transport/parse_gwt_output.py
+  stage: s10_transport
+  function: output_processing
+- path: tools/s11_sfr/configure_sfr.py
+  stage: s11_sfr
+  function: unit_conversion
+- path: tools/s11_sfr/parse_sfr_output.py
+  stage: s11_sfr
+  function: output_processing
+- path: tools/s2/build_dis_package.py
+  stage: null
+  function: unit_conversion
+- path: tools/s2/build_layers_from_global.py
+  stage: null
+  function: spatial_processing
+- path: tools/s2/create_grid_from_basin.py
+  stage: null
+  function: spatial_processing
+- path: tools/s3/assign_k_from_glhymps.py
+  stage: null
+  function: spatial_processing
+- path: tools/s3/build_npf_package.py
+  stage: null
+  function: config_generation
+- path: tools/s3/build_sto_package.py
+  stage: null
+  function: config_generation
+- path: tools/s4/build_chd_package.py
+  stage: null
+  function: forcing_prep
+- path: tools/s4/build_drn_package.py
+  stage: null
+  function: forcing_prep
+- path: tools/s4/build_rch_package.py
+  stage: null
+  function: unit_conversion
+- path: tools/s4/build_riv_from_cama.py
+  stage: null
+  function: spatial_processing
+- path: tools/s4/build_riv_package.py
+  stage: null
+  function: forcing_prep
+- path: tools/s4/build_wel_package.py
+  stage: null
+  function: output_processing
+- path: tools/s5/assign_transient_stress.py
+  stage: null
+  function: config_generation
+- path: tools/s5/build_ic_package.py
+  stage: null
+  function: config_generation
+- path: tools/s5/build_tdis_package.py
+  stage: null
+  function: unit_conversion
+- path: tools/s6/build_ims_package.py
+  stage: null
+  function: config_generation
+- path: tools/s7/write_and_run_simulation.py
+  stage: null
+  function: config_generation
+- path: tools/s8/extract_budget.py
+  stage: null
+  function: output_processing
+- path: tools/s8/extract_heads.py
+  stage: null
+  function: output_processing
+- path: tools/s9/export_to_netcdf.py
+  stage: null
+  function: spatial_processing
+- path: tools/s9/plot_head_map.py
+  stage: null
+  function: spatial_processing
+- path: tools/s9/plot_water_budget.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: RCH
+  aliases: []
+  label: Areal recharge
+  unit: m/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: A RATE in LENGTH/TIME, NOT a volume. Primary inflow driving head/water-table elevation. List-based cellid
+    with layer>0 silently injects recharge into a deep layer and leaves the water table unresponsive.
+  source_kind: forcing
+- name: EVT
+  aliases: []
+  label: Evapotranspiration demand
+  unit: m/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional head-dependent sink representing ET withdrawal from the saturated zone.
+  source_kind: forcing
+- name: K11
+  aliases:
+  - K22
+  - K33
+  label: Hydraulic conductivity tensor
+  unit: m/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Material-dependent (gravel 100-1000 to clay 1e-4..0.01 m/day); K33/K typically ~0.1 for layered sediments.
+    NPF stores a pristine copy (k11input) so TVK/VSC can recompute working K each step.
+  source_kind: calibrated
+- name: ICELLTYPE
+  aliases: []
+  label: Cell type
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: Ss
+  aliases: []
+  label: Ss
+  unit: 1/m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Confined transient storage term.
+  source_kind: calibrated
+- name: Sy
+  aliases: []
+  label: Sy
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Water-table drainable porosity, 0.01-0.35 for natural materials (>0.5 physically impossible).
+  source_kind: calibrated
+- name: TOP
+  aliases:
+  - BOTM
+  - DELR
+  - DELC
+  label: Grid geometry
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: BOTM must be monotonically decreasing; zero-thickness layers (TOP==BOTM) produce NaN heads.
+  source_kind: user_provided
+- name: IDOMAIN
+  aliases: []
+  label: Active-domain mask
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: GWT
+  aliases: []
+  label: ALH/ATH1/ATV
+  unit: m (dispersivity); m2/s (diffusion)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: GWT
+  aliases: []
+  label: porosity, bulk_density, distcoef, decay
+  unit: porosity [-]; rho_b kg/L; Kd L/kg; lambda 1/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: SFR
+  aliases: []
+  label: rlen, rwid, rgrd, rtp, rbth, rhk, man
+  unit: m (length/width/thickness); dimensionless (gradient); m/day (rhk); s/m^(1/3) (Manning n)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: rgrd must be > 0; rtp - rbth must lie above the cell BOTM.
+  source_kind: user_provided
+- name: STRT
+  aliases: []
+  label: Starting hydraulic head
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Must be >= BOTM and within layer bounds, else cells start dry and may never rewet. Also seeds NPF saturated-thickness
+    initialization (THICKSTRT), not only the head vector.
+  source_kind: user_provided
+- name: Initial solute concentration
+  aliases: []
+  label: Initial solute concentration
+  unit: mg/L
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: CHD
+  aliases: []
+  label: Constant head
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: WEL
+  aliases: []
+  label: Well pumping/injection
+  unit: m3/day
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: DRN
+  aliases: []
+  label: Drain
+  unit: elevation m; conductance m2/day
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: RIV
+  aliases: []
+  label: River
+  unit: stage m; conductance m2/day; rbot m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: GHB
+  aliases: []
+  label: General head boundary
+  unit: head m; conductance m2/day
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: TDIS
+  aliases: []
+  label: Temporal discretization
+  unit: dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Per-period boundary conditions held constant; steady-state vs transient set per period via the STO iss flag.
+  source_kind: user_provided
+- name: IMS
+  aliases: []
+  label: Solver configuration
+  unit: dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Structural switch. SIMPLE/CG fails on the asymmetric matrix produced by Newton or convertible layers; GWT
+    must use BICGSTAB. Default SIMPLE preset: DVCLOSE=1e-3, MXITER=25, no under-relaxation.'
+  source_kind: user_provided
+- name: NEWTON
+  aliases: []
+  label: Newton-Raphson formulation switch
+  unit: dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Structural switch enabling stable drying/rewetting of unconfined cells; requires MODERATE/COMPLEX solver.
+  source_kind: user_provided
+- name: OC
+  aliases: []
+  label: Output control
+  unit: dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Required to write .hds/.cbc spatial output; without it mf6 runs but emits no spatial output.
+  source_kind: user_provided
+- name: ADV
+  aliases: []
+  label: Advection scheme
+  unit: dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: hydraulic_head
+  aliases: []
+  label: hydraulic_head
+  unit: m
+  role: output
+  file: .hds (binary head file)
+  metric: r
+  rank: 1
+- name: water_table_elevation
+  aliases: []
+  label: water_table_elevation
+  unit: m
+  role: output
+  file: derived from .hds (flopy get_water_table; nodata 1e30)
+  metric: r
+  rank: 2
+- name: cell_budget_flux_terms
+  aliases: []
+  label: cell_budget_flux_terms
+  unit: m3/day
+  role: output
+  file: .cbc (binary cell-by-cell budget file)
+  metric: nse
+  rank: 3
+- name: solute_concentration
+  aliases: []
+  label: solute_concentration
+  unit: mg/L
+  role: output
+  file: .ucn (binary concentration file)
+  metric: nse
+  rank: 4
+- name: stream_stage
+  aliases: []
+  label: stream_stage
+  unit: m
+  role: output
+  file: .sfr.stg (binary)
+  metric: nse
+  rank: 5
+- name: stream_aquifer_exchange
+  aliases: []
+  label: stream_aquifer_exchange
+  unit: m3/day
+  role: output
+  file: .sfr.cbc
+  metric: nse
+  rank: 6
+- name: volumetric_budget_discrepancy
+  aliases: []
+  label: volumetric_budget_discrepancy
+  unit: percent
+  role: output
+  file: .lst (gwf.lst / mfsim.lst)
+  metric: pbias
+  rank: 7
+- name: streamflow
+  aliases: []
+  label: streamflow
+  unit: m3/s
+  role: output
+  file: derived from .sfr.cbc/.sfr.bud EXT-OUTFLOW by tools/s11_sfr/parse_sfr_output.py --outlet-reaches
+  metric: nse
+  rank: 8
+- name: baseflow
+  aliases: []
+  label: baseflow
+  unit: m3/s
+  role: output
+  file: derived by tools/s11_sfr/parse_sfr_output.py --baseflow-alpha --baseflow-passes, after outlet streamflow
+    extraction
+  metric: nse
+  rank: 9
+decision_handles:
+  FORCING_SOURCE:
+  - EVT
+  - RCH
+  PARAMETER_SELECTION:
+  - BOTM
+  - DELC
+  - DELR
+  - GWT
+  - ICELLTYPE
+  - IDOMAIN
+  - K11
+  - K22
+  - K33
+  - SFR
+  - Ss
+  - Sy
+  - TOP
+  TEMPORAL_CONFIG:
+  - STRT
+  BOUNDARY_CONDITIONS:
+  - CHD
+  - DRN
+  - GHB
+  - IMS
+  - Initial solute concentration
+  - OC
+  - RIV
+  - TDIS
+  - WEL
+  UNIT_SYSTEM:
+  - IMS
+  PHYSICS_OPTIONS:
+  - ADV
+  - NEWTON
+dependencies:
+  RIV: []
+  CHD: []
+  NPF: []
+  RCH: []
+  GHB: []
+  WEL: []
+  STO: []
+failure_patterns:
+- id: dt_mf6_001
+  stage: s7_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: FAILED TO CONVERGE
+  severity: fatal
+- id: dt_mf6_002
+  stage: s7_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: SETTING HEAD TO DRY|went dry
+  severity: degraded
+- id: dt_mf6_003
+  stage: s8_output_extraction
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: PERCENT DISCREPANCY
+  severity: silent
+- id: dt_mf6_004
+  stage: s4_boundary_conditions
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_mf6_005
+  stage: s2_grid_discretization
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: BOTM.+IS ABOVE.+TOP|Error.+BOTM
+  severity: fatal
+- id: dt_mf6_006
+  stage: s8_output_extraction
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: fatal
+- id: dt_mf6_007
+  stage: s1_installation
+  failure_domain: environment
+  root_cause: RUNTIME
+  regex: AttributeError|has no attribute|unexpected keyword argument
+  severity: fatal
+- id: dt_mf6_008
+  stage: s4_boundary_conditions
+  failure_domain: silent_error
+  root_cause: RUNTIME
+  regex: ''
+  severity: silent
+- id: dt_mf6_009
+  stage: s6_solver
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: OUTER ITERATION SUMMARY.*MAXIMUM
+  severity: degraded
+- id: dt_mf6_010
+  stage: s3_layer_properties
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: 'unrecognized arguments: --soil_param'
+  severity: silent
+- id: dt_mf6_011
+  stage: s5_stress_periods
+  failure_domain: dependency_mismatch
+  root_cause: INITIALIZATION
+  regex: DRY.*INITIAL
+  severity: fatal
+- id: dt_mf6_012
+  stage: s7_execution
+  failure_domain: path_resolution
+  root_cause: PARAMETER
+  regex: mfsim.nam.+not found|Error opening
+  severity: fatal
+- id: dt_mf6_013
+  stage: s4_boundary_conditions
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: ''
+  severity: silent
+- id: dt_mf6_014
+  stage: s2_grid_discretization
+  failure_domain: silent_error
+  root_cause: SPATIAL
+  regex: ''
+  severity: silent
+- id: dt_mf6_015
+  stage: s8_output_extraction
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_v001
+  stage: s8_output_extraction
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: OSError.*Invalid argument|seek.*databytes
+  severity: fatal
+- id: dt_mf6_016
+  stage: s4_boundary_conditions
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: RIVER BOTTOM IS LESS THAN CELL BOTTOM
+  severity: fatal
+- id: dt_v002
+  stage: s7_execution
+  failure_domain: environment
+  root_cause: RUNTIME
+  regex: unexpected keyword argument|LOOKING FOR.*END PERIOD
+  severity: fatal
+- id: dt_v003
+  stage: s6_solver
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: ASYMMETRIC COEFFICIENT MATRIX.*CONJUGATE GRADIENT
+  severity: fatal
+- id: dt_v004
+  stage: s3_layer_properties
+  failure_domain: silent_error
+  root_cause: NUMERICAL
+  regex: did not converge for stress period 1
+  severity: silent
+- id: dt_v005
+  stage: s4_boundary_conditions
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: PERCENT DISCREPANCY.*200
+  severity: silent
+- id: dt_mf6_017
+  stage: s5_stress_periods
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Unable to set data layer.*Data is not in a valid format
+  severity: fatal
+- id: dt_mf6_018
+  stage: s2_grid_discretization
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: vic_temp/grid/basin_grid.nc|No such file or directory.*basin_grid.nc
+  severity: fatal
+- id: dt_mf6_019
+  stage: s2_grid_discretization
+  failure_domain: protocol_gap
+  root_cause: BUILD
+  regex: ''
+  severity: silent
+calibration:
+  params:
+  - lag
+  - frac
+  - cap
+  - base_chd
+  - drn_elev
+  - cdrn
+  - k
+  - qpump
+  - sy
+  - ss
+  targets:
+  - hydraulic_head
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: true
+fallbacks: []

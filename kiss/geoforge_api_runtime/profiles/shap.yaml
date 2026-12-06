@@ -1,0 +1,169 @@
+schema: kimem-profile-0.1
+model: shap
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/_make_s8_figure.py
+  stage: null
+  function: validation
+- path: tools/build_explainer.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_masker.py
+  stage: null
+  function: other
+- path: tools/compute_interactions.py
+  stage: null
+  function: parameter_estimation
+- path: tools/compute_shap_values.py
+  stage: null
+  function: output_processing
+- path: tools/explain_nlp.py
+  stage: null
+  function: output_processing
+- path: tools/load_dataset.py
+  stage: null
+  function: validation
+- path: tools/make_plots.py
+  stage: null
+  function: output_processing
+- path: tools/parse_shap_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_canonical_example.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_pipeline.py
+  stage: null
+  function: output_processing
+- path: tools/serialize_explanation.py
+  stage: null
+  function: parameter_estimation
+- path: tools/validate_additivity.py
+  stage: null
+  function: validation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: import_error_shap
+  stage: null
+  failure_domain: null
+  root_cause: PLATFORM
+  regex: null
+  severity: null
+- id: import_error_xgboost
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: additivity_breach
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: tree_explainer_wrong_data
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: kernel_too_slow
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: dataframe_column_order
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: waterfall_too_many_rows
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: force_no_js_in_headless
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: deepexplainer_keras_layers
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: classifier_link_logit
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gpu_tree_unavailable
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pipeline_wrapping
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: matplotlib_missing
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: explanation_data_none
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: feature_names_missing
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: interaction_too_expensive
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: california_download_failed
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: numpy2_dtype_warning
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

@@ -1,0 +1,412 @@
+schema: kimem-profile-0.1
+model: FVCOM
+ki_dir: <server-root>
+stages:
+- s1_mesh_preparation
+- s2_sigma_coordinates
+- s3_surface_forcing
+- s4_open_boundary
+- s5_river_forcing
+- s6_initial_conditions
+- s7_namelist_and_execution
+- s8_output_parsing
+operators:
+- path: tools/build_initial_conditions.py
+  stage: null
+  function: forcing_prep
+- path: tools/build_obc_forcing.py
+  stage: null
+  function: forcing_prep
+- path: tools/build_river_forcing.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_forcing_to_fvcom.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_grid_to_fvcom.py
+  stage: null
+  function: spatial_processing
+- path: tools/parse_fvcom_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_fvcom.py
+  stage: null
+  function: forcing_prep
+- path: tools/write_namelist.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: speed or stress
+  aliases: []
+  label: speed or stress
+  unit: m s-1 at ZUU (default 10 m) for speed; N m-2 (Pa) for stress
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Applied via one of 5 bulk formulae (LP1981/COARE/TY2001/OOST/DGHQ) when WIND_TYPE='speed'. Variable name
+    must match the NML WIND_TYPE or the wrong formula is applied silently.
+  source_kind: forcing
+- name: surface heat flux
+  aliases: []
+  label: surface heat flux
+  unit: W m-2, positive into ocean
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Demand-side flux; only evolves T when TEMPERATURE_ACTIVE=T.
+  source_kind: forcing
+- name: precipitation minus evaporation
+  aliases: []
+  label: precipitation minus evaporation
+  unit: m s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Strictly m s-1, NOT mm/day or mm/hr (1 mm/day = 1.15741e-8 m/s).
+  source_kind: forcing
+- name: inverse barometer
+  aliases: []
+  label: inverse barometer
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Pa, NOT hPa. Reference SLP0 hardcoded at 101325 Pa; the EL_ATMO inverse-barometer term modifies elevation
+    even when only astronomical OBC forcing was configured.
+  source_kind: forcing
+- name: nodes + triangle connectivity
+  aliases: []
+  label: nodes + triangle connectivity
+  unit: x,y in degrees (spherical build) or metres
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Triangle nodes must be counter-clockwise (positive cross-product area) or FVCOM aborts on SPHERICAL builds.
+  source_kind: dataset_lookup
+- name: bathymetry
+  aliases: []
+  label: bathymetry
+  unit: m, positive downward (depth from geoid)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Positive-down convention; supplying elevation (positive up) flags every node dry.
+  source_kind: dataset_lookup
+- name: for Coriolis
+  aliases: []
+  label: for Coriolis
+  unit: degrees latitude [-90,90]
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Latitude in degrees, NOT precomputed f; FVCOM computes 2 Omega sin(lat) internally.
+  source_kind: dataset_lookup
+- name: vertical sigma discretisation
+  aliases: []
+  label: vertical sigma discretisation
+  unit: dimensionless; KB = number of sigma LEVELS, layers = KB-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: optional
+  aliases: []
+  label: optional
+  unit: radius in metres; dimensionless damping coefficient
+  role: input
+  group: parameters
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: bottom roughness / bottom drag
+  aliases: []
+  label: bottom roughness / bottom drag
+  unit: z0 in m; CBCMIN dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Bottom drag CBC computed in BROUGH via log-law CBC=VK2/(ln(z/z0))^2, floored at CBCMIN; von Karman 0.40
+    hardcoded.
+  source_kind: calibrated
+- name: initial temperature and salinity
+  aliases: []
+  label: initial temperature and salinity
+  unit: T in [-3,45] degC, S in [0,42] psu
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: STARTUP_T_VALS default 2*-99.0 means 'not set'.
+  source_kind: user_provided
+- name: hotstart / restart full state
+  aliases: []
+  label: hotstart / restart full state
+  unit: mixed (m, m s-1, degC, psu, m2 s-2, m)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: KB / n_node / n_elem must match the current mesh or 'SIGLAY DIMENSION MISMATCH'.
+  source_kind: user_provided
+- name: open-boundary node list with per-node OBC type
+  aliases: []
+  label: open-boundary node list with per-node OBC type
+  unit: OBC type codes 1/2/3/4/5/6/10
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Type 1 astronomical tidal (harmonics), 2 clamped elevation series, 3 active elevation series, 4 gradient,
+    5 clamped T/S, 6 river control, 10 restart level. Sequential index column must be monotone.
+  source_kind: user_provided
+- name: open-boundary elevation / T-S / tidal harmonics
+  aliases: []
+  label: open-boundary elevation / T-S / tidal harmonics
+  unit: elevation m; tidal amplitude m, phase deg; T degC, S psu
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Type and data shape must agree or the BC is silently zeroed.
+  source_kind: forcing
+- name: river discharge / temperature / salinity
+  aliases: []
+  label: river discharge / temperature / salinity
+  unit: discharge m3 s-1 (positive into ocean), T degC, S psu
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: RIVER_VERTICAL_DISTRIBUTION sigma weights must sum to 1.0 and have length KB-1; node vs edge placement.
+  source_kind: forcing
+- name: physics activation and run-control switches
+  aliases: []
+  label: physics activation and run-control switches
+  unit: logical / enum
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: TEMPERATURE_ACTIVE/SALINITY_ACTIVE=F carry T/S passively (frozen). ISPLIT*EXTSTEP_SECONDS must satisfy the
+    internal CFL limit.
+  source_kind: user_provided
+- name: zeta
+  aliases: []
+  label: zeta
+  unit: m (positive up)
+  role: output
+  file: CASENAME_0001.nc
+  metric: nse
+  rank: 1
+- name: u
+  aliases: []
+  label: u
+  unit: m s-1
+  role: output
+  file: CASENAME_0001.nc
+  metric: nse
+  rank: 2
+- name: v
+  aliases: []
+  label: v
+  unit: m s-1
+  role: output
+  file: CASENAME_0001.nc
+  metric: nse
+  rank: 3
+- name: temp
+  aliases: []
+  label: temp
+  unit: degC
+  role: output
+  file: CASENAME_0001.nc
+  metric: nse
+  rank: 4
+- name: salinity
+  aliases: []
+  label: salinity
+  unit: psu
+  role: output
+  file: CASENAME_0001.nc
+  metric: nse
+  rank: 5
+- name: ua
+  aliases: []
+  label: ua
+  unit: m s-1
+  role: output
+  file: CASENAME_0001.nc
+  metric: nse
+  rank: 6
+- name: va
+  aliases: []
+  label: va
+  unit: m s-1
+  role: output
+  file: CASENAME_0001.nc
+  metric: nse
+  rank: 7
+- name: omega
+  aliases: []
+  label: omega
+  unit: m s-1
+  role: output
+  file: CASENAME_0001.nc
+  metric: nse
+  rank: 8
+decision_handles:
+  FORCING_SOURCE:
+  - inverse barometer
+  - precipitation minus evaporation
+  - speed or stress
+  - surface heat flux
+  PARAMETER_SELECTION:
+  - bathymetry
+  - bottom roughness / bottom drag
+  - for Coriolis
+  - nodes + triangle connectivity
+  - vertical sigma discretisation
+  PHYSICS_OPTIONS:
+  - optional
+  - physics activation and run-control switches
+  BOUNDARY_CONDITIONS:
+  - hotstart / restart full state
+  - initial temperature and salinity
+  - open-boundary node list with per-node OBC type
+  - river discharge / temperature / salinity
+  SPATIAL_DOMAIN:
+  - open-boundary elevation / T-S / tidal harmonics
+dependencies:
+  CBC: []
+  BFC: []
+failure_patterns:
+- id: fv_001
+  stage: s1_mesh_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: counter-clockwise
+  severity: fatal
+- id: fv_002
+  stage: s1_mesh_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: all cells dry
+  severity: silent
+- id: fv_003
+  stage: s1_mesh_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: inertial period wrong
+  severity: silent
+- id: fv_004
+  stage: s2_sigma_coordinates
+  failure_domain: off_by_one
+  root_cause: INITIALIZATION
+  regex: siglay dimension
+  severity: fatal
+- id: fv_005
+  stage: s3_surface_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: wind zero
+  severity: silent
+- id: fv_006
+  stage: s3_surface_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: zeta decreases under precip
+  severity: silent
+- id: fv_007
+  stage: s3_surface_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: no IB effect
+  severity: silent
+- id: fv_008
+  stage: s3_surface_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: runaway temperature
+  severity: silent
+- id: fv_009
+  stage: s4_open_boundary
+  failure_domain: value_error
+  root_cause: OTHER
+  regex: zero tidal response
+  severity: silent
+- id: fv_010
+  stage: s5_river_forcing
+  failure_domain: value_error
+  root_cause: RUNTIME
+  regex: scalar positivity
+  severity: fatal
+- id: fv_011
+  stage: s5_river_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: salinity increases near river
+  severity: silent
+- id: fv_012
+  stage: s7_namelist_and_execution
+  failure_domain: build_failure
+  root_cause: BUILD
+  regex: undefined reference to.*PARTITION
+  severity: fatal
+- id: fv_013
+  stage: s7_namelist_and_execution
+  failure_domain: config_error
+  root_cause: IO_FORMAT
+  regex: ISCAN ERROR
+  severity: fatal
+- id: fv_014
+  stage: s7_namelist_and_execution
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: NC_FIRST_OUT
+  severity: medium
+- id: fv_015
+  stage: s7_namelist_and_execution
+  failure_domain: stability
+  root_cause: NUMERICAL
+  regex: MIN_DEPTH
+  severity: fatal
+- id: fv_016
+  stage: s7_namelist_and_execution
+  failure_domain: mpi
+  root_cause: RUNTIME
+  regex: no progress after start
+  severity: fatal
+- id: fv_017
+  stage: s8_output_parsing
+  failure_domain: value_error
+  root_cause: OTHER
+  regex: ww spike
+  severity: medium
+- id: fv_018
+  stage: s7_namelist_and_execution
+  failure_domain: io
+  root_cause: OUTPUT
+  regex: multiple per-rank files
+  severity: low
+- id: fv_019
+  stage: s0_config
+  failure_domain: environment
+  root_cause: BUILD
+  regex: libnetcdff
+  severity: fatal
+- id: fv_020
+  stage: s6_initial_conditions
+  failure_domain: value_error
+  root_cause: OTHER
+  regex: no T/S evolution
+  severity: silent
+calibration:
+  params:
+  - bottom roughness / bottom drag
+  targets:
+  - zeta
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

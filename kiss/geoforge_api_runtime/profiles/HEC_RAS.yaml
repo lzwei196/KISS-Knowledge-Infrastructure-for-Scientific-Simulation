@@ -1,0 +1,540 @@
+schema: kimem-profile-0.1
+model: HEC-RAS
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/_hecras_env.py
+  stage: null
+  function: validation
+- path: tools/author_steady_geometry.py
+  stage: null
+  function: config_generation
+- path: tools/convert_flow_to_hecras.py
+  stage: null
+  function: forcing_prep
+- path: tools/edit_boundaries.py
+  stage: null
+  function: forcing_prep
+- path: tools/edit_geometry.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_output_hecras.py
+  stage: null
+  function: output_processing
+- path: tools/prepare_steady_run.py
+  stage: null
+  function: output_processing
+- path: tools/preprocess_geometry.py
+  stage: null
+  function: config_generation
+- path: tools/rating_curve.py
+  stage: null
+  function: output_processing
+- path: tools/run_hecras.py
+  stage: null
+  function: forcing_prep
+- path: tools/validate_hecras.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: upstream inflow hydrograph
+  aliases: []
+  label: upstream inflow hydrograph
+  unit: cfs (English) or m^3/s (SI)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Primary forcing. Steady consumes one discharge per profile; unsteady consumes Q(t). HEC-RAS PRODUCES stage
+    from Q — Q is conserved along the reach for steady flow and must not be treated as a model product. 1 m^3/s
+    = 35.3147 cfs.
+  source_kind: forcing
+- name: downstream stage or stage hydrograph
+  aliases: []
+  label: downstream stage or stage hydrograph
+  unit: ft or m
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Only when downstream BC type is Known Water Surface or Rating Curve; otherwise the downstream condition
+    is parameter-driven (normal depth or critical depth).
+  source_kind: forcing
+- name: lateral inflow hydrograph
+  aliases: []
+  label: lateral inflow hydrograph
+  unit: cfs or m^3/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional; supplied at internal cross sections for unsteady runs.
+  source_kind: forcing
+- name: precipitation on grid
+  aliases: []
+  label: precipitation on grid
+  unit: mm/hr or in/hr
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional, 2-D unsteady only. Acts as a surface boundary input; HEC-RAS does NOT compute watershed hydrologic
+    losses internally beyond simple infiltration options.
+  source_kind: forcing
+- name: station/elevation pairs
+  aliases: []
+  label: station/elevation pairs
+  unit: ft or m (per project unit system)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Irreducible substrate parameter. Required at locations where discharge, slope, shape, or roughness change;
+    at structures; at levee ends; around junctions.
+  source_kind: user_provided
+- name: LOB
+  aliases:
+  - ROB
+  label: reach_length
+  unit: ft or m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Distance between successive cross sections, separately for left-overbank, channel, right-overbank.
+  source_kind: user_provided
+- name: main channel bank stations
+  aliases: []
+  label: main channel bank stations
+  unit: ft or m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: 2-D computational mesh + underlying terrain
+  aliases: []
+  label: 2-D computational mesh + underlying terrain
+  unit: m (cell size); m (elevation)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Sub-grid bathymetry — fine-scale terrain integrated as cell properties on a coarser computational grid.
+  source_kind: user_provided
+- name: channel and overbanks
+  aliases: []
+  label: channel and overbanks
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Identical numerical value in English and SI — NEVER convert. Conveyance K = (1.486/n)·A·R^(2/3) (English)
+    or (1.0/n)·A·R^(2/3) (SI); the unit factor is internal to the solver. Typical channel 0.025–0.05; typical overbank
+    0.04–0.15; physical range 0.005–0.5.
+  source_kind: calibrated
+- name: expansion_contraction_coefficients
+  aliases: []
+  label: expansion_contraction_coefficients
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default 0.1 contraction / 0.3 expansion for gradual transitions; 0.3 / 0.5 at bridges. Multiplies the |α·V^2/2g
+    − α_prev·V_prev^2/2g| transition-loss term.
+  source_kind: default
+- name: bridge / culvert / weir / gate coefficients
+  aliases: []
+  label: bridge / culvert / weir / gate coefficients
+  unit: varies
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Discharge coefficients and geometry for hydraulic structures.
+  source_kind: user_provided
+- name: implicit weighting
+  aliases: []
+  label: implicit weighting
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PHYSICS_OPTIONS
+  trap: Theta in [0.6, 1.0] for the implicit box scheme; friction-slope averaging method ∈ {average conveyance (default),
+    average friction slope, geometric mean, harmonic mean}.
+  source_kind: default
+- name: 2-D
+  aliases: []
+  label: 2-D
+  unit: m^2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Reynolds-averaged turbulence closure for SWE solver.
+  source_kind: default
+- name: 1-D unsteady
+  aliases: []
+  label: 1-D unsteady
+  unit: cfs or m^3/s
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Defines the steady backwater profile used as t=0 state for unsteady routing.
+  source_kind: user_provided
+- name: restart
+  aliases: []
+  label: restart
+  unit: ft or m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Optional alternative to the warm-up; supplies WS at every cross section at t=0.
+  source_kind: user_provided
+- name: initial water-surface elevation per 2-D area
+  aliases: []
+  label: initial water-surface elevation per 2-D area
+  unit: ft or m
+  role: input
+  group: initial_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Or supplied implicitly by a warm-up period.
+  source_kind: user_provided
+- name: sediment runs
+  aliases: []
+  label: sediment runs
+  unit: ft or m; fraction by mass
+  role: input
+  group: initial_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Active-layer composition initialised per cross section.
+  source_kind: user_provided
+- name: upstream BC type code
+  aliases: []
+  label: upstream BC type code
+  unit: enum {1=Known WS, 2=Critical Depth, 3=Normal Depth (slope), 4=Rating Curve}
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects how the upstream end of the domain is closed.
+  source_kind: user_provided
+- name: downstream BC type code
+  aliases: []
+  label: downstream BC type code
+  unit: enum {1=Known WS, 2=Critical Depth, 3=Normal Depth (slope), 4=Rating Curve}
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Default Normal Depth (Type 3) uses bed slope as energy slope; induces an error band typically ≥ 5 km near
+    the downstream boundary.
+  source_kind: user_provided
+- name: when BC type = Normal Depth
+  aliases: []
+  label: when BC type = Normal Depth
+  unit: ft/ft = m/m (dimensionless)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Slope is dimensionless — never scale across unit systems.
+  source_kind: user_provided
+- name: flow_regime
+  aliases: []
+  label: flow_regime
+  unit: enum {Subcritical, Supercritical, Mixed}
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Mixed allows hydraulic-jump location; subcritical solves upstream from the downstream BC, supercritical
+    solves downstream from the upstream BC.
+  source_kind: user_provided
+- name: unit_system
+  aliases: []
+  label: unit_system
+  unit: enum {English, SI}
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Controls the 1.486 vs 1.0 internal conveyance factor and the expected units of geometry/observed-WS inputs.
+  source_kind: user_provided
+- name: SWE
+  aliases: []
+  label: 2-D solver type
+  unit: enum {Full SWE, Diffusion Wave}
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: DSW is faster but valid only when barotropic pressure gradient and bottom friction dominate.
+  source_kind: user_provided
+- name: gate openings, pump rules, rule-controlled structure states
+  aliases: []
+  label: gate openings, pump rules, rule-controlled structure states
+  unit: varies (gate openings in ft or m; rule-time series)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Time-varying operational decisions for hydraulic structures during unsteady runs.
+  source_kind: user_provided
+- name: water_surface_elevation
+  aliases: []
+  label: water_surface_elevation
+  unit: ft or m
+  role: output
+  file: <prj>.pNN.tmp.hdf at /Results/.../Cross Sections/Water Surface (1-D) or /Results/.../2D Flow Areas/.../Water
+    Surface (2-D)
+  metric: pbias
+  rank: 2
+- name: energy_grade
+  aliases: []
+  label: energy_grade
+  unit: ft or m
+  role: output
+  file: <prj>.pNN.tmp.hdf at /Results/.../Cross Sections/Energy Grade
+  metric: pbias
+  rank: 3
+- name: discharge_out
+  aliases: []
+  label: discharge_out
+  unit: cfs or m^3/s
+  role: output
+  file: <prj>.pNN.tmp.hdf at /Results/.../Cross Sections/Flow
+  metric: nse
+  rank: 1
+- name: velocity_channel
+  aliases: []
+  label: velocity_channel
+  unit: ft/s or m/s
+  role: output
+  file: <prj>.pNN.tmp.hdf at /Results/.../Additional Variables/Velocity Channel
+  metric: pbias
+  rank: 4
+- name: velocity_total
+  aliases: []
+  label: velocity_total
+  unit: ft/s or m/s
+  role: output
+  file: <prj>.pNN.tmp.hdf at /Results/.../Additional Variables/Velocity Total (1-D) or per-face (2-D)
+  metric: csi
+  rank: 5
+- name: flood_inundation_extent
+  aliases: []
+  label: flood_inundation_extent
+  unit: m^2 or km^2 (area); ft or m (depth grid)
+  role: output
+  file: RAS Mapper inundation rasters / depth grids derived from <prj>.pNN.tmp.hdf
+  metric: csi
+  rank: 6
+- name: froude_number
+  aliases: []
+  label: froude_number
+  unit: dimensionless
+  role: output
+  file: '<prj>.pNN.tmp.hdf at /Results/.../Froude # Channel (derived as V/sqrt(gD) if absent; g = 32.174 ft/s^2
+    English, 9.81 m/s^2 SI)'
+  metric: csi
+  rank: 7
+- name: shear_stress_channel
+  aliases: []
+  label: shear_stress_channel
+  unit: lb/ft^2 or Pa
+  role: output
+  file: <prj>.pNN.tmp.hdf at /Results/.../Additional Variables/Shear Channel
+  metric: pbias
+  rank: 8
+- name: friction_slope
+  aliases: []
+  label: friction_slope
+  unit: ft/ft (= m/m)
+  role: output
+  file: <prj>.pNN.tmp.hdf at /Results/.../Friction Slope
+  metric: null
+  rank: null
+- name: sediment_transport_rate
+  aliases: []
+  label: sediment_transport_rate
+  unit: tons/day
+  role: output
+  file: sediment results HDF group
+  metric: pbias
+  rank: 9
+- name: bed_elevation_change
+  aliases: []
+  label: bed_elevation_change
+  unit: ft or m
+  role: output
+  file: sediment results HDF group
+  metric: pbias
+  rank: 10
+- name: water_quality_constituent
+  aliases: []
+  label: water_quality_constituent
+  unit: mg/L or deg C
+  role: output
+  file: water-quality results HDF group
+  metric: nse
+  rank: 11
+decision_handles:
+  FORCING_SOURCE:
+  - downstream stage or stage hydrograph
+  - lateral inflow hydrograph
+  - precipitation on grid
+  - upstream inflow hydrograph
+  PARAMETER_SELECTION:
+  - 2-D
+  - 2-D computational mesh + underlying terrain
+  - LOB
+  - ROB
+  - bridge / culvert / weir / gate coefficients
+  - channel and overbanks
+  - expansion_contraction_coefficients
+  - main channel bank stations
+  - station/elevation pairs
+  UNIT_SYSTEM:
+  - channel and overbanks
+  - unit_system
+  - when BC type = Normal Depth
+  PHYSICS_OPTIONS:
+  - implicit weighting
+  BOUNDARY_CONDITIONS:
+  - 1-D unsteady
+  - SWE
+  - downstream BC type code
+  - flow_regime
+  - gate openings, pump rules, rule-controlled structure states
+  - restart
+  - unit_system
+  - upstream BC type code
+  - when BC type = Normal Depth
+  SPATIAL_DOMAIN:
+  - initial water-surface elevation per 2-D area
+  - sediment runs
+dependencies:
+  DEM: []
+failure_patterns:
+- id: new_river_steady_not_blocked
+  stage: null
+  failure_domain: CAPABILITY
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: missing_plan_hdf_skeleton
+  stage: null
+  failure_domain: EXECUTION
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: wine_ld_preload
+  stage: null
+  failure_domain: ENV
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: hdf5_diag_after_finished
+  stage: null
+  failure_domain: OUTPUT
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: wine_mono_missing
+  stage: null
+  failure_domain: ENV
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: missing_run_file
+  stage: null
+  failure_domain: EXECUTION
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: missing_geometry_hdf
+  stage: null
+  failure_domain: EXECUTION
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: discharge_unit_cfs_cms
+  stage: null
+  failure_domain: UNIT
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: elevation_unit_ft_m
+  stage: null
+  failure_domain: UNIT
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: manning_n_converted
+  stage: null
+  failure_domain: UNIT
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: slope_scaled_wrongly
+  stage: null
+  failure_domain: UNIT
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: profile_mismatch_validation
+  stage: null
+  failure_domain: OUTPUT
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: river_station_bytes
+  stage: null
+  failure_domain: IO_FORMAT
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: reading_ONN_binary
+  stage: null
+  failure_domain: OUTPUT
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: nonmonotonic_rating
+  stage: null
+  failure_domain: NUMERICAL
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: no_flow_data_section
+  stage: null
+  failure_domain: IO_FORMAT
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: no_boundary_section
+  stage: null
+  failure_domain: IO_FORMAT
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: unsteady_needs_mono
+  stage: null
+  failure_domain: CAPABILITY
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: geom_preprocess_incomplete
+  stage: null
+  failure_domain: CAPABILITY
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: stale_results_reported
+  stage: null
+  failure_domain: EXECUTION
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+calibration:
+  params:
+  - channel and overbanks
+  targets:
+  - discharge_out
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

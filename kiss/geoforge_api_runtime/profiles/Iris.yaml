@@ -1,0 +1,160 @@
+schema: kimem-profile-0.1
+model: Iris
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/aggregate.py
+  stage: null
+  function: spatial_processing
+- path: tools/cartography_tools.py
+  stage: null
+  function: spatial_processing
+- path: tools/cube_arithmetic.py
+  stage: null
+  function: other
+- path: tools/cube_to_pandas.py
+  stage: null
+  function: output_processing
+- path: tools/extract_subset.py
+  stage: null
+  function: spatial_processing
+- path: tools/load_cubes.py
+  stage: null
+  function: unit_conversion
+- path: tools/merge_concatenate.py
+  stage: null
+  function: unit_conversion
+- path: tools/plot_cube.py
+  stage: null
+  function: spatial_processing
+- path: tools/regrid_cube.py
+  stage: null
+  function: spatial_processing
+- path: tools/run_pipeline.py
+  stage: null
+  function: output_processing
+- path: tools/save_cubes.py
+  stage: null
+  function: unit_conversion
+- path: tools/validate_roundtrip.py
+  stage: null
+  function: validation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: IRIS_001
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: IRIS_002
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: IRIS_003
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: IRIS_004
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: minor
+- id: IRIS_005
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: IRIS_006
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: minor
+- id: IRIS_007
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: major
+- id: IRIS_008
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: IRIS_009
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: minor
+- id: IRIS_010
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: minor
+- id: IRIS_011
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: minor
+- id: IRIS_012
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: minor
+- id: IRIS_013
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: minor
+- id: IRIS_014
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: minor
+- id: IRIS_015
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: critical
+- id: IRIS_016
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: minor
+- id: IRIS_017
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: minor
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

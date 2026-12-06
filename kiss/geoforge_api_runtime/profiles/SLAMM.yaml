@@ -1,0 +1,417 @@
+schema: kimem-profile-0.1
+model: SLAMM
+ki_dir: <server-root>
+stages:
+- s1_preflight_environment
+- s2_text_format_key_reference
+- s3_raster_and_project_inputs
+- s4_convert_binary_project_to_batch_text
+- s5_run_batch_and_collect_outputs
+operators:
+- path: tools/convert_to_text_batch.py
+  stage: null
+  function: unit_conversion
+- path: tools/dump_slamm6_keys.py
+  stage: null
+  function: validation
+- path: tools/run_batch.py
+  stage: null
+  function: output_processing
+- path: tools/update_slamm_db.py
+  stage: null
+  function: unit_conversion
+tracked_vars:
+- name: Sea-level-rise scenario
+  aliases: []
+  label: Sea-level-rise scenario
+  unit: m (eustatic, cumulative to 2100)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Eustatic SLR advanced each time step from hardcoded IPCC/NYS/ESVA lookup tables or a user-supplied series;
+    combined per-cell with vertical land motion to give relative SLR.
+  source_kind: forcing
+- name: Slope
+  aliases: []
+  label: Slope
+  unit: degrees (stored as tangent slope)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Drives the slope-limited fraction of a category that converts (CalcFracLostBySlope); static, does not evolve.
+  source_kind: dataset_lookup
+- name: Accretion rate by land-cover category
+  aliases: []
+  label: Accretion rate by land-cover category
+  unit: mm/yr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Optional elevation-dependent feedback via a 3rd-order polynomial in half-tide units (Morris et al. 2002);
+    negative computed accretion is clamped to 0.
+  source_kind: calibrated
+- name: Historical horizontal erosion rate by class
+  aliases: []
+  label: Historical horizontal erosion rate by class
+  unit: m/yr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Applied on top of inundation; horizontal retreat triggered when per-cell max wave fetch exceeds the fetch
+    threshold; optional Bruun Rule for ocean beaches.
+  source_kind: calibrated
+- name: Subsidence / uplift
+  aliases: []
+  label: Subsidence / uplift
+  unit: mm/yr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Applied to cell elevation each step as Uplift*DeltaT*0.01 (UpdateElevations); raises relative SLR where
+    land subsides. CAUTION: CompressedCell.Uplift is documented as mm/yr but the *0.01 factor means the code consumes
+    the value as cm/yr internally — confirm whether the project-file input convention '
+  source_kind: dataset_lookup
+- name: Great diurnal tide range and tidal datums
+  aliases: []
+  label: Great diurnal tide range and tidal datums
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: MHHW=GT/2 and MLLW=MTL-GT/2 are derived symmetrically from the great diurnal tide range.
+  source_kind: calibrated
+- name: NAVD88-MTL datum correction
+  aliases: []
+  label: NAVD88-MTL datum correction
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Shifts the DEM into MTL-relative elevation used by all class thresholds.
+  source_kind: calibrated
+- name: Salt boundary / salt elevation
+  aliases: []
+  label: Salt boundary / salt elevation
+  unit: m above MTL
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 30-day inundation salt-boundary elevation separating salt from fresh wetland classes.
+  source_kind: calibrated
+- name: Maximum wave-fetch threshold
+  aliases: []
+  label: Maximum wave-fetch threshold
+  unit: km
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Horizontal marsh erosion engaged only where computed max open-water fetch exceeds the threshold.
+  source_kind: default
+- name: DEM
+  aliases: []
+  label: DEM elevation surface
+  unit: m (NAVD88 or local vertical datum)
+  role: input
+  group: initial_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Initial elevation state; evolves via accretion, erosion, subsidence and SLR each step. LiDAR-derived; RMSE
+    feeds the uncertainty module.
+  source_kind: user_provided
+- name: NWI
+  aliases: []
+  label: Initial land-cover / NWI Cowardin category map
+  unit: categorical (Cowardin/NWI integer codes)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial wetland-class state at T0; reassigned each step by the decision tree. Category set is project-data-driven
+    (max 3 categories stored per cell).
+  source_kind: user_provided
+- name: Initial salinity field
+  aliases: []
+  label: Initial salinity field
+  unit: ppt
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Optional; only present when the estuarine salinity model is active.
+  source_kind: derived
+- name: Protection scenario
+  aliases: []
+  label: Protection scenario
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Constrains which cells may convert.
+  source_kind: user_provided
+- name: Dike / road / impervious layers
+  aliases: []
+  label: Dike / road / impervious layers
+  unit: on/off (or % impervious)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Dike layer gates inundation; roads/impervious feed connectivity and infrastructure-inundation reporting.
+  source_kind: user_provided
+- name: Process option switches
+  aliases: []
+  label: Process option switches
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Enable/disable the optional saturation, connectivity, beach-erosion and salinity modules.
+  source_kind: user_provided
+- name: Uncertainty / sensitivity setup
+  aliases: []
+  label: Uncertainty / sensitivity setup
+  unit: configuration
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Propagates input uncertainty (SLR, tide range, erosion, DEM RMSE) to output distributions.
+  source_kind: user_provided
+- name: Time-step and horizon controls
+  aliases: []
+  label: Time-step and horizon controls
+  unit: years
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Set the step length and output years; horizon capped at 2100.
+  source_kind: user_provided
+- name: land_cover_category_area
+  aliases: []
+  label: land_cover_category_area
+  unit: ha (or m2/acres)
+  role: output
+  file: CSV summary file
+  metric: pbias
+  rank: 1
+- name: land_cover_category_map
+  aliases: []
+  label: land_cover_category_map
+  unit: categorical raster
+  role: output
+  file: Per-year GIS raster (ASCII/binary)
+  metric: csi
+  rank: 2
+- name: cell_elevation
+  aliases: []
+  label: cell_elevation
+  unit: m
+  role: output
+  file: Per-year elevation raster (optional)
+  metric: csi
+  rank: 3
+- name: salinity_field
+  aliases: []
+  label: salinity_field
+  unit: ppt
+  role: output
+  file: Per-year salinity raster (optional)
+  metric: nse
+  rank: 4
+- name: sav_area
+  aliases: []
+  label: sav_area
+  unit: km2
+  role: output
+  file: CSV summary file
+  metric: pbias
+  rank: 5
+- name: ghg_carbon_flux
+  aliases: []
+  label: ghg_carbon_flux
+  unit: 10^3 kg
+  role: output
+  file: CSV summary file (GHG column)
+  metric: pbias
+  rank: 6
+decision_handles:
+  FORCING_SOURCE:
+  - Sea-level-rise scenario
+  UNIT_SYSTEM:
+  - Accretion rate by land-cover category
+  - Protection scenario
+  - Slope
+  PARAMETER_SELECTION:
+  - Accretion rate by land-cover category
+  - Great diurnal tide range and tidal datums
+  - Historical horizontal erosion rate by class
+  - Maximum wave-fetch threshold
+  - NAVD88-MTL datum correction
+  - Salt boundary / salt elevation
+  - Slope
+  - Subsidence / uplift
+  SPATIAL_DOMAIN:
+  - DEM
+  BOUNDARY_CONDITIONS:
+  - Dike / road / impervious layers
+  - Initial salinity field
+  - NWI
+  - Protection scenario
+  - Time-step and horizon controls
+  - Uncertainty / sensitivity setup
+  PHYSICS_OPTIONS:
+  - Process option switches
+dependencies:
+  DEM: []
+failure_patterns:
+- id: dt_001
+  stage: s2_execution
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s1_input_preparation
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+- id: dt_003
+  stage: s1_input_preparation
+  failure_domain: configuration
+  root_cause: SPATIAL
+  regex: null
+  severity: fatal
+- id: dt_004
+  stage: s2_execution
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_005
+  stage: s2_execution
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_006
+  stage: s2_execution
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_007
+  stage: s1_input_preparation
+  failure_domain: grid_coupling
+  root_cause: SPATIAL
+  regex: null
+  severity: fatal
+- id: dt_008
+  stage: s1_input_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s1_input_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: SPATIAL
+  regex: null
+  severity: fatal
+- id: nodrv_CreateWindow
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: explorer_failed_to_start
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: x99_socket_missing
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: project_load_silent_failure
+  stage: null
+  failure_domain: null
+  root_cause: PLATFORM
+  regex: null
+  severity: null
+- id: execute_immediately_ignored
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: missing_svo_compile
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: ascii_raster_load_error
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+calibration:
+  params:
+  - Accretion rate by land-cover category
+  - Historical horizontal erosion rate by class
+  - Great diurnal tide range and tidal datums
+  - NAVD88-MTL datum correction
+  - Salt boundary / salt elevation
+  targets:
+  - land_cover_category_area
+  case_id: null
+  dup_tol: 0.01
+open_choices:
+- Protection scenario
+- Sea-level-rise scenario
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

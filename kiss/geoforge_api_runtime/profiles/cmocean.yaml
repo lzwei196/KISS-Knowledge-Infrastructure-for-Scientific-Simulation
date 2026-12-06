@@ -1,0 +1,91 @@
+schema: kimem-profile-0.1
+model: cmocean
+ki_dir: <server-root>
+stages:
+- s0_discovery
+- s1_cmap_extraction
+- s2_cmap_construction
+- s3_rendering
+- s4_perceptual_audit
+- s5_sample_data
+operators:
+- path: tools/audit_perceptual_lightness.py
+  stage: null
+  function: other
+- path: tools/build_custom_cmap.py
+  stage: null
+  function: output_processing
+- path: tools/crop_cmap.py
+  stage: null
+  function: forcing_prep
+- path: tools/get_cmap_rgba.py
+  stage: null
+  function: output_processing
+- path: tools/lighten_cmap.py
+  stage: null
+  function: other
+- path: tools/list_colormaps.py
+  stage: null
+  function: output_processing
+- path: tools/load_sample_ctd.py
+  stage: null
+  function: forcing_prep
+- path: tools/plot_gallery.py
+  stage: null
+  function: output_processing
+- path: tools/render_field.py
+  stage: null
+  function: spatial_processing
+- path: tools/roundtrip_against_rgb.py
+  stage: null
+  function: output_processing
+- path: tools/select_variable_cmap.py
+  stage: null
+  function: forcing_prep
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: cmocean_rgb_scale_0_255
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: cmocean_rgba_mistaken_for_rgb
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: cmocean_version_metadata_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: cmocean_delta_curl_roundtrip_not_bit_identical
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: cmocean_phase_reversed_breaks_cyclic_wrap
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: false
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

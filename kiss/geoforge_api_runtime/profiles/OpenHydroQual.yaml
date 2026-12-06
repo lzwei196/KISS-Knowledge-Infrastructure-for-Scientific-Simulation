@@ -1,0 +1,374 @@
+schema: kimem-profile-0.1
+model: OpenHydroQual
+ki_dir: <server-root>
+stages:
+- s1_data_preparation
+- s2_template_configuration
+- s3_model_construction
+- s4_model_execution
+- s5_output_analysis
+operators:
+- path: tools/convert_forcing.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_parameters.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_output.py
+  stage: null
+  function: validation
+- path: tools/run_ohq.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: Temperature
+  aliases: []
+  label: Temperature
+  unit: Celsius
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives Penman ET and Arrhenius temperature correction of reaction rates.
+  source_kind: forcing
+- name: Wind speed
+  aliases: []
+  label: Wind speed
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives aeration and ET.
+  source_kind: forcing
+- name: Solar radiation
+  aliases: []
+  label: Solar radiation
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Penman ET expects W/m^2 (not MJ/m^2/day).
+  source_kind: forcing
+- name: Relative humidity
+  aliases: []
+  label: Relative humidity
+  unit: fraction (0-1)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Fraction, not percent; enters vapour-pressure-deficit term of Penman ET.
+  source_kind: forcing
+- name: Inflow hydrograph
+  aliases: []
+  label: Inflow hydrograph
+  unit: m^3/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Missing inflow file is silently treated as zero inflow.
+  source_kind: forcing
+- name: Constituent loading
+  aliases: []
+  label: Constituent loading
+  unit: g/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: ManningCoeff
+  aliases: []
+  label: ManningCoeff
+  unit: s/m^(1/3)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: On wide_channel / pipe links; controls flow velocity and depth. High sensitivity.
+  source_kind: calibrated
+- name: hydraulic_conductivity
+  aliases: []
+  label: hydraulic_conductivity
+  unit: m/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Darcy / groundwater / bed-sediment links; governs GW-SW exchange. High sensitivity.
+  source_kind: calibrated
+- name: Storage / alpha / beta / bottom_elevation / area / length / width / depth
+  aliases: []
+  label: Storage / alpha / beta / bottom_elevation / area / length / width / depth
+  unit: m^3, m^2, m (per property)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Define block control-volume geometry and stage-storage relations.
+  source_kind: user_provided
+- name: porosity / specific_yield
+  aliases: []
+  label: porosity / specific_yield
+  unit: dimensionless (0-1)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Sediment/aquifer storage; low sensitivity. Fraction, not percent.
+  source_kind: calibrated
+- name: diffusion_coefficient
+  aliases: []
+  label: diffusion_coefficient
+  unit: m^2/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Constituent mixing between blocks; low sensitivity.
+  source_kind: calibrated
+- name: base_value, reference_temperature, Arrhenius_factor
+  aliases: []
+  label: base_value, reference_temperature, Arrhenius_factor
+  unit: per parameter (e.g. mu_H 1/day, K_s g/m^3, Y_H gCOD/gCOD)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'ASM1-style example set: mu_H, K_s, K_o, mu_N, K_n, K_on, mu_dn, K_dn, b_H, Y_H. Each parameter carries
+    base_value + temperature correction. base_value left at 0 silently disables the reaction.'
+  source_kind: calibrated
+- name: c_n_weight
+  aliases: []
+  label: c_n_weight
+  unit: dimensionless (0-1)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Crank-Nicholson weight; 1=implicit/stable-diffusive, 0=explicit/accurate-oscillatory. Default 1. Low sensitivity
+    to results but high impact on stability.
+  source_kind: default
+- name: Initial Storage / head / piezometric_head
+  aliases: []
+  label: Initial Storage / head / piezometric_head
+  unit: m^3 / m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Starting water level/volume per block.
+  source_kind: user_provided
+- name: Initial constituent concentration
+  aliases: []
+  label: Initial constituent concentration
+  unit: g/m^3 (= mg/L)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Starting per-block species concentration (DOM, O2, NH3, NOx, ...).
+  source_kind: user_provided
+- name: fixed_head boundary
+  aliases: []
+  label: fixed_head boundary
+  unit: m (head)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Acts as an infinite reservoir only if Storage is large (e.g. 100000 m^3); small Storage lets the head drift,
+    silently violating the BC.
+  source_kind: user_provided
+- name: Atmospheric exchange / aeration source
+  aliases: []
+  label: Atmospheric exchange / aeration source
+  unit: g/m^3 (target saturation)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Maintains dissolved O2 toward saturation.
+  source_kind: user_provided
+- name: nr_tolerance, minimum_timestep, initial_time_step, write_interval, simulation end time
+  aliases: []
+  label: nr_tolerance, minimum_timestep, initial_time_step, write_interval, simulation end time
+  unit: various (days, dimensionless, count)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Control HOW the run executes. write_interval larger than run length yields no output rows; end time defaults
+    to 1 day if omitted.
+  source_kind: user_provided
+- name: constituent_concentration
+  aliases: []
+  label: constituent_concentration
+  unit: g/m^3 (= mg/L)
+  role: output
+  file: output.txt (column header 'block_name:variable_name')
+  metric: nse
+  rank: 1
+- name: flow
+  aliases: []
+  label: flow
+  unit: m^3/day
+  role: output
+  file: output.txt (column header 'link_name:flow')
+  metric: nse
+  rank: 2
+- name: head_storage
+  aliases: []
+  label: head_storage
+  unit: m / m^3
+  role: output
+  file: output.txt (column header 'block_name:head' or ':Storage')
+  metric: r
+  rank: 3
+- name: evapotranspiration
+  aliases: []
+  label: evapotranspiration
+  unit: m^3/day (or mm/day over block area)
+  role: output
+  file: output.txt (ET source / block water-balance term)
+  metric: nse
+  rank: 4
+decision_handles:
+  FORCING_SOURCE:
+  - Constituent loading
+  - Inflow hydrograph
+  - Relative humidity
+  - Solar radiation
+  - Temperature
+  - Wind speed
+  PARAMETER_SELECTION:
+  - ManningCoeff
+  - Storage / alpha / beta / bottom_elevation / area / length / width / depth
+  - base_value, reference_temperature, Arrhenius_factor
+  - c_n_weight
+  - diffusion_coefficient
+  - hydraulic_conductivity
+  - porosity / specific_yield
+  BOUNDARY_CONDITIONS:
+  - Atmospheric exchange / aeration source
+  - Initial Storage / head / piezometric_head
+  - Initial constituent concentration
+  - fixed_head boundary
+  - nr_tolerance, minimum_timestep, initial_time_step, write_interval, simulation end time
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_005
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: degraded
+- id: dt_008
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: fatal
+- id: dt_009
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: fatal
+- id: dt_010
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: degraded
+- id: dt_014
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_016
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_017
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: silent
+calibration:
+  params:
+  - ManningCoeff
+  - hydraulic_conductivity
+  - porosity / specific_yield
+  - diffusion_coefficient
+  - base_value, reference_temperature, Arrhenius_factor
+  targets:
+  - constituent_concentration
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

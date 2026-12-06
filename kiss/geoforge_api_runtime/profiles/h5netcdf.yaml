@@ -1,0 +1,172 @@
+schema: kimem-profile-0.1
+model: h5netcdf
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/_h5netcdf_env.py
+  stage: null
+  function: forcing_prep
+- path: tools/backend_select.py
+  stage: null
+  function: output_processing
+- path: tools/chunking.py
+  stage: null
+  function: output_processing
+- path: tools/classic_mode.py
+  stage: null
+  function: output_processing
+- path: tools/compression.py
+  stage: null
+  function: output_processing
+- path: tools/groups_dims.py
+  stage: null
+  function: output_processing
+- path: tools/invalid_netcdf.py
+  stage: null
+  function: output_processing
+- path: tools/legacyapi_demo.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_outputs.py
+  stage: null
+  function: output_processing
+- path: tools/phony_dims.py
+  stage: null
+  function: output_processing
+- path: tools/read_netcdf.py
+  stage: null
+  function: other
+- path: tools/run_demo.py
+  stage: null
+  function: validation
+- path: tools/usertypes.py
+  stage: null
+  function: output_processing
+- path: tools/write_netcdf.py
+  stage: null
+  function: forcing_prep
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: unlimited_no_resize
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: boolean_in_netcdf
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: classic_unlimited_limit
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: classic_groups_forbidden
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: reserved_attribute_name
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: phony_dims_required
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: backend_not_installed
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: shuffle_without_compression
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: vlen_string_bytes
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: fillvalue_dtype_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: track_order_legacy_files
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: enum_assignment_illegal
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: enum_fillvalue_undefined
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: coord_vs_var_name_clash
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: scaleoffset_filter
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pyfive_unsupported_feature
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: classic_int64_forbidden
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: missing_dimension_scope
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: false
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

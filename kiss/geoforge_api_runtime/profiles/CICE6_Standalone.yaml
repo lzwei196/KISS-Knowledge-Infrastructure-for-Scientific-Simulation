@@ -1,0 +1,733 @@
+schema: kimem-profile-0.1
+model: CICE6_Standalone
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/configure_case.py
+  stage: null
+  function: config_generation
+- path: tools/enable_bgc.py
+  stage: null
+  function: config_generation
+- path: tools/enable_fsd.py
+  stage: null
+  function: config_generation
+- path: tools/enable_meltponds.py
+  stage: null
+  function: config_generation
+- path: tools/parse_diag.py
+  stage: null
+  function: validation
+- path: tools/parse_history.py
+  stage: null
+  function: output_processing
+- path: tools/plot_validation.py
+  stage: null
+  function: output_processing
+- path: tools/prepare_forcing.py
+  stage: null
+  function: forcing_prep
+- path: tools/prepare_grid.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_cice.py
+  stage: null
+  function: output_processing
+- path: tools/validate.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: uatm, vatm
+  aliases: []
+  label: uatm, vatm
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: 10-m (or level-height) wind velocity components driving air-ice stress
+  source_kind: forcing
+- name: zlvl
+  aliases: []
+  label: zlvl
+  unit: m
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: atmosphere level height for the surface-layer atmo boundary scheme
+  source_kind: forcing
+- name: Tair
+  aliases: []
+  label: Tair
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: near-surface air temperature
+  source_kind: forcing
+- name: potT
+  aliases: []
+  label: potT
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: air potential temperature
+  source_kind: forcing
+- name: Qa
+  aliases: []
+  label: Qa
+  unit: kg/kg
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: specific humidity
+  source_kind: forcing
+- name: rhoa
+  aliases: []
+  label: rhoa
+  unit: kg/m^3
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: air density
+  source_kind: forcing
+- name: flw
+  aliases: []
+  label: flw
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: incoming longwave radiation; positive downward
+  source_kind: forcing
+- name: swvdr/swvdf/swidr/swidf
+  aliases: []
+  label: swvdr/swvdf/swidr/swidf
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: incoming shortwave in 4 bands (visible/near-IR, direct/diffuse) for the Delta-Eddington scheme
+  source_kind: forcing
+- name: frain
+  aliases: []
+  label: frain
+  unit: kg/m^2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: rainfall rate
+  source_kind: forcing
+- name: fsnow
+  aliases: []
+  label: fsnow
+  unit: kg/m^2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: snowfall rate
+  source_kind: forcing
+- name: sst
+  aliases: []
+  label: sst
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: sea surface temperature
+  source_kind: forcing
+- name: sss
+  aliases: []
+  label: sss
+  unit: ppt
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: sea surface salinity
+  source_kind: forcing
+- name: uocn, vocn
+  aliases: []
+  label: uocn, vocn
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: surface ocean currents driving ice-ocean stress
+  source_kind: forcing
+- name: ss_tltx, ss_tlty
+  aliases: []
+  label: ss_tltx, ss_tlty
+  unit: m/m
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: sea surface slope (tilt) in the momentum balance
+  source_kind: forcing
+- name: frzmlt
+  aliases: []
+  label: frzmlt
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: freezing/melting potential; positive grows frazil, negative heats ice from below
+  source_kind: forcing
+- name: rhoi
+  aliases: []
+  label: rhoi
+  unit: kg/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: ice density, default 917.0
+  source_kind: default
+- name: rhos
+  aliases: []
+  label: rhos
+  unit: kg/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: snow density, default 330.0
+  source_kind: default
+- name: rhow
+  aliases: []
+  label: rhow
+  unit: kg/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: seawater density, default 1026.0
+  source_kind: default
+- name: ksno
+  aliases: []
+  label: ksno
+  unit: W/m/K
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: snow thermal conductivity, default 0.30; top-ranked sensitivity parameter for ice volume
+  source_kind: default
+- name: kice
+  aliases: []
+  label: kice
+  unit: W/m/K
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: fresh-ice thermal conductivity, default 2.03 (used for ktherm=1 MU71; this run uses ktherm=2 bubbly conductivity)
+  source_kind: default
+- name: cp_ice, cp_ocn
+  aliases: []
+  label: cp_ice, cp_ocn
+  unit: J/kg/K
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: specific heat of ice (2106) and ocean (4218)
+  source_kind: default
+- name: Lsub, Lvap
+  aliases: []
+  label: Lsub, Lvap
+  unit: J/kg
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: latent heat of sublimation (2.835e6) and vaporization (2.501e6)
+  source_kind: default
+- name: saltmax
+  aliases: []
+  label: saltmax
+  unit: ppt
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: max ice-base salinity for BL99 vertical salinity profile, default 3.2
+  source_kind: default
+- name: phi_i_mushy
+  aliases: []
+  label: phi_i_mushy
+  unit: '1'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: liquid fraction of congelation ice for mushy-layer thermo (ktherm=2), default 0.85
+  source_kind: default
+- name: albocn
+  aliases: []
+  label: albocn
+  unit: '1'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: ocean albedo, default 0.06
+  source_kind: default
+- name: emissivity
+  aliases: []
+  label: emissivity
+  unit: '1'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: longwave emissivity of snow/ice, default 0.985
+  source_kind: default
+- name: hi_ssl, hs_ssl
+  aliases: []
+  label: hi_ssl, hs_ssl
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: ice/snow surface scattering-layer thickness for Delta-Eddington, 0.050/0.040
+  source_kind: default
+- name: r_snw, r_ice, r_pnd, albicev, albicei
+  aliases: []
+  label: r_snw, r_ice, r_pnd, albicev, albicei
+  unit: '1'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Delta-Eddington albedo adjustment knobs; leading tuning controls for summer ice area
+  source_kind: calibrated
+- name: Tffresh, Timelt, Tsmelt
+  aliases: []
+  label: Tffresh, Timelt, Tsmelt
+  unit: K / degC
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: K<->C reference 273.15; ice/snow melting temperature 0 C
+  source_kind: default
+- name: hfrazilmin
+  aliases: []
+  label: hfrazilmin
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: minimum new-frazil thickness, 0.05
+  source_kind: default
+- name: floediam
+  aliases: []
+  label: floediam
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: effective floe diameter for lateral melt, 300.0
+  source_kind: default
+- name: P*
+  aliases: []
+  label: P*
+  unit: N/m^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: ice strength proportionality; controls deformation/ridging and ice velocity
+  source_kind: calibrated
+- name: Cd_atm
+  aliases: []
+  label: Cd_atm
+  unit: '1'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: controls ice drift speed
+  source_kind: calibrated
+- name: cosw/sinw
+  aliases: []
+  label: cosw/sinw
+  unit: deg
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: ice-ocean stress rotation, hardcoded default 0 (turning angle off) absent grid metadata
+  source_kind: default
+- name: Coriolis
+  aliases: []
+  label: Coriolis
+  unit: 1/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Hibler-1979 N. Hemisphere Coriolis used silently when grid supplies no latitude-derived f
+  source_kind: default
+- name: grid and land-mask files
+  aliases: []
+  label: grid and land-mask files
+  unit: n/a
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: predefined gx3 (~3°), gx1 (~1°), tx1 (tripole), p4 grids; rectangular/idealized grids generated internally
+  source_kind: dataset_lookup
+- name: aicen, vicen, vsnon
+  aliases: []
+  label: aicen, vicen, vsnon
+  unit: fraction, m, m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: per-category ice area, ice volume and snow volume at simulation start
+  source_kind: user_provided
+- name: Tsfc, qicen, sicen
+  aliases: []
+  label: Tsfc, qicen, sicen
+  unit: degC, J/m^3, ppt
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: surface temperature (trcr index 1), ice enthalpy and salinity profiles
+  source_kind: user_provided
+- name: uvel, vvel, stressp/stressm/stress12
+  aliases: []
+  label: uvel, vvel, stressp/stressm/stress12
+  unit: m/s, N/m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: initial ice velocity and EVP internal stress tensor
+  source_kind: user_provided
+- name: FY
+  aliases: []
+  label: apnd/hpnd/ipnd, alvl/vlvl, iage, FY
+  unit: varies
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: melt pond, level-ice, age and first-year-ice tracers at start
+  source_kind: user_provided
+- name: domain boundary type
+  aliases: []
+  label: domain boundary type
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: open (non-periodic), cyclic (periodic), tripole/tripoleT north-fold, or close_boundaries land mask
+  source_kind: user_provided
+- name: restore_ice / trestore
+  aliases: []
+  label: restore_ice / trestore
+  unit: 1 / s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: regional-grid open-boundary restoring of non-land halo cells to specified values
+  source_kind: user_provided
+- name: thermodynamics scheme
+  aliases: []
+  label: thermodynamics scheme
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: 0=zero-layer, 1=BL99, 2=mushy-layer; this run ktherm=2 with conduct='bubbly'
+  source_kind: user_provided
+- name: dynamics scheme
+  aliases: []
+  label: dynamics scheme
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: 1=EVP, 2=EAP, 3=VP; this run kdyn=1 EVP with ndte=240 elastic subcycles
+  source_kind: user_provided
+- name: shortwave / albedo_type
+  aliases: []
+  label: shortwave / albedo_type
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Delta-Eddington (dEdd) vs ccsm3; this run shortwave=dEdd, albedo_type=ccsm3
+  source_kind: user_provided
+- name: advection / kitd / kstrength
+  aliases: []
+  label: advection / kitd / kstrength
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: advection='remap', kitd=1 linear remapping ITD, kstrength=1 Rothrock ridging strength
+  source_kind: user_provided
+- name: tr_pond_lvl, tr_snow, tr_aero, tr_iage, skl_bgc/z_tracers
+  aliases: []
+  label: tr_pond_lvl, tr_snow, tr_aero, tr_iage, skl_bgc/z_tracers
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: enable melt ponds, advanced snow physics, biogeochemistry and other optional tracers; this run tr_pond_lvl=.true.
+  source_kind: user_provided
+- name: dt, ndtd, npt, calendar, histfreq
+  aliases: []
+  label: dt, ndtd, npt, calendar, histfreq
+  unit: s / n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: thermo timestep dt, dynamics subcycles per step ndtd, run length npt, calendar (noleap/360-day/gregorian),
+    history output frequency
+  source_kind: user_provided
+- name: aice
+  aliases: []
+  label: aice
+  unit: fraction
+  role: output
+  file: NetCDF history (f_aice), per histfreq
+  metric: csi
+  rank: 4
+- name: hi
+  aliases: []
+  label: hi
+  unit: m
+  role: output
+  file: NetCDF history (f_hi), per histfreq
+  metric: csi
+  rank: 2
+- name: hs
+  aliases: []
+  label: hs
+  unit: m
+  role: output
+  file: NetCDF history (f_hs), per histfreq
+  metric: csi
+  rank: 1
+- name: Tsfc
+  aliases: []
+  label: Tsfc
+  unit: degC
+  role: output
+  file: NetCDF history (f_Tsfc), per histfreq
+  metric: csi
+  rank: 3
+- name: uvel, vvel
+  aliases: []
+  label: uvel, vvel
+  unit: m/s
+  role: output
+  file: NetCDF history (f_uvel/f_vvel), per histfreq
+  metric: csi
+  rank: 5
+- name: congel
+  aliases: []
+  label: congel
+  unit: cm/day
+  role: output
+  file: NetCDF history (f_congel), per histfreq
+  metric: nse
+  rank: 6
+- name: albice / alvdr / alidr
+  aliases: []
+  label: albice / alvdr / alidr
+  unit: fraction
+  role: output
+  file: NetCDF history (albedo flags), per histfreq
+  metric: csi
+  rank: 7
+- name: fhocn / fresh / fsalt / fswthru
+  aliases: []
+  label: fhocn / fresh / fsalt / fswthru
+  unit: W/m^2, kg/m^2/s, kg/m^2/s, W/m^2
+  role: output
+  file: NetCDF history (flux flags), per histfreq
+  metric: nse
+  rank: 8
+decision_handles:
+  FORCING_SOURCE:
+  - Qa
+  - Tair
+  - flw
+  - frain
+  - frzmlt
+  - fsnow
+  - potT
+  - rhoa
+  - ss_tltx, ss_tlty
+  - sss
+  - sst
+  - swvdr/swvdf/swidr/swidf
+  - uatm, vatm
+  - uocn, vocn
+  - zlvl
+  PARAMETER_SELECTION:
+  - Cd_atm
+  - Coriolis
+  - Lsub, Lvap
+  - P*
+  - Tffresh, Timelt, Tsmelt
+  - albocn
+  - cosw/sinw
+  - cp_ice, cp_ocn
+  - emissivity
+  - floediam
+  - grid and land-mask files
+  - hfrazilmin
+  - hi_ssl, hs_ssl
+  - kice
+  - ksno
+  - phi_i_mushy
+  - r_snw, r_ice, r_pnd, albicev, albicei
+  - rhoi
+  - rhos
+  - rhow
+  - saltmax
+  BOUNDARY_CONDITIONS:
+  - FY
+  - Tsfc, qicen, sicen
+  - advection / kitd / kstrength
+  - aicen, vicen, vsnon
+  - dt, ndtd, npt, calendar, histfreq
+  - restore_ice / trestore
+  - shortwave / albedo_type
+  - tr_pond_lvl, tr_snow, tr_aero, tr_iage, skl_bgc/z_tracers
+  - uvel, vvel, stressp/stressm/stress12
+  SPATIAL_DOMAIN:
+  - domain boundary type
+  PHYSICS_OPTIONS:
+  - dynamics scheme
+  - thermodynamics scheme
+dependencies: {}
+failure_patterns:
+- id: T-001
+  stage: null
+  failure_domain: build
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T-002
+  stage: null
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T-003
+  stage: null
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: T-004
+  stage: null
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-005
+  stage: null
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: T-006
+  stage: null
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-007
+  stage: null
+  failure_domain: unit
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T-008
+  stage: null
+  failure_domain: unit
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: T-009
+  stage: null
+  failure_domain: build
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T-010
+  stage: null
+  failure_domain: build
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T-011
+  stage: null
+  failure_domain: time
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-012
+  stage: null
+  failure_domain: dynamics
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-013
+  stage: null
+  failure_domain: runtime
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: T-014
+  stage: null
+  failure_domain: io
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-015
+  stage: null
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-016
+  stage: null
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-017
+  stage: null
+  failure_domain: build
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T-018
+  stage: null
+  failure_domain: data
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-019
+  stage: null
+  failure_domain: numerical
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-020
+  stage: null
+  failure_domain: io
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration:
+  params:
+  - r_snw, r_ice, r_pnd, albicev, albicei
+  - P*
+  - Cd_atm
+  targets:
+  - hs
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

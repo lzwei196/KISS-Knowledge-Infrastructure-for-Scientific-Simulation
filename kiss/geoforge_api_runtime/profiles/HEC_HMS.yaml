@@ -1,0 +1,470 @@
+schema: kimem-profile-0.1
+model: HEC-HMS
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_domain_setup
+- s2_soil_parameters
+- s4_forcing_conversion
+- s5_model_execution
+- s6_output_analysis
+- s7_calibration
+operators:
+- path: tools/calibrate_hms.py
+  stage: null
+  function: validation
+- path: tools/convert_forcing_to_hms.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_soil_to_hms.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_hms_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_hec_hms.py
+  stage: null
+  function: output_processing
+- path: tools/run_hms_engine.py
+  stage: null
+  function: unit_conversion
+- path: tools/validate_hms.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: precipitation
+  aliases: []
+  label: precipitation
+  unit: mm/day (daily); mm/hr at sub-daily step; mm in event mode
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: At a sub-daily timestep the per-step depth must equal the daily depth divided by steps-per-day; missing
+    days stop the converter; they are never zero-filled or interpolated (artificial dry spells or made-up rain).
+  source_kind: forcing
+- name: temperature
+  aliases: []
+  label: temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Consumed only when snowmelt or temperature-based PET is active. Must be Celsius; Kelvin-valued inputs produce
+    astronomically high PET.
+  source_kind: forcing
+- name: potential_evapotranspiration
+  aliases: []
+  label: potential_evapotranspiration
+  unit: mm/day (Priestley-Taylor) or mm/month (Monthly Average)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Units are method-dependent and must match the selected ET method.
+  source_kind: forcing
+- name: solar_radiation
+  aliases: []
+  label: solar_radiation
+  unit: MJ/m^2/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Used by Priestley-Taylor PET when active.
+  source_kind: forcing
+- name: CN
+  aliases: []
+  label: Curve Number
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Controls total runoff volume; valid range 30-100. Sets maximum retention S = 25400/CN - 254 (mm).
+  source_kind: dataset_lookup
+- name: A/B/C/D
+  aliases: []
+  label: A/B/C/D
+  unit: categorical
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Infiltration class (A = high infiltration, D = low); feeds CN derivation.
+  source_kind: dataset_lookup
+- name: lambda_ia
+  aliases: []
+  label: lambda_ia
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Range 0.05-0.20; 0.20 classic SCS, 0.05 per Woodward et al. 2003. Higher values raise the rainfall threshold
+    below which runoff is zero.
+  source_kind: calibrated
+- name: Tc
+  aliases: []
+  label: Tc
+  unit: hr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Drives the unit-hydrograph time-to-peak Tp = 0.6*Tc + D/2.
+  source_kind: calibrated
+- name: Muskingum K
+  aliases: []
+  label: Muskingum K
+  unit: hr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Routing travel-time / delay; K > 0 required.
+  source_kind: calibrated
+- name: Muskingum X
+  aliases: []
+  label: Muskingum X
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Routing attenuation weight; valid range 0.0-0.5 (typically 0-0.3). X > 0.5 yields negative routing coefficients
+    and negative flows.
+  source_kind: calibrated
+- name: Muskingum Steps
+  aliases: []
+  label: Muskingum Steps
+  unit: count
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Number of routing subreaches.
+  source_kind: calibrated
+- name: k_base
+  aliases: []
+  label: k_base
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Linear-reservoir recession ratio; range 0.5-0.99, near 1.0 = slow recession. It is a dimensionless ratio,
+    NOT a rate constant or conductivity.
+  source_kind: calibrated
+- name: recharge_fraction
+  aliases: []
+  label: recharge_fraction
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Fraction of loss diverted to the groundwater/baseflow store (calibration parameter); range 0.01-0.20.
+  source_kind: calibrated
+- name: basin area
+  aliases: []
+  label: basin area
+  unit: km^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Used in runoff-depth-to-discharge conversion; must be km^2.
+  source_kind: dataset_lookup
+- name: basin slope / longest-flow-path length
+  aliases: []
+  label: basin slope / longest-flow-path length
+  unit: '% or m/m ; m or km'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Used to estimate Tc / lag.
+  source_kind: dataset_lookup
+- name: q_base_init
+  aliases: []
+  label: q_base_init
+  unit: m^3/s
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Range 0-1000; seeds the linear-reservoir baseflow store. Requires ~1 year spinup to equilibrate.
+  source_kind: user_provided
+- name: initial soil-moisture / retention state
+  aliases: []
+  label: initial soil-moisture / retention state
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Needs spinup (~1 year); discard the first year of output.
+  source_kind: default
+- name: SCS
+  aliases: []
+  label: loss method selection
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: This implementation realizes the SCS-CN loss method only.
+  source_kind: user_provided
+- name: SCS
+  aliases: []
+  label: transform method selection
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: This implementation realizes the SCS dimensionless UH transform only.
+  source_kind: user_provided
+- name: Muskingum
+  aliases: []
+  label: Muskingum
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: This implementation realizes Muskingum hydrologic routing only.
+  source_kind: user_provided
+- name: Linear Reservoir
+  aliases: []
+  label: Linear Reservoir
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: This implementation realizes the Linear-Reservoir baseflow store only.
+  source_kind: user_provided
+- name: computational interval D
+  aliases: []
+  label: computational interval D
+  unit: hr
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Should satisfy D <= Tp/5 so the discrete unit hydrograph resolves the peak.
+  source_kind: user_provided
+- name: start/end
+  aliases: []
+  label: start/end
+  unit: date
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Must lie within forcing-data coverage.
+  source_kind: user_provided
+- name: discharge
+  aliases: []
+  label: discharge
+  unit: m^3/s
+  role: output
+  file: simulation output time series (parse_hms_output)
+  metric: nse
+  rank: 1
+- name: runoff_depth
+  aliases: []
+  label: runoff_depth
+  unit: mm
+  role: output
+  file: simulation output time series (parse_hms_output)
+  metric: nse
+  rank: 2
+- name: loss
+  aliases: []
+  label: loss
+  unit: mm
+  role: output
+  file: simulation output time series (parse_hms_output)
+  metric: pbias
+  rank: 3
+- name: subbasin_outflow
+  aliases: []
+  label: subbasin_outflow
+  unit: m^3/s
+  role: output
+  file: simulation output time series (parse_hms_output)
+  metric: nse
+  rank: 4
+decision_handles:
+  UNIT_SYSTEM:
+  - Tc
+  - basin area
+  - computational interval D
+  - potential_evapotranspiration
+  - precipitation
+  FORCING_SOURCE:
+  - potential_evapotranspiration
+  - precipitation
+  - solar_radiation
+  - temperature
+  PARAMETER_SELECTION:
+  - A/B/C/D
+  - CN
+  - Muskingum K
+  - Muskingum Steps
+  - Muskingum X
+  - Tc
+  - basin area
+  - basin slope / longest-flow-path length
+  - k_base
+  - lambda_ia
+  - recharge_fraction
+  BOUNDARY_CONDITIONS:
+  - computational interval D
+  - initial soil-moisture / retention state
+  - q_base_init
+  PHYSICS_OPTIONS:
+  - Linear Reservoir
+  - Muskingum
+  - SCS
+  TEMPORAL_CONFIG:
+  - start/end
+dependencies: {}
+failure_patterns:
+- id: dt_101
+  stage: s4_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: discharge spike
+  severity: silent
+- id: dt_102
+  stage: s4_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: extreme evaporation
+  severity: silent
+- id: dt_108
+  stage: s7_postprocess
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: magnitude error
+  severity: silent
+- id: dt_110
+  stage: s4_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: PET magnitude
+  severity: silent
+- id: dt_114
+  stage: s7_postprocess
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: wrong scale
+  severity: silent
+- id: dt_118
+  stage: s4_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: PET timing
+  severity: silent
+- id: dt_103
+  stage: s2_soil
+  failure_domain: parameter_range
+  root_cause: NUMERICAL
+  regex: zero runoff
+  severity: silent
+- id: dt_104
+  stage: s5_parameters
+  failure_domain: parameter_choice
+  root_cause: OUTPUT
+  regex: volume underestimate
+  severity: medium
+- id: dt_111
+  stage: s2_soil
+  failure_domain: parameter_range
+  root_cause: OUTPUT
+  regex: infiltration extreme
+  severity: silent
+- id: dt_105
+  stage: s6_run
+  failure_domain: numerical
+  root_cause: OUTPUT
+  regex: UH resolution
+  severity: medium
+- id: dt_106
+  stage: s6_run
+  failure_domain: numerical
+  root_cause: NUMERICAL
+  regex: negative flow
+  severity: error
+- id: dt_113
+  stage: s6_run
+  failure_domain: numerical
+  root_cause: OUTPUT
+  regex: threshold effect
+  severity: medium
+- id: dt_109
+  stage: s4_forcing
+  failure_domain: format
+  root_cause: IO_FORMAT
+  regex: time shift
+  severity: medium
+- id: dt_112
+  stage: s5_parameters
+  failure_domain: format
+  root_cause: IO_FORMAT
+  regex: model linkage
+  severity: error
+- id: dt_115
+  stage: s6_run
+  failure_domain: runtime
+  root_cause: OUTPUT
+  regex: period mismatch
+  severity: error
+- id: dt_116
+  stage: s5_parameters
+  failure_domain: parameter_range
+  root_cause: OTHER
+  regex: timing error
+  severity: medium
+- id: dt_117
+  stage: s4_forcing
+  failure_domain: data_quality
+  root_cause: PARAMETER
+  regex: missing data
+  severity: medium
+- id: dt_107
+  stage: s5_parameters
+  failure_domain: parameter_units
+  root_cause: OUTPUT
+  regex: baseflow shape
+  severity: silent
+- id: dt_119
+  stage: s6_run
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: ERROR 41941|ERROR 40052|Found "\d+" errors in basin model
+  severity: silent
+- id: dt_120
+  stage: s7_postprocess
+  failure_domain: format
+  root_cause: IO_FORMAT
+  regex: no DSS path matches
+  severity: medium
+- id: dt_121
+  stage: s7_postprocess
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: units=CFS
+  severity: silent
+- id: dt_122
+  stage: s6_run
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: DISPLAY|Xvfb|HeadlessException
+  severity: error
+calibration:
+  params:
+  - lambda_ia
+  - Tc
+  - Muskingum K
+  - Muskingum X
+  - Muskingum Steps
+  - k_base
+  - recharge_fraction
+  targets:
+  - discharge
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

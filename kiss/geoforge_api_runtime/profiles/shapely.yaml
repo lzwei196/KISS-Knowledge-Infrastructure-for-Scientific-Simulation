@@ -1,0 +1,151 @@
+schema: kimem-profile-0.1
+model: shapely
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/__init__.py
+  stage: null
+  function: other
+- path: tools/_validation_run.py
+  stage: null
+  function: validation
+- path: tools/affine_transform.py
+  stage: null
+  function: spatial_processing
+- path: tools/build_spatial_index.py
+  stage: null
+  function: spatial_processing
+- path: tools/coverage_ops.py
+  stage: null
+  function: spatial_processing
+- path: tools/linear_referencing.py
+  stage: null
+  function: output_processing
+- path: tools/load_geometries.py
+  stage: null
+  function: spatial_processing
+- path: tools/measurements.py
+  stage: null
+  function: validation
+- path: tools/parse_outputs.py
+  stage: null
+  function: output_processing
+- path: tools/run_shapely.py
+  stage: null
+  function: validation
+- path: tools/validate_geometries.py
+  stage: null
+  function: output_processing
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: SHAPELY_001
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: critical
+- id: SHAPELY_002
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: SHAPELY_003
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: SHAPELY_004
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: minor
+- id: SHAPELY_005
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: minor
+- id: SHAPELY_006
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: SHAPELY_007
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: minor
+- id: SHAPELY_008
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: SHAPELY_009
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: SHAPELY_010
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: critical
+- id: SHAPELY_011
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: major
+- id: SHAPELY_012
+  stage: null
+  failure_domain: null
+  root_cause: PLATFORM
+  regex: null
+  severity: minor
+- id: SHAPELY_013
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: minor
+- id: SHAPELY_014
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: minor
+- id: SHAPELY_015
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: major
+- id: SHAPELY_016
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: minor
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

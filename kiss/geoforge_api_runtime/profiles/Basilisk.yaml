@@ -1,0 +1,365 @@
+schema: kimem-profile-0.1
+model: Basilisk
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_source_generation
+- s2_compilation
+- s3_execution
+- s4_postprocessing
+- s5_validation
+operators:
+- path: tools/compile_case.py
+  stage: null
+  function: output_processing
+- path: tools/configure_case.py
+  stage: null
+  function: config_generation
+- path: tools/generate_source.py
+  stage: null
+  function: validation
+- path: tools/parse_basilisk_output.py
+  stage: null
+  function: validation
+- path: tools/run_basilisk.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: Tidal sea-level / wave-surge boundary forcing
+  aliases: []
+  label: Tidal sea-level / wave-surge boundary forcing
+  unit: m (sea level), m/s (velocity)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional coupling input for hydraulic scenarios; not a standard atmospheric forcing. Basilisk does not ingest
+    meteorological forcing files.
+  source_kind: user_provided
+- name: mu; mu1/mu2 in two-phase
+  aliases: []
+  label: mu; mu1/mu2 in two-phase
+  unit: consistent (encodes Reynolds via mu=fm/Re)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: No explicit Reynolds input exists; Re is set implicitly through mu relative to velocity and length scale.
+  source_kind: user_provided
+- name: rho single-phase; rho1/rho2 two-phase
+  aliases: []
+  label: rho single-phase; rho1/rho2 two-phase
+  unit: consistent (two-phase ratio 1-1000)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: f.sigma
+  aliases: []
+  label: f.sigma
+  unit: '[M T^-2] consistent with rho, U, L'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: G scalar or a face vector
+  aliases: []
+  label: G scalar or a face vector
+  unit: acceleration (consistent); Saint-Venant/multilayer default G=1.0
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: size(L
+  aliases: []
+  label: size(L
+  unit: m or dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: TOLERANCE
+  aliases: []
+  label: Multigrid Poisson tolerance
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: CFL
+  aliases: []
+  label: CFL number and DT cap
+  unit: dimensionless / time
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: dry
+  aliases: []
+  label: dry
+  unit: length
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: nl
+  aliases: []
+  label: nl
+  unit: count
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: Velocity / pressure / volume-fraction initial fields
+  aliases: []
+  label: Velocity / pressure / volume-fraction initial fields
+  unit: consistent
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: eta, zb
+  aliases: []
+  label: eta, zb
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Dirichlet boundary value
+  aliases: []
+  label: Dirichlet boundary value
+  unit: field-dependent
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: normal-gradient
+  aliases: []
+  label: normal-gradient
+  unit: field-dependent
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Periodic boundary
+  aliases: []
+  label: Periodic boundary
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: default
+  aliases: []
+  label: default
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: Solver module choice
+  aliases: []
+  label: Solver module choice
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: AMR
+  aliases: []
+  label: AMR wavelet thresholds and min/max levels
+  unit: field-dependent (per-scalar error tolerance)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: u
+  aliases: []
+  label: u
+  unit: velocity (consistent)
+  role: output
+  file: output_gfs() snapshots / output_ppm() images / manual locate() probes / stdout time series
+  metric: nse
+  rank: 1
+- name: p
+  aliases: []
+  label: p
+  unit: pressure (consistent)
+  role: output
+  file: 'output_gfs() (note: p.nodump=true, not dumped by default)'
+  metric: csi
+  rank: 2
+- name: eta
+  aliases: []
+  label: eta
+  unit: m
+  role: output
+  file: output_gfs() / gauges.h point output / output_fluxes()
+  metric: nse
+  rank: 3
+- name: h
+  aliases: []
+  label: h
+  unit: m
+  role: output
+  file: output_gfs() / output_fluxes()
+  metric: nse
+  rank: 4
+- name: cross_section_flux
+  aliases: []
+  label: cross_section_flux
+  unit: discharge (consistent volume/time)
+  role: output
+  file: per-named flux file via output_fluxes()
+  metric: nse
+  rank: 5
+- name: embed_force
+  aliases: []
+  label: embed_force
+  unit: force (consistent; Fp pressure/form drag, Fmu viscous drag)
+  role: output
+  file: stdout/text via embed_force() (embed.h)
+  metric: nse
+  rank: 6
+decision_handles:
+  FORCING_SOURCE:
+  - Tidal sea-level / wave-surge boundary forcing
+  PARAMETER_SELECTION:
+  - CFL
+  - G scalar or a face vector
+  - TOLERANCE
+  - dry
+  - f.sigma
+  - mu; mu1/mu2 in two-phase
+  - nl
+  - rho single-phase; rho1/rho2 two-phase
+  - size(L
+  BOUNDARY_CONDITIONS:
+  - AMR
+  - Dirichlet boundary value
+  - Periodic boundary
+  - Solver module choice
+  - Velocity / pressure / volume-fraction initial fields
+  - default
+  - eta, zb
+  - normal-gradient
+dependencies:
+  CFL: []
+failure_patterns:
+- id: dt_001
+  stage: s2_compile
+  failure_domain: environment
+  root_cause: IO_FORMAT
+  regex: qcc.*not found|No such file or directory
+  severity: fatal
+- id: dt_002
+  stage: s2_compile
+  failure_domain: environment
+  root_cause: IO_FORMAT
+  regex: (navier-stokes|utils\.h|grid/).*(not found|No such file)
+  severity: fatal
+- id: dt_003
+  stage: s3_run
+  failure_domain: numerical_stability
+  root_cause: NUMERICAL
+  regex: (?i)(floating point exception|nan|inf)
+  severity: fatal
+- id: dt_004
+  stage: s3_run
+  failure_domain: dimension
+  root_cause: OUTPUT
+  regex: ''
+  severity: fatal
+- id: dt_005
+  stage: s1_source
+  failure_domain: scaling
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_006
+  stage: s1_source
+  failure_domain: bc_consistency
+  root_cause: BUILD
+  regex: (redefinition|already defined).*(periodic|dirichlet|boundary)
+  severity: fatal
+- id: dt_007
+  stage: s1_source
+  failure_domain: bc_consistency
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_008
+  stage: s3_run
+  failure_domain: amr
+  root_cause: BUILD
+  regex: ''
+  severity: degraded
+- id: dt_009
+  stage: s3_run
+  failure_domain: parallel
+  root_cause: BUILD
+  regex: ''
+  severity: fatal
+- id: dt_010
+  stage: s1_source
+  failure_domain: initialization
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_011
+  stage: s1_source
+  failure_domain: mesh
+  root_cause: RUNTIME
+  regex: init_grid.*power of 2|^6 6
+  severity: fatal
+- id: dt_012
+  stage: s0_config
+  failure_domain: output
+  root_cause: OUTPUT
+  regex: (?i)no space left on device
+  severity: silent
+- id: dt_013
+  stage: s1_source
+  failure_domain: dimension
+  root_cause: PARAMETER
+  regex: ''
+  severity: fatal
+- id: dt_014
+  stage: s3_run
+  failure_domain: convergence
+  root_cause: OTHER
+  regex: p.i +(2[5-9]|3[0-9]|[4-9][0-9])
+  severity: degraded
+- id: dt_015
+  stage: s2_compile
+  failure_domain: linkage
+  root_cause: BUILD
+  regex: undefined reference to .(cos|sin|sqrt|pow|log|exp|fabs)
+  severity: fatal
+- id: dt_016
+  stage: s2_compile
+  failure_domain: environment
+  root_cause: BUILD
+  regex: undefined reference to .GOMP_
+  severity: fatal
+- id: dt_017
+  stage: s1_source
+  failure_domain: unit
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_018
+  stage: s3_run
+  failure_domain: mpi
+  root_cause: CONFIGURATION
+  regex: MPI_ABORT|MPIR_pmi_finalize|terminating with
+  severity: fatal
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks: []

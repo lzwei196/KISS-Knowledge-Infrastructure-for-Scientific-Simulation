@@ -1,0 +1,431 @@
+schema: kimem-profile-0.1
+model: SuperflexPy
+ki_dir: <server-root>
+stages:
+- s1_forcing_preparation
+- s2_parameter_setup
+- s3_model_assembly
+- s5_model_execution
+- s6_output_extraction
+operators:
+- path: tools/convert_forcing.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_parameters.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_output.py
+  stage: null
+  function: validation
+- path: tools/run_superflexpy.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: P
+  aliases: []
+  label: P
+  unit: mm/d
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Total rainfall flux. Framework is unit-agnostic; mm/d is the operational convention. Input array order differs
+    by entry element (GR4J InterceptionFilter expects [PET, P]; HBV UnsaturatedReservoir expects [P, PET]) — wrong
+    order silently produces nonsense.
+  source_kind: forcing
+- name: PET
+  aliases: []
+  label: Potential evapotranspiration
+  unit: mm/d
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives interception, production store, and unsaturated/upper-zone reservoir AET demand.
+  source_kind: forcing
+- name: T
+  aliases: []
+  label: T
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Consumed only by the Snow Reservoir element; required only when a snow module is present in the assembled
+    structure.
+  source_kind: forcing
+- name: GR4J
+  aliases: []
+  label: x1
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Production store size; partitions precipitation between storage and percolation. Very high calibration sensitivity.
+    KI documents conflicting defaults (SKILL table 50.0 vs tool/example 350.0).
+  source_kind: calibrated
+- name: GR4J
+  aliases: []
+  label: x2
+  unit: mm/d
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Exchange flux magnitude. SuperflexPy sign convention: positive x2 = EXPORT/loss from the catchment (losing
+    stream), negative = import (gaining stream) — per gr4j.py docstring ''Exchange flux (F), positive if loss''
+    (CORRECTED 2026-08-22; this note previously taught the inverted sign).'
+  source_kind: calibrated
+- name: GR4J
+  aliases: []
+  label: x3
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Routing store size, controls baseflow depletion. KI default conflicts (table 20.0 vs tool 90.0).
+  source_kind: calibrated
+- name: GR4J
+  aliases: []
+  label: x4
+  unit: d
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: UH base time; controls peak timing. KI default conflicts (table 3.5 vs tool 1.7).
+  source_kind: calibrated
+- name: GR4J
+  aliases: []
+  label: alpha=2.0, beta=5.0, ni=4/9, gamma=5.0, omega=3.5
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Canonical GR4J shape constants baked into the production-store, routing-store, and exchange flux equations;
+    not normally calibrated.
+  source_kind: default
+- name: HBV
+  aliases:
+  - HYMOD
+  label: Smax, Ce, m, beta
+  unit: mm (Smax); - (Ce, m, beta)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Smax = storage capacity (high sensitivity), beta = runoff partitioning exponent (high sensitivity), Ce =
+    ET correction, m = smoothing coefficient. Smax/beta may be derived from soil databases (HWSD) via pedotransfer.
+  source_kind: calibrated
+- name: k, alpha
+  aliases: []
+  label: k, alpha
+  unit: 1/d (k); - (alpha)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: k = recession rate coefficient, alpha = power-law outflow exponent (Q = k*S^alpha). KI default for k conflicts
+    (table 0.01 vs tool/example 0.05).
+  source_kind: calibrated
+- name: T0
+  aliases: []
+  label: Snow reservoir parameters
+  unit: degC (T0); mm/degC/d (m); 1/d (k)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Temperature-threshold snowmelt; applicable only when a Snow Reservoir is in the structure.
+  source_kind: calibrated
+- name: Catchment area
+  aliases: []
+  label: Catchment area
+  unit: km2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Used for Node/Network volumetric routing conversion (Q_m3s = Q_mm_d * area_km2 / 86.4); area in m2 instead
+    of km2 breaks routing by ~1e6.
+  source_kind: dataset_lookup
+- name: S0
+  aliases: []
+  label: Reservoir initial storage
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Typically 0-500 mm, often set ~0.5*Smax with a 1-2 yr warmup. Wrong units (m/cm) produce a long initial
+    transient.
+  source_kind: user_provided
+- name: Lag-element initial state
+  aliases: []
+  label: Lag-element initial state
+  unit: convolution array
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: MUST be None; the framework auto-sizes the lag-bin array from the lag-time parameter. A pre-allocated wrong-length
+    array crashes the convolution.
+  source_kind: user_provided
+- name: HRU
+  aliases: []
+  label: Node
+  unit: fraction [0,1]
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Fractional weights of parallel Units. Framework does not enforce normalization; weights as percentages (0-100)
+    scale output ~100x.
+  source_kind: user_provided
+- name: Network topology
+  aliases: []
+  label: Network topology
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Must be an acyclic tree (each node at most one downstream, outlet downstream=None); a cycle hangs the topological
+    solver.
+  source_kind: user_provided
+- name: ODE
+  aliases: []
+  label: ODE approximator choice
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Implicit Euler is the recommended/stable choice; Explicit Euler can produce negative storage and NaN for
+    large timesteps.
+  source_kind: user_provided
+- name: Root finder choice
+  aliases: []
+  label: Root finder choice
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Pegasus (bracketing) is the default robust choice. Root-finder architecture (python/numba) must match the
+    approximator architecture, validated at construction.
+  source_kind: user_provided
+- name: dt
+  aliases: []
+  label: dt
+  unit: d
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Must match the forcing temporal resolution (1.0 daily, 1/24 hourly); a mismatch silently corrupts storage
+    dynamics.
+  source_kind: user_provided
+- name: Q_sim
+  aliases: []
+  label: Q_sim
+  unit: mm/d
+  role: output
+  file: model.get_output()
+  metric: nse
+  rank: 1
+- name: Network_Q
+  aliases: []
+  label: Network_Q
+  unit: mm/d
+  role: output
+  file: network.get_output()
+  metric: nse
+  rank: 2
+- name: AET
+  aliases: []
+  label: AET
+  unit: mm/d
+  role: output
+  file: element.get_aet() / get_AET()
+  metric: nse
+  rank: 3
+- name: S
+  aliases: []
+  label: S
+  unit: mm
+  role: output
+  file: model.get_states()
+  metric: nse
+  rank: 4
+- name: F
+  aliases: []
+  label: F
+  unit: mm/d
+  role: output
+  file: model.get_output() (GR4J routing store flux)
+  metric: nse
+  rank: 5
+decision_handles:
+  UNIT_SYSTEM:
+  - Catchment area
+  - GR4J
+  - HRU
+  - P
+  - S0
+  FORCING_SOURCE:
+  - P
+  - PET
+  - T
+  PARAMETER_SELECTION:
+  - Catchment area
+  - GR4J
+  - HBV
+  - HYMOD
+  - T0
+  - k, alpha
+  BOUNDARY_CONDITIONS:
+  - HRU
+  - Lag-element initial state
+  - Network topology
+  - ODE
+  - Root finder choice
+  - S0
+  TEMPORAL_CONFIG:
+  - dt
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s1_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_002
+  stage: s1_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_003
+  stage: s5_model_execution
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_004
+  stage: s2_parameter_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_005
+  stage: s5_model_execution
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_006
+  stage: s2_parameter_setup
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: 'KeyError: ''x1'''
+  severity: fatal
+- id: dt_007
+  stage: s3_model_assembly
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: 'ValueError: operands could not be broadcast'
+  severity: fatal
+- id: dt_008
+  stage: s3_model_assembly
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: 'IndexError: list index out of range'
+  severity: fatal
+- id: dt_009
+  stage: s5_model_execution
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: ''
+  severity: degraded
+- id: dt_010
+  stage: s5_model_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: 'RuntimeWarning: invalid value encountered'
+  severity: fatal
+- id: dt_011
+  stage: s3_model_assembly
+  failure_domain: architecture
+  root_cause: RUNTIME
+  regex: ''
+  severity: silent
+- id: dt_012
+  stage: s3_model_assembly
+  failure_domain: architecture
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_013
+  stage: s3_model_assembly
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_014
+  stage: s3_model_assembly
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_015
+  stage: s5_model_execution
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: Root finder did not converge
+  severity: degraded
+- id: dt_016
+  stage: s2_parameter_setup
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: 'IndexError: index N is out of bounds for axis 0 with size M'
+  severity: fatal
+- id: dt_017
+  stage: s3_model_assembly
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: numba.core.errors.TypingError
+  severity: fatal
+- id: dt_018
+  stage: s2_parameter_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_019
+  stage: s7_calibration
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_020
+  stage: s1_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_021
+  stage: s1_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+calibration:
+  params:
+  - GR4J
+  - GR4J
+  - GR4J
+  - GR4J
+  - HBV
+  - k, alpha
+  - T0
+  targets:
+  - Q_sim
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

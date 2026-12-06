@@ -1,0 +1,353 @@
+schema: kimem-profile-0.1
+model: FourCastNet
+ki_dir: <server-root>
+stages:
+- s1_environment
+- s2_data_acquisition
+- s3_inference_backbone
+- s4_inference_precip
+- s5_ensemble
+- s6_output_parsing
+operators:
+- path: tools/compute_stats.py
+  stage: null
+  function: validation
+- path: tools/convert_era5_to_h5.py
+  stage: null
+  function: forcing_prep
+- path: tools/download_era5_ic.py
+  stage: null
+  function: forcing_prep
+- path: tools/fetch_weights.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_outputs.py
+  stage: null
+  function: validation
+- path: tools/patch_numpy_compat.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_ensemble.py
+  stage: null
+  function: output_processing
+- path: tools/run_inference.py
+  stage: null
+  function: config_generation
+- path: tools/run_inference_precip.py
+  stage: null
+  function: forcing_prep
+- path: tools/validate_forecast.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: ERA5
+  aliases: []
+  label: 20 channels
+  unit: mixed (m/s winds; K temperature; m^2/s^2 geopotential; Pa pressure; kg/m^2 TCWV; % RH)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: 'Established FourCastNet channel set: 10m u/v wind, 2m temperature, surface pressure, mean sea-level pressure,
+    total column water vapour, plus u/v/geopotential Z/temperature/relative-humidity at pressure levels including
+    1000/850/500/50 hPa. Supplied as the forecast initial condition; thereafter the '
+  source_kind: forcing
+- name: AFNO
+  aliases: []
+  label: AFNO backbone trained weights
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Trained on ERA5 1979-2015 via single-step pretraining then multi-step autoregressive fine-tuning.
+  source_kind: calibrated
+- name: Precipitation diagnostic model weights
+  aliases: []
+  label: Precipitation diagnostic model weights
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Optional; only loaded on the precipitation path (PrecipNet head).
+  source_kind: calibrated
+- name: Per-channel z-score means and standard deviations
+  aliases: []
+  label: Per-channel z-score means and standard deviations
+  unit: per-variable native units
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Must correspond to the specific trained weights; used to standardize inputs and de-standardize RMSE.
+  source_kind: dataset_lookup
+- name: ACC
+  aliases: []
+  label: Time-mean climatology
+  unit: per-variable native units
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Reference anomaly baseline for the anomaly correlation coefficient; not consumed by the forecast itself.
+  source_kind: dataset_lookup
+- name: Land-sea mask
+  aliases: []
+  label: Land-sea mask
+  unit: dimensionless (0/1)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Used for masked land/sea ACC diagnostics; not a forecast driver.
+  source_kind: dataset_lookup
+- name: Orography channel
+  aliases: []
+  label: Orography channel
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Optional static input channel.
+  source_kind: dataset_lookup
+- name: patch_size, embed_dim=768, depth=12, num_blocks, sparsity_threshold=0.01, hard_thresholding_fraction=1.0
+  aliases: []
+  label: patch_size, embed_dim=768, depth=12, num_blocks, sparsity_threshold=0.01, hard_thresholding_fraction=1.0
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Define the AFNO ViT backbone. num_blocks constructor default (16) disagrees with the shipped config (8);
+    the config/params value wins and must match the checkpoint.
+  source_kind: default
+- name: autoregressive rollout horizon
+  aliases: []
+  label: autoregressive rollout horizon
+  unit: 6-hour steps
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Number of autoregressive steps; forecast skill decays with lead time.
+  source_kind: user_provided
+- name: number of stacked past frames
+  aliases: []
+  label: number of stacked past frames
+  unit: count
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: default z500
+  aliases: []
+  label: default z500
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Silently couples DECORRELATION_TIME (IC spacing), n_samples_per_year (1336 vs 1460), and the logged channel
+    index; changing it reconfigures the whole evaluation.
+  source_kind: default
+- name: iterative-prediction constraint
+  aliases: []
+  label: iterative-prediction constraint
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Required for autoregressive feedback; the rollout breaks silently if violated.
+  source_kind: default
+- name: n_pert, perturbation level
+  aliases: []
+  label: n_pert, perturbation level
+  unit: count / std-fraction
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Only active on the ensemble path; Gaussian noise added to the initial condition per member.
+  source_kind: user_provided
+- name: atmospheric_state_fields
+  aliases: []
+  label: atmospheric_state_fields
+  unit: mixed (m/s winds; K temperature; m^2/s^2 geopotential; Pa pressure; kg/m^2 TCWV; % RH)
+  role: output
+  file: autoregressive_predictions*.h5 (predicted dataset)
+  metric: ACC
+  rank: 1
+- name: surface_10m_wind
+  aliases: []
+  label: surface_10m_wind
+  unit: m/s
+  role: output
+  file: autoregressive_predictions*.h5 (u10/v10 channels)
+  metric: ACC
+  rank: 2
+- name: total_precipitation
+  aliases: []
+  label: total_precipitation
+  unit: mm (per 6-hour accumulation)
+  role: output
+  file: autoregressive_predictions*.h5 (precipitation path)
+  metric: CSI
+  rank: 3
+decision_handles:
+  FORCING_SOURCE:
+  - ERA5
+  PARAMETER_SELECTION:
+  - ACC
+  - AFNO
+  - Land-sea mask
+  - Orography channel
+  - Per-channel z-score means and standard deviations
+  - Precipitation diagnostic model weights
+  - patch_size, embed_dim=768, depth=12, num_blocks, sparsity_threshold=0.01, hard_thresholding_fraction=1.0
+  BOUNDARY_CONDITIONS:
+  - autoregressive rollout horizon
+  - default z500
+  - iterative-prediction constraint
+  - n_pert, perturbation level
+  - number of stacked past frames
+dependencies:
+  ERA5: []
+  AFNO:
+  - ACC
+  FGSM: []
+failure_patterns:
+- id: T01
+  stage: null
+  failure_domain: import_error
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T02
+  stage: null
+  failure_domain: import_error
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T03
+  stage: null
+  failure_domain: checkpoint_load
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T04
+  stage: null
+  failure_domain: device
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T05
+  stage: null
+  failure_domain: network
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: T06
+  stage: null
+  failure_domain: shape
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T07
+  stage: null
+  failure_domain: data_layout
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T08
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T09
+  stage: null
+  failure_domain: data_layout
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: T10
+  stage: null
+  failure_domain: shape
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T11
+  stage: null
+  failure_domain: shape
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T12
+  stage: null
+  failure_domain: io
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T13
+  stage: null
+  failure_domain: shape
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T14
+  stage: null
+  failure_domain: config
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T15
+  stage: null
+  failure_domain: checkpoint
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: T16
+  stage: null
+  failure_domain: data_io
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T17
+  stage: null
+  failure_domain: numerics
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T18
+  stage: null
+  failure_domain: memory
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: T19
+  stage: null
+  failure_domain: io
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T20
+  stage: null
+  failure_domain: data_io
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T21
+  stage: null
+  failure_domain: numpy
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration:
+  params:
+  - AFNO
+  - Precipitation diagnostic model weights
+  targets:
+  - atmospheric_state_fields
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

@@ -1,0 +1,929 @@
+schema: kimem-profile-0.1
+model: WOFOST
+ki_dir: <server-root>
+stages:
+- s1_crop_params
+- s2_soil_params
+- s3_weather_prep
+- s4_agromanagement
+- s5_engine_config
+- s6_execution
+- s7_output_parsing
+- s8_yield_analysis
+operators:
+- path: tools/calib_run.py
+  stage: null
+  function: validation
+- path: tools/s1_crop_params/load_crop_parameters.py
+  stage: s1_crop_params
+  function: parameter_estimation
+- path: tools/s1_crop_params/validate_crop_params.py
+  stage: s1_crop_params
+  function: unit_conversion
+- path: tools/s2_soil_params/convert_hwsd_to_pcse_soil.py
+  stage: s2_soil_params
+  function: parameter_estimation
+- path: tools/s2_soil_params/validate_soil_params.py
+  stage: s2_soil_params
+  function: parameter_estimation
+- path: tools/s3_weather_prep/build_pcse_weather_from_source.py
+  stage: s3_weather_prep
+  function: forcing_prep
+- path: tools/s3_weather_prep/create_csv_weather_file.py
+  stage: s3_weather_prep
+  function: forcing_prep
+- path: tools/s3_weather_prep/validate_weather_data.py
+  stage: s3_weather_prep
+  function: forcing_prep
+- path: tools/s4_agromanagement/generate_agromanagement_yaml.py
+  stage: s4_agromanagement
+  function: parameter_estimation
+- path: tools/s4_agromanagement/validate_agromanagement.py
+  stage: s4_agromanagement
+  function: config_generation
+- path: tools/s5_engine_config/configure_pcse_engine.py
+  stage: s5_engine_config
+  function: forcing_prep
+- path: tools/s5_engine_config/validate_engine_config.py
+  stage: s5_engine_config
+  function: forcing_prep
+- path: tools/s6_execution/check_simulation_status.py
+  stage: s6_execution
+  function: forcing_prep
+- path: tools/s6_execution/run_wofost_simulation.py
+  stage: s6_execution
+  function: output_processing
+- path: tools/s7_output_parsing/export_output_csv.py
+  stage: s7_output_parsing
+  function: spatial_processing
+- path: tools/s7_output_parsing/parse_wofost_output.py
+  stage: s7_output_parsing
+  function: output_processing
+- path: tools/s8_yield_analysis/compare_wofost_dssat.py
+  stage: s8_yield_analysis
+  function: spatial_processing
+- path: tools/s8_yield_analysis/compute_gridded_yield.py
+  stage: s8_yield_analysis
+  function: spatial_processing
+- path: tools/s8_yield_analysis/generate_yield_map.py
+  stage: s8_yield_analysis
+  function: spatial_processing
+- path: tools/s8_yield_analysis/validate_against_faostat.py
+  stage: s8_yield_analysis
+  function: validation
+tracked_vars:
+- name: IRRAD
+  aliases: []
+  label: IRRAD
+  unit: J m-2 day-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Spring/summer values typically 1e7-3.5e7 J m-2 d-1; winter 2e6-8e6. IRRAD drives photosynthesis through
+    the Spitters 3-point Gauss integration; an order-of-magnitude unit error silently zeroes yield.
+  source_kind: forcing
+- name: TMIN
+  aliases: []
+  label: TMIN
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: TMAX
+  aliases: []
+  label: TMAX
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: VAP
+  aliases: []
+  label: VAP
+  unit: hPa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: WIND
+  aliases: []
+  label: WIND
+  unit: m s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: RAIN
+  aliases: []
+  label: RAIN
+  unit: cm day-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: SNOWDEPTH
+  aliases: []
+  label: SNOWDEPTH
+  unit: cm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: CO2
+  aliases: []
+  label: CO2
+  unit: ppm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Acts on AMAX and on the CO2 factor in assimilation; only the CO2-aware assimilation path consumes it explicitly.
+  source_kind: forcing
+- name: TSUM1
+  aliases: []
+  label: TSUM1
+  unit: degC d
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: TSUM2
+  aliases: []
+  label: TSUM2
+  unit: degC d
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: TBASEM
+  aliases: []
+  label: TBASEM
+  unit: degC
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: TDWI
+  aliases: []
+  label: TDWI
+  unit: kg ha-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: SPAN
+  aliases: []
+  label: SPAN
+  unit: d
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: AMAXTB
+  aliases: []
+  label: AMAXTB
+  unit: kg CH2O ha-1 hr-1 vs DVS
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: EFFTB
+  aliases: []
+  label: EFFTB
+  unit: kg CH2O J-1 vs degC
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: SLATB
+  aliases: []
+  label: SLATB
+  unit: ha kg-1 vs DVS
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: KDIFTB
+  aliases: []
+  label: KDIFTB
+  unit: '- vs DVS'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: FRTB
+  aliases: []
+  label: FRTB
+  unit: '- vs DVS'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: FLTB
+  aliases: []
+  label: FLTB
+  unit: '- vs DVS'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: FSTB
+  aliases: []
+  label: FSTB
+  unit: '- vs DVS'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: FOTB
+  aliases: []
+  label: FOTB
+  unit: '- vs DVS'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: CVO
+  aliases: []
+  label: CVO
+  unit: kg DM kg-1 CH2O
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Q10
+  aliases: []
+  label: Q10
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: VERNSAT
+  aliases: []
+  label: VERNSAT
+  unit: d
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: VERNBASE
+  aliases: []
+  label: VERNBASE
+  unit: degC
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: VERNDVS
+  aliases: []
+  label: VERNDVS
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: RDMSOL
+  aliases: []
+  label: RDMSOL
+  unit: cm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: RDMCR
+  aliases: []
+  label: RDMCR
+  unit: cm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: SMW
+  aliases: []
+  label: SMW
+  unit: cm3 cm-3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: SMFCF
+  aliases: []
+  label: SMFCF
+  unit: cm3 cm-3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: SM0
+  aliases: []
+  label: SM0
+  unit: cm3 cm-3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: CRAIRC
+  aliases: []
+  label: CRAIRC
+  unit: cm3 cm-3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: K0
+  aliases: []
+  label: K0
+  unit: cm d-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: SOPE
+  aliases: []
+  label: SOPE
+  unit: cm d-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: KSUB
+  aliases: []
+  label: KSUB
+  unit: cm d-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: DEPNR
+  aliases: []
+  label: DEPNR
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: WAV
+  aliases: []
+  label: WAV
+  unit: cm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: SSI
+  aliases: []
+  label: SSI
+  unit: cm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: SMLIM
+  aliases: []
+  label: SMLIM
+  unit: cm3 cm-3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: DVS_initial
+  aliases: []
+  label: DVS_initial
+  unit: '-'
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: production_level
+  aliases: []
+  label: production_level
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Misusing PP where WLP is intended silently inflates yields 2-5x; the choice is a model-form switch, not
+    a parameter.
+  source_kind: user_provided
+- name: crop_start_type
+  aliases: []
+  label: crop_start_type
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: crop_end_type
+  aliases: []
+  label: crop_end_type
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: crop_start_date
+  aliases: []
+  label: crop_start_date
+  unit: date
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: max_duration
+  aliases: []
+  label: max_duration
+  unit: d
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: irrigation_events
+  aliases: []
+  label: irrigation_events
+  unit: cm event-1
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: IFUNRN
+  aliases: []
+  label: IFUNRN
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: NOTINF
+  aliases: []
+  label: NOTINF
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: SSMAX
+  aliases: []
+  label: SSMAX
+  unit: cm
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: DVS
+  aliases: []
+  label: DVS
+  unit: '-'
+  role: output
+  file: daily _saved_output (OUTPUT_VARS)
+  metric: nse
+  rank: 4
+- name: DOA
+  aliases: []
+  label: DOA
+  unit: date
+  role: output
+  file: _saved_summary_output (SUMMARY_OUTPUT_VARS)
+  metric: pbias
+  rank: 5
+- name: DOM
+  aliases: []
+  label: DOM
+  unit: date
+  role: output
+  file: _saved_summary_output
+  metric: pbias
+  rank: 6
+- name: LAI
+  aliases: []
+  label: LAI
+  unit: m2 m-2
+  role: output
+  file: daily _saved_output
+  metric: nse
+  rank: 2
+- name: LAIMAX
+  aliases: []
+  label: LAIMAX
+  unit: m2 m-2
+  role: output
+  file: _saved_summary_output
+  metric: pbias
+  rank: 7
+- name: TAGP
+  aliases: []
+  label: TAGP
+  unit: kg ha-1
+  role: output
+  file: daily _saved_output
+  metric: nse
+  rank: 8
+- name: TWSO
+  aliases: []
+  label: TWSO
+  unit: kg ha-1
+  role: output
+  file: daily _saved_output and _saved_summary_output
+  metric: pbias
+  rank: 1
+- name: TWLV
+  aliases: []
+  label: TWLV
+  unit: kg ha-1
+  role: output
+  file: daily _saved_output
+  metric: nse
+  rank: 9
+- name: TWST
+  aliases: []
+  label: TWST
+  unit: kg ha-1
+  role: output
+  file: daily _saved_output
+  metric: nse
+  rank: 10
+- name: TWRT
+  aliases: []
+  label: TWRT
+  unit: kg ha-1
+  role: output
+  file: daily _saved_output
+  metric: pbias
+  rank: 11
+- name: TRA
+  aliases: []
+  label: TRA
+  unit: cm day-1
+  role: output
+  file: daily _saved_output
+  metric: nse
+  rank: 12
+- name: CTRAT
+  aliases: []
+  label: CTRAT
+  unit: cm
+  role: output
+  file: _saved_summary_output
+  metric: pbias
+  rank: 13
+- name: SM
+  aliases: []
+  label: SM
+  unit: cm3 cm-3
+  role: output
+  file: daily _saved_output
+  metric: r
+  rank: 3
+- name: RD
+  aliases: []
+  label: RD
+  unit: cm
+  role: output
+  file: daily _saved_output
+  metric: pbias
+  rank: 14
+- name: WWLOW
+  aliases: []
+  label: WWLOW
+  unit: cm
+  role: output
+  file: daily _saved_output
+  metric: nse
+  rank: 15
+decision_handles:
+  UNIT_SYSTEM:
+  - IRRAD
+  FORCING_SOURCE:
+  - CO2
+  - IRRAD
+  - RAIN
+  - SNOWDEPTH
+  - TMAX
+  - TMIN
+  - VAP
+  - WIND
+  PARAMETER_SELECTION:
+  - AMAXTB
+  - CRAIRC
+  - CVO
+  - DEPNR
+  - EFFTB
+  - FLTB
+  - FOTB
+  - FRTB
+  - FSTB
+  - K0
+  - KDIFTB
+  - KSUB
+  - Q10
+  - RDMCR
+  - RDMSOL
+  - SLATB
+  - SM0
+  - SMFCF
+  - SMW
+  - SOPE
+  - SPAN
+  - TBASEM
+  - TDWI
+  - TSUM1
+  - TSUM2
+  - VERNBASE
+  - VERNDVS
+  - VERNSAT
+  BOUNDARY_CONDITIONS:
+  - DVS_initial
+  - IFUNRN
+  - NOTINF
+  - SMLIM
+  - SSI
+  - SSMAX
+  - WAV
+  - crop_end_type
+  - crop_start_date
+  - crop_start_type
+  - irrigation_events
+  - max_duration
+  - production_level
+dependencies:
+  TSUM1:
+  - DOA
+  - DVS
+  - TWSO
+  TSUM2:
+  - DOM
+  SLATB:
+  - LAI
+  - TWSO
+  AMAXTB:
+  - TAGP
+  - TWSO
+  EFFTB:
+  - TAGP
+  KDIFTB:
+  - LAI
+  CVO:
+  - TWSO
+  FOTB:
+  - TWSO
+  SPAN:
+  - LAI
+  VERNSAT:
+  - DOA
+  VERNBASE:
+  - DOA
+  SMW:
+  - TWSO
+  SMFCF:
+  - TWSO
+  SM0:
+  - TWSO
+  IRRAD:
+  - TAGP
+  - TWSO
+  TMIN:
+  - DOA
+  - TWSO
+  TMAX:
+  - DOA
+  - TWSO
+  RAIN:
+  - TWSO
+  Q10:
+  - TAGP
+  - TWSO
+  PP:
+  - TWSO
+failure_patterns:
+- id: dt_001
+  stage: s1_crop_params
+  failure_domain: yaml_parse_error
+  root_cause: IO_FORMAT
+  regex: yaml\.scanner\.ScannerError|yaml\.parser\.ParserError|mapping values are not allowed here|expected.*block
+    end
+  severity: fatal
+- id: dt_002
+  stage: s4_agromanagement
+  failure_domain: yaml_parse_error
+  root_cause: IO_FORMAT
+  regex: CropCalendar.*None|No crop calendar defined|crop_name.*None
+  severity: silent
+- id: dt_003
+  stage: s3_weather_prep
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_004
+  stage: s3_weather_prep
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_005
+  stage: s6_execution
+  failure_domain: vernalization_misconfiguration
+  root_cause: OUTPUT
+  regex: Vernalization requirements|VERNDVS reached|DVS.*0\.[2-5].*terminated
+  severity: silent
+- id: dt_006
+  stage: s6_execution
+  failure_domain: vernalization_misconfiguration
+  root_cause: OUTPUT
+  regex: ''
+  severity: degraded
+- id: dt_007
+  stage: s6_execution
+  failure_domain: zero_yield
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_008
+  stage: s5_engine_config
+  failure_domain: mode_mismatch
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_009
+  stage: s2_soil_params
+  failure_domain: parameter_range
+  root_cause: UNIT
+  regex: SMFCF.*SMW|SM0.*SMFCF|ValueError.*soil|moisture.*negative
+  severity: fatal
+- id: dt_010
+  stage: s4_agromanagement
+  failure_domain: case_sensitivity
+  root_cause: IO_FORMAT
+  regex: KeyError.*crop_name|KeyError.*variety_name|crop.*not found|variety.*not found
+  severity: fatal
+- id: dt_011
+  stage: s3_weather_prep
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: WeatherDataProviderError|No weather data|date.*not available|KeyError.*date
+  severity: fatal
+- id: dt_012
+  stage: s5_engine_config
+  failure_domain: api_version
+  root_cause: BUILD
+  regex: ImportError.*pcse|AttributeError.*pcse|cannot import name|module.*has no attribute
+  severity: fatal
+- id: dt_013
+  stage: s1_crop_params
+  failure_domain: parameter_range
+  root_cause: IO_FORMAT
+  regex: AFGEN|monoton|interpolat|x values|PCSEError.*table
+  severity: fatal
+- id: dt_014
+  stage: s4_agromanagement
+  failure_domain: date_ordering
+  root_cause: UNIT
+  regex: ''
+  severity: degraded
+- id: dt_015
+  stage: s3_weather_prep
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: ConnectionError|Timeout|NASA POWER|requests\.exceptions|HTTPError
+  severity: fatal
+- id: dt_v001
+  stage: s5_engine_config
+  failure_domain: api_change
+  root_cause: BUILD
+  regex: cannot import name.*WOFOST72SiteDataProvider.*pcse\.util
+  severity: fatal
+- id: dt_v002
+  stage: s5_engine_config
+  failure_domain: api_change
+  root_cause: RUNTIME
+  regex: Unknown parameter.*CO2
+  severity: fatal
+- id: dt_v003
+  stage: s5_engine_config
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Duplicate parameter found
+  severity: fatal
+- id: dt_v004
+  stage: s3_weather_prep
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Value.*for meteo variable.*VAP.*outside allowed range
+  severity: silent
+- id: dt_v005
+  stage: s3_weather_prep
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: TWSO.*= 0|LAI.*max.*0\.1
+  severity: silent
+- id: dt_v006
+  stage: s3_weather_prep
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ET0.*> 1\.5|E0.*> 2
+  severity: silent
+- id: dt_016
+  stage: s3_weather_prep
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_009_csv_rain_mm_not_cm
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_010_hwsd_adapter_missing
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: dt_011_pp_mode_needs_soil
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: dt_faostat_obs_shape
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_v007
+  stage: s2_soil_params
+  failure_domain: silent_error
+  root_cause: BUILD
+  regex: null
+  severity: critical
+- id: dt_017
+  stage: s3_weather_prep
+  failure_domain: input_format
+  root_cause: IO_FORMAT
+  regex: malformed node or string|convert_vic_to_pcse_weather
+  severity: fatal
+- id: dt_018
+  stage: s3_weather_prep
+  failure_domain: protocol_gap
+  root_cause: OTHER
+  regex: _write_generic_weather|weather_generic.csv
+  severity: silent
+- id: dt_019
+  stage: s3_weather_prep
+  failure_domain: protocol_gap
+  root_cause: BUILD
+  regex: extract_cmfd_weather|load_cmfd_daily_all
+  severity: fatal
+- id: dt_020
+  stage: s3_weather_prep
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_021
+  stage: s3_weather_prep
+  failure_domain: protocol_gap
+  root_cause: IO_FORMAT
+  regex: convert_vic_to_pcse_weather.py.*(missing|not found)
+  severity: silent
+- id: dt_022
+  stage: s6_execution
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_023
+  stage: s3_weather_prep
+  failure_domain: data_quality
+  root_cause: BUILD
+  regex: REFUSED, nothing written
+  severity: fatal
+calibration:
+  params:
+  - TSUM1
+  - TSUM2
+  - SPAN
+  - AMAXTB_MULT
+  - SLATB_MULT
+  - EFFTB_MULT
+  - KDIFTB_MULT
+  - CVO
+  - FOTB_EXP
+  - TDWI
+  - RGRLAI
+  - Q10
+  - SOW_OFFSET_DAYS
+  targets:
+  - TWSO
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: true
+fallbacks: []

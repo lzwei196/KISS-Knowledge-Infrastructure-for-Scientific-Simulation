@@ -1,0 +1,179 @@
+schema: kimem-profile-0.1
+model: healpy
+ki_dir: <server-root>
+stages:
+- s0_pixelization
+- s1_ud_grade
+- s2_query
+- s3_rotation
+- s4_sht
+- s5_power_spectrum
+- s6_smoothing
+- s7_masking
+- s8_fits_io
+- s9_visualization
+- s10_execution
+- s11_parsing
+- s12_benchmark
+operators:
+- path: tools/_common.py
+  stage: null
+  function: output_processing
+- path: tools/ki_pixelize.py
+  stage: null
+  function: parameter_estimation
+- path: tools/ki_power_spectrum.py
+  stage: null
+  function: parameter_estimation
+- path: tools/ki_query.py
+  stage: null
+  function: spatial_processing
+- path: tools/ki_rotate.py
+  stage: null
+  function: unit_conversion
+- path: tools/ki_sht.py
+  stage: null
+  function: output_processing
+- path: tools/ki_smoothing.py
+  stage: null
+  function: output_processing
+- path: tools/ki_ud_grade.py
+  stage: null
+  function: output_processing
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: theta_phi_units_swapped
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: query_disc_radius_in_degrees
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: nest_vs_ring_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: fwhm_in_degrees_or_arcmin
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: rotator_deg_default
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: lmax_off_by_one
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: unseen_should_not_be_nan
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: alm_indexing_wrong
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: synfast_new_convention
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: anafast_needs_remove_monopole
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pixel_round_trip_fails
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: lonlat_argument_order
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: udgrade_drops_units
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: fits_ordering_keyword_missing
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: mollview_blocks_in_batch
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: anafast_iter_too_low
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ud_grade_with_unseen
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: lmax_too_high_for_nside
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: matplotlib_backend_visu_test
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: read_map_field_zero_based
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: false
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

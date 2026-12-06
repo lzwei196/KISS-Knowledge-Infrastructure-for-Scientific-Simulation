@@ -1,0 +1,735 @@
+schema: kimem-profile-0.1
+model: ROMS
+ki_dir: <server-root>
+stages:
+- s0_grid_generation
+- s1_cpp_configuration
+- s2_atmospheric_forcing
+- s3_initial_boundary
+- s4_execution
+- s5_postprocessing
+- s6_validation
+- s7_calibration
+operators:
+- path: tools/build_roms_grid.py
+  stage: null
+  function: spatial_processing
+- path: tools/convert_forcing.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_roms_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_roms.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: Uwind
+  aliases: []
+  label: Uwind
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: 10 m wind E-component; supplied as atmospheric STATE when BULK_FLUXES active
+  source_kind: forcing
+- name: Vwind
+  aliases: []
+  label: Vwind
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: 10 m wind N-component
+  source_kind: forcing
+- name: Tair
+  aliases: []
+  label: Tair
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: air temperature; Celsius, not Kelvin (BULK_FLUXES)
+  source_kind: forcing
+- name: Pair
+  aliases: []
+  label: Pair
+  unit: mb (hPa)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: surface pressure in millibar, not Pa
+  source_kind: forcing
+- name: Qair
+  aliases: []
+  label: Qair
+  unit: kg/kg
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: specific humidity (0.001-0.020), not % relative humidity (BULK_FLUXES)
+  source_kind: forcing
+- name: rain
+  aliases: []
+  label: rain
+  unit: kg/m2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: precipitation; mm/day must be divided by 86400
+  source_kind: forcing
+- name: swrad
+  aliases: []
+  label: swrad
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: shortwave radiation, positive downward into ocean; SOLAR_SOURCE controls subsurface penetration
+  source_kind: forcing
+- name: lwrad
+  aliases: []
+  label: lwrad
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: net longwave (positive=warming) or downwelling-only when LONGWAVE_OUT active
+  source_kind: forcing
+- name: sustr
+  aliases: []
+  label: sustr
+  unit: N/m2 (Pa)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: surface U-momentum stress; supplied directly only when BULK_FLUXES is NOT defined (else double-counting)
+  source_kind: forcing
+- name: svstr
+  aliases: []
+  label: svstr
+  unit: N/m2 (Pa)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: surface V-momentum stress; non-bulk path only
+  source_kind: forcing
+- name: shflux
+  aliases: []
+  label: shflux
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: net surface heat flux; prescribed when BULK_FLUXES NOT defined
+  source_kind: forcing
+- name: swflux / EminusP
+  aliases: []
+  label: swflux / EminusP
+  unit: m/s (or kg/m2/s)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: net freshwater flux evaporation minus precipitation; non-bulk path
+  source_kind: forcing
+- name: open boundary T/S/u/v/zeta
+  aliases: []
+  label: open boundary T/S/u/v/zeta
+  unit: per-variable
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: time-varying open-boundary data; must cover full simulation period (daily min, 6-hourly preferred), else
+    last record is extrapolated
+  source_kind: forcing
+- name: tidal elevation/velocity constituents
+  aliases: []
+  label: tidal elevation/velocity constituents
+  unit: m, m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: harmonic constituents added at open boundaries; forcing time must match TIME_REF epoch
+  source_kind: forcing
+- name: river_transport / river_temp / river_salt
+  aliases: []
+  label: river_transport / river_temp / river_salt
+  unit: m3/s, degC, PSU
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: runoff point sources injected at named grid cells
+  source_kind: forcing
+- name: h
+  aliases: []
+  label: h
+  unit: m (positive down)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: bathymetry; must be positive in water; smooth so r-factor |dh|/sum(h) < 0.2
+  source_kind: dataset_lookup
+- name: pm, pn
+  aliases: []
+  label: pm, pn
+  unit: 1/m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: inverse curvilinear metrics 1/dx, 1/dy
+  source_kind: dataset_lookup
+- name: f
+  aliases: []
+  label: f
+  unit: 1/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Coriolis parameter 2*omega*sin(lat)
+  source_kind: dataset_lookup
+- name: lon_rho/lat_rho, angle, mask_rho
+  aliases: []
+  label: lon_rho/lat_rho, angle, mask_rho
+  unit: deg, rad, 0/1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: coordinates, grid rotation angle, land/sea mask
+  source_kind: dataset_lookup
+- name: THETA_S
+  aliases: []
+  label: THETA_S
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: surface S-coordinate stretching (0.1-10); recommended 3-7
+  source_kind: calibrated
+- name: THETA_B
+  aliases: []
+  label: THETA_B
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: bottom S-coordinate stretching (0-4); recommended 0-2
+  source_kind: calibrated
+- name: TCLINE
+  aliases: []
+  label: TCLINE
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: critical depth for stretching (5-200 m)
+  source_kind: calibrated
+- name: VISC2
+  aliases: []
+  label: VISC2
+  unit: m2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: horizontal momentum viscosity (1-100)
+  source_kind: calibrated
+- name: TNU2
+  aliases: []
+  label: TNU2
+  unit: m2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: horizontal tracer diffusivity (0-50)
+  source_kind: calibrated
+- name: AKV_BAK
+  aliases:
+  - AKT_BAK
+  label: AKV_BAK, AKT_BAK
+  unit: m2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: background vertical viscosity/diffusivity (1e-6-1e-4)
+  source_kind: calibrated
+- name: RDRG2
+  aliases: []
+  label: RDRG2
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: quadratic bottom drag coefficient (0-0.01); small changes can destabilize
+  source_kind: calibrated
+- name: Zob
+  aliases: []
+  label: Zob
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: bottom roughness length (0.001-0.05)
+  source_kind: calibrated
+- name: Tnudg
+  aliases: []
+  label: Tnudg
+  unit: days
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: boundary/interior nudging time scale (recommended 3-30, typically 10 for T/S)
+  source_kind: calibrated
+- name: RHO0
+  aliases: []
+  label: RHO0
+  unit: kg/m3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Boussinesq reference seawater density; appears in pressure gradient and gorho0=g/rho0 buoyancy
+  source_kind: default
+- name: Cp
+  aliases: []
+  label: Cp
+  unit: J/kg/degC
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: specific heat of seawater converting surface heat flux to temperature flux; not a roms.in input
+  source_kind: default
+- name: EOS
+  aliases: []
+  label: EOS polynomial coefficients
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Jackett & McDougall (1995) nonlinear UNESCO density fit; defines ROMS density, not user-configurable
+  source_kind: default
+- name: variable-name mapping
+  aliases: []
+  label: variable-name mapping
+  unit: n/a
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: maps internal ROMS names to NetCDF variable names; mismatch causes GET_*FLD read failure
+  source_kind: user_provided
+- name: zeta
+  aliases: []
+  label: zeta
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: free-surface elevation at start
+  source_kind: dataset_lookup
+- name: ubar, vbar
+  aliases: []
+  label: ubar, vbar
+  unit: m/s
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: barotropic 2D velocity at start
+  source_kind: dataset_lookup
+- name: u, v
+  aliases: []
+  label: u, v
+  unit: m/s
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 3D baroclinic velocity at start
+  source_kind: dataset_lookup
+- name: temp
+  aliases: []
+  label: temp
+  unit: degC
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: initial potential temperature in Celsius, not Kelvin (HYCOM/GLORYS conversion)
+  source_kind: dataset_lookup
+- name: salt
+  aliases: []
+  label: salt
+  unit: PSU
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: initial salinity
+  source_kind: dataset_lookup
+- name: ocean_time
+  aliases: []
+  label: ocean_time
+  unit: seconds since TIME_REF
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: initialization epoch; all NetCDF time variables must reference the same TIME_REF (YYYYMMDD.dd)
+  source_kind: user_provided
+- name: Lm, Mm, N
+  aliases: []
+  label: Lm, Mm, N
+  unit: count
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: interior XI/ETA points and vertical levels; Lm=xi_rho-2, Mm=eta_rho-2
+  source_kind: user_provided
+- name: DT
+  aliases: []
+  label: DT
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: baroclinic time step; too large violates CFL -> BLOWUP
+  source_kind: user_provided
+- name: NDTFAST
+  aliases: []
+  label: NDTFAST
+  unit: count
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: barotropic sub-steps per DT (typically 20-60)
+  source_kind: user_provided
+- name: NTIMES
+  aliases:
+  - TIME_REF
+  label: NTIMES, TIME_REF
+  unit: count, YYYYMMDD.dd
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: run length and reference epoch
+  source_kind: user_provided
+- name: Vtransform, Vstretching
+  aliases: []
+  label: Vtransform, Vstretching
+  unit: code (1/2; 1-5)
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: S-coordinate transform/stretching family; Vtransform 1 and 2 parameter sets must not be mixed
+  source_kind: user_provided
+- name: LBC
+  aliases: []
+  label: '...'
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Per/Clo/Gra/Rad/RadNud/Cla/Fla open-boundary condition type per variable per edge
+  source_kind: user_provided
+- name: CPP
+  aliases: []
+  label: CPP physics flags
+  unit: compile-time
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'compile-time selection: SOLVE3D, SALINITY, UV_ADV/UV_COR, DJ_GRADPS, one mixing closure (LMD_MIXING|GLS_MIXING|MY25_MIXING),
+    BULK_FLUXES, SSH_TIDES/UV_TIDES, optional BIOLOGY/SEDIMENT/WEC/NESTING/WET_DRY; changing a flag requires recompilation'
+  source_kind: user_provided
+- name: ANA_* analytical flags
+  aliases: []
+  label: ANA_* analytical flags
+  unit: compile-time
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: analytical forcing/grid/initial functions; silently override supplied data files when left defined
+  source_kind: user_provided
+- name: NtileI, NtileJ
+  aliases: []
+  label: NtileI, NtileJ
+  unit: count
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: MPI tiling; product must equal number of MPI processes
+  source_kind: user_provided
+- name: NRST
+  aliases:
+  - NHIS
+  - NAVG
+  - NSTA
+  label: '...'
+  unit: steps / flags
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: output intervals and per-variable output flags
+  source_kind: user_provided
+- name: zeta
+  aliases: []
+  label: zeta
+  unit: m
+  role: output
+  file: roms_his.nc / roms_avg.nc
+  metric: nse
+  rank: 1
+- name: temp
+  aliases: []
+  label: temp
+  unit: degC
+  role: output
+  file: roms_his.nc / roms_avg.nc
+  metric: nse
+  rank: 2
+- name: salt
+  aliases: []
+  label: salt
+  unit: PSU
+  role: output
+  file: roms_his.nc / roms_avg.nc
+  metric: nse
+  rank: 3
+- name: u
+  aliases: []
+  label: u
+  unit: m/s
+  role: output
+  file: roms_his.nc / roms_avg.nc
+  metric: nse
+  rank: 4
+- name: v
+  aliases: []
+  label: v
+  unit: m/s
+  role: output
+  file: roms_his.nc / roms_avg.nc
+  metric: nse
+  rank: 5
+- name: ubar, vbar
+  aliases: []
+  label: ubar, vbar
+  unit: m/s
+  role: output
+  file: roms_his.nc / roms_avg.nc
+  metric: nse
+  rank: 6
+- name: rho
+  aliases: []
+  label: rho
+  unit: kg/m3
+  role: output
+  file: roms_his.nc
+  metric: nse
+  rank: 7
+decision_handles:
+  FORCING_SOURCE:
+  - Pair
+  - Qair
+  - Tair
+  - Uwind
+  - Vwind
+  - lwrad
+  - open boundary T/S/u/v/zeta
+  - rain
+  - river_transport / river_temp / river_salt
+  - shflux
+  - sustr
+  - svstr
+  - swflux / EminusP
+  - swrad
+  - tidal elevation/velocity constituents
+  PARAMETER_SELECTION:
+  - AKT_BAK
+  - AKV_BAK
+  - Cp
+  - EOS
+  - RDRG2
+  - RHO0
+  - TCLINE
+  - THETA_B
+  - THETA_S
+  - TNU2
+  - Tnudg
+  - VISC2
+  - Zob
+  - f
+  - h
+  - lon_rho/lat_rho, angle, mask_rho
+  - pm, pn
+  - variable-name mapping
+  UNIT_SYSTEM:
+  - Cp
+  - temp
+  BOUNDARY_CONDITIONS:
+  - ANA_* analytical flags
+  - CPP
+  - DT
+  - LBC
+  - NAVG
+  - NDTFAST
+  - NHIS
+  - NRST
+  - NSTA
+  - NTIMES
+  - NtileI, NtileJ
+  - TIME_REF
+  - ocean_time
+  - salt
+  - temp
+  - u, v
+  - ubar, vbar
+  - zeta
+  SPATIAL_DOMAIN:
+  - Lm, Mm, N
+  PHYSICS_OPTIONS:
+  - Vtransform, Vstretching
+dependencies:
+  GLS: []
+  NN: []
+  RDRG2: []
+  VISC2: []
+  TNU2: []
+failure_patterns:
+- id: dt_001
+  stage: s2
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: rain values > 0.1 kg/m²/s or salinity drops to 0 within days
+  severity: silent
+- id: dt_002
+  stage: s4
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: BLOWUP in log file; NaN in velocity/temperature fields
+  severity: fatal
+- id: dt_003
+  stage: s2
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Shortwave radiation values are negative or near zero
+  severity: silent
+- id: dt_004
+  stage: s3
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Sea surface height shows no semidiurnal/diurnal oscillations
+  severity: silent
+- id: dt_005
+  stage: s0
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: mask_rho = 0 everywhere; zero ocean volume
+  severity: fatal
+- id: dt_006
+  stage: s3
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Spurious oscillations near boundaries that grow over time
+  severity: degraded
+- id: dt_007
+  stage: s2
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Surface temperature drifts far from observations within days
+  severity: silent
+- id: dt_008
+  stage: s0
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: BLOWUP at step 1; extreme velocities
+  severity: fatal
+- id: dt_009
+  stage: s2
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Tair values around 280–310 instead of 5–35
+  severity: silent
+- id: dt_010
+  stage: s4
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: GET_*FLD — cannot find variable in file
+  severity: fatal
+- id: dt_011
+  stage: s4
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: MPI_ABORT; wrong number of processes
+  severity: fatal
+- id: dt_012
+  stage: s2
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Surface pressure range unreasonably large (90000–110000)
+  severity: silent
+- id: dt_013
+  stage: s0
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Layer thickness < 1 cm; vertical CFL violation
+  severity: fatal
+- id: dt_014
+  stage: s3
+  failure_domain: silent_error
+  root_cause: INITIALIZATION
+  regex: Interior temperature/salinity slowly diverges from observations over weeks
+  severity: silent
+- id: dt_015
+  stage: s1
+  failure_domain: silent_error
+  root_cause: COUPLING
+  regex: Surface heat flux 2x too strong; extreme SST
+  severity: silent
+- id: dt_016
+  stage: s3
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Initial temp values around 275–300 instead of 2–28°C
+  severity: silent
+- id: dt_017
+  stage: s0
+  failure_domain: silent_error
+  root_cause: SPATIAL
+  regex: Spurious currents along steep slopes; unphysical upwelling
+  severity: degraded
+- id: dt_018
+  stage: s4
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: SIGFPE or array index out of bounds
+  severity: fatal
+- id: dt_019
+  stage: s1
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: Forcing from files is ignored; analytical functions used instead
+  severity: silent
+- id: dt_020
+  stage: s2
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Wind-driven currents absent or unrealistically fast
+  severity: silent
+calibration:
+  params:
+  - THETA_S
+  - THETA_B
+  - TCLINE
+  - VISC2
+  - TNU2
+  - AKV_BAK
+  - RDRG2
+  - Zob
+  - Tnudg
+  targets:
+  - zeta
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

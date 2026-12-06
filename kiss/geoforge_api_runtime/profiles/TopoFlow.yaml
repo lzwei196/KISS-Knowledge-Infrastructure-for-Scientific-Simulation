@@ -1,0 +1,621 @@
+schema: kimem-profile-0.1
+model: TopoFlow
+ki_dir: <server-root>
+stages:
+- s1_domain_setup
+- s2_met_forcing
+- s3_soil_parameters
+- s4_channel_geometry
+- s5_execution
+- s6_output_analysis
+operators:
+- path: tools/convert_forcing.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_soil_params.py
+  stage: null
+  function: spatial_processing
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_topoflow.py
+  stage: null
+  function: spatial_processing
+tracked_vars:
+- name: precipitation
+  aliases: []
+  label: precipitation
+  unit: mm/hr
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Provided in mm/hr in the .cfg; the model internally divides by 3.6e6 to m/s. Do NOT pre-convert to m/s.
+    The downstream channel components consume an effective rain rate R [m/s] derived from this after infiltration/snow
+    accounting.
+  source_kind: forcing
+- name: air_temperature
+  aliases: []
+  label: air_temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Celsius, not Kelvin. Drives degree-day snowmelt and the ET/energy budget.
+  source_kind: forcing
+- name: relative_humidity
+  aliases: []
+  label: relative_humidity
+  unit: fraction 0-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Fraction, not percent. CSDMS docs declare % at the help-page level; the operational model reads 0-1.
+  source_kind: forcing
+- name: wind_speed
+  aliases: []
+  label: wind_speed
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: atmospheric_pressure
+  aliases: []
+  label: atmospheric_pressure
+  unit: mbar
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: shortwave_radiation
+  aliases: []
+  label: shortwave_radiation
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: Ks
+  aliases: []
+  label: Ks
+  unit: m/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Range ~1e-7 to 1e-3 m/s. Literature/datasets often supply mm/hr or cm/hr — must be converted to m/s.
+  source_kind: calibrated
+- name: Ki
+  aliases: []
+  label: Ki
+  unit: m/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: theta_s
+  aliases: []
+  label: theta_s
+  unit: dimensionless 0-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Fraction 0-1 (~0.30-0.55), not percent.
+  source_kind: dataset_lookup
+- name: theta_r
+  aliases: []
+  label: theta_r
+  unit: dimensionless 0-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: G
+  aliases: []
+  label: G
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Wetting-front suction head, ~0.01-0.5 m. Literature often in cm; convert by /100.
+  source_kind: calibrated
+- name: psi_b
+  aliases: []
+  label: psi_b
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: lambda
+  aliases: []
+  label: lambda
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: brooks_corey_c
+  aliases: []
+  label: brooks_corey_c
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: smith_parlange_gamma
+  aliases: []
+  label: smith_parlange_gamma
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: manning_n
+  aliases: []
+  label: manning_n
+  unit: s/m^(1/3)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Channel roughness ~0.01-0.20. Enter n itself, not conveyance 1/n.
+  source_kind: calibrated
+- name: z0
+  aliases: []
+  label: z0
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: w
+  aliases: []
+  label: w
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: bank_angle
+  aliases: []
+  label: bank_angle
+  unit: degrees
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: sinuosity
+  aliases: []
+  label: sinuosity
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: d_bankfull
+  aliases: []
+  label: d_bankfull
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: MODEL-internal default 10.0 m (channels_base.py); a unit multiplier d_bankfull_factor defaults to 1.0. Controls
+    overbank/flood onset feeding the flood_water_depth (df) state — a too-large default suppresses flooding silently.
+  source_kind: default
+- name: c0
+  aliases: []
+  label: c0
+  unit: mm/day/degC
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Melt factor in meltrate M=(c0/86400)*(T_air-T0).
+  source_kind: calibrated
+- name: T0
+  aliases: []
+  label: threshold_temperature
+  unit: degC
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: priestley_taylor_alpha
+  aliases: []
+  label: priestley_taylor_alpha
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: albedo
+  aliases: []
+  label: albedo
+  unit: 0-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: surface_emissivity
+  aliases: []
+  label: surface_emissivity
+  unit: 0-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: dust_attenuation
+  aliases: []
+  label: dust_attenuation
+  unit: 0-0.3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: DEM
+  aliases: []
+  label: DEM
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: D8_flow_codes
+  aliases: []
+  label: D8_flow_codes
+  unit: codes 0-128
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: derived
+- name: slope_grid
+  aliases: []
+  label: slope_grid
+  unit: m/m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: derived
+- name: contributing_area_grid
+  aliases: []
+  label: contributing_area_grid
+  unit: km^2 (or cell count)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: derived
+- name: d0
+  aliases: []
+  label: d0
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: A spatially-uniform positive scalar can produce a very large initial peak and may crash the run.
+  source_kind: user_provided
+- name: theta_i
+  aliases: []
+  label: theta_i
+  unit: dimensionless 0-1
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: h_snow / h_swe
+  aliases: []
+  label: h_snow / h_swe
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: outlet_pixels
+  aliases: []
+  label: outlet_pixels
+  unit: row/col index
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: component_provider_map
+  aliases: []
+  label: component_provider_map
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects which process method realizes each component (e.g. infil_green_ampt vs infil_richards_1D, snow_degree_day
+    vs snow_energy_balance).
+  source_kind: user_provided
+- name: channel_wave_method
+  aliases: []
+  label: channel_wave_method
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: 'Structural switch: changes the momentum closure and the active state-variable set (free-surface slope used
+    by diffusive/dynamic; trapezoid Rh skipped under dynamic).'
+  source_kind: user_provided
+- name: stopping_criteria
+  aliases: []
+  label: stopping_criteria
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: dt
+  aliases: []
+  label: dt
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: save_grid_dt, save_pixels_dt
+  aliases: []
+  label: save_grid_dt, save_pixels_dt
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Q_outlet
+  aliases: []
+  label: Q_outlet
+  unit: m^3/s
+  role: output
+  file: '*_0D-Q.txt'
+  metric: nse
+  rank: 1
+- name: T_peak
+  aliases: []
+  label: T_peak
+  unit: min
+  role: output
+  file: '*_report.txt'
+  metric: day_bias
+  rank: 4
+- name: Q_peak
+  aliases: []
+  label: Q_peak
+  unit: m^3/s
+  role: output
+  file: '*_report.txt'
+  metric: pbias
+  rank: 2
+- name: d_outlet
+  aliases: []
+  label: d_outlet
+  unit: m
+  role: output
+  file: '*_0D-d.txt'
+  metric: nse
+  rank: 5
+- name: u_outlet
+  aliases: []
+  label: u_outlet
+  unit: m/s
+  role: output
+  file: '*_0D-u.txt'
+  metric: pbias
+  rank: 6
+- name: Q
+  aliases: []
+  label: Q
+  unit: m^3/s
+  role: output
+  file: '*_2D-Q.nc'
+  metric: csi
+  rank: 3
+- name: d
+  aliases: []
+  label: d
+  unit: m
+  role: output
+  file: '*_2D-d.nc'
+  metric: csi
+  rank: 7
+- name: IN
+  aliases: []
+  label: infiltration_rate_grids
+  unit: m/s
+  role: output
+  file: '*_2D-v0.nc'
+  metric: csi
+  rank: 8
+decision_handles:
+  UNIT_SYSTEM:
+  - G
+  - Ks
+  - d_bankfull
+  - precipitation
+  FORCING_SOURCE:
+  - air_temperature
+  - atmospheric_pressure
+  - precipitation
+  - relative_humidity
+  - shortwave_radiation
+  - wind_speed
+  PARAMETER_SELECTION:
+  - D8_flow_codes
+  - DEM
+  - G
+  - Ki
+  - Ks
+  - T0
+  - albedo
+  - bank_angle
+  - brooks_corey_c
+  - c0
+  - contributing_area_grid
+  - d_bankfull
+  - dust_attenuation
+  - lambda
+  - manning_n
+  - priestley_taylor_alpha
+  - psi_b
+  - sinuosity
+  - slope_grid
+  - smith_parlange_gamma
+  - surface_emissivity
+  - theta_r
+  - theta_s
+  - w
+  - z0
+  BOUNDARY_CONDITIONS:
+  - component_provider_map
+  - d0
+  - dt
+  - h_snow / h_swe
+  - save_grid_dt, save_pixels_dt
+  - stopping_criteria
+  - theta_i
+  SPATIAL_DOMAIN:
+  - outlet_pixels
+  PHYSICS_OPTIONS:
+  - channel_wave_method
+dependencies:
+  T0: []
+  D8: []
+failure_patterns:
+- id: dt_001
+  stage: s2_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Q_peak.*[0-9]{4,}
+  severity: silent
+- id: dt_002
+  stage: s2_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Q_peak.*0\.000
+  severity: silent
+- id: dt_003
+  stage: s1_domain_setup
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ZeroDivisionError|RuntimeWarning.*divide by zero|nan
+  severity: fatal
+- id: dt_004
+  stage: s3_soil_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: v0.*[0-9]\.[0-9]e-0[12]
+  severity: silent
+- id: dt_005
+  stage: s2_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ET.*[0-9]{3}
+  severity: silent
+- id: dt_006
+  stage: s1_domain_setup
+  failure_domain: data_consistency
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_007
+  stage: s1_domain_setup
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_008
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: negative.*depth|oscillat
+  severity: degraded
+- id: dt_009
+  stage: s5_execution
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: KeyError|component not found|not in provider
+  severity: fatal
+- id: dt_010
+  stage: s3_soil_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: theta.*>.*1|moisture.*exceed|negative.*storage
+  severity: silent
+- id: dt_011
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: RuntimeError.*time|dimension.*0|empty.*dataset
+  severity: degraded
+- id: dt_012
+  stage: s2_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ET.*[0-9]{2,}.*mm
+  severity: silent
+- id: dt_013
+  stage: s5_execution
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: ImportError.*cfunits|ModuleNotFoundError.*cfunits
+  severity: fatal
+- id: dt_014
+  stage: s1_domain_setup
+  failure_domain: data_consistency
+  root_cause: SPATIAL
+  regex: Q_out.*0\.0000
+  severity: silent
+- id: dt_015
+  stage: s4_channel_geometry
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: FloatingPointError|inf.*velocity|overflow
+  severity: fatal
+- id: dt_016
+  stage: s2_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_017
+  stage: s4_channel_geometry
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_018
+  stage: s3_soil_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+calibration:
+  params:
+  - Ks
+  - Ki
+  - G
+  - psi_b
+  - lambda
+  - brooks_corey_c
+  - smith_parlange_gamma
+  - manning_n
+  - z0
+  - w
+  - bank_angle
+  - sinuosity
+  - c0
+  - T0
+  - albedo
+  - surface_emissivity
+  - dust_attenuation
+  targets:
+  - Q_outlet
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

@@ -1,0 +1,307 @@
+schema: kimem-profile-0.1
+model: Millennial
+ki_dir: <server-root>
+stages:
+- s1_forcing
+- s2_params
+- s3_initials
+- s4_run
+operators:
+- path: tools/build_soil_params.py
+  stage: null
+  function: parameter_estimation
+- path: tools/convert_forcing.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/plot_pools.py
+  stage: null
+  function: output_processing
+- path: tools/prepare_initials.py
+  stage: null
+  function: config_generation
+- path: tools/run_millennial.py
+  stage: null
+  function: config_generation
+- path: tools/run_warming_scenario.py
+  stage: null
+  function: forcing_prep
+- path: tools/validate_run.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: soil temperature
+  aliases: []
+  label: soil temperature
+  unit: degrees Celsius
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Converted to Kelvin internally (+273.15) for the Arrhenius depolymerization/uptake rate response (Eq 3/4).
+    Model expects degC; passing Kelvin collapses or overflows decomposition rates.
+  source_kind: forcing
+- name: volumetric soil moisture
+  aliases: []
+  label: volumetric soil moisture
+  unit: m3/m3 (mm3/mm3)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives the moisture scalars scalar_wd = (forc_sw/porosity)^0.5 (Eq 4) and scalar_wb (Eq 15). Must be volumetric
+    (typ. 0.05-0.5), not percent or mass-based.
+  source_kind: forcing
+- name: plant carbon input
+  aliases: []
+  label: plant carbon input
+  unit: gC m-2 day-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Partitioned into POM (fraction param_pi) and LMWC (1 - param_pi) each timestep (Eq 1/8). The reader uses
+    only the first 365 daily records and recycles year 1 for all later years.
+  source_kind: forcing
+- name: 24 calibrated parameters in fixed order
+  aliases: []
+  label: 24 calibrated parameters in fixed order
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Includes depolymerization/uptake Arrhenius pre-exponentials and activation energies (alpha_pl, eact_pl,
+    alpha_lb, eact_lb), sorption affinities (kaff_lm/kaff_des), CUE terms (cue_ref, cue_t), turnover/aggregation
+    rates (rate_bd, rate_pa, rate_break, rate_ma, rate_leach), and input/turnover partition
+  source_kind: calibrated
+- name: sorption-capacity constants
+  aliases: []
+  label: sorption-capacity constants
+  unit: fraction / percent / kg m-3 / pH units
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: param_pc=0.86, param_clay=80, param_bulkd=1000 kg m-3, param_pH=7.0 are compiled-in constants used to compute
+    Langmuir Qmax (Eq 11) and pH-dependent kaff_lm (Eq 10). Site texture/bulk-density/pH therefore do NOT vary results
+    without editing source. param_pH only takes effect when built with -DPH_SCA
+  source_kind: default
+- name: POM
+  aliases:
+  - LMWC
+  - AGG
+  - MIC
+  - MAOM
+  label: initial pool stocks
+  unit: gC m-2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Sets the five state pools at t=0. A 4-line file (missing AGG) shifts assignments and drives LMWC negative
+    on the first desorption step.
+  source_kind: user_provided
+- name: number of daily timesteps
+  aliases: []
+  label: number of daily timesteps
+  unit: days
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Total integration length of the daily explicit-Euler loop.
+  source_kind: user_provided
+- name: output aggregation switch
+  aliases: []
+  label: output aggregation switch
+  unit: 0 = daily, 1 = annual
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Selects daily vs annual-mean output; a control choice, not model physics.
+  source_kind: user_provided
+- name: PH_SCALING
+  aliases: []
+  label: PH_SCALING build switch
+  unit: compile flag
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: 'Structural option: when undefined (default build), param_pH is ignored in the sorption-affinity branch;
+    when defined, pH modulates kaff_lm.'
+  source_kind: user_provided
+- name: POM
+  aliases: []
+  label: POM
+  unit: gC m-2
+  role: output
+  file: outputcontrol.txt
+  metric: nse
+  rank: 2
+- name: MAOM
+  aliases: []
+  label: MAOM
+  unit: gC m-2
+  role: output
+  file: outputcontrol.txt
+  metric: nse
+  rank: 3
+- name: total_SOC
+  aliases: []
+  label: total_SOC
+  unit: gC m-2
+  role: output
+  file: outputcontrol.txt (derived from emitted pools)
+  metric: pbias
+  rank: 1
+- name: MIC
+  aliases: []
+  label: MIC
+  unit: gC m-2
+  role: output
+  file: outputcontrol.txt
+  metric: pbias
+  rank: 4
+- name: heterotrophic respiration
+  aliases: []
+  label: heterotrophic respiration
+  unit: gC m-2 day-1
+  role: output
+  file: outputcontrol.txt
+  metric: nse
+  rank: 5
+- name: MAOM_radiocarbon_age
+  aliases: []
+  label: MAOM_radiocarbon_age
+  unit: years (or Delta14C per mil)
+  role: output
+  file: derived from MAOM turnover (not directly emitted by the toy Fortran build)
+  metric: pbias
+  rank: 6
+decision_handles:
+  UNIT_SYSTEM:
+  - soil temperature
+  FORCING_SOURCE:
+  - plant carbon input
+  - soil temperature
+  - volumetric soil moisture
+  PARAMETER_SELECTION:
+  - 24 calibrated parameters in fixed order
+  - sorption-capacity constants
+  BOUNDARY_CONDITIONS:
+  - AGG
+  - LMWC
+  - MAOM
+  - MIC
+  - POM
+  TEMPORAL_CONFIG:
+  - number of daily timesteps
+  PHYSICS_OPTIONS:
+  - PH_SCALING
+  - output aggregation switch
+dependencies: {}
+failure_patterns:
+- id: T01_run_control_format
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T02_forcing_recycled
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T03_porosity_clip
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T04_npp_unit
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T05_temperature_unit
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T06_bulk_density_unit
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T07_eact_unit
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T08_initial_size
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: T09_no_pH_change
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T10_warming_branch
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: T11_param_file_missing
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: T12_annual_flag
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T13_kdes_units_typo
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T14_R_vs_Fortran
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T15_python_proxy_forbidden
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration:
+  params:
+  - 24 calibrated parameters in fixed order
+  targets:
+  - total_SOC
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

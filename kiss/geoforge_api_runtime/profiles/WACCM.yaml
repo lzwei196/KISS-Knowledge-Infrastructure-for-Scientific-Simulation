@@ -1,0 +1,451 @@
+schema: kimem-profile-0.1
+model: WACCM
+ki_dir: <server-root>
+stages:
+- s0_compset_choice
+- s1_namelist
+- s2_build
+- s3_run
+- s4_diagnostics
+operators:
+- path: tools/inspect_waccm_namelist.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_waccm_output.py
+  stage: null
+  function: output_processing
+- path: tools/setup_waccm_compset.py
+  stage: null
+  function: other
+tracked_vars:
+- name: qbo_forcing_file
+  aliases: []
+  label: qbo_forcing_file
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Nudges equatorial U toward observed QBO; required at f09 because resolved tropical wave momentum is insufficient.
+  source_kind: forcing
+- name: solar_parms_file
+  aliases: []
+  label: solar_parms_file
+  unit: mixed (W/m2, sfu, index)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives photolysis/heating and (WCMD) upper-atmosphere ionization.
+  source_kind: forcing
+- name: epp_all_filepath
+  aliases: []
+  label: epp_all_filepath
+  unit: ionization rate
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Auroral / solar-proton energetic-particle precipitation; WCMD only.
+  source_kind: forcing
+- name: srf_emis_specifier
+  aliases: []
+  label: srf_emis_specifier
+  unit: kg m-2 s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: ext_frc_specifier
+  aliases: []
+  label: ext_frc_specifier
+  unit: molecules cm-3 s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: flbc_file
+  aliases: []
+  label: flbc_file
+  unit: mol/mol
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: prescribed_strataero
+  aliases: []
+  label: prescribed_strataero
+  unit: cm2/cm3
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Supplies SAD for PSC heterogeneous chemistry; required for the Antarctic ozone hole in WCCM/WCTS/WCMD.
+  source_kind: forcing
+- name: nudging_specifier
+  aliases: []
+  label: nudging_specifier
+  unit: mixed (m/s, K, Pa)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: SD-WACCM (%SDYN) only; relaxes dynamics toward reanalysis.
+  source_kind: forcing
+- name: effgw_oro
+  aliases: []
+  label: effgw_oro
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Orographic GW efficiency (default 0.375 WCTS); tunes SSW frequency and polar-vortex temperature.
+  source_kind: calibrated
+- name: effgw_beres_dp
+  aliases: []
+  label: effgw_beres_dp
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Convective (Beres) deep GW efficiency, default 0.55.
+  source_kind: calibrated
+- name: effgw_beres_sh
+  aliases: []
+  label: effgw_beres_sh
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Convective Beres shallow GW efficiency, default 0.55.
+  source_kind: calibrated
+- name: effgw_rdg_beta
+  aliases: []
+  label: effgw_rdg_beta
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Ridge GW efficiency, default 1.0.
+  source_kind: calibrated
+- name: frontgfc
+  aliases: []
+  label: frontgfc
+  unit: K2 m-2 s-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Frontogenesis-function threshold for frontal GW source, default 1.25e-15.
+  source_kind: calibrated
+- name: taubgnd
+  aliases: []
+  label: taubgnd
+  unit: m2 s-2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Background non-orographic GW stress, default 1.5e-3.
+  source_kind: calibrated
+- name: pgwv
+  aliases: []
+  label: pgwv
+  unit: count
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Number of GW phase-speed bins, default 32.
+  source_kind: calibrated
+- name: bnd_topo
+  aliases: []
+  label: bnd_topo
+  unit: m2/s2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: tconst
+  aliases: []
+  label: tconst
+  unit: days
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: QBO relaxation time constant; not namelist-exposed.
+  source_kind: default
+- name: colfac
+  aliases: []
+  label: colfac
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Ion-neutral collision factor; commented 'tuneable' but hardwired (WCMD).
+  source_kind: default
+- name: ncdata
+  aliases: []
+  label: ncdata
+  unit: mixed
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Must match the mechanism vertical grid; a CAM6 L32 file fails at init. On continuation the cam.r restart
+    carries the full constituent state.
+  source_kind: dataset_lookup
+- name: cam_chempkg
+  aliases: []
+  label: cam_chempkg
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Interpreted at CAM configure (build) time; selects mechanism, constituent table, and L70/L88 grid. Cannot
+    be switched via runtime namelist.
+  source_kind: user_provided
+- name: chem_dt
+  aliases: []
+  label: chem_dt
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Chemistry sub-step; must evenly divide dtime (default 1800 s; often dtime/2 for stiff TSMLT stratospheric
+    chemistry).
+  source_kind: user_provided
+- name: qbo_use_forcing
+  aliases: []
+  label: qbo_use_forcing
+  unit: logical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: .true. for WCTS/WCCM HIST; if .false. at f09 the QBO disappears within months.
+  source_kind: user_provided
+- name: gw_apply_tendency_max
+  aliases: []
+  label: gw_apply_tendency_max
+  unit: logical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Model-top GW-tendency limiter; must remain .true.
+  source_kind: user_provided
+- name: gw_top_taper
+  aliases: []
+  label: gw_top_taper
+  unit: logical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Model-top sponge; must remain .true.
+  source_kind: user_provided
+- name: prescribed_sst_ice
+  aliases: []
+  label: prescribed_sst_ice
+  unit: K / fraction
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Replaced by active POP2/CICE5 in BW (fully coupled) configurations.
+  source_kind: dataset_lookup
+- name: T
+  aliases: []
+  label: T
+  unit: K
+  role: output
+  file: cam.h0 history file (history_waccm=.true.)
+  metric: csi
+  rank: 3
+- name: U
+  aliases: []
+  label: U
+  unit: m/s
+  role: output
+  file: cam.h0 history file (history_waccm=.true.)
+  metric: nse
+  rank: 4
+- name: O3
+  aliases: []
+  label: O3
+  unit: mol/mol
+  role: output
+  file: cam.h0 history file (history_waccm=.true.)
+  metric: csi
+  rank: 1
+- name: total column ozone
+  aliases: []
+  label: total column ozone
+  unit: DU
+  role: output
+  file: cam.h0 history file (derived from O3 profile)
+  metric: pbias
+  rank: 2
+decision_handles:
+  FORCING_SOURCE:
+  - epp_all_filepath
+  - ext_frc_specifier
+  - flbc_file
+  - nudging_specifier
+  - prescribed_strataero
+  - qbo_forcing_file
+  - solar_parms_file
+  - srf_emis_specifier
+  PARAMETER_SELECTION:
+  - bnd_topo
+  - colfac
+  - effgw_beres_dp
+  - effgw_beres_sh
+  - effgw_oro
+  - effgw_rdg_beta
+  - frontgfc
+  - pgwv
+  - taubgnd
+  - tconst
+  BOUNDARY_CONDITIONS:
+  - cam_chempkg
+  - chem_dt
+  - gw_apply_tendency_max
+  - gw_top_taper
+  - ncdata
+  - prescribed_sst_ice
+  - qbo_use_forcing
+dependencies:
+  CO2: []
+failure_patterns:
+- id: dt_001
+  stage: s0_compset_choice
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s2_build
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s1_namelist
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s1_namelist
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: fatal
+- id: dt_005
+  stage: s1_namelist
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_006
+  stage: s3_run
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: null
+  severity: fatal
+- id: dt_007
+  stage: s3_run
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: null
+  severity: fatal
+- id: dt_008
+  stage: s3_run
+  failure_domain: runtime
+  root_cause: PARAMETER
+  regex: null
+  severity: degraded
+- id: dt_009
+  stage: s4_diagnostics
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s4_diagnostics
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s4_diagnostics
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s4_diagnostics
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s4_diagnostics
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s4_diagnostics
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s4_diagnostics
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_016
+  stage: s4_diagnostics
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: s1_namelist
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: s1_namelist
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_019
+  stage: s1_namelist
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: fatal
+- id: dt_020
+  stage: s4_diagnostics
+  failure_domain: configuration
+  root_cause: UNIT
+  regex: null
+  severity: silent
+calibration:
+  params:
+  - effgw_oro
+  - effgw_beres_dp
+  - effgw_beres_sh
+  - effgw_rdg_beta
+  - frontgfc
+  - taubgnd
+  - pgwv
+  targets:
+  - O3
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

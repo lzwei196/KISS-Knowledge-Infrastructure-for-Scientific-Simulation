@@ -90,7 +90,10 @@ def check_dir(checks, path, label, *, critical=True):
     )
 
 
-def run_python_snippet(code, timeout=10):
+def run_python_snippet(code, timeout=60):
+    # 60 s, not 10: the first import of rasterio/netCDF4 in a just-installed environment loads the GDAL/HDF5 DLLs
+    # cold (and Windows scans them), which once exceeded 10 s in a fresh Desktop install; a working import still
+    # returns at once.
     if not HYDROCRAFT_PYTHON.is_file():
         return None, "", f"HydroCraft Python not found: {HYDROCRAFT_PYTHON}"
     try:

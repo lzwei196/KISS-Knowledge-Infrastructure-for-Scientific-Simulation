@@ -848,6 +848,17 @@ RZWQM2 (waiting for the 4.6 release) and VELMA need the user's program; DHSVM an
 MONICA and TRIGRS differ from their recordings; 6 KIs have no recipe, 20 have no Windows build upstream, and
 HEC-RAS is contract-blocked.
 
+**Full recheck (2026-12-06).** All 94 KIs that install without a user file were installed again from empty workspaces
+through frozen Desktop build 47, in eight batches of twelve (`recheck_full.py`, records `desktop-acceptance-47full-01.json`
+to `-08.json`; build 47's merged record kept as `desktop-acceptance-merged-build47.json`). 93 gave the same result as
+their earlier record: 89 reproduce, MONICA and TRIGRS differ, DHSVM and tRIBS stop at their Baidu packs. CREST failed
+its preflight once and passed when run alone; the preflight gave its child-interpreter imports (numpy, rasterio,
+whitebox, netCDF4) only 10 s, and the first import of rasterio's GDAL DLLs in a just-installed environment can exceed
+that while Windows scans them, the most likely cause, so the limit is now 60 s. CREST reproduces through frozen Desktop build 48
+(`desktop-acceptance-48crest.json`). The batch driver empties each workspace after its batch without resetting the
+host's record of it, so a model rerun after that needs `reset_workspaces.py` first (otherwise setup stops with
+'Active KI has no saved runtime configuration'). Standing unchanged: 90 work end to end, every one confirmed on 2026-12-06.
+
 ## Tests and evidence
 
 New suite [`kiss/tests/test_ship_locks.py`](../kiss/tests/test_ship_locks.py):

@@ -1,0 +1,79 @@
+schema: kimem-profile-0.1
+model: MOSSCO
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/run_omexdia_p.py
+  stage: null
+  function: output_processing
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: esmf_attribute_api_change
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: esmf_mpi_flavor_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: external_clone_failed
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: submodules_not_initialised
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: tracer_or_erosed_dependency_missing
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: netcdf_abi_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: wrong_FORTRAN_COMPILER_setting
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: getm_nuopc_unset
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: orchestrator_builder_agent_timeout
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

@@ -1,0 +1,169 @@
+schema: kimem-profile-0.1
+model: cftime
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/cf_calendar_info.py
+  stage: null
+  function: unit_conversion
+- path: tools/cf_change_calendar.py
+  stage: null
+  function: validation
+- path: tools/cf_date_range.py
+  stage: null
+  function: spatial_processing
+- path: tools/cf_decode_times.py
+  stage: null
+  function: unit_conversion
+- path: tools/cf_encode_dates.py
+  stage: null
+  function: unit_conversion
+- path: tools/cf_index_time.py
+  stage: null
+  function: unit_conversion
+- path: tools/cf_julian_day.py
+  stage: null
+  function: other
+- path: tools/cf_leap_year.py
+  stage: null
+  function: validation
+- path: tools/cf_parse_units.py
+  stage: null
+  function: unit_conversion
+- path: tools/cf_strftime.py
+  stage: null
+  function: other
+- path: tools/parse_pytest_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_cftime_tests.py
+  stage: null
+  function: output_processing
+- path: tools/validate_analytic.py
+  stage: null
+  function: unit_conversion
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: '1'
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: '2'
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: '3'
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: '4'
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: '5'
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: '6'
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: '7'
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: 008
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: 009
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: '8'
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: '9'
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: '10'
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: '11'
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: '12'
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: '13'
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: '14'
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: '15'
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: 018
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

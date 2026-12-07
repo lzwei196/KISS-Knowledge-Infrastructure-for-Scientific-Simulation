@@ -1,0 +1,347 @@
+schema: kimem-profile-0.1
+model: ADCIRC
+ki_dir: <server-root>
+stages:
+- s1_mesh_preparation
+- s2_parameter_configuration
+- s3_nodal_attributes
+- s4_meteorological_forcing
+- s5_boundary_conditions
+- s6_execution
+- s7_output_analysis
+operators:
+- path: tools/convert_bathymetry_to_fort14.py
+  stage: null
+  function: spatial_processing
+- path: tools/convert_forcing_to_adcirc.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_adcirc_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_adcirc.py
+  stage: null
+  function: spatial_processing
+tracked_vars:
+- name: wind + atmospheric pressure
+  aliases: []
+  label: wind + atmospheric pressure
+  unit: wind m/s; pressure mb (hPa) in OWI input, m H2O internally
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Required when NWS!=0. OWI header (iLat,iLong,DX,DY,SWLat,SWLon,DT) is rigid fixed-width; off-by-one grid
+    dims shift the field (dt_007). Internal pressure unit is m H2O = P_Pa/9806.65.
+  source_kind: NWP / parametric (GFS/ERA5/HRRR/HWRF or Holland parametric track)
+- name: Bathymetric depth DP
+  aliases: []
+  label: Bathymetric depth DP
+  unit: m, POSITIVE below geoid (NEGATIVE above)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Sign convention couples to all elevation outputs; flipping sign silently inverts bathymetry (dt_001).
+  source_kind: DEM (GEBCO/ETOPO/local) via mesh generation
+- name: Manning's n at sea floor
+  aliases: []
+  label: Manning's n at sea floor
+  unit: s/m^(1/3) (typical 0.02-0.12)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Bottom-friction parameter; n outside ~0.01-0.20 causes div-by-zero (n=0) or blocked flow (dt_014).
+  source_kind: land-cover lookup (NLCD/GlobCover) by depth/class
+- name: Mesh geometry and connectivity
+  aliases: []
+  label: Mesh geometry and connectivity
+  unit: degrees (ICS=2) or meters (ICS=1)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Boundary nodes must be ordered counter-clockwise (dt_018); mesh must be connected for the METIS-based domain
+    partitioning used by the parallel solver (dt_020). The partitioning itself is execution-layer preprocessing
+    (adcprep), not a physics step.
+  source_kind: external mesh generator (SMS, OceanMesh2D)
+- name: GWCE
+  aliases: []
+  label: GWCE/numerical/friction control parameters
+  unit: mixed (DTDP s; G m/s^2; TAU0 dimensionless; ESLM m^2/s)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: G must be 9.81 when ICS=2 (metric); G=32.174 (feet) is silently fatal (dt_002). DTDP must satisfy CFL DTDP
+    < dx_min/sqrt(g*h_max) (dt_006).
+  source_kind: calibrated / model defaults
+- name: Hot-start restart state
+  aliases: []
+  label: Hot-start restart state
+  unit: Fortran unformatted binary
+  role: input
+  group: initial_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Compiler/endianness/flag-specific; not portable across builds (dt_009). Optional — cold start (IHOT=0) otherwise.
+  source_kind: previous ADCIRC run
+- name: Tidal harmonic open-boundary forcing
+  aliases: []
+  label: Tidal harmonic open-boundary forcing
+  unit: amplitude m; phase deg; period s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 30+ constituents; NTIP=1 tidal potential, NTIP=2 adds self-attraction/loading.
+  source_kind: tidal database (TPXO9/FES2014/OTPS)
+- name: Non-periodic elevation boundary condition
+  aliases: []
+  label: Non-periodic elevation boundary condition
+  unit: time s vs elevation m
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user / external surge model
+- name: e.g. river discharge
+  aliases: []
+  label: e.g. river discharge
+  unit: time s vs normal flux m^2/s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user / coupled river model (e.g. CaMa-Flood)
+- name: Self-attraction and earth-load tide forcing
+  aliases: []
+  label: Self-attraction and earth-load tide forcing
+  unit: SAL amplitude / phase per node
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: tidal-loading database
+- name: water_surface_elevation_stations
+  aliases: []
+  label: water_surface_elevation_stations
+  unit: m
+  role: output
+  file: fort.61
+  metric: nse
+  rank: 1
+- name: water_surface_elevation_all_nodes
+  aliases: []
+  label: water_surface_elevation_all_nodes
+  unit: m
+  role: output
+  file: fort.63
+  metric: csi
+  rank: 2
+- name: depth_averaged_velocity_stations
+  aliases: []
+  label: depth_averaged_velocity_stations
+  unit: m/s
+  role: output
+  file: fort.62
+  metric: nse
+  rank: 3
+- name: depth_averaged_velocity_all_nodes
+  aliases: []
+  label: depth_averaged_velocity_all_nodes
+  unit: m/s
+  role: output
+  file: fort.64
+  metric: csi
+  rank: 4
+- name: max_water_surface_elevation
+  aliases: []
+  label: max_water_surface_elevation
+  unit: m
+  role: output
+  file: maxele.63
+  metric: csi
+  rank: 5
+- name: max_velocity
+  aliases: []
+  label: max_velocity
+  unit: m/s
+  role: output
+  file: maxvel.63
+  metric: csi
+  rank: 6
+- name: atmospheric_pressure_all_nodes
+  aliases: []
+  label: atmospheric_pressure_all_nodes
+  unit: m H2O
+  role: output
+  file: fort.73
+  metric: csi
+  rank: 7
+- name: wind_velocity_all_nodes
+  aliases: []
+  label: wind_velocity_all_nodes
+  unit: m/s
+  role: output
+  file: fort.74
+  metric: csi
+  rank: 8
+- name: min_atmospheric_pressure
+  aliases: []
+  label: min_atmospheric_pressure
+  unit: m H2O
+  role: output
+  file: minpr.63
+  metric: csi
+  rank: 9
+- name: max_wind_velocity
+  aliases: []
+  label: max_wind_velocity
+  unit: m/s
+  role: output
+  file: maxwvel.63
+  metric: csi
+  rank: 10
+decision_handles:
+  UNIT_SYSTEM:
+  - wind + atmospheric pressure
+  FORCING_SOURCE:
+  - wind + atmospheric pressure
+  PARAMETER_SELECTION:
+  - Bathymetric depth DP
+  - GWCE
+  - Manning's n at sea floor
+  - Mesh geometry and connectivity
+  TEMPORAL_CONFIG:
+  - Hot-start restart state
+  BOUNDARY_CONDITIONS:
+  - Self-attraction and earth-load tide forcing
+  - Tidal harmonic open-boundary forcing
+  - e.g. river discharge
+  SPATIAL_DOMAIN:
+  - Non-periodic elevation boundary condition
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s1_mesh_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: all nodes dry
+  severity: silent
+- id: dt_002
+  stage: s2_parameter_configuration
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: unrealistic velocities
+  severity: silent
+- id: dt_003
+  stage: s4_meteorological_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: NaN|overflow|extreme elevation
+  severity: silent
+- id: dt_004
+  stage: s4_meteorological_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_010
+  stage: s4_meteorological_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_011
+  stage: s1_mesh_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: domain mismatch
+  severity: silent
+- id: dt_012
+  stage: s5_boundary_conditions
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: wrong tidal frequency
+  severity: silent
+- id: dt_015
+  stage: s7_output_analysis
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: time axis wrong
+  severity: silent
+- id: dt_005
+  stage: s2_parameter_configuration
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: mass balance
+  severity: degraded
+- id: dt_006
+  stage: s2_parameter_configuration
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: NaN|Inf|overflow
+  severity: fatal
+- id: dt_007
+  stage: s4_meteorological_forcing
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: spatial mismatch
+  severity: silent
+- id: dt_008
+  stage: s2_parameter_configuration
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: degraded
+- id: dt_013
+  stage: s2_parameter_configuration
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: extreme velocities
+  severity: silent
+- id: dt_014
+  stage: s3_nodal_attributes
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: extreme velocities
+  severity: degraded
+- id: dt_009
+  stage: s6_execution
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: Fortran runtime error|End of record|Bad file descriptor
+  severity: fatal
+- id: dt_016
+  stage: s6_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: NaN|Inf
+  severity: fatal
+- id: dt_017
+  stage: s6_execution
+  failure_domain: path_resolution
+  root_cause: IO_FORMAT
+  regex: Cannot open|file not found|fort.14
+  severity: fatal
+- id: dt_018
+  stage: s1_mesh_preparation
+  failure_domain: silent_error
+  root_cause: SPATIAL
+  regex: ''
+  severity: silent
+- id: dt_019
+  stage: s6_execution
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: segfault|SIGSEGV|MPI_ERR
+  severity: fatal
+- id: dt_020
+  stage: s6_execution
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: METIS|partition|graph
+  severity: fatal
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'

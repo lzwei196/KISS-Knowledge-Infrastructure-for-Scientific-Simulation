@@ -1,0 +1,158 @@
+schema: kimem-profile-0.1
+model: hydrocraft-climpred-verification
+ki_dir: <server-root>
+stages:
+- s0_setup_data
+- s1_build_ensemble
+- s2_preprocess
+- s3_verify
+- s4_significance
+- s5_predictability_stats
+- s6_output
+operators:
+- path: tools/_climpred_common.py
+  stage: null
+  function: validation
+- path: tools/bootstrap_significance.py
+  stage: null
+  function: validation
+- path: tools/build_hindcast_ensemble.py
+  stage: null
+  function: validation
+- path: tools/build_perfect_model_ensemble.py
+  stage: null
+  function: validation
+- path: tools/compute_predictability_stats.py
+  stage: null
+  function: output_processing
+- path: tools/parse_skill_output.py
+  stage: null
+  function: output_processing
+- path: tools/plot_verification.py
+  stage: null
+  function: output_processing
+- path: tools/predictability_horizon.py
+  stage: null
+  function: validation
+- path: tools/preprocess_ensemble.py
+  stage: null
+  function: config_generation
+- path: tools/setup_climpred_data.py
+  stage: null
+  function: forcing_prep
+- path: tools/verify_skill.py
+  stage: null
+  function: validation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s0_setup
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: 'ModuleNotFoundError: No module named ''climpred'''
+  severity: fatal
+- id: dt_002
+  stage: s0_setup
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: lead.*units|Please provide.*lead.*units
+  severity: fatal
+- id: dt_003
+  stage: s0_setup
+  failure_domain: parameter_format
+  root_cause: UNIT
+  regex: DimensionError|could not find.*init|missing.*dimension
+  severity: fatal
+- id: dt_004
+  stage: s3_verify
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: alignment|Please provide.*alignment
+  severity: fatal
+- id: dt_005
+  stage: s3_verify
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: unexpected keyword argument 'alignment'
+  severity: fatal
+- id: dt_006
+  stage: s3_verify
+  failure_domain: silent_error
+  root_cause: NUMERICAL
+  regex: ''
+  severity: silent
+- id: dt_007
+  stage: s0_setup
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: Assuming annual resolution
+  severity: degraded
+- id: dt_008
+  stage: s3_verify
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: member.*not.*dimension|cannot reduce
+  severity: fatal
+- id: dt_009
+  stage: s3_verify
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: probabilistic|member.*required
+  severity: fatal
+- id: dt_010
+  stage: s3_verify
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_011
+  stage: s2_preprocess
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: remove-bias is HindcastEnsemble only
+  severity: fatal
+- id: dt_012
+  stage: s4_significance
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: iterations < 20
+  severity: degraded
+- id: dt_013
+  stage: s4_significance
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: resample_dim|member.*not.*found
+  severity: fatal
+- id: dt_014
+  stage: s5_predictability
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: No module named 'xrft'|No module named 'eofs'
+  severity: fatal
+- id: dt_015
+  stage: s0_setup
+  failure_domain: path_resolution
+  root_cause: RUNTIME
+  regex: HTTPError|ConnectionError|pooch
+  severity: fatal
+- id: dt_016
+  stage: s3_verify
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: is not a climpred metric|metric.*not.*recognized
+  severity: fatal
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

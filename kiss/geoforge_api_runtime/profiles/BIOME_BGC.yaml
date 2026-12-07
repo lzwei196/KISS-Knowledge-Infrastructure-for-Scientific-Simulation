@@ -1,0 +1,701 @@
+schema: kimem-profile-0.1
+model: BIOME_BGC
+ki_dir: <server-root>
+stages:
+- s1_site_definition
+- s3_meteorological_forcing
+- s5_spinup_strategy
+operators:
+- path: tools/convert_forcing_to_bgc.py
+  stage: null
+  function: forcing_prep
+- path: tools/generate_site_ini.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_bgc_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_bgc.py
+  stage: null
+  function: config_generation
+- path: tools/run_bgc_spinup.py
+  stage: null
+  function: forcing_prep
+- path: tools/select_ecophysiology.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: Tmax
+  aliases: []
+  label: Tmax
+  unit: deg C
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Celsius required; Kelvin silently corrupts respiration and phenology
+  source_kind: forcing
+- name: Tmin
+  aliases: []
+  label: Tmin
+  unit: deg C
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: Tday
+  aliases: []
+  label: Tday
+  unit: deg C
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Daytime mean = Tmin + 0.45*(Tmax-Tmin); read but discarded by the model (metarr_init.c %*lf) yet must be
+    present for column alignment
+  source_kind: forcing
+- name: prcp
+  aliases: []
+  label: prcp
+  unit: cm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Model expects cm NOT mm; mm input silently inflates GPP/NPP ~10x
+  source_kind: forcing
+- name: VPD
+  aliases: []
+  label: VPD
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Daylight average; Pa NOT kPa (typical 200-4000 Pa); kPa leaves stomata always open
+  source_kind: forcing
+- name: srad
+  aliases: []
+  label: srad
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Daylight average shortwave flux density
+  source_kind: forcing
+- name: daylen
+  aliases: []
+  label: daylen
+  unit: s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Daylength sunrise-to-sunset; must be computed from latitude and day-of-year; daylen=0 yields PAR=0 and GPP=0
+  source_kind: forcing
+- name: atmospheric CO2
+  aliases: []
+  label: atmospheric CO2
+  unit: ppm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: ppm NOT mole-fraction or ppb; 280 pre-industrial for spinup, 370+ or time-varying for normal run
+  source_kind: forcing
+- name: wet+dry
+  aliases: []
+  label: wet+dry
+  unit: kgN/m2/yr
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Pre-industrial (~0.0001) required for spinup or SOC never equilibrates
+  source_kind: forcing
+- name: latitude
+  aliases: []
+  label: latitude
+  unit: degrees
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: elevation
+  aliases: []
+  label: elevation
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: rooting zone
+  aliases: []
+  label: rooting zone
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Meters NOT cm; wrong scale causes instant soil drydown and runaway transpiration
+  source_kind: user_provided
+- name: sand/silt/clay fractions
+  aliases: []
+  label: sand/silt/clay fractions
+  unit: '%'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Must sum to 100 exactly; otherwise segfault in soil water capacity calc
+  source_kind: dataset_lookup
+- name: shortwave albedo
+  aliases: []
+  label: shortwave albedo
+  unit: DIM
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: symbiotic+asymbiotic
+  aliases: []
+  label: symbiotic+asymbiotic
+  unit: kgN/m2/yr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: SLA
+  aliases: []
+  label: specific leaf area
+  unit: m2/kgC
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Per-PFT; high SLA overestimates GPP vs FLUXNET
+  source_kind: calibrated
+- name: leaf, leaf-litter, fine-root, live-wood, dead-wood C:N ratios
+  aliases: []
+  label: leaf, leaf-litter, fine-root, live-wood, dead-wood C:N ratios
+  unit: kgC/kgN
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: leaf-litter C:N must be >= live-leaf C:N
+  source_kind: calibrated
+- name: FLNR
+  aliases: []
+  label: fraction of leaf N in Rubisco
+  unit: DIM
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: max stomatal / cuticular / boundary-layer conductance
+  aliases: []
+  label: max stomatal / cuticular / boundary-layer conductance
+  unit: m/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Boundary-layer and cuticular conductance assumed constant; boundary-layer defined at constant 1 m/s windspeed
+  source_kind: calibrated
+- name: Beer's law
+  aliases: []
+  label: Beer's law
+  unit: DIM
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: canopy water interception coefficient
+  aliases: []
+  label: canopy water interception coefficient
+  unit: 1/LAI/d
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: froot:leaf, stem:leaf, livewood:totalwood, croot:stem, current-growth proportion
+  aliases: []
+  label: froot:leaf, stem:leaf, livewood:totalwood, croot:stem, current-growth proportion
+  unit: ratio
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Transposed ratios route all C to wood with no leaf growth
+  source_kind: calibrated
+- name: annual leaf+fine-root / livewood / whole-plant / fire mortality fractions
+  aliases: []
+  label: annual leaf+fine-root / livewood / whole-plant / fire mortality fractions
+  unit: 1/yr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: litter & deadwood labile/cellulose/lignin proportions
+  aliases: []
+  label: litter & deadwood labile/cellulose/lignin proportions
+  unit: DIM
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Must sum to 1.0
+  source_kind: calibrated
+- name: leaf water potential and VPD conductance-reduction start/complete thresholds
+  aliases: []
+  label: leaf water potential and VPD conductance-reduction start/complete thresholds
+  unit: MPa, Pa
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: initial soil water
+  aliases: []
+  label: initial soil water
+  unit: proportion of saturation
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial snowpack water
+  aliases: []
+  label: initial snowpack water
+  unit: kg/m2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial leaf / stem / coarse-woody-debris / 4 litter / 4 soil carbon pools
+  aliases: []
+  label: initial leaf / stem / coarse-woody-debris / 4 litter / 4 soil carbon pools
+  unit: kgC/m2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Non-equilibrated states produce misleading NEE for hundreds of years; spinup endpoint normally seeds these
+  source_kind: user_provided
+- name: initial litter labile N and soil mineral N
+  aliases: []
+  label: initial litter labile N and soil mineral N
+  unit: kgN/m2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: restart endpoint
+  aliases: []
+  label: restart endpoint
+  unit: '-'
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Must be read by the exact same compiled binary that wrote it (struct layout); cross-version transfer corrupts
+    state
+  source_kind: derived
+- name: run mode
+  aliases: []
+  label: run mode
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects MODE_SPINUP vs MODE_MODEL loop in bgc()
+  source_kind: user_provided
+- name: start year, n years
+  aliases: []
+  label: start year, n years
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: CO2_CONTROL
+  aliases: []
+  label: CO2_CONTROL flag
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: RAMP_NDEP
+  aliases: []
+  label: N-deposition control
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: model-driven vs user onday/offday
+  aliases: []
+  label: model-driven vs user onday/offday
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: CLIM_CHANGE
+  aliases: []
+  label: climate-change offsets
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: daily/annual indices
+  aliases: []
+  label: daily/annual indices
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: daily_gpp
+  aliases: []
+  label: daily_gpp
+  unit: kgC/m2/d
+  role: output
+  file: .dayout (binary, optional .dayout.ascii); annual summary as ann NPP/NPB text
+  metric: nse
+  rank: 1
+- name: daily_npp
+  aliases: []
+  label: daily_npp
+  unit: kgC/m2/d
+  role: output
+  file: .dayout; annual ann NPP (gC/m2/yr) in text summary
+  metric: nse
+  rank: 2
+- name: daily_nee
+  aliases: []
+  label: daily_nee
+  unit: kgC/m2/d
+  role: output
+  file: .dayout; annual NBP in text summary
+  metric: nse
+  rank: 4
+- name: daily_nep
+  aliases: []
+  label: daily_nep
+  unit: kgC/m2/d
+  role: output
+  file: .dayout
+  metric: nse
+  rank: 5
+- name: daily_hr
+  aliases: []
+  label: daily_hr
+  unit: kgC/m2/d
+  role: output
+  file: .dayout
+  metric: nse
+  rank: 6
+- name: proj_lai
+  aliases: []
+  label: proj_lai
+  unit: m2/m2
+  role: output
+  file: .dayout (binary index 509); annual max LAI in text summary
+  metric: nse
+  rank: 7
+- name: vegc
+  aliases: []
+  label: vegc
+  unit: kgC/m2
+  role: output
+  file: .annout (annual index 636)
+  metric: pbias
+  rank: 8
+- name: soilc
+  aliases: []
+  label: soilc
+  unit: kgC/m2
+  role: output
+  file: .annout (annual index 638)
+  metric: pbias
+  rank: 9
+- name: soilw
+  aliases: []
+  label: soilw
+  unit: kgH2O/m2
+  role: output
+  file: .dayout (binary index 20)
+  metric: nse
+  rank: 10
+- name: net_nmin
+  aliases: []
+  label: net_nmin
+  unit: kgN/m2/d
+  role: output
+  file: .dayout
+  metric: nse
+  rank: 11
+- name: ET
+  aliases: []
+  label: ET
+  unit: kgH2O/m2/d
+  role: output
+  file: .dayout / annual ann ET text summary
+  metric: nse
+  rank: 3
+decision_handles:
+  FORCING_SOURCE:
+  - Tday
+  - Tmax
+  - Tmin
+  - VPD
+  - atmospheric CO2
+  - daylen
+  - prcp
+  - srad
+  - wet+dry
+  PARAMETER_SELECTION:
+  - Beer's law
+  - FLNR
+  - SLA
+  - annual leaf+fine-root / livewood / whole-plant / fire mortality fractions
+  - canopy water interception coefficient
+  - elevation
+  - froot:leaf, stem:leaf, livewood:totalwood, croot:stem, current-growth proportion
+  - latitude
+  - leaf water potential and VPD conductance-reduction start/complete thresholds
+  - leaf, leaf-litter, fine-root, live-wood, dead-wood C:N ratios
+  - litter & deadwood labile/cellulose/lignin proportions
+  - max stomatal / cuticular / boundary-layer conductance
+  - rooting zone
+  - sand/silt/clay fractions
+  - shortwave albedo
+  - symbiotic+asymbiotic
+  BOUNDARY_CONDITIONS:
+  - CLIM_CHANGE
+  - CO2_CONTROL
+  - RAMP_NDEP
+  - daily/annual indices
+  - initial leaf / stem / coarse-woody-debris / 4 litter / 4 soil carbon pools
+  - initial litter labile N and soil mineral N
+  - initial snowpack water
+  - initial soil water
+  - model-driven vs user onday/offday
+  - restart endpoint
+  - run mode
+  TEMPORAL_CONFIG:
+  - start year, n years
+dependencies:
+  FLNR: []
+  SLA: []
+failure_patterns:
+- id: dt_001
+  stage: null
+  failure_domain: compilation
+  root_cause: BUILD
+  regex: implicit declaration of function
+  severity: fatal
+- id: dt_002
+  stage: null
+  failure_domain: config_format
+  root_cause: IO_FORMAT
+  regex: Error opening
+  severity: fatal
+- id: dt_003
+  stage: null
+  failure_domain: config_format
+  root_cause: IO_FORMAT
+  regex: Segmentation fault
+  severity: fatal
+- id: dt_004
+  stage: null
+  failure_domain: config_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_005
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: null
+  failure_domain: config_format
+  root_cause: IO_FORMAT
+  regex: Error reading met file
+  severity: fatal
+- id: dt_012
+  stage: null
+  failure_domain: spinup_convergence
+  root_cause: INITIALIZATION
+  regex: null
+  severity: degraded
+- id: dt_013
+  stage: null
+  failure_domain: spinup_convergence
+  root_cause: INITIALIZATION
+  regex: null
+  severity: degraded
+- id: dt_014
+  stage: null
+  failure_domain: spinup_convergence
+  root_cause: INITIALIZATION
+  regex: null
+  severity: degraded
+- id: dt_015
+  stage: null
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: Error reading restart
+  severity: fatal
+- id: dt_016
+  stage: null
+  failure_domain: spinup_convergence
+  root_cause: INITIALIZATION
+  regex: null
+  severity: degraded
+- id: dt_017
+  stage: null
+  failure_domain: parameter_selection
+  root_cause: PARAMETER
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: null
+  failure_domain: parameter_selection
+  root_cause: PARAMETER
+  regex: null
+  severity: silent
+- id: dt_019
+  stage: null
+  failure_domain: parameter_selection
+  root_cause: PARAMETER
+  regex: null
+  severity: silent
+- id: dt_020
+  stage: null
+  failure_domain: coupling
+  root_cause: COUPLING
+  regex: null
+  severity: silent
+- id: dt_021
+  stage: null
+  failure_domain: coupling
+  root_cause: COUPLING
+  regex: null
+  severity: degraded
+- id: dt_022
+  stage: null
+  failure_domain: coupling
+  root_cause: OUTPUT
+  regex: null
+  severity: degraded
+- id: dt_023
+  stage: null
+  failure_domain: parameter_selection
+  root_cause: PARAMETER
+  regex: null
+  severity: degraded
+- id: dt_024
+  stage: null
+  failure_domain: coupling
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_025
+  stage: null
+  failure_domain: coupling
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_026
+  stage: null
+  failure_domain: config_format
+  root_cause: IO_FORMAT
+  regex: Opened binary daily output file in write mode
+  severity: silent
+- id: dt_027
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_028
+  stage: null
+  failure_domain: config_format
+  root_cause: IO_FORMAT
+  regex: 'argument --source: invalid choice: ''vic'''
+  severity: silent
+- id: dt_029
+  stage: null
+  failure_domain: config_format
+  root_cause: UNIT
+  regex: nothing written
+  severity: fatal
+- id: dt_030
+  stage: null
+  failure_domain: config_format
+  root_cause: IO_FORMAT
+  regex: Generated from VIC forcing
+  severity: degraded
+- id: dt_031
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_032
+  stage: null
+  failure_domain: config_format
+  root_cause: IO_FORMAT
+  regex: --forcing_file is required for --source fluxnet
+  severity: degraded
+- id: dt_033
+  stage: null
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: null
+  severity: fatal
+calibration:
+  params:
+  - SLA
+  - leaf, leaf-litter, fine-root, live-wood, dead-wood C:N ratios
+  - FLNR
+  - max stomatal / cuticular / boundary-layer conductance
+  - Beer's law
+  - canopy water interception coefficient
+  - froot:leaf, stem:leaf, livewood:totalwood, croot:stem, current-growth proportion
+  - annual leaf+fine-root / livewood / whole-plant / fire mortality fractions
+  - litter & deadwood labile/cellulose/lignin proportions
+  - leaf water potential and VPD conductance-reduction start/complete thresholds
+  targets:
+  - daily_gpp
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

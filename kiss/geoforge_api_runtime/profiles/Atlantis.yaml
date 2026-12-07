@@ -1,0 +1,489 @@
+schema: kimem-profile-0.1
+model: Atlantis
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/compare_runs.py
+  stage: null
+  function: output_processing
+- path: tools/configure_fisheries.py
+  stage: null
+  function: config_generation
+- path: tools/configure_run.py
+  stage: null
+  function: unit_conversion
+- path: tools/extract_groups.py
+  stage: null
+  function: spatial_processing
+- path: tools/parse_biomass.py
+  stage: null
+  function: output_processing
+- path: tools/parse_catch.py
+  stage: null
+  function: output_processing
+- path: tools/parse_diet.py
+  stage: null
+  function: output_processing
+- path: tools/parse_netcdf.py
+  stage: null
+  function: output_processing
+- path: tools/prepare_workspace.py
+  stage: null
+  function: config_generation
+- path: tools/run_atlantis.py
+  stage: null
+  function: forcing_prep
+- path: tools/validate_outputs.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: exchange + vertical fluxes
+  aliases: []
+  label: exchange + vertical fluxes
+  unit: m3 s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives advective transport of all tracers between boxes/layers; tstop cannot exceed forcing time coverage
+    unless rewind flags loop the forcing.
+  source_kind: forcing
+- name: temperature
+  aliases: []
+  label: temperature
+  unit: degree_C
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Sets Q10 rate scaling, respiration and spawning cues; deep-water temperature decays with depth via a hardwired
+    extinction coefficient.
+  source_kind: forcing
+- name: salinity
+  aliases: []
+  label: salinity
+  unit: PSU
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Read by carbonate/pH equilibrium and physico-chemical routines.
+  source_kind: forcing
+- name: solar radiation
+  aliases: []
+  label: solar radiation
+  unit: W m-2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Light availability driving primary-producer photosynthesis (attenuated by exp(-Kd*dz)).
+  source_kind: forcing
+- name: precipitation
+  aliases: []
+  label: precipitation
+  unit: m s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: evaporation
+  aliases: []
+  label: evaporation
+  unit: m s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: O2
+  aliases: []
+  label: optional drivers
+  unit: various
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Only consumed when the corresponding submodel/tracer is enabled.
+  source_kind: forcing
+- name: GroupType, cohorts, stocks, group flags
+  aliases: []
+  label: GroupType, cohorts, stocks, group flags
+  unit: categorical/count
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Number of rows must equal K_num_tot_sp; GroupType codes (FISH, SHARK, BIRD, MAMMAL, CEP, BFF, ZL/ZM/ZS,
+    PL/PS, DL/DR/DC, DIN, ...).
+  source_kind: user_provided
+- name: mum
+  aliases: []
+  label: mum
+  unit: d-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: C
+  aliases: []
+  label: C
+  unit: m3 mgN-1 d-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: pPREY
+  aliases: []
+  label: pPREY
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Holling Type I/II/III functional response with gape (length-ratio) limitation.
+  source_kind: calibrated
+- name: mL, mQ
+  aliases: []
+  label: mL, mQ
+  unit: d-1 / m3 mgN-1 d-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Beverton-Holt BHalpha/BHbeta, Ricker, etc.
+  aliases: []
+  label: Beverton-Holt BHalpha/BHbeta, Ricker, etc.
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Recruitment relationship selected per group via flagrecruit (constant, Beverton-Holt, Ricker, lognormal,
+    hockey-stick, forced).
+  source_kind: calibrated
+- name: growth / length-weight / age-at-maturity / max-age coefficients
+  aliases: []
+  label: growth / length-weight / age-at-maturity / max-age coefficients
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: projection, vertices, faces, depth, horizontal mixing
+  aliases: []
+  label: projection, vertices, faces, depth, horizontal mixing
+  unit: m / m2 / m3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: ~5.7
+  aliases: []
+  label: ~5.7
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Used to convert internal mg N m-3 currency to tonnes wet weight for whole-domain reporting.
+  source_kind: default
+- name: per tracer x box x layer
+  aliases: []
+  label: per tracer x box x layer
+  unit: mg N m-3 (N pools); numbers / mean weight (vertebrates)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Supplies initial biomasses, numbers-at-age and weights-at-age, DIN (NH3/NO3/Si), O2 and detritus; appears
+    as row 0 of text outputs, not a separate file.
+  source_kind: user_provided
+- name: flag_skip_biol, flag_skip_phys, flag_fisheries_on, flagecon_on, flag_migration_on, flag_multiyr_migs
+  aliases: []
+  label: flag_skip_biol, flag_skip_phys, flag_fisheries_on, flagecon_on, flag_migration_on, flag_multiyr_migs
+  unit: 0|1
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: dt, tstop, toutinc, toutfinc, tburnday
+  aliases: []
+  label: dt, tstop, toutinc, toutfinc, tburnday
+  unit: h / day
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: dt must be an integer divisor of 24 h; tburnday discards burn-in transients from output.
+  source_kind: user_provided
+- name: K_num_tot_sp, K_num_fisheries
+  aliases: []
+  label: K_num_tot_sp, K_num_fisheries
+  unit: count
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Must equal rows of groups.csv / fisheries.csv respectively.
+  source_kind: user_provided
+- name: IsTurnedOn, IsFished, isTAC, isAssessed, VerticallyMigrates, HorizontallyMigrates
+  aliases: []
+  label: IsTurnedOn, IsFished, isTAC, isAssessed, VerticallyMigrates, HorizontallyMigrates
+  unit: 0|1
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: imposed catch / fixed F mFC_<grp> / dynamic effort effortmodel 0-12
+  aliases: []
+  label: imposed catch / fixed F mFC_<grp> / dynamic effort effortmodel 0-12
+  unit: d-1 / categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: 0-8
+  aliases: []
+  label: 0-8
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: flagmanage 0-7
+  aliases: []
+  label: flagmanage 0-7
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: fishery fleet definitions
+  aliases: []
+  label: fishery fleet definitions
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: migration definitions
+  aliases: []
+  label: migration definitions
+  unit: various
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: temp_rewind, salt_rewind, Solar_radiation_rewind
+  aliases: []
+  label: temp_rewind, salt_rewind, Solar_radiation_rewind
+  unit: 0|1
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Loop the hydrodynamic forcing when tstop exceeds forcing coverage.
+  source_kind: user_provided
+- name: whole_domain_biomass
+  aliases: []
+  label: whole_domain_biomass
+  unit: tonnes wet weight
+  role: output
+  file: '*BiomIndx.txt'
+  metric: pbias
+  rank: 1
+- name: box_biomass
+  aliases: []
+  label: box_biomass
+  unit: tonnes wet weight
+  role: output
+  file: '*BoxBiomass.txt'
+  metric: pbias
+  rank: 2
+- name: catch
+  aliases: []
+  label: catch
+  unit: tonnes wet weight (cumulative)
+  role: output
+  file: '*Catch.txt'
+  metric: nse
+  rank: 3
+- name: realised_diet
+  aliases: []
+  label: realised_diet
+  unit: proportion
+  role: output
+  file: '*DietCheck.txt'
+  metric: spearman
+  rank: 4
+- name: spawning_stock_biomass
+  aliases: []
+  label: spawning_stock_biomass
+  unit: tonnes wet weight
+  role: output
+  file: '*SSB.txt'
+  metric: pbias
+  rank: 5
+- name: tracer_field_3d
+  aliases: []
+  label: tracer_field_3d
+  unit: mg N m-3 (time in seconds since model epoch)
+  role: output
+  file: output.nc
+  metric: csi
+  rank: 6
+decision_handles:
+  FORCING_SOURCE:
+  - O2
+  - evaporation
+  - exchange + vertical fluxes
+  - precipitation
+  - salinity
+  - solar radiation
+  - temperature
+  PARAMETER_SELECTION:
+  - Beverton-Holt BHalpha/BHbeta, Ricker, etc.
+  - C
+  - GroupType, cohorts, stocks, group flags
+  - growth / length-weight / age-at-maturity / max-age coefficients
+  - mL, mQ
+  - mum
+  - pPREY
+  - projection, vertices, faces, depth, horizontal mixing
+  - ~5.7
+  UNIT_SYSTEM:
+  - ~5.7
+  BOUNDARY_CONDITIONS:
+  - IsTurnedOn, IsFished, isTAC, isAssessed, VerticallyMigrates, HorizontallyMigrates
+  - K_num_tot_sp, K_num_fisheries
+  - dt, tstop, toutinc, toutfinc, tburnday
+  - fishery fleet definitions
+  - flagmanage 0-7
+  - imposed catch / fixed F mFC_<grp> / dynamic effort effortmodel 0-12
+  - migration definitions
+  - per tracer x box x layer
+  - temp_rewind, salt_rewind, Solar_radiation_rewind
+  PHYSICS_OPTIONS:
+  - 0-8
+  - flag_skip_biol, flag_skip_phys, flag_fisheries_on, flagecon_on, flag_migration_on, flag_multiyr_migs
+dependencies: {}
+failure_patterns:
+- id: PROJ_API_NOT_FOUND
+  stage: null
+  failure_domain: null
+  root_cause: CONFIGURATION
+  regex: null
+  severity: null
+- id: NC_NOT_FOUND
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: MISSING_TRAILING_ZERO
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: K_NUM_TOT_SP_MISMATCH
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: GROUP_TURNED_OFF
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: NEGATIVE_BIOMASS
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: LAYER_ORDER_REVERSED
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TSTOP_TOO_LONG_FOR_FORCING
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: PRISTINE_OUTPUT_DIFFERS
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: HARVEST_PRM_DUPLICATES
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: WRONG_BGM_PROJECTION
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: NETCDF_INSTALL_NEEDED
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: FISHERIES_OFF_NO_CATCH
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: DELETE_TO_HALT_RUN
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: MIGRATION_CSV_REQUIRED
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: WIN_LINEENDINGS
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: LOG_FILE_OVERWRITTEN
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: BURN_IN_PERIOD
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+calibration:
+  params:
+  - mum
+  - C
+  - pPREY
+  - mL, mQ
+  - Beverton-Holt BHalpha/BHbeta, Ricker, etc.
+  - growth / length-weight / age-at-maturity / max-age coefficients
+  targets:
+  - whole_domain_biomass
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

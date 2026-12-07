@@ -1,0 +1,91 @@
+schema: kimem-profile-0.1
+model: GHRSST-MUR
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/ghrsst_mur_processor.py
+  stage: null
+  function: forcing_prep
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: ghrsst_mur_full_resolution_is_one_gigabyte_per_day
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: ghrsst_mur_analysed_sst_british_spelling
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ghrsst_mur_kelvin_vs_celsius_units_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ghrsst_mur_increasing_latitude_axis
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ghrsst_mur_lon_neg180_pos180_not_0_360
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: ghrsst_mur_sea_ice_fraction_mask_for_open_ocean_stats
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: ghrsst_mur_native_bz2_decompression_required
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: ghrsst_mur_opendap_dns_blocked_use_erddap_fallback
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ghrsst_mur_local_tls_proxy_breaks_erddap
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: ghrsst_mur_erddap_413_payload_too_large
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ghrsst_mur_response_html_not_netcdf
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

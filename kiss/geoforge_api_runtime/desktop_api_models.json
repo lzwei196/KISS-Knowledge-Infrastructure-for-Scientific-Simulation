@@ -1,0 +1,135 @@
+{
+  "_about": "Portable OpenAI-compatible model catalog for GeoForge Desktop & standalone API agents. Resolves API keys from user settings first, then standard environment variables (env_key). No server-specific file paths.",
+  "models": {
+    "deepseek-chat": {
+      "label": "DeepSeek Chat (Official)",
+      "base_url": "https://api.deepseek.com/chat/completions",
+      "model": "deepseek-chat",
+      "env_key": "DEEPSEEK_API_KEY",
+      "key_url": "https://platform.deepseek.com/api_keys",
+      "extra_body": {},
+      "helper_extra_body": {},
+      "timeout_s": 300
+    },
+    "deepseek-reasoner": {
+      "label": "DeepSeek Reasoner (Official)",
+      "base_url": "https://api.deepseek.com/chat/completions",
+      "model": "deepseek-reasoner",
+      "env_key": "DEEPSEEK_API_KEY",
+      "key_url": "https://platform.deepseek.com/api_keys",
+      "extra_body": {},
+      "helper_extra_body": {},
+      "timeout_s": 900
+    },
+    "qwen3.8-27b": {
+      "label": "Qwen3.8 27B (Bailian, thinking on)",
+      "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
+      "model": "qwen3.8-27b",
+      "env_key": "DASHSCOPE_API_KEY",
+      "key_url": "https://bailian.console.aliyun.com/?apiKey=1",
+      "extra_body": {"enable_thinking": true},
+      "helper_extra_body": {"enable_thinking": false},
+      "timeout_s": 900
+    },
+    "qwen3.8-flash": {
+      "label": "Qwen3.8 Flash (Bailian)",
+      "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
+      "model": "qwen3.8-flash",
+      "env_key": "DASHSCOPE_API_KEY",
+      "key_url": "https://bailian.console.aliyun.com/?apiKey=1",
+      "extra_body": {"enable_thinking": false},
+      "helper_extra_body": {"enable_thinking": false},
+      "timeout_s": 900
+    },
+    "qwen3.8-max": {
+      "label": "Qwen3.8 Max (Bailian, thinking on)",
+      "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
+      "model": "qwen3.8-max",
+      "env_key": "DASHSCOPE_API_KEY",
+      "key_url": "https://bailian.console.aliyun.com/?apiKey=1",
+      "extra_body": {"enable_thinking": true},
+      "helper_extra_body": {"enable_thinking": false},
+      "timeout_s": 900
+    },
+    "qwen3.7-plus": {
+      "label": "Qwen3.7 Plus (Bailian)",
+      "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
+      "model": "qwen3.7-plus",
+      "env_key": "DASHSCOPE_API_KEY",
+      "key_url": "https://bailian.console.aliyun.com/?apiKey=1",
+      "extra_body": {"enable_thinking": false},
+      "helper_extra_body": {"enable_thinking": false},
+      "timeout_s": 900
+    },
+    "kimi-k3.1-pro": {
+      "label": "Kimi K3.1 Pro (Bailian)",
+      "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
+      "model": "kimi-k3.1-pro",
+      "env_key": "DASHSCOPE_API_KEY",
+      "key_url": "https://bailian.console.aliyun.com/?apiKey=1",
+      "extra_body": {},
+      "helper_extra_body": {},
+      "timeout_s": 900
+    },
+    "glm-5.3": {
+      "label": "GLM-5.3 (Bailian)",
+      "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
+      "model": "glm-5.3",
+      "env_key": "DASHSCOPE_API_KEY",
+      "key_url": "https://bailian.console.aliyun.com/?apiKey=1",
+      "extra_body": {},
+      "helper_extra_body": {},
+      "timeout_s": 900
+    },
+    "deepseek-v4-pro": {
+      "label": "DeepSeek V4 Pro (Bailian)",
+      "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
+      "model": "deepseek-v4-pro",
+      "env_key": "DASHSCOPE_API_KEY",
+      "key_url": "https://bailian.console.aliyun.com/?apiKey=1",
+      "extra_body": {},
+      "helper_extra_body": {},
+      "timeout_s": 900
+    },
+    "doubao-seed-2.1-pro": {
+      "label": "Doubao Seed 2.1 Pro (Volcengine Ark)",
+      "base_url": "https://ark.cn-beijing.volces.com/api/v3/chat/completions",
+      "model": "doubao-seed-2-1-pro-260628",
+      "env_key": "ARK_API_KEY",
+      "key_url": "https://console.volcengine.com/ark/region:ark+cn-beijing/apiKey",
+      "extra_body": {},
+      "helper_extra_body": {},
+      "timeout_s": 900
+    },
+    "hunyuan-turbos": {
+      "label": "Hunyuan TurboS (Tencent)",
+      "base_url": "https://api.hunyuan.cloud.tencent.com/v1/chat/completions",
+      "model": "hunyuan-turbos-latest",
+      "env_key": "HUNYUAN_API_KEY",
+      "key_url": "https://console.cloud.tencent.com/hunyuan/api-key",
+      "extra_body": {},
+      "helper_extra_body": {},
+      "timeout_s": 900
+    },
+    "kimi-k3.1-pro-moonshot": {
+      "label": "Kimi K3.1 Pro (Moonshot)",
+      "base_url": "https://api.moonshot.cn/v1/chat/completions",
+      "model": "kimi-k3.1-pro",
+      "env_key": "MOONSHOT_API_KEY",
+      "key_url": "https://platform.moonshot.cn/console/api-keys",
+      "extra_body": {},
+      "helper_extra_body": {},
+      "timeout_s": 900
+    },
+    "glm-5.3-zhipu": {
+      "label": "GLM-5.3 (Zhipu)",
+      "base_url": "https://open.bigmodel.cn/api/paas/v4/chat/completions",
+      "model": "glm-5.3",
+      "env_key": "ZHIPUAI_API_KEY",
+      "key_url": "https://bigmodel.cn/usercenter/proj-mgmt/apikeys",
+      "extra_body": {},
+      "helper_extra_body": {},
+      "timeout_s": 900
+    }
+  }
+}

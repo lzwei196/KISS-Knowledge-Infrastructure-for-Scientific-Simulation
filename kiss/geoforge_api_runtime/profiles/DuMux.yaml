@@ -1,0 +1,386 @@
+schema: kimem-profile-0.1
+model: DuMux
+ki_dir: <server-root>
+stages:
+- s1_grid_domain_setup
+- s2_forcing_recharge
+- s3_soil_parameters
+- s4_build_execution
+- s5_output_parsing
+operators:
+- path: tools/convert_forcing_to_dumux.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_soil_to_dumux.py
+  stage: null
+  function: unit_conversion
+- path: tools/parse_dumux_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_dumux.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: Recharge / top boundary flux
+  aliases: []
+  label: Recharge / top boundary flux
+  unit: kg/(m2*s)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: 'Sign convention: positive = outward (leaving domain); recharge/inflow must be NEGATIVE. Mass flux, not
+    a volumetric mm/day rate (R[kg/m2/s] = R[mm/day]/86400).'
+  source_kind: user_provided
+- name: Intrinsic permeability K
+  aliases: []
+  label: Intrinsic permeability K
+  unit: m2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Intrinsic permeability in m2, NOT hydraulic conductivity K_h [m/s] or darcy. Typical aquifer range 1e-15
+    to 1e-8 m2. Must be > 0.
+  source_kind: dataset_lookup
+- name: Porosity phi
+  aliases: []
+  label: Porosity phi
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Pore volume fraction in [0,1]; must be > 0 (zero porosity yields NaN / solver crash). Typical 0.01-0.60.
+  source_kind: dataset_lookup
+- name: capillary pressure scale
+  aliases: []
+  label: capillary pressure scale
+  unit: 1/Pa
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: In 1/Pa, NOT 1/cm H2O (alpha_Pa = alpha_cm/98.0665). Applies to variably-saturated / multi-phase models,
+    not 1p saturated flow.
+  source_kind: dataset_lookup
+- name: pore-geometry index
+  aliases: []
+  label: pore-geometry index
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Must be > 1 for a well-defined capillary law (n<=1 makes pc(Sw) undefined / NaN).
+  source_kind: dataset_lookup
+- name: Residual water saturation Swr
+  aliases: []
+  label: Residual water saturation Swr
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: Dispersivity
+  aliases: []
+  label: Dispersivity
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Used by tracer/compositional transport, not by the flow-only models.
+  source_kind: calibrated
+- name: Molecular diffusion coefficient
+  aliases: []
+  label: Molecular diffusion coefficient
+  unit: m2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Consumed by compositional and tracer transport (FicksLaw).
+  source_kind: default
+- name: MaxRelativeShift, TargetSteps, MaxSteps, MaxTimeStepDivisions
+  aliases: []
+  label: MaxRelativeShift, TargetSteps, MaxSteps, MaxTimeStepDivisions
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: By default convergence is judged on relative shift only (EnableResidualCriterion false); residual may not
+    be small even when Newton reports converged.
+  source_kind: default
+- name: Initial primary-variable solution
+  aliases: []
+  label: Initial primary-variable solution
+  unit: model-dependent (Pa for pressure, - for saturation)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Restart requires the EXACT same grid (same cells, same ordering); changing resolution silently corrupts
+    the restart. Should be consistent (e.g. hydrostatic) with the Dirichlet BCs to avoid first-step Newton failure.
+  source_kind: user_provided
+- name: fixed pressure / head
+  aliases: []
+  label: fixed pressure / head
+  unit: Pa (absolute)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Absolute pressure, NOT gauge; surface p ~ 101325 Pa. Gauge use shifts head ~10.3 m.
+  source_kind: user_provided
+- name: Dirichlet vs Neumann per segment
+  aliases: []
+  label: Dirichlet vs Neumann per segment
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: e.g. pumping wells
+  aliases: []
+  label: e.g. pumping wells
+  unit: kg/(m3*s)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Problem.EnableGravity
+  aliases: []
+  label: Problem.EnableGravity
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: 'Structural switch: set false for plan-view 2D, true for vertical cross-sections. Read without an in-code
+    default at the TPFA Darcy site; an unset value relies on a property-level default and can silently drop the
+    gravity term.'
+  source_kind: user_provided
+- name: extent, cells, refinement, grid file
+  aliases: []
+  label: extent, cells, refinement, grid file
+  unit: m / count
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Coordinates in meters. Gmsh meshes must be MSH version 2.
+  source_kind: user_provided
+- name: TEnd, DtInitial, MaxTimeStepSize
+  aliases: []
+  label: TEnd, DtInitial, MaxTimeStepSize
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: All in seconds (1 day = 86400 s, 1 year = 31536000 s). DtInitial ~1% of TEnd is a safe start; a large initial
+    dt causes Newton failure.
+  source_kind: user_provided
+- name: pressure
+  aliases: []
+  label: pressure
+  unit: Pa
+  role: output
+  file: VTK (.vtu per step, .pvd time-series index)
+  metric: pbias
+  rank: 1
+- name: velocity
+  aliases: []
+  label: velocity
+  unit: m/s
+  role: output
+  file: VTK (.vtu) when AddVelocity enabled
+  metric: pbias
+  rank: 2
+- name: saturation
+  aliases: []
+  label: saturation
+  unit: '-'
+  role: output
+  file: VTK (.vtu / .pvd)
+  metric: nse
+  rank: 3
+- name: tracer concentration / mass fraction
+  aliases: []
+  label: tracer concentration / mass fraction
+  unit: mol/m3 (concentration) or - (mass/mole fraction)
+  role: output
+  file: VTK (.vtu / .pvd)
+  metric: nse
+  rank: 4
+- name: derived flux
+  aliases: []
+  label: derived flux
+  unit: m3/s
+  role: output
+  file: post-processed from VTK flux fields (not a native VTK field)
+  metric: nse
+  rank: 5
+decision_handles:
+  FORCING_SOURCE:
+  - Recharge / top boundary flux
+  PARAMETER_SELECTION:
+  - Dispersivity
+  - Intrinsic permeability K
+  - MaxRelativeShift, TargetSteps, MaxSteps, MaxTimeStepDivisions
+  - Molecular diffusion coefficient
+  - Porosity phi
+  - Residual water saturation Swr
+  - capillary pressure scale
+  - pore-geometry index
+  BOUNDARY_CONDITIONS:
+  - Dirichlet vs Neumann per segment
+  - Initial primary-variable solution
+  - TEnd, DtInitial, MaxTimeStepSize
+  - e.g. pumping wells
+  - fixed pressure / head
+  PHYSICS_OPTIONS:
+  - Problem.EnableGravity
+  SPATIAL_DOMAIN:
+  - extent, cells, refinement, grid file
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s3_soil_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Newton convergence failed|NaN
+  severity: critical
+- id: dt_002
+  stage: s2_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_003
+  stage: s2_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_004
+  stage: s3_soil_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_005
+  stage: s3_soil_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_006
+  stage: s1_grid
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_007
+  stage: s4_execution
+  failure_domain: time_configuration
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_008
+  stage: s4_execution
+  failure_domain: solver
+  root_cause: NUMERICAL
+  regex: Newton.*convergence.*fail
+  severity: explicit
+- id: dt_009
+  stage: s4_execution
+  failure_domain: solver
+  root_cause: NUMERICAL
+  regex: dt = [0-9.e-]*[0-9]
+  severity: silent
+- id: dt_010
+  stage: s4_execution
+  failure_domain: solver
+  root_cause: NUMERICAL
+  regex: ISTL.*not converge|AMG.*fail
+  severity: explicit
+- id: dt_011
+  stage: s1_grid
+  failure_domain: grid
+  root_cause: IO_FORMAT
+  regex: DGFException|Error reading grid
+  severity: explicit
+- id: dt_012
+  stage: s1_grid
+  failure_domain: grid
+  root_cause: CONFIGURATION
+  regex: ''
+  severity: silent
+- id: dt_013
+  stage: s5_output
+  failure_domain: output
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_014
+  stage: s5_output
+  failure_domain: output
+  root_cause: CONFIGURATION
+  regex: velocity.*not found
+  severity: silent
+- id: dt_015
+  stage: s4_build
+  failure_domain: build
+  root_cause: BUILD
+  regex: Could NOT find dune
+  severity: explicit
+- id: dt_016
+  stage: s4_build
+  failure_domain: build
+  root_cause: SPATIAL
+  regex: concepts|ranges|requires|C\+\+20
+  severity: explicit
+- id: dt_017
+  stage: s4_execution
+  failure_domain: parameter
+  root_cause: IO_FORMAT
+  regex: Key.*not found.*parameter tree
+  severity: explicit
+- id: dt_018
+  stage: s4_execution
+  failure_domain: parameter
+  root_cause: NUMERICAL
+  regex: NaN|nan|inf
+  severity: critical
+- id: dt_019
+  stage: s6_validation
+  failure_domain: validation
+  root_cause: BUILD
+  regex: NSE < -1 | RMSE > 100 m | obs range includes negative head values
+  severity: silent
+- id: dt_020
+  stage: s0_config
+  failure_domain: validation
+  root_cause: OTHER
+  regex: NSE < 0 | sim range << obs range
+  severity: silent
+- id: dt_021
+  stage: s0_config
+  failure_domain: validation
+  root_cause: RUNTIME
+  regex: NSE << 0 with E-W flow but obs head gradient is N-S
+  severity: silent
+- id: dt_022
+  stage: s0_config
+  failure_domain: validation
+  root_cause: OTHER
+  regex: RMSE > 100m | r < 0.1 | Fan WTD obs includes negative values
+  severity: critical
+calibration:
+  params:
+  - Dispersivity
+  targets:
+  - pressure
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

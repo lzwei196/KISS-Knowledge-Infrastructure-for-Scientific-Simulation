@@ -1,0 +1,527 @@
+schema: kimem-profile-0.1
+model: CROCO
+ki_dir: <server-root>
+stages:
+- s1_preflight
+- s2_configure_soliton
+- s3_build_soliton
+- s4_run_soliton
+- s5_diagnose_validate
+- s6_postprocess_outputs
+operators:
+- path: tools/build_soliton.py
+  stage: null
+  function: forcing_prep
+- path: tools/diagnose_soliton.py
+  stage: null
+  function: output_processing
+- path: tools/run_soliton.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: sustr, svstr
+  aliases: []
+  label: sustr, svstr
+  unit: N/m^2 (stress) or native atmospheric-state units
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Without BULK_FLUX the model expects pre-computed MKS surface stress; with BULK_FLUX the internal COARE3/Fairall
+    (2003) bulk algorithm derives stress from wind/air-temperature/humidity. CROCO does not auto-convert units.
+  source_kind: forcing
+- name: shflux, swrad
+  aliases: []
+  label: shflux, swrad
+  unit: W/m^2 (positive into ocean)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives the temperature/salinity surface boundary condition; converted to a tendency with the hardcoded seawater
+    Cp = 3985 J/kg/degC.
+  source_kind: forcing
+- name: SSH
+  aliases: []
+  label: Lateral open-boundary forcing
+  unit: m/s, m, degC, PSU, W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Injected at the open boundaries by the OBC scheme. MUST be MKS; CROCO does NOT auto-convert — cgs/MKS confusion
+    silently scales boundary currents.
+  source_kind: forcing
+- name: Tidal forcing
+  aliases: []
+  label: Tidal forcing
+  unit: m (elevation), m/s (tidal currents)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Applied at open boundaries (clm_tides).
+  source_kind: forcing
+- name: River runoff
+  aliases: []
+  label: River runoff
+  unit: m^3/s (and tracer concentration)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: Hs, Tp, Dir
+  aliases: []
+  label: Hs, Tp, Dir
+  unit: m, s, deg
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives wave–current interaction; only active when wave forcing/coupling is enabled.
+  source_kind: forcing
+- name: Bathymetry h
+  aliases: []
+  label: Bathymetry h
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Topographic smoothing strongly affects spurious diapycnal mixing over steep slopes.
+  source_kind: dataset_lookup
+- name: theta_s, theta_b, Tcline
+  aliases: []
+  label: theta_s, theta_b, Tcline
+  unit: dimensionless / m (Tcline)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: With NEW_S_COORD (Shchepetkin 2010) vs OLD_S_COORD (Song & Haidvogel 1994), these set the terrain-following
+    level distribution and resolved boundary-layer depth.
+  source_kind: calibrated
+- name: VISC2
+  aliases:
+  - VISC4
+  label: Lateral viscosity
+  unit: m^2/s, m^4/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: TNU2
+  aliases:
+  - TNU4
+  label: Tracer diffusivity
+  unit: m^2/s, m^4/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: z0, linear/quadratic drag
+  aliases: []
+  label: z0, linear/quadratic drag
+  unit: m (z0), dimensionless (drag)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: LLm0 xi, MMm0 eta, N vertical levels
+  aliases: []
+  label: LLm0 xi, MMm0 eta, N vertical levels
+  unit: count
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: Initial 3-D temperature, salinity, velocity and free-surface fields
+  aliases: []
+  label: Initial 3-D temperature, salinity, velocity and free-surface fields
+  unit: degC, PSU, m/s, m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: KPP
+  aliases:
+  - GLS
+  - BVF
+  label: Vertical mixing scheme selection
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Materially changes boundary-layer / mixed-layer structure.
+  source_kind: user_provided
+- name: Vertical coordinate stretching formulation
+  aliases: []
+  label: Vertical coordinate stretching formulation
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: hydrostatic Boussinesq vs non-hydrostatic NBQ
+  aliases: []
+  label: hydrostatic Boussinesq vs non-hydrostatic NBQ
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: NBQ carries a much stricter (sound-wave) CFL limit than the hydrostatic gravity-wave step.
+  source_kind: user_provided
+- name: 3-D baroclinic SOLVE3D vs 2-D barotropic
+  aliases: []
+  label: 3-D baroclinic SOLVE3D vs 2-D barotropic
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: internal bulk flux vs prescribed flux
+  aliases: []
+  label: internal bulk flux vs prescribed flux
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: C4
+  aliases: []
+  label: Tracer advection scheme choice
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: radiation / nudging / sponge; EW_PERIODIC for idealised cases
+  aliases: []
+  label: radiation / nudging / sponge; EW_PERIODIC for idealised cases
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: NDTFAST
+  aliases: []
+  label: Barotropic sub-stepping count
+  unit: count
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: AGRIF
+  aliases: []
+  label: 1-way/2-way, child window imin/imax/jmin/jmax, refine_factor
+  unit: indices / integer factor (2–5)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: BBL
+  aliases: []
+  label: linear / quadratic / logarithmic z0; BSTRESS_FAST
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: zeta
+  aliases: []
+  label: zeta
+  unit: m
+  role: output
+  file: <config>_his.nc / <config>_avg.nc
+  metric: null
+  rank: 1
+- name: temp
+  aliases: []
+  label: temp
+  unit: degC
+  role: output
+  file: <config>_his.nc / <config>_avg.nc
+  metric: null
+  rank: 2
+- name: salt
+  aliases: []
+  label: salt
+  unit: PSU
+  role: output
+  file: <config>_his.nc / <config>_avg.nc
+  metric: null
+  rank: 3
+- name: u
+  aliases: []
+  label: u
+  unit: m/s
+  role: output
+  file: <config>_his.nc / <config>_avg.nc
+  metric: null
+  rank: 4
+- name: TOTAL_ENRG
+  aliases: []
+  label: TOTAL_ENRG
+  unit: model units (nondimensional for SOLITON)
+  role: output
+  file: stdout per-step diagnostics (with NET_VOLUME)
+  metric: null
+  rank: null
+decision_handles:
+  UNIT_SYSTEM:
+  - SSH
+  - shflux, swrad
+  - sustr, svstr
+  FORCING_SOURCE:
+  - Hs, Tp, Dir
+  - River runoff
+  - SSH
+  - Tidal forcing
+  - shflux, swrad
+  - sustr, svstr
+  PARAMETER_SELECTION:
+  - Bathymetry h
+  - LLm0 xi, MMm0 eta, N vertical levels
+  - TNU2
+  - TNU4
+  - VISC2
+  - VISC4
+  - theta_s, theta_b, Tcline
+  - z0, linear/quadratic drag
+  BOUNDARY_CONDITIONS:
+  - 3-D baroclinic SOLVE3D vs 2-D barotropic
+  - AGRIF
+  - Initial 3-D temperature, salinity, velocity and free-surface fields
+  - NDTFAST
+  - Vertical coordinate stretching formulation
+  - hydrostatic Boussinesq vs non-hydrostatic NBQ
+  - internal bulk flux vs prescribed flux
+  PHYSICS_OPTIONS:
+  - BBL
+  - BVF
+  - C4
+  - GLS
+  - KPP
+  - radiation / nudging / sponge; EW_PERIODIC for idealised cases
+dependencies:
+  SGS: []
+  NBQ: []
+  SST: []
+failure_patterns:
+- id: dt_001
+  stage: s2_build
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s2_build
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s2_build
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_004
+  stage: s2_build
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_005
+  stage: s2_build
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_006
+  stage: s3_execution
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_007
+  stage: s3_execution
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_008
+  stage: s4_diagnostics
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_009
+  stage: s4_diagnostics
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_010
+  stage: s5_validation
+  failure_domain: validation
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s5_validation
+  failure_domain: validation
+  root_cause: CONFIGURATION
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s6_postprocessing
+  failure_domain: grid_coupling
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_016
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: s3_parameterization
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: silent
+- id: dt_019
+  stage: s3_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: null
+  severity: fatal
+- id: dt_020
+  stage: s3_execution
+  failure_domain: grid_coupling
+  root_cause: NUMERICAL
+  regex: null
+  severity: silent
+- id: jobcomp_src_relpath
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: high
+- id: cppdefs_two_keys_active
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: high
+- id: agrif_partial_compile
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: medium
+- id: netcdf_fortran_missing
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: high
+- id: mpi_compile_without_mpif90
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: high
+- id: cgrid_indexing_offset
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: medium
+- id: sigma_stretching_choice
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: medium
+- id: agrif_user_in_misspelled
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: medium
+- id: obc_units_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: high
+- id: bulk_flux_off_trap
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: high
+- id: netcdf_ref_byte_diff
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: low
+- id: soliton_energy_drift_excessive
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: medium
+- id: nbq_nonhydrostatic_dt_too_large
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: high
+- id: restored_213026_00
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+calibration:
+  params:
+  - theta_s, theta_b, Tcline
+  - VISC2
+  - TNU2
+  - z0, linear/quadratic drag
+  targets:
+  - zeta
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

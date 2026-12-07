@@ -1,0 +1,427 @@
+schema: kimem-profile-0.1
+model: Elmer-Ice
+ki_dir: <server-root>
+stages:
+- s1_geometry_preparation
+- s2_mesh_generation
+- s3_forcing_preparation
+- s4_sif_configuration
+- s5_execution
+- s7_postprocessing
+- s8_validation
+operators:
+- path: tools/convert_forcing.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_geometry.py
+  stage: null
+  function: spatial_processing
+- path: tools/generate_sif.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_vtu_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_elmerice.py
+  stage: null
+  function: spatial_processing
+tracked_vars:
+- name: SMB
+  aliases: []
+  label: Surface Mass Balance
+  unit: m/a ice equivalent (positive = accumulation, negative = ablation)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Sign convention is positive=accumulation; ablation must be negative or the ice grows everywhere with no
+    ablation zone.
+  source_kind: forcing
+- name: Surface Temperature
+  aliases: []
+  label: Surface Temperature
+  unit: deg C (SIF boundary condition); Kelvin internally for Arrhenius rate factor
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: SIF boundary conditions are specified in Celsius while the Arrhenius viscosity law uses Kelvin; consistent
+    reference temperature required.
+  source_kind: forcing
+- name: Basal / sub-shelf Melt Rate
+  aliases: []
+  label: Basal / sub-shelf Melt Rate
+  unit: m/a ice equivalent (positive = melting)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: GHF
+  aliases: []
+  label: Geothermal Heat Flux
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: beta / Slip Coefficient
+  aliases: []
+  label: beta / Slip Coefficient
+  unit: depends on friction law (Linear Pa·s/m; Weertman Pa·(m/a)^(-1/n); regularized-Coulomb dimensionless ~0.1-0.5)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Friction-law string maps to internal codes (LINEAR=1, WEERTMAN=2, REG_COULOMB_GAG=3, REG_COULOMB_JOU=4,
+    BUDD=5); Weertman with exponent m=1 silently collapses to linear.
+  source_kind: calibrated
+- name: Glen's flow-law exponent n
+  aliases: []
+  label: Glen's flow-law exponent n
+  unit: dimensionless (typically n=3)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Glen's flow-law rate factor A
+  aliases: []
+  label: Glen's flow-law rate factor A
+  unit: Pa^-3 s^-1 (range ~1e-25 to 1e-16)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Ice density
+  aliases: []
+  label: Ice density
+  unit: kg/m3 (≈910; internal MPa-m-a value differs)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: Seawater density
+  aliases: []
+  label: Seawater density
+  unit: kg/m3 (≈1025; internal MPa-m-a fallback 1.03225e-18)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: beta_clapeyron
+  aliases: []
+  label: beta_clapeyron
+  unit: K/Pa (9.8e-8 air-free; 7.42e-8 air-saturated)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: Critical Shear Rate
+  aliases: []
+  label: Critical Shear Rate
+  unit: s^-1 (typical 1e-10 to 1e-8)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: sheet conductivity, bedrock bump height
+  aliases: []
+  label: sheet conductivity, bedrock bump height
+  unit: sheet conductivity ~0.001-0.05; bump height 0.01-1.0 m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Zb, bedrock
+  aliases: []
+  label: Zb, bedrock
+  unit: m (meters above sea level)
+  role: input
+  group: initial_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: dataset_lookup
+- name: Zs
+  aliases: []
+  label: Zs
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: dataset_lookup
+- name: H
+  aliases: []
+  label: H
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: dataset_lookup
+- name: Englacial temperature / enthalpy field
+  aliases: []
+  label: Englacial temperature / enthalpy field
+  unit: deg C / J kg^-1
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: dataset_lookup
+- name: Ice mask / grounded mask
+  aliases: []
+  label: Ice mask / grounded mask
+  unit: binary / (-1,0,+1)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: dataset_lookup
+- name: Coordinate system selection
+  aliases: []
+  label: Coordinate system selection
+  unit: —
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Friction law selection
+  aliases: []
+  label: Friction law selection
+  unit: —
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: SSA
+  aliases:
+  - SIA
+  label: Flow approximation selection
+  unit: —
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Timestep size and intervals
+  aliases: []
+  label: Timestep size and intervals
+  unit: s (1 year = 31556926 s)
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: Lateral / fjord-wall and ocean-pressure boundary conditions
+  aliases: []
+  label: Lateral / fjord-wall and ocean-pressure boundary conditions
+  unit: Pa / geometry
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: SSAVelocity
+  aliases: []
+  label: SSAVelocity
+  unit: m/a
+  role: output
+  file: results*.vtu
+  metric: csi
+  rank: 1
+- name: H
+  aliases: []
+  label: H
+  unit: m
+  role: output
+  file: results*.vtu
+  metric: csi
+  rank: 2
+- name: DHDT
+  aliases: []
+  label: DHDT
+  unit: m/a
+  role: output
+  file: results*.vtu
+  metric: csi
+  rank: 3
+- name: Zs
+  aliases: []
+  label: Zs
+  unit: m
+  role: output
+  file: results*.vtu
+  metric: csi
+  rank: 5
+- name: GroundedMask
+  aliases: []
+  label: GroundedMask
+  unit: (-1,0,+1)
+  role: output
+  file: results*.vtu
+  metric: csi
+  rank: 6
+- name: Temperature
+  aliases: []
+  label: Temperature
+  unit: deg C
+  role: output
+  file: results*.vtu
+  metric: nse
+  rank: 4
+- name: Effective Pressure
+  aliases: []
+  label: Effective Pressure
+  unit: Pa
+  role: output
+  file: results*.vtu
+  metric: nse
+  rank: 7
+decision_handles:
+  FORCING_SOURCE:
+  - Basal / sub-shelf Melt Rate
+  - GHF
+  - SMB
+  - Surface Temperature
+  PARAMETER_SELECTION:
+  - Critical Shear Rate
+  - Glen's flow-law exponent n
+  - Glen's flow-law rate factor A
+  - Ice density
+  - Seawater density
+  - beta / Slip Coefficient
+  - beta_clapeyron
+  - sheet conductivity, bedrock bump height
+  SPATIAL_DOMAIN:
+  - Zb, bedrock
+  - Zs
+  BOUNDARY_CONDITIONS:
+  - Coordinate system selection
+  - Englacial temperature / enthalpy field
+  - Friction law selection
+  - H
+  - Ice mask / grounded mask
+  - Lateral / fjord-wall and ocean-pressure boundary conditions
+  - SIA
+  - SSA
+  TEMPORAL_CONFIG:
+  - Timestep size and intervals
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s3_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: velocity near zero
+  severity: silent
+- id: dt_002
+  stage: s4_sif
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: unrealistic velocity magnitude
+  severity: silent
+- id: dt_003
+  stage: s4_sif
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: grounding line in wrong location
+  severity: silent
+- id: dt_004
+  stage: s4_sif
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: temperature field looks correct but velocity is wrong
+  severity: silent
+- id: dt_005
+  stage: s4_sif
+  failure_domain: physics
+  root_cause: PARAMETER
+  regex: water content in cold ice
+  severity: silent
+- id: dt_006
+  stage: s4_sif
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ice velocity near zero or unrealistically fast
+  severity: silent
+- id: dt_007
+  stage: s2_mesh
+  failure_domain: configuration
+  root_cause: SPATIAL
+  regex: 'ERROR:: .*dimension'
+  severity: fatal
+- id: dt_008
+  stage: s1_geometry
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: very small velocity despite correct viscosity
+  severity: silent
+- id: dt_009
+  stage: s4_sif
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: no visible ice evolution after many timesteps
+  severity: silent
+- id: dt_010
+  stage: s2_mesh
+  failure_domain: numerical
+  root_cause: NUMERICAL
+  regex: Nonlinear.*not converged
+  severity: degraded
+- id: dt_011
+  stage: s5_execute
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: partitioning.*not found|mesh.*partition
+  severity: fatal
+- id: dt_012
+  stage: s4_sif
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: all velocities zero
+  severity: silent
+- id: dt_013
+  stage: s4_sif
+  failure_domain: numerical
+  root_cause: NUMERICAL
+  regex: NaN|nan|not a number
+  severity: fatal
+- id: dt_014
+  stage: s3_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: thickness increases monotonically
+  severity: silent
+- id: dt_015
+  stage: s7_postprocess
+  failure_domain: configuration
+  root_cause: INITIALIZATION
+  regex: only 1 VTU file|empty VTU
+  severity: degraded
+- id: dt_016
+  stage: s4_sif
+  failure_domain: physics
+  root_cause: OTHER
+  regex: negative thickness
+  severity: silent
+- id: dt_017
+  stage: s5_execute
+  failure_domain: numerical
+  root_cause: RUNTIME
+  regex: MUMPS.*memory|allocation.*failed|INFO\(1\)=-9
+  severity: fatal
+- id: dt_018
+  stage: s4_sif
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: DOFs.*error|dimension.*mismatch.*fabric
+  severity: fatal
+calibration:
+  params:
+  - beta / Slip Coefficient
+  - Glen's flow-law exponent n
+  - Glen's flow-law rate factor A
+  - sheet conductivity, bedrock bump height
+  targets:
+  - SSAVelocity
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

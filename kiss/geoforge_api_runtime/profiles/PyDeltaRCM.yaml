@@ -1,0 +1,604 @@
+schema: kimem-profile-0.1
+model: PyDeltaRCM
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_initialization
+- s2_water_routing
+- s3_sediment_routing
+- s4_subsidence_sealevel
+- s5_output_analysis
+operators:
+- path: tools/convert_parameters.py
+  stage: null
+  function: unit_conversion
+- path: tools/generate_yaml_config.py
+  stage: null
+  function: unit_conversion
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_pydeltarcm.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: Length
+  aliases: []
+  label: Length
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Domain length parallel to inlet; default 5000 m. Must be in meters (km gives 1000x-too-small domain).
+  source_kind: user_provided
+- name: Width
+  aliases: []
+  label: Width
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Domain width perpendicular to inlet; default 10000 m.
+  source_kind: user_provided
+- name: dx
+  aliases: []
+  label: dx
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Cell face length / grid resolution; default 50 m. Must satisfy 0 < dx < Length and dx < Width.
+  source_kind: user_provided
+- name: L0_meters
+  aliases: []
+  label: L0_meters
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Inlet channel length; default 150 m. Realized inlet length L0 (in cells) is silently capped at L//4.
+  source_kind: user_provided
+- name: N0_meters
+  aliases: []
+  label: N0_meters
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Inlet channel width; default 250 m. Realized N0 (cells) is floored at 3 and capped at W//4; N0_meters/dx
+    >= 3 required.
+  source_kind: user_provided
+- name: S0
+  aliases: []
+  label: S0
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Characteristic dimensionless topset slope; default 0.00015. Enters the stability coefficient gamma = g*S0*dx/u0^2.
+  source_kind: calibrated
+- name: u0
+  aliases: []
+  label: u0
+  unit: m/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Reference inlet velocity; default 1.0. Sets Qw0, gamma, and the velocity cap u_max = 2*u0.
+  source_kind: user_provided
+- name: h0
+  aliases: []
+  label: h0
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Reference inlet depth; default 5.0. Sets reference cell volume V0 = h0*dx^2 and dry_depth = min(0.1, 0.1*h0).
+  source_kind: user_provided
+- name: hb
+  aliases: []
+  label: hb
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Basin depth; default null => hb = h0.
+  source_kind: user_provided
+- name: C0_percent
+  aliases: []
+  label: C0_percent
+  unit: '%'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Inlet sediment concentration as volume percent; default 0.1. Internally C0 = C0_percent/100; authoring as
+    a fraction (0.001) makes supply 100x too low.
+  source_kind: user_provided
+- name: f_bedload
+  aliases: []
+  label: f_bedload
+  unit: fraction (0-1)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Fraction of sediment routed as sand/bedload; default 0.5. Natural deltas 0.2-0.7; 0 or 1 gives all-mud or
+    all-sand.
+  source_kind: user_provided
+- name: Np_water
+  aliases: []
+  label: Np_water
+  unit: count
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Number of water parcels routed per timestep; default 2000. Too low -> checkerboard/noisy free surface.
+  source_kind: user_provided
+- name: Np_sed
+  aliases: []
+  label: Np_sed
+  unit: count
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Number of sediment parcels per timestep; default 2000. Split f_bedload sand / (1-f_bedload) mud.
+  source_kind: user_provided
+- name: itermax
+  aliases: []
+  label: itermax
+  unit: count
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Water-routing iterations per timestep; default 3; >=3 for free-surface convergence.
+  source_kind: user_provided
+- name: theta_water
+  aliases: []
+  label: theta_water
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Depth-weighting exponent in routing weights (R_i = 1/h_i^theta); default 1.0. Higher concentrates flow into
+    deep channels.
+  source_kind: calibrated
+- name: coeff_theta_sand
+  aliases: []
+  label: coeff_theta_sand
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Multiplier on theta_water for sand routing; default 2.0.
+  source_kind: calibrated
+- name: coeff_theta_mud
+  aliases: []
+  label: coeff_theta_mud
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Multiplier on theta_water for mud routing; default 1.0.
+  source_kind: calibrated
+- name: beta
+  aliases: []
+  label: beta
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Exponent in sand transport capacity q_s_cap = q_s0 (u_loc/u0)^beta (Meyer-Peter & Muller 1948).
+  source_kind: calibrated
+- name: coeff_U_ero_sand
+  aliases: []
+  label: coeff_U_ero_sand
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Velocity-threshold coefficient (x u0) for sand erosion.
+  source_kind: calibrated
+- name: coeff_U_ero_mud
+  aliases: []
+  label: coeff_U_ero_mud
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Velocity-threshold coefficient (x u0) for mud erosion.
+  source_kind: calibrated
+- name: coeff_U_dep_mud
+  aliases: []
+  label: coeff_U_dep_mud
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Velocity-threshold coefficient (x u0) below which mud deposits.
+  source_kind: calibrated
+- name: alpha
+  aliases: []
+  label: alpha
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Topographic cross-stream diffusion coefficient (bank erodibility / cross-slope sediment flux).
+  source_kind: calibrated
+- name: sed_lag
+  aliases: []
+  label: sed_lag
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Lambda-style lag weighting on mud deposition.
+  source_kind: calibrated
+- name: Csmooth / omega_sfc / omega_flow / Nsmooth
+  aliases: []
+  label: Csmooth / omega_sfc / omega_flow / Nsmooth
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Free-surface smoothing and flow under-relaxation coefficients controlling stability of the reconstructed
+    stage and flow fields.
+  source_kind: calibrated
+- name: stepmax
+  aliases: []
+  label: stepmax
+  unit: cells
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Max parcel walk steps; when null defaults to 2*(L+W) cells.
+  source_kind: default
+- name: initial bed
+  aliases: []
+  label: initial bed
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial bed elevation built from S0 topset slope, h0, and basin geometry; not a user-supplied field.
+  source_kind: derived
+- name: H_SL
+  aliases: []
+  label: H_SL
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial sea-level elevation; default 0.0. Advances each timestep by SLR*dt.
+  source_kind: user_provided
+- name: seed
+  aliases: []
+  label: seed
+  unit: integer
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Random seed (numba RNG, not numpy). If unset a random seed is generated and always logged; required for
+    reproducible runs.
+  source_kind: user_provided
+- name: resume_checkpoint state
+  aliases: []
+  label: resume_checkpoint state
+  unit: '-'
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Optional restart: restores all grids, counters, H_SL, and RNG state from a prior checkpoint.'
+  source_kind: user_provided
+- name: SLR
+  aliases: []
+  label: SLR
+  unit: m/s (model time)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Sea-level-rise rate; default 0.0. Must be m/s of model time (convert mm/yr via /1000/(365.25*86400)*If);
+    realistic O(1e-12)-O(1e-9).
+  source_kind: user_provided
+- name: toggle_subsidence
+  aliases: []
+  label: toggle_subsidence
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Enables the radial subsidence sub-system; default false.
+  source_kind: user_provided
+- name: subsidence_rate
+  aliases: []
+  label: subsidence_rate
+  unit: m/s (model time)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Maximum subsidence rate; default 2e-9. Same unit pitfall as SLR (mm/yr vs m/s).
+  source_kind: user_provided
+- name: start_subsidence
+  aliases: []
+  label: start_subsidence
+  unit: s (model time)
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Model time at which subsidence begins; default 216000 s. Authoring in years starts subsidence immediately.
+  source_kind: user_provided
+- name: timesteps / target model time
+  aliases: []
+  label: timesteps / target model time
+  unit: count or s
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Run length; the run ends when elapsed model time >= requested time, so realized duration may exceed the
+    request.
+  source_kind: user_provided
+- name: save_dt
+  aliases: []
+  label: save_dt
+  unit: s (model time)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Output save interval in seconds of model time; default 86400 (=daily). save_dt=1 yields per-second frames.
+  source_kind: user_provided
+- name: save_<var>_grids flags
+  aliases: []
+  label: save_<var>_grids flags
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Select which fields are written; with none enabled the NetCDF has coordinates only.
+  source_kind: user_provided
+- name: eta
+  aliases: []
+  label: eta
+  unit: m
+  role: output
+  file: pyDeltaRCM_output.nc (save_eta_grids)
+  metric: csi
+  rank: 3
+- name: stage
+  aliases: []
+  label: stage
+  unit: m
+  role: output
+  file: pyDeltaRCM_output.nc (save_stage_grids)
+  metric: csi
+  rank: 2
+- name: depth
+  aliases: []
+  label: depth
+  unit: m
+  role: output
+  file: pyDeltaRCM_output.nc (save_depth_grids)
+  metric: csi
+  rank: 4
+- name: velocity
+  aliases: []
+  label: velocity
+  unit: m/s
+  role: output
+  file: pyDeltaRCM_output.nc (save_velocity_grids)
+  metric: csi
+  rank: 5
+- name: discharge
+  aliases: []
+  label: discharge
+  unit: m3/s
+  role: output
+  file: pyDeltaRCM_output.nc (save_discharge_grids)
+  metric: csi
+  rank: 1
+- name: sedflux
+  aliases: []
+  label: sedflux
+  unit: m3/s
+  role: output
+  file: pyDeltaRCM_output.nc (save_sedflux_grids)
+  metric: csi
+  rank: 6
+- name: sandfrac
+  aliases: []
+  label: sandfrac
+  unit: '-'
+  role: output
+  file: pyDeltaRCM_output.nc (save_sandfrac_grids)
+  metric: csi
+  rank: 7
+- name: strata_sand_frac
+  aliases: []
+  label: strata_sand_frac
+  unit: '-'
+  role: output
+  file: pyDeltaRCM_output.nc (stratigraphy) / reconstructed from eta + sandfrac
+  metric: csi
+  rank: 8
+decision_handles:
+  UNIT_SYSTEM:
+  - Length
+  - SLR
+  - subsidence_rate
+  PARAMETER_SELECTION:
+  - C0_percent
+  - Csmooth / omega_sfc / omega_flow / Nsmooth
+  - L0_meters
+  - Length
+  - N0_meters
+  - Np_sed
+  - Np_water
+  - S0
+  - Width
+  - alpha
+  - beta
+  - coeff_U_dep_mud
+  - coeff_U_ero_mud
+  - coeff_U_ero_sand
+  - coeff_theta_mud
+  - coeff_theta_sand
+  - dx
+  - f_bedload
+  - h0
+  - hb
+  - itermax
+  - sed_lag
+  - stepmax
+  - theta_water
+  - u0
+  BOUNDARY_CONDITIONS:
+  - H_SL
+  - SLR
+  - initial bed
+  - resume_checkpoint state
+  - save_<var>_grids flags
+  - save_dt
+  - seed
+  - subsidence_rate
+  PHYSICS_OPTIONS:
+  - toggle_subsidence
+  TEMPORAL_CONFIG:
+  - start_subsidence
+  - timesteps / target model time
+dependencies:
+  SLR: []
+  S0: []
+failure_patterns:
+- id: dt_001
+  stage: s0_configuration
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_002
+  stage: s0_configuration
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_003
+  stage: s0_configuration
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_004
+  stage: s0_configuration
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_005
+  stage: s0_configuration
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: MemoryError
+  severity: crash
+- id: dt_006
+  stage: s2_water_routing
+  failure_domain: numerical_stability
+  root_cause: NUMERICAL
+  regex: nan
+  severity: crash
+- id: dt_007
+  stage: s2_water_routing
+  failure_domain: numerical_stability
+  root_cause: NUMERICAL
+  regex: ''
+  severity: silent
+- id: dt_008
+  stage: s1_initialization
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: ValueError
+  severity: crash
+- id: dt_009
+  stage: s1_initialization
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: ValueError
+  severity: silent
+- id: dt_010
+  stage: s1_initialization
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: unused
+  severity: silent
+- id: dt_011
+  stage: s1_initialization
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: TypeError
+  severity: crash
+- id: dt_012
+  stage: s3_sediment_routing
+  failure_domain: model_behavior
+  root_cause: PARAMETER
+  regex: ''
+  severity: silent
+- id: dt_013
+  stage: s3_sediment_routing
+  failure_domain: model_behavior
+  root_cause: PARAMETER
+  regex: ''
+  severity: silent
+- id: dt_014
+  stage: s2_water_routing
+  failure_domain: model_behavior
+  root_cause: PARAMETER
+  regex: ''
+  severity: silent
+- id: dt_015
+  stage: s5_output
+  failure_domain: output
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_016
+  stage: s5_output
+  failure_domain: output
+  root_cause: OTHER
+  regex: RuntimeError
+  severity: crash
+- id: dt_017
+  stage: s1_initialization
+  failure_domain: output
+  root_cause: IO_FORMAT
+  regex: OSError
+  severity: crash
+- id: dt_018
+  stage: s0_configuration
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: Preprocessor-only keyword
+  severity: silent
+calibration:
+  params:
+  - S0
+  - theta_water
+  - coeff_theta_sand
+  - coeff_theta_mud
+  - beta
+  - coeff_U_ero_sand
+  - coeff_U_ero_mud
+  - coeff_U_dep_mud
+  - alpha
+  - sed_lag
+  - Csmooth / omega_sfc / omega_flow / Nsmooth
+  targets:
+  - discharge
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

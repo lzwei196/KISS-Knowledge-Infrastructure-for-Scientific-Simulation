@@ -1,0 +1,163 @@
+schema: kimem-profile-0.1
+model: ESMF
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_domain_grid_setup
+- s4_meteorological_forcing
+- s6_model_execution
+- s7_output_parsing
+- s8_regridding
+operators:
+- path: tools/convert_forcing_to_esmf.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_grid_to_esmf.py
+  stage: null
+  function: spatial_processing
+- path: tools/generate_regrid_weights.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_esmf_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_esmf_application.py
+  stage: null
+  function: forcing_prep
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s1_domain
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_002
+  stage: s1_domain
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_003
+  stage: s4_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s4_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_005
+  stage: s4_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: s4_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: s1_domain
+  failure_domain: grid_topology
+  root_cause: SPATIAL
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s1_domain
+  failure_domain: grid_topology
+  root_cause: SPATIAL
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s1_domain
+  failure_domain: grid_topology
+  root_cause: CONFIGURATION
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s1_domain
+  failure_domain: mask_convention
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s6_run
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: null
+  severity: fatal
+- id: dt_012
+  stage: s6_run
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: null
+  severity: fatal
+- id: dt_013
+  stage: s6_run
+  failure_domain: runtime
+  root_cause: PARAMETER
+  regex: null
+  severity: fatal
+- id: dt_014
+  stage: s4_forcing
+  failure_domain: io_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_015
+  stage: s7_postprocess
+  failure_domain: io_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_016
+  stage: s6_run
+  failure_domain: time_management
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: s0_config
+  failure_domain: build
+  root_cause: CONFIGURATION
+  regex: null
+  severity: fatal
+- id: dt_018
+  stage: s0_config
+  failure_domain: build
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_019
+  stage: s6_run
+  failure_domain: coupling
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_020
+  stage: s7_postprocess
+  failure_domain: coupling
+  root_cause: SPATIAL
+  regex: null
+  severity: silent
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

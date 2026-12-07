@@ -1,0 +1,262 @@
+schema: kimem-profile-0.1
+model: hydrocraft-xclim-2
+ki_dir: <server-root>
+stages:
+- s1_input_preparation
+- s2_data_quality
+- s3_derived_variables
+- s4_indicator_computation
+- s5_specialized_indices
+- s6_analysis_and_output
+operators:
+- path: tools/_xclim_common.py
+  stage: null
+  function: forcing_prep
+- path: tools/compute_agroclimatic.py
+  stage: null
+  function: forcing_prep
+- path: tools/compute_bioclim.py
+  stage: null
+  function: forcing_prep
+- path: tools/compute_fire_indices.py
+  stage: null
+  function: forcing_prep
+- path: tools/compute_indicator.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_variables.py
+  stage: null
+  function: forcing_prep
+- path: tools/ensemble_analysis.py
+  stage: null
+  function: forcing_prep
+- path: tools/frequency_analysis.py
+  stage: null
+  function: validation
+- path: tools/list_indicators.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/prepare_input_netcdf.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_dataflags.py
+  stage: null
+  function: forcing_prep
+- path: tools/spatial_analog.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: tas
+  aliases: []
+  label: tas
+  unit: null
+  role: input
+  group: forcing_variables
+  decision_category: PARAMETER_SELECTION
+- name: tasmin
+  aliases: []
+  label: tasmin
+  unit: null
+  role: input
+  group: forcing_variables
+  decision_category: PARAMETER_SELECTION
+- name: tasmax
+  aliases: []
+  label: tasmax
+  unit: null
+  role: input
+  group: forcing_variables
+  decision_category: PARAMETER_SELECTION
+- name: pr
+  aliases: []
+  label: pr
+  unit: null
+  role: input
+  group: forcing_variables
+  decision_category: PARAMETER_SELECTION
+- name: sfcWind
+  aliases: []
+  label: sfcWind
+  unit: null
+  role: input
+  group: forcing_variables
+  decision_category: PARAMETER_SELECTION
+- name: huss
+  aliases: []
+  label: huss
+  unit: null
+  role: input
+  group: forcing_variables
+  decision_category: PARAMETER_SELECTION
+- name: ps
+  aliases: []
+  label: ps
+  unit: null
+  role: input
+  group: forcing_variables
+  decision_category: PARAMETER_SELECTION
+- name: rsds
+  aliases: []
+  label: rsds
+  unit: null
+  role: input
+  group: forcing_variables
+  decision_category: PARAMETER_SELECTION
+- name: rlds
+  aliases: []
+  label: rlds
+  unit: null
+  role: input
+  group: forcing_variables
+  decision_category: PARAMETER_SELECTION
+decision_handles:
+  PARAMETER_SELECTION:
+  - huss
+  - pr
+  - ps
+  - rlds
+  - rsds
+  - sfcWind
+  - tas
+  - tasmax
+  - tasmin
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s0_config
+  failure_domain: environment
+  root_cause: RUNTIME
+  regex: 'ModuleNotFoundError: No module named ''xclim'''
+  severity: fatal
+- id: dt_002
+  stage: s4_indicators
+  failure_domain: environment
+  root_cause: BUILD
+  regex: No module named 'pooch'|'h5netcdf'|'netCDF4'
+  severity: fatal
+- id: dt_003
+  stage: s5_analysis
+  failure_domain: capability_scope
+  root_cause: BUILD
+  regex: 'module .* split into its own package: .xsdba.'
+  severity: degraded
+- id: dt_004
+  stage: s1_input_prep
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: units
+  severity: fatal
+- id: dt_005
+  stage: s1_input_prep
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_006
+  stage: s1_input_prep
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_007
+  stage: s4_indicators
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Cannot convert|DimensionalityError|incompatible
+  severity: fatal
+- id: dt_008
+  stage: s4_indicators
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_009
+  stage: s4_indicators
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: freq|offset|Invalid frequency
+  severity: fatal
+- id: dt_010
+  stage: s3_derived_vars
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_011
+  stage: s1_input_prep
+  failure_domain: data_format
+  root_cause: IO_FORMAT
+  regex: time|dimension .* not found
+  severity: fatal
+- id: dt_012
+  stage: s1_input_prep
+  failure_domain: data_format
+  root_cause: IO_FORMAT
+  regex: No CMFD data loaded
+  severity: fatal
+- id: dt_013
+  stage: s4_indicators
+  failure_domain: data_format
+  root_cause: IO_FORMAT
+  regex: MissingVariableError|was not found in the input dataset
+  severity: fatal
+- id: dt_014
+  stage: s2_data_qc
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: dataflags needs either
+  severity: fatal
+- id: dt_015
+  stage: s5_analysis
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: produced no finite values
+  severity: degraded
+- id: dt_016
+  stage: s5_analysis
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: needs >= 2 member
+  severity: fatal
+- id: dt_017
+  stage: s5_analysis
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: share no climate-index variables
+  severity: fatal
+- id: dt_018
+  stage: s4_indicators
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: ''
+  severity: degraded
+- id: dt_019
+  stage: s4_indicators
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: not in the xclim registry
+  severity: fatal
+- id: dt_020
+  stage: s4_indicators
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: UserWarning|cf_xarray|cfchecks
+  severity: cosmetic
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'inputs: from the manifest (no dag.yaml inputs)'
+- 'outputs: from the manifest (no dag.yaml outputs; no units)'
+- 'dependencies: no influence edges; stage order only'

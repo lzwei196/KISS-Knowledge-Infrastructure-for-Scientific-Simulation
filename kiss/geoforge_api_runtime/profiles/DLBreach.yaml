@@ -1,0 +1,633 @@
+schema: kimem-profile-0.1
+model: DLBreach
+ki_dir: <server-root>
+stages:
+- s1_installation
+- s2_dam_geometry
+- s3_reservoir_curve
+- s4_inflow
+- s5_breach_config
+- s6_execution
+- s7_output
+- s8_visualization
+operators:
+- path: tools/s1_installation/verify_dlbreach.py
+  stage: s1_installation
+  function: config_generation
+- path: tools/s2_dam_properties/create_dam_geometry.py
+  stage: s2_dam_geometry
+  function: parameter_estimation
+- path: tools/s3_reservoir_curve/create_reservoir_curve.py
+  stage: s3_reservoir_curve
+  function: parameter_estimation
+- path: tools/s4_inflow/convert_cama_to_inflow.py
+  stage: s4_inflow
+  function: output_processing
+- path: tools/s5_breach_config/assemble_input_file.py
+  stage: s5_breach_config
+  function: output_processing
+- path: tools/s5_breach_config/set_breach_parameters.py
+  stage: s5_breach_config
+  function: parameter_estimation
+- path: tools/s6_execution/run_dlbreach.py
+  stage: s6_execution
+  function: output_processing
+- path: tools/s7_output/extract_breach_results.py
+  stage: s7_output
+  function: output_processing
+- path: tools/s7_output/inject_breach_to_cama.py
+  stage: s7_output
+  function: output_processing
+- path: tools/s8_visualization/plot_breach_evolution.py
+  stage: s8_visualization
+  function: output_processing
+- path: tools/s8_visualization/plot_breach_hydrograph.py
+  stage: s8_visualization
+  function: output_processing
+tracked_vars:
+- name: inflow_hydrograph
+  aliases: []
+  label: inflow_hydrograph
+  unit: m3/s (discharge), time in hours
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Time column is in HOURS, whereas Time_Step/Simulation_Period are in SECONDS — mixed-unit convention that
+    silently corrupts breach timing if confused.
+  source_kind: forcing
+- name: upstream_water_level_time_series
+  aliases: []
+  label: upstream_water_level_time_series
+  unit: m above embankment base, time in hours
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional time-varying head/tailwater; levels are relative to embankment base, not geo-referenced elevation.
+  source_kind: forcing
+- name: wave_and_wind_forcing
+  aliases: []
+  label: wave_and_wind_forcing
+  unit: wave height (m), period (s), wind speed (m/s)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Only used in the coastal dike/barrier extension; drives wave-overtopping and wind setup/setdown contributions
+    to breach hydraulics.
+  source_kind: forcing
+- name: Embankment_Height
+  aliases: []
+  label: Embankment_Height
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Crest-to-base height (1-300 m valid), NOT geo-reference elevation.
+  source_kind: user_provided
+- name: Embankment_Crest_Width
+  aliases: []
+  label: Embankment_Crest_Width
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: Embankment_Upstream_Slope
+  aliases: []
+  label: Embankment_Upstream_Slope
+  unit: V/H ratio
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: V/H convention (vertical/horizontal); 1V:3H = 0.333. Authoring as H/V silently produces impossible geometry.
+  source_kind: user_provided
+- name: Embankment_Downstream_Slope
+  aliases: []
+  label: Embankment_Downstream_Slope
+  unit: V/H ratio
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: Embankment_Length
+  aliases: []
+  label: Embankment_Length
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Base length = maximum possible breach bottom width; caps lateral breach growth.
+  source_kind: user_provided
+- name: Sediment_Diameter_d50
+  aliases: []
+  label: Sediment_Diameter_d50
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Non-cohesive ~0.001 m; cohesive ~0.00003 m (representative floc diameter). Default 0.001 m.
+  source_kind: calibrated
+- name: Sediment_Specific_Gravity
+  aliases: []
+  label: Sediment_Specific_Gravity
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default 2.65 (quartz).
+  source_kind: default
+- name: Sediment_Porosity
+  aliases: []
+  label: Sediment_Porosity
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 0.30-0.45; default 0.35. Enter as decimal fraction, not percent.
+  source_kind: default
+- name: Sediment_Cohesion
+  aliases: []
+  label: Sediment_Cohesion
+  unit: Pa
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Used for slope-stability mass-wasting, not erosion rate.
+  source_kind: calibrated
+- name: Sediment_Internal_Friction
+  aliases: []
+  label: Sediment_Internal_Friction
+  unit: tan(phi)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: tan of friction angle, not degrees in the standalone card format. Governs side-slope stability.
+  source_kind: calibrated
+- name: Cohesive_Soil_Erosion_kd
+  aliases: []
+  label: Cohesive_Soil_Erosion_kd
+  unit: cm3/N-s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Cohesive erodibility; the single most sensitive parameter for cohesive embankments. Range 2.5-30; default
+    10.0.
+  source_kind: calibrated
+- name: Cohesive_Soil_Erosion_Tauc
+  aliases: []
+  label: Cohesive_Soil_Erosion_Tauc
+  unit: Pa
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Critical shear stress for erosion initiation; range 0.01-10, default 0.15.
+  source_kind: calibrated
+- name: Noncohesive_Sed_Adaptation_Lamda
+  aliases: []
+  label: Noncohesive_Sed_Adaptation_Lamda
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Non-equilibrium total-load adaptation length factor; field ~6.0, lab ~3.0.
+  source_kind: calibrated
+- name: Headcut_Ct
+  aliases: []
+  label: Headcut_Ct
+  unit: m^(-1/6) s^(-2/3)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Headcut erosion coefficient for cohesive overtopping (Overtopping_Mode=2); range 0.0025-0.0049.
+  source_kind: calibrated
+- name: Breach_Manning_n
+  aliases: []
+  label: Breach_Manning_n
+  unit: s/m^(1/3)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 0.010-0.060; default 0.025. Cohesive ~0.016; non-cohesive n = An*d50^(1/6).
+  source_kind: calibrated
+- name: Breach_Weir_Coefficient
+  aliases: []
+  label: Breach_Weir_Coefficient
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Broad-crested weir discharge coefficient for overtopping breach flow.
+  source_kind: calibrated
+- name: Piping_Coefficient
+  aliases: []
+  label: Piping_Coefficient
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Orifice efficiency factor for piping mode; default ~0.5.
+  source_kind: default
+- name: Reservoir_Elevation_Area_Volume
+  aliases: []
+  label: Reservoir_Elevation_Area_Volume
+  unit: m, m2, m3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Power-law exponent m~2 (range 1-3). Elevations above embankment base. MUST be SI (m3, m2); MCM/km2 makes
+    the reservoir ~1e6x too small.
+  source_kind: dataset_lookup
+- name: Initial_Up&Downstream_WSL
+  aliases: []
+  label: Initial_Up&Downstream_WSL
+  unit: m above embankment base
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Upstream level must exceed crest for overtopping to initiate; relative to base, not absolute elevation.
+  source_kind: user_provided
+- name: Initial_Overtopping_Breach
+  aliases: []
+  label: Initial_Overtopping_Breach
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Pilot breach depth (0.2-0.4 m from crest) and bottom width (1-5 m); used when Breach_Mode=1.
+  source_kind: user_provided
+- name: Initial_Piping_Breach
+  aliases: []
+  label: Initial_Piping_Breach
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial pipe depth-below-crest and pipe width (~0.2 m); pipe elevation must lie below upstream WSL or no
+    head drives flow. Used when Breach_Mode=2.
+  source_kind: user_provided
+- name: Breach_Mode
+  aliases: []
+  label: Breach_Mode
+  unit: integer flag
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects the failure mechanism.
+  source_kind: user_provided
+- name: Overtopping_Mode
+  aliases: []
+  label: Overtopping_Mode
+  unit: integer flag
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Mutually exclusive overtopping erosion mechanisms; only used when Breach_Mode=1.
+  source_kind: user_provided
+- name: Headcut_Formula
+  aliases: []
+  label: Headcut_Formula
+  unit: integer flag
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Breach_Location
+  aliases: []
+  label: Breach_Location
+  unit: integer flag
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Switches side-flow breach geometry (symmetric vs one-sided).
+  source_kind: user_provided
+- name: Breach_Side_Slope_Constant
+  aliases: []
+  label: Breach_Side_Slope_Constant
+  unit: V/H ratio
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Time_Step
+  aliases: []
+  label: Time_Step
+  unit: seconds
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Field 1-5 s, lab 0.1-1 s, very large dams start 0.1 s. Too large -> explicit-scheme instability.
+  source_kind: user_provided
+- name: Simulation_Period
+  aliases: []
+  label: Simulation_Period
+  unit: seconds
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Dam 21600-172800 s (6-48 h). Authoring hours-as-seconds truncates output to 1-2 lines.
+  source_kind: user_provided
+- name: Downstream_Channel_Flow_Out
+  aliases: []
+  label: Downstream_Channel_Flow_Out
+  unit: width (m), slope, Manning n
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Required for non-empty output; omission yields an empty output file.
+  source_kind: user_provided
+- name: breach_discharge
+  aliases: []
+  label: breach_discharge
+  unit: m3/s
+  role: output
+  file: casename.out (column 2)
+  metric: nse
+  rank: 1
+- name: breach_bottom_width
+  aliases: []
+  label: breach_bottom_width
+  unit: m
+  role: output
+  file: casename.out (column 7)
+  metric: nse
+  rank: 4
+- name: breach_top_width
+  aliases: []
+  label: breach_top_width
+  unit: m
+  role: output
+  file: casename.out (column 8)
+  metric: pbias
+  rank: 5
+- name: breach_bottom_elevation
+  aliases: []
+  label: breach_bottom_elevation
+  unit: m above base
+  role: output
+  file: casename.out (column 6)
+  metric: nse
+  rank: 6
+- name: reservoir_water_level
+  aliases: []
+  label: reservoir_water_level
+  unit: m above base
+  role: output
+  file: casename.out (column 4)
+  metric: nse
+  rank: 3
+- name: cumulative_breach_volume
+  aliases: []
+  label: cumulative_breach_volume
+  unit: m3
+  role: output
+  file: casename.out (column 11)
+  metric: pbias
+  rank: 7
+- name: time_to_peak_discharge
+  aliases: []
+  label: time_to_peak_discharge
+  unit: hours
+  role: output
+  file: casename.out (derived from column 1 at peak of column 2)
+  metric: day_bias
+  rank: 2
+decision_handles:
+  UNIT_SYSTEM:
+  - inflow_hydrograph
+  FORCING_SOURCE:
+  - inflow_hydrograph
+  - upstream_water_level_time_series
+  - wave_and_wind_forcing
+  PARAMETER_SELECTION:
+  - Breach_Manning_n
+  - Breach_Weir_Coefficient
+  - Cohesive_Soil_Erosion_Tauc
+  - Cohesive_Soil_Erosion_kd
+  - Embankment_Crest_Width
+  - Embankment_Downstream_Slope
+  - Embankment_Height
+  - Embankment_Length
+  - Embankment_Upstream_Slope
+  - Headcut_Ct
+  - Noncohesive_Sed_Adaptation_Lamda
+  - Piping_Coefficient
+  - Reservoir_Elevation_Area_Volume
+  - Sediment_Cohesion
+  - Sediment_Diameter_d50
+  - Sediment_Internal_Friction
+  - Sediment_Porosity
+  - Sediment_Specific_Gravity
+  BOUNDARY_CONDITIONS:
+  - Breach_Location
+  - Breach_Mode
+  - Breach_Side_Slope_Constant
+  - Downstream_Channel_Flow_Out
+  - Headcut_Formula
+  - Initial_Overtopping_Breach
+  - Initial_Piping_Breach
+  - Initial_Up&Downstream_WSL
+  - Overtopping_Mode
+  - Simulation_Period
+  - Time_Step
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s1_installation
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s1_installation
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s6_execution
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_004
+  stage: s6_execution
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: null
+  severity: fatal
+- id: dt_005
+  stage: s5_breach_config
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_006
+  stage: s5_breach_config
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_007
+  stage: s4_inflow
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s6_execution
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_009
+  stage: s3_reservoir_curve
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s5_breach_config
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s2_dam_properties
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s5_breach_config
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s5_breach_config
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s5_breach_config
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s5_breach_config
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: null
+  severity: degraded
+- id: dt_016
+  stage: s4_inflow
+  failure_domain: grid_coupling
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_017
+  stage: s7_output
+  failure_domain: grid_coupling
+  root_cause: UNIT
+  regex: null
+  severity: degraded
+- id: dt_018
+  stage: s7_output
+  failure_domain: validation
+  root_cause: OUTPUT
+  regex: null
+  severity: fatal
+- id: dt_019
+  stage: s6_execution
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_020
+  stage: s5_breach_config
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: silent
+- id: dt_021
+  stage: s5_breach_config
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: silent
+- id: dt_022
+  stage: s8_visualization
+  failure_domain: validation
+  root_cause: PARAMETER
+  regex: null
+  severity: fatal
+- id: dt_023
+  stage: s1_installation
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: null
+  severity: fatal
+- id: dt_024
+  stage: s2_dam_properties
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_025
+  stage: s6_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: null
+  severity: fatal
+- id: dt_026
+  stage: s4_inflow
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_027
+  stage: s6_execution
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dth
+  stage: s5_breach_config
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dth_m
+  stage: s2_dam_properties
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: degraded
+calibration:
+  params:
+  - Sediment_Diameter_d50
+  - Sediment_Cohesion
+  - Sediment_Internal_Friction
+  - Cohesive_Soil_Erosion_kd
+  - Cohesive_Soil_Erosion_Tauc
+  - Noncohesive_Sed_Adaptation_Lamda
+  - Headcut_Ct
+  - Breach_Manning_n
+  - Breach_Weir_Coefficient
+  targets:
+  - breach_discharge
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

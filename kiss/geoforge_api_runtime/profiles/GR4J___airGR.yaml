@@ -1,0 +1,317 @@
+schema: kimem-profile-0.1
+model: GR4J___airGR
+ki_dir: <server-root>
+stages:
+- s1_forcing_preparation
+- s2_catchment_parameters
+- s3_model_execution
+- s4_calibration
+- s5_output_analysis
+operators:
+- path: tools/convert_catchment_params.py
+  stage: null
+  function: spatial_processing
+- path: tools/convert_forcing_to_gr4j.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_gr4j_output.py
+  stage: null
+  function: validation
+- path: tools/run_gr4j.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: Precip
+  aliases: []
+  label: Precip
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Must be >= 0 with no NA (NA triggers a stop() at input creation). Sub-daily forcing must be SUMMED to daily,
+    not averaged.
+  source_kind: forcing
+- name: PotEvap
+  aliases: []
+  label: PotEvap
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Either observed/pre-computed or derived from the Oudin formula (PE = GE*(T+5)/100/28.5 for T >= -5 degC,
+    GE = extraterrestrial radiation from Julian day + latitude). Must be >= 0, no NA.
+  source_kind: forcing
+- name: DatesR
+  aliases: []
+  label: DatesR
+  unit: POSIXt
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: X1
+  aliases: []
+  label: X1 — production store capacity
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Maximum capacity of the production (soil-moisture) store.
+  source_kind: calibrated
+- name: X2
+  aliases: []
+  label: X2 — inter-catchment exchange coefficient
+  unit: mm/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Groundwater exchange term; sign sets water gain vs loss.
+  source_kind: calibrated
+- name: X3
+  aliases: []
+  label: X3 — routing store capacity
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Maximum (one-day-ahead) capacity of the nonlinear routing store.
+  source_kind: calibrated
+- name: X4
+  aliases: []
+  label: X4 — unit hydrograph time constant
+  unit: day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Time base of UH1 (length X4) and UH2 (length 2*X4).
+  source_kind: calibrated
+- name: Production store initial level
+  aliases: []
+  label: Production store initial level
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Stores typically start far from equilibrium; >= 1 year warm-up advised (2-3 yr for arid catchments).
+  source_kind: default
+- name: Routing store initial level
+  aliases: []
+  label: Routing store initial level
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: UH1
+  aliases:
+  - UH2
+  label: UH1 / UH2 initial ordinate storages
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: Warm-up period selection
+  aliases: []
+  label: Warm-up period selection
+  unit: timesteps (days)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Control choice that sets how far stores are spun up before the scored run window.
+  source_kind: user_provided
+- name: Optional CemaNeige snow coupling
+  aliases: []
+  label: Optional CemaNeige snow coupling
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Upstream snow module; off by default. When on, the run is no longer pure GR4J.
+  source_kind: user_provided
+- name: Qsim
+  aliases: []
+  label: Qsim
+  unit: mm/day
+  role: output
+  file: OutputsModel$Qsim (MISC index 18)
+  metric: nse
+  rank: 1
+- name: AE
+  aliases: []
+  label: AE
+  unit: mm/day
+  role: output
+  file: OutputsModel$AE (MISC index 6)
+  metric: nse
+  rank: 2
+- name: Prod
+  aliases: []
+  label: Prod
+  unit: mm
+  role: output
+  file: OutputsModel$Prod (MISC index 3)
+  metric: nse
+  rank: 3
+- name: AExch
+  aliases: []
+  label: AExch
+  unit: mm/day
+  role: output
+  file: OutputsModel$AExch (MISC index 15)
+  metric: nse
+  rank: 4
+decision_handles:
+  FORCING_SOURCE:
+  - DatesR
+  - PotEvap
+  - Precip
+  PARAMETER_SELECTION:
+  - X1
+  - X2
+  - X3
+  - X4
+  UNIT_SYSTEM:
+  - X4
+  BOUNDARY_CONDITIONS:
+  - Production store initial level
+  - Routing store initial level
+  - UH1
+  - UH2
+  - Warm-up period selection
+  PHYSICS_OPTIONS:
+  - Optional CemaNeige snow coupling
+dependencies:
+  X4: []
+  X3: []
+  X2: []
+  X1: []
+failure_patterns:
+- id: dt_001
+  stage: s1_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_002
+  stage: s1_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_003
+  stage: s1_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_004
+  stage: s1_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: NSE
+  severity: silent
+- id: dt_005
+  stage: s1_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_006
+  stage: s3_model_execution
+  failure_domain: initialization
+  root_cause: INITIALIZATION
+  regex: ''
+  severity: semi_silent
+- id: dt_007
+  stage: s1_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_008
+  stage: s3_model_execution
+  failure_domain: data_quality
+  root_cause: OTHER
+  regex: NA values detected
+  severity: error
+- id: dt_009
+  stage: s3_model_execution
+  failure_domain: data_quality
+  root_cause: OTHER
+  regex: type integer
+  severity: error
+- id: dt_010
+  stage: s4_calibration
+  failure_domain: parameter
+  root_cause: OUTPUT
+  regex: ''
+  severity: semi_silent
+- id: dt_011
+  stage: s3_model_execution
+  failure_domain: parameter
+  root_cause: OUTPUT
+  regex: X4.*set to
+  severity: warning
+- id: dt_012
+  stage: s4_calibration
+  failure_domain: parameter
+  root_cause: OTHER
+  regex: ''
+  severity: informational
+- id: dt_013
+  stage: s3_model_execution
+  failure_domain: execution
+  root_cause: BUILD
+  regex: could not find function
+  severity: error
+- id: dt_014
+  stage: s3_model_execution
+  failure_domain: execution
+  root_cause: OTHER
+  regex: '-999'
+  severity: warning
+- id: dt_015
+  stage: s5_output_analysis
+  failure_domain: interpretation
+  root_cause: PARAMETER
+  regex: ''
+  severity: semi_silent
+- id: dt_016
+  stage: s5_output_analysis
+  failure_domain: interpretation
+  root_cause: OUTPUT
+  regex: ''
+  severity: informational
+- id: dt_017
+  stage: s2_catchment_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_018
+  stage: s4_calibration
+  failure_domain: parameter
+  root_cause: OTHER
+  regex: No progress achieved
+  severity: warning
+calibration:
+  params:
+  - X1
+  - X2
+  - X3
+  - X4
+  targets:
+  - Qsim
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

@@ -1,0 +1,1493 @@
+--- a/kiss_cli/api.py
++++ b/kiss_cli/api.py
+@@ -21,13 +21,19 @@
+ 
+ from __future__ import annotations
+ 
++import concurrent.futures
+ import csv
+ import http.client
++import queue
++import socket
+ import ssl
+ import json
+ import os
+ import re
+ import shutil
++import threading
++import urllib.parse
++from . import filetools as _ft
+ import subprocess
+ import sys
+ import time
+@@ -126,7 +132,9 @@
+             "description": (
+                 "Read a file from this model's Knowledge Infrastructure package "
+                 "(SKILL.md, dag.yaml, diagnostics/triplets, docs/, tools/). "
+-                "Always read SKILL.md before proposing how to run the model."
++                "Always read SKILL.md before proposing how to run the model. Lines come back "
++                "numbered ('12: text'); use offset and limit to read a line range or continue "
++                "a large file. To find text inside files, use search_files."
+             ),
+             "input_schema": {
+                 "type": "object",
+@@ -135,21 +143,64 @@
+                              "description": "path relative to the KI root, e.g. 'SKILL.md'"},
+                     "ki": {"type": "string",
+                            "description": "which selected KI to read (multi-model chats); default: the primary KI"},
++                    "offset": {"type": "integer",
++                               "description": "first line to read (1 = the start); default 1"},
++                    "limit": {"type": "integer",
++                              "description": "how many lines to read; default and most 2000"},
+                 },
+                 "required": ["path"],
+             },
+         },
+         {
+             "name": "list_ki_files",
+-            "description": "List the files in this KI package, optionally under a subdirectory.",
++            "description": (
++                "List one folder of this KI package (default: the top): files as KI paths, "
++                "sub-folders with their file counts. Hidden, cache and backup files are left out "
++                "but counted. With `pattern`, find files by name instead, in the whole KI or under "
++                "`subdir`: e.g. pattern='docs/s4_*', 'weather', 'docs/' or '**/*.py'."
++            ),
+             "input_schema": {
+                 "type": "object",
+-                "properties": {"subdir": {"type": "string"},
++                "properties": {"subdir": {"type": "string",
++                                          "description": "folder relative to the KI root, e.g. 'docs' or 'tools'; default: the top"},
++                               "pattern": {"type": "string",
++                                           "description": ("find files by name. Plain words: files whose name contains them. "
++                                                           "With '/': a KI path ('docs/' = everything in docs). "
++                                                           "* and ? match inside one name, ** crosses folders; case is ignored. "
++                                                           "Hidden and backup files are searched only when the pattern names "
++                                                           "them, e.g. '.kdt_runs/**'.")},
+                                "ki": {"type": "string",
+                                       "description": "which selected KI to list (multi-model chats)"}},
+             },
+         },
+         {
++            "name": "search_files",
++            "description": (
++                "Search inside text files for a word or regular expression (case is ignored). "
++                "Answers with the matching lines and their line numbers, grouped by file. "
++                "where='ki' searches this KI package (default); 'project' this chat's project"
++                + (" files" if project_mode else " (project chats only)")
++                + (", 'work' the setup workspace" if setup_mode else "") + ". "
++                "Then read a matched file with offset near the line number to see more."
++            ),
++            "input_schema": {
++                "type": "object",
++                "properties": {
++                    "pattern": {"type": "string",
++                                "description": "text or regular expression, e.g. 'TIME_STEP' or 'def (run|main)'"},
++                    "where": {"type": "string", "enum": ["ki", "project", "work"],
++                              "description": "which files: ki (default), project, work"},
++                    "path": {"type": "string",
++                             "description": "folder or file to search in, relative to that root; default: all"},
++                    "include": {"type": "string",
++                                "description": "one file-name filter, e.g. '*.yaml' or '*.{py,txt}'"},
++                    "ki": {"type": "string",
++                           "description": "which selected KI to search (multi-model chats)"},
++                },
++                "required": ["pattern"],
++            },
++        },
++        {
+             "name": "run_preflight",
+             "description": (
+                 "Run this KI's preflight_check.py and return its output. This is "
+@@ -199,18 +250,28 @@
+                 "name": "list_project_files",
+                 "description": (
+                     "List files already present in this chat's local project. "
+-                    "Inspect these before asking the user to supply data."
++                    "Inspect these before asking the user to supply data. With `pattern`, "
++                    "only files whose name or path matches, e.g. 'weather', '*.csv', 'inputs/**/*.txt'."
+                 ),
+                 "input_schema": {"type": "object", "properties": {
+                     "subdir": {"type": "string",
+                                "description": "relative project directory, normally inputs"},
++                    "pattern": {"type": "string",
++                                "description": ("plain words: the name contains them; with * ? or /: a "
++                                                "path pattern (** crosses folders); case is ignored")},
+                 }},
+             },
+             {
+                 "name": "read_project_file",
+-                "description": "Read a text file from this chat's local project.",
++                "description": ("Read a text file from this chat's local project. Lines come back "
++                                "numbered ('12: text'); use offset and limit to read a line range "
++                                "or continue a large file."),
+                 "input_schema": {"type": "object", "properties": {
+                     "path": {"type": "string"},
++                    "offset": {"type": "integer",
++                               "description": "first line to read (1 = the start); default 1"},
++                    "limit": {"type": "integer",
++                              "description": "how many lines to read; default and most 2000"},
+                 }, "required": ["path"]},
+             },
+             {
+@@ -227,6 +288,24 @@
+                 }, "required": ["path", "content"]},
+             },
+             {
++                "name": "edit_project_file",
++                "description": (
++                    "Change part of a text file in the chat project: replace old_string with "
++                    "new_string. Read the file with read_project_file first. old_string must be "
++                    "copied exactly from the file (without the 'N: ' line numbers) and match once; "
++                    "add nearby lines to make it unique, or set replace_all. Use this instead of "
++                    "rewriting a whole file with write_project_file."
++                ),
++                "input_schema": {"type": "object", "properties": {
++                    "path": {"type": "string",
++                             "description": "relative path under inputs, runs, outputs, artifacts, or references"},
++                    "old_string": {"type": "string", "description": "the exact text to replace"},
++                    "new_string": {"type": "string", "description": "the new text (empty = delete it)"},
++                    "replace_all": {"type": "boolean",
++                                    "description": "replace every match; default false (must match once)"},
++                }, "required": ["path", "old_string", "new_string"]},
++            },
++            {
+                 "name": "run_ki_tool",
+                 "description": (
+                     "Run one Python preparation tool shipped inside the selected KI. "
+@@ -423,16 +502,24 @@
+             },
+             {
+                 "name": "list_work_files",
+-                "description": "List files in the writable model setup workspace.",
++                "description": ("List files in the writable model setup workspace. With `pattern`, "
++                                "only files whose name or path matches."),
+                 "input_schema": {"type": "object", "properties": {
+                     "subdir": {"type": "string", "description": "relative workspace path"},
++                    "pattern": {"type": "string",
++                                "description": "plain words, or a path pattern with * ? / (** crosses folders)"},
+                 }},
+             },
+             {
+                 "name": "read_work_file",
+-                "description": "Read a text file from the writable setup workspace.",
++                "description": ("Read a text file from the writable setup workspace. Lines come back "
++                                "numbered; use offset and limit for a line range."),
+                 "input_schema": {"type": "object", "properties": {
+                     "path": {"type": "string"},
++                    "offset": {"type": "integer",
++                               "description": "first line to read (1 = the start); default 1"},
++                    "limit": {"type": "integer",
++                              "description": "how many lines to read; default and most 2000"},
+                 }, "required": ["path"]},
+             },
+             {
+@@ -563,6 +650,438 @@
+     pass
+ 
+ 
++def reject_invalid_arguments(args: dict) -> None:
++    if "_vendor_argument_error" in args:
++        raise ToolError(f"invalid tool arguments: {args['_vendor_argument_error']}. "
++                        "Send a corrected JSON object.")
++
++
++# --- KI file listing and finding (local patch 2026-11-05) ---------------------
++#
++# Shaped like the file tools of Gemini CLI / Qwen Code: one folder at a time,
++# a name-pattern search, hidden and backup files left out (counted in a listing),
++# and the real names when a folder or file does not exist. Everything stays
++# read-only and inside the KI: every path goes through ``_ki_scoped`` in
++# execute_tool, and a pattern is only matched against names found under it.
++
++_KI_KEY_FILES = ("SKILL.md", "dag.yaml")
++_KI_LIST_CAP = 400       # entries shown by one folder listing
++_KI_FIND_CAP = 200       # matches shown by one pattern search
++_KI_WALK_CAP = 50_000    # files looked at by one walk (a KI is far smaller)
++_KI_COUNT_CAP = 10_000   # files counted inside one sub-folder
++_KI_BACKUP_RE = re.compile(r"\.(?:bak|orig|backup)(?:$|[._\-~0-9])|~$", re.IGNORECASE)
++
++
++def _ki_hidden_name(name: str) -> bool:
++    """A dot name, a Python cache, or a backup copy (``SKILL.md.bak.2026...``, ``x.orig``)."""
++    return (name.startswith(".") or name == "__pycache__" or name.endswith((".pyc", ".pyo"))
++            or bool(_KI_BACKUP_RE.search(name)))
++
++
++def _project_folder_hint(path: Path, root: Path) -> str:
++    def visible(name):
++        return name != "memory" and not _ki_hidden_name(name)
++
++    if path == root or not all(visible(part) for part in path.relative_to(root).parts):
++        return ""
++    parent = path.parent
++    while parent != root and not parent.is_dir():
++        parent = parent.parent
++    try:
++        with os.scandir(parent) as entries:
++            folders = sorted(entry.name for entry in entries
++                             if visible(entry.name) and entry.is_dir(follow_symlinks=False))
++    except OSError:
++        return ""
++    here = parent.relative_to(root)
++    sample = ", ".join(repr(str(here / name)) for name in folders[:12])
++    return (f". Nearest project folder: {str(here)!r}. "
++            + (f"Available subdirectories include {sample}." if sample
++               else "It has no visible subdirectories."))
++
++
++def _ki_rel(p: Path, ki_root: Path) -> str:
++    return p.relative_to(ki_root).as_posix()
++
++
++def _ki_walk(base: Path, ki_root: Path, *, hidden: bool):
++    """``(files, folders, cut)`` under ``base`` as KI-relative paths, sorted, without following
++    folder links. ``hidden=False`` skips hidden folders and files (hidden relative to ``base``,
++    so a hidden folder named as ``base`` is walked). ``cut`` = stopped at _KI_WALK_CAP files."""
++    files: list[str] = []
++    folders: list[str] = []
++    for top, dirs, names in os.walk(base):
++        top_p = Path(top)
++        dirs.sort()
++        if not hidden:
++            dirs[:] = [d for d in dirs if not _ki_hidden_name(d)]
++        folders += [_ki_rel(top_p / d, ki_root) + "/" for d in dirs if not (top_p / d).is_symlink()]
++        for f in sorted(names):
++            if not hidden and _ki_hidden_name(f):
++                continue
++            files.append(_ki_rel(top_p / f, ki_root))
++            if len(files) >= _KI_WALK_CAP:
++                return files, folders, True
++    return files, folders, False
++
++
++def _ki_count_files(folder: Path) -> str:
++    n = 0
++    for _top, dirs, files in os.walk(folder):
++        dirs[:] = [d for d in dirs if not _ki_hidden_name(d)]
++        n += sum(1 for f in files if not _ki_hidden_name(f))
++        if n >= _KI_COUNT_CAP:
++            return f"{_KI_COUNT_CAP}+ files"
++    return "1 file" if n == 1 else f"{n} files"
++
++
++def _ki_list_folder(base: Path, ki_root: Path) -> str:
++    """One folder, KI-relative paths: key files, then sub-folders (with file counts), then files."""
++    prefix = "" if base == ki_root else _ki_rel(base, ki_root) + "/"
++    key, dirs, links, files, hidden = [], [], [], [], []
++    with os.scandir(base) as it:
++        entries = sorted(it, key=lambda e: e.name)
++    for e in entries:
++        real_dir = e.is_dir(follow_symlinks=False)
++        try:
++            link_dir = not real_dir and e.is_symlink() and e.is_dir()
++        except OSError:  # a link loop or similar: show it as a plain entry
++            link_dir = False
++        if _ki_hidden_name(e.name):
++            hidden.append(e.name + ("/" if real_dir or link_dir else ""))
++        elif real_dir:
++            dirs.append(e)
++        elif link_dir:
++            links.append(e.name)
++        elif e.name in _KI_KEY_FILES:
++            key.append(e.name)
++        else:
++            files.append(e.name)
++    key.sort(key=_KI_KEY_FILES.index)
++    lines = [prefix + n for n in key]
++    lines += [f"{prefix}{d.name}/  ("
++              + (_ki_count_files(Path(d.path)) if os.access(d.path, os.R_OK | os.X_OK) else "cannot read")
++              + ")" for d in dirs]
++    lines += [f"{prefix}{n}/  (folder link)" for n in links]
++    lines += [prefix + n for n in files]
++    where = prefix or "the top of the KI"
++    out = [f"Folder: {where}  (folders end with /; read a file with read_ki_file(path=...))"]
++    out += lines[:_KI_LIST_CAP]
++    if not lines:
++        out.append("(no files shown here)")
++    if len(lines) > _KI_LIST_CAP:
++        out.append(f"(showing {_KI_LIST_CAP} of {len(lines)} entries: use pattern=... to narrow it)")
++    if hidden:
++        sample = ", ".join(hidden[:5]) + (", ..." if len(hidden) > 5 else "")
++        ex = next((h for h in hidden if h == ".kdt_runs/"), None) or next((h for h in hidden if h.endswith("/")), None)
++        how = (f", or list a hidden folder with subdir=\"{prefix}{ex.rstrip('/')}\"" if ex else "")
++        out.append(f"({len(hidden)} hidden, cache or backup entries not shown: {sample}. Read one "
++                   f"by name with read_ki_file{how}.)")
++    return "\n".join(out)
++
++
++def _ki_glob_regex(pattern: str) -> "re.Pattern[str]":
++    """Glob to regex: ``*`` and ``?`` stay inside one name, ``**`` crosses folders, every other
++    character (``[`` too) is literal. Case is ignored (models rarely get it right)."""
++    out, i = [], 0
++    while i < len(pattern):
++        if pattern.startswith("**/", i):
++            out.append("(?:.*/)?"); i += 3; continue
++        if pattern.startswith("**", i):
++            out.append(".*"); i += 2; continue
++        c = pattern[i]
++        out.append("[^/]*" if c == "*" else "[^/]" if c == "?" else re.escape(c))
++        i += 1
++    try:
++        return re.compile("".join(out) + r"\Z", re.IGNORECASE)
++    except re.error as e:  # not reachable with the escaping above; never crash the turn
++        raise ToolError(f"bad pattern {pattern!r}: {e}") from None
++
++
++_KI_EXT_RE = re.compile(r"\.[a-z0-9]{1,6}\Z", re.IGNORECASE)
++
++
++def _ki_pattern_wants_hidden(pat: str, words: list[str]) -> bool:
++    """True when the pattern itself names a hidden part (``.kdt_runs/**``, ``SKILL.md.bak*``,
++    ``*.pyc``, the word ``.kdt_runs``). ``*.py``, ``**`` and a file-type word like ``.py`` are not."""
++    if words:
++        return any(_ki_hidden_name(w) and (not _KI_EXT_RE.fullmatch(w) or _ki_hidden_name("x" + w))
++                   for w in words)
++    return any(_ki_hidden_name(seg.replace("*", "x").replace("?", "x"))
++               or bool(_KI_BACKUP_RE.search(seg.rstrip("*?")))
++               for seg in pat.split("/") if seg)
++
++
++def _ki_clean_pattern(raw: str) -> tuple[str, list[str], bool, bool]:
++    """``(glob, words, by_name, plain_path)``. Plain words (no * ? and no "/"): every word must be in
++    the file name (a file-type word like ``.py`` must end it). A "/" makes it a KI path; ``docs/`` is
++    everything in docs; a plain path without * is completed in _ki_find."""
++    pat = (raw or "").strip().replace("\\", "/")
++    trailing = pat.endswith("/")
++    if pat.startswith("/") or (len(pat) > 1 and pat[1] == ":" and pat[0].isalpha()
++                               and (len(pat) == 2 or pat[2] == "/")):
++        raise ToolError(f"absolute paths are not accepted: {raw}")
++    segs = [s for s in pat.split("/") if s and s != "."]
++    if ".." in segs:
++        raise ToolError(f"path escapes the KI package: {raw}")
++    if not segs:
++        raise ToolError("pattern is empty; e.g. pattern='docs/s4_*' or 'weather' or '**/*.py'")
++    pat = "/".join(segs) + ("/" if trailing else "")
++    by_name = "/" not in pat
++    has_glob = "*" in pat or "?" in pat
++    if by_name and not has_glob:
++        return "", pat.lower().split(), True, False
++    if trailing:
++        return pat.rstrip("/") + "/**", [], False, False
++    return pat, [], by_name, not has_glob
++
++
++def _ki_close_paths(wanted: str, rels: list[str], n: int = 5) -> list[str]:
++    """Real KI paths near ``wanted``: same start, same name elsewhere, same name start; only when
++    none of those exist, close spelling of the name (never of the whole path: shared folders
++    make unrelated files look close)."""
++    import difflib
++    w = wanted.strip("/").lower()
++    if not w:
++        return []
++    w_name = w.rsplit("/", 1)[-1]
++    w_stem = w_name.split(".", 1)[0]
++    w_base = w.rsplit(".", 1)[0] if "." in w_name else w
++    picks: list[str] = []
++
++    def add(rs):
++        for r in rs:
++            if r not in picks:
++                picks.append(r)
++
++    def name(r: str) -> str:
++        return r.rstrip("/").rsplit("/", 1)[-1].lower()
++
++    def whole(s: str, start: str) -> bool:  # "s1_x" starts with the whole "s1"; "s10" does not
++        return s.startswith(start) and (len(s) == len(start)
++                                        or (not s[len(start)].isalnum() and s[len(start)] != "/"))
++
++    def starts(s: str, start: str) -> bool:  # a name start, never "every file in that folder"
++        return s.startswith(start) and (len(s) == len(start) or s[len(start)] != "/")
++
++    if len(w_stem) >= 2:
++        add(r for r in rels if name(r) == w_name)
++        add(r for r in rels if whole(r.lower(), w_base) and r.lower().rstrip("/") != w)
++        add(r for r in rels if whole(name(r), w_stem))
++        add(r for r in rels if starts(r.lower(), w_base) and r.lower().rstrip("/") != w)
++        add(r for r in rels if name(r).startswith(w_stem))
++    if len(w_stem) >= 4:
++        add(r for r in rels if w_stem in name(r))
++    if not picks:
++        names: dict[str, list[str]] = {}
++        for r in rels:
++            names.setdefault(name(r), []).append(r)
++        for m in difflib.get_close_matches(w_name, list(names), n=n, cutoff=0.75):
++            add(names[m])
++    return picks[:n]
++
++
++def _ki_like_folders(word: str, folders: list[str], n: int = 8) -> list[str]:
++    """Folders whose name contains ``word``, or shares its first part (``s2_forcing`` -> ``s2_*``)."""
++    w = word.strip("/").lower().rsplit("/", 1)[-1]
++    head = w.split("_", 1)[0] + "_" if "_" in w and len(w.split("_", 1)[0]) >= 2 else ""
++    if len(w) < 3:
++        return []
++    out = [f for f in folders if w in f.rstrip("/").rsplit("/", 1)[-1].lower()]
++    if head:
++        out += [f for f in folders if f.rstrip("/").rsplit("/", 1)[-1].lower().startswith(head) and f not in out]
++    return out[:n]
++
++
++def _ki_word_in(w: str, name: str) -> bool:
++    """``.py`` must end the name; ``.bak`` / ``.orig`` / ``.backup`` must be followed by the end or
++    ``._-~``/a digit (as in ``_KI_BACKUP_RE``, so ``.bake`` is not a backup); other words anywhere."""
++    if _KI_EXT_RE.fullmatch(w):
++        if _KI_BACKUP_RE.search(w):
++            return bool(re.search(re.escape(w) + r"(?:$|[._\-~0-9])", name))
++        return name.endswith(w)
++    return w in name
++
++
++def _ki_find(pattern: str, base: Path, ki_root: Path) -> str:
++    pat, words, by_name, plain_path = _ki_clean_pattern(pattern)
++    want_hidden = _ki_pattern_wants_hidden(pat, words)
++    pre = "" if base == ki_root else _ki_rel(base, ki_root) + "/"
++    # a path pattern starts at subdir when it does not already start with it
++    if (pat and not by_name and pre and not pat.lower().startswith(pre.lower())
++            and pat.lower().rstrip("/") != pre.rstrip("/").lower()):
++        pat = pre + pat
++    files, folders, cut = _ki_walk(base, ki_root, hidden=want_hidden)
++    if plain_path:  # an existing folder (any case) = everything in it; otherwise a name start (docs/s4)
++        low = pat.lower().rstrip("/")
++        is_folder = (low == pre.rstrip("/").lower()) or any(f.lower().rstrip("/") == low for f in folders)
++        pat = pat.rstrip("/") + "/**" if is_folder else pat + "**"
++    rx = _ki_glob_regex(pat) if pat else None
++
++    def matches(rels: list[str]) -> list[str]:
++        out_ = []
++        for rel in rels:
++            if by_name:
++                nm = rel.rsplit("/", 1)[-1].lower()
++                ok = (all(_ki_word_in(w, nm) for w in words) if words else rx.match(nm))
++            else:
++                ok = rx.match(rel)
++            if ok:
++                out_.append(rel)
++        return out_
++
++    hits = matches(files)
++    only_hidden = False
++    same = [f for f in folders if f.rstrip("/").rsplit("/", 1)[-1].lower() in words]
++    if not hits and not want_hidden and not same:  # e.g. ".lock", "*pyc": once more with hidden files
++        h_files, _h_folders, h_cut = _ki_walk(base, ki_root, hidden=True)
++        hits, cut = matches(h_files), cut or h_cut
++        only_hidden = bool(hits)
++    if want_hidden or only_hidden:  # real files first, so the cap never hides them behind copies
++        hits.sort(key=lambda r: any(_ki_hidden_name(s) for s in r[len(pre):].split("/")))
++    shown = (pattern or "").strip()
++    where = f" under {pre}" if pre else ""
++    out = []
++    if hits:
++        how = "file names" if by_name else "KI paths"
++        out.append(f"No visible file matches {shown!r}{where}; these hidden, cache or backup files do:"
++                   if only_hidden else f"Files matching {shown!r} ({how}){where}:")
++        out += hits[:_KI_FIND_CAP]
++        if len(hits) > _KI_FIND_CAP:
++            out.append(f"(showing {_KI_FIND_CAP} of {len(hits)} matches: use a narrower pattern)")
++    else:
++        out.append(f"No files match {shown!r}{where} in this KI.")
++        hints = []
++        if same:
++            hints.append("A folder has that name: " + ", ".join(same[:5])
++                         + f" - list it with list_ki_files(subdir=\"{same[0].rstrip('/')}\")")
++        guess = (pat.replace("*", "").replace("?", "").rstrip("/") if pat else (words[0] if words else ""))
++        close = [] if same else _ki_close_paths(guess, files)
++        if close:
++            hints.append("Close file names: " + ", ".join(close))
++        if not by_name and "/" in guess.strip("/"):  # the real folders next to the guess
++            parent = guess.strip("/").rsplit("/", 1)[0].lower() + "/"
++            nxt = [f for f in folders if f.lower().startswith(parent) and f.count("/") == parent.count("/") + 1]
++            if nxt:
++                hints.append(f"folders in {parent}: " + ", ".join(nxt[:20]))
++        elif not same:
++            like = _ki_like_folders(guess, folders)
++            if like:
++                hints.append("folders with a similar name: " + ", ".join(like)
++                             + f" - list one with list_ki_files(subdir=\"{like[0].rstrip('/')}\")")
++        if pre and not by_name:
++            hints.append(f"(a pattern with / is read from {pre}: e.g. pattern=\"*.py\" or pattern=\"{pre}*.py\")")
++        out += hints
++        out.append("List a folder with list_ki_files(subdir=...) to see what is there.")
++    if cut:
++        out.append(f"(search stopped after {_KI_WALK_CAP} files: use subdir=... to narrow it)")
++    return "\n".join(out)
++
++
++def _ki_missing_folder(sub: str, base: Path, ki_root: Path) -> str:
++    """A folder that does not exist: the folders that do exist nearby, and files named like it."""
++    parent = base.parent
++    while parent != ki_root and not parent.is_dir():
++        parent = parent.parent
++    where = "the top of the KI" if parent == ki_root else _ki_rel(parent, ki_root) + "/"
++    prefix = "" if parent == ki_root else _ki_rel(parent, ki_root) + "/"
++    with os.scandir(parent) as it:
++        here = sorted(prefix + e.name + "/" for e in it
++                      if e.is_dir(follow_symlinks=False) and not _ki_hidden_name(e.name))
++    msg = [f"no such folder in this KI: {sub}",
++           f"folders in {where}: " + (", ".join(here) if here else "(none)")]
++    files, folders, _cut = _ki_walk(ki_root, ki_root, hidden=False)
++    like = [c for c in _ki_like_folders(base.name, folders) if c not in here]
++    if like:
++        msg.append("folders with a similar name elsewhere: " + ", ".join(like))
++    last = base.name.lower()
++    named = [r for r in files if len(last) >= 3 and last in r.rsplit("/", 1)[-1].lower()]
++    if named:
++        msg.append(f"files with {base.name!r} in the name: " + ", ".join(named[:5])
++                   + (", ..." if len(named) > 5 else ""))
++    return "\n".join(msg)
++
++
++def _ki_missing_file(path: str, p: Path, ki_root: Path) -> str:
++    if p.is_dir():
++        return (f"{path} is a folder, not a file: list it with "
++                f"list_ki_files(subdir=\"{_ki_rel(p, ki_root)}\")")
++    if p.parent != ki_root and not p.parent.is_dir():
++        folder_msg = _ki_missing_folder(_ki_rel(p.parent, ki_root), p.parent, ki_root)
++        return f"no such file in this KI: {path}\n" + folder_msg
++    files, _folders, _cut = _ki_walk(ki_root, ki_root, hidden=False)
++    close = _ki_close_paths(_ki_rel(p, ki_root), files)
++    msg = f"no such file in this KI: {path}"
++    if close:
++        msg += "\nDid you mean: " + ", ".join(close) + " ?"
++    stem = re.sub(r"[*?]", "", p.name.split(".", 1)[0])
++    if len(stem) >= 2:
++        msg += f"\nOr find files by name with list_ki_files(pattern=\"{stem}\")."
++    return msg
++
++
++# --- line-numbered reads, name patterns (local patch 2026-11-17, VENDOR_PATCHES.md #3) ---
++
++def _read_text_window(p: Path, display: str, args: dict, max_bytes: int) -> str:
++    try:
++        offset, limit = _ft.read_args(args)
++        if p.stat().st_size > 200_000_000:
++            raise _ft.FileToolError(f"{display} is too large for the text reader (over 200 MB); "
++                                    "use search_files or a KI tool")
++        with open(p, "rb") as f:
++            if b"\0" in f.read(8192):
++                raise _ft.FileToolError(f"{display} is not a text file; use a data or KI tool to look inside it")
++        return _ft.read_window(p, display, offset, limit, max_bytes)
++    except _ft.FileToolError as e:
++        raise ToolError(str(e)) from None
++
++
++def _name_filter(raw, base_rel: str):
++    """None (no pattern) or a test on a root-relative path, with list_ki_files' pattern rules:
++    plain words must all be in the file name; with * ? or / a path glob (** crosses folders),
++    read from ``base_rel`` when it does not already start there."""
++    if raw is None or not str(raw).strip():
++        return None
++    pat, words, by_name, plain_path = _ki_clean_pattern(str(raw))
++    pre = "" if base_rel in ("", ".") else base_rel.rstrip("/") + "/"
++    if words:
++        return lambda rel: all(_ki_word_in(w, rel.rsplit("/", 1)[-1].lower()) for w in words)
++    if by_name:
++        rx = _ki_glob_regex(pat)
++        return lambda rel: bool(rx.match(rel.rsplit("/", 1)[-1]))
++    if pre and not pat.lower().startswith(pre.lower()):
++        pat = pre + pat
++    if plain_path:
++        rx_dir, rx_start = _ki_glob_regex(pat.rstrip("/") + "/**"), _ki_glob_regex(pat + "**")
++        return lambda rel: bool(rx_dir.match(rel) or rx_start.match(rel))
++    rx = _ki_glob_regex(pat)
++    return lambda rel: bool(rx.match(rel))
++
++
++_NUMBERED_RE = re.compile(r"(\d+): ")
++
++
++def _looks_line_numbered(content: str) -> bool:
++    """3+ lines that all start with consecutive numbers 'N: ', as read output shows them."""
++    rows = content.splitlines()
++    if len(rows) < 3:
++        return False
++    nums = []
++    for row in rows:
++        m = _NUMBERED_RE.match(row)
++        if not m:
++            return False
++        nums.append(int(m.group(1)))
++    return all(b == a + 1 for a, b in zip(nums, nums[1:]))
++
++
++def _capped_list(names: list[str], cap: int) -> str:
++    out = "\n".join(names[:cap])
++    if len(names) > cap:
++        out += f"\n(showing {cap} of {len(names)} files: use pattern=... or subdir=... to narrow it)"
++    return out
++
++
+ _INSTALL_ONLY_PROBE_FLAGS = {"--version", "-version", "-V", "-v", "--help", "-h"}
+ _INSTALL_ONLY_BUILD_NAMES = (
+     "build", "compile", "configure", "setup", "install", "bootstrap",
+@@ -694,6 +1213,7 @@
+     against the project's flow state before it runs (the schema filter is not trusted on
+     its own), writes obey ``flow.write_allowed``, model/tool runs and downloads write
+     signed receipts, and agent progress reports cannot move the stage."""
++    reject_invalid_arguments(args)
+     if flow is not None:
+         from .flowgate import FlowDenied
+         try:
+@@ -723,6 +1243,24 @@
+         binary_root = Path(binary_role).expanduser().resolve()
+         if binary_root not in project_argument_roots:
+             project_argument_roots.append(binary_root)
++    # LOCAL PATCH (GeoForge web server, VENDOR_PATCHES.md #1): data folders a host
++    # declares may also be passed to KI tools as arguments.
++    for extra_root in (getattr(cfg, "roles", {}) or {}).get("argument_roots") or ():
++        extra_root = Path(extra_root).expanduser().resolve()
++        if extra_root not in project_argument_roots:
++            project_argument_roots.append(extra_root)
++
++    spill = (setup_context or {}).get("_spill")
++
++    def _spilled(rel) -> Path | None:
++        """"_tool_output/<name>": this turn's saved long output (filetools.Spill), never the project."""
++        r = str(rel or "").replace("\\", "/").strip().strip("/")
++        if spill is None or (r != _ft.SPILL_DIR and not r.startswith(_ft.SPILL_DIR + "/")):
++            return None
++        p = spill.resolve(rel)
++        if p is None or not p.exists():
++            raise ToolError(f"no saved output {rel}; saved outputs last only for the turn that made them")
++        return p
+ 
+     def _inside(rel: str) -> Path:
+         if Path(rel).is_absolute():
+@@ -770,16 +1308,30 @@
+         return p, ki_root
+ 
+     if name == "read_ki_file":
+-        p, _r = _ki_scoped(args.get("path", ""))
+-        if not p.is_file():
+-            raise ToolError(f"no such file in this KI: {args.get('path')}")
+-        text = p.read_text(encoding="utf-8", errors="replace")
+-        return text[:60000]
++        rel = str(args.get("path") or "").replace("\\", "/").strip()
++        if not rel:
++            raise ToolError("path is empty; e.g. path='SKILL.md'")
++        try:
++            p, _r = _ki_scoped(rel)
++            if not p.is_file():
++                raise ToolError(_ki_missing_file(rel, p, _r))
++            return _read_text_window(p, _ki_rel(p, _r), args, 60000)
++        except (OSError, RuntimeError, ValueError) as e:  # link loop, NUL byte, no rights
++            raise ToolError(f"cannot read {rel}: {getattr(e, 'strerror', None) or e}") from None
+ 
+     if name == "list_ki_files":
+-        base, ki_root = _ki_scoped(args.get("subdir") or ".")
+-        names = sorted(str(f.relative_to(ki_root)) for f in base.rglob("*") if f.is_file())
+-        return "\n".join(names[:400]) or "(empty)"
++        sub = str(args.get("subdir") or "").replace("\\", "/").strip().strip("/") or "."
++        try:
++            base, ki_root = _ki_scoped(sub)
++            if base.is_file():
++                raise ToolError(f"{sub} is a file, not a folder: read it with read_ki_file(path=\"{sub}\")")
++            if not base.is_dir():
++                raise ToolError(_ki_missing_folder(sub, base, ki_root))
++            if str(args.get("pattern") or "").strip():
++                return _ki_find(str(args["pattern"]), base, ki_root)
++            return _ki_list_folder(base, ki_root)
++        except (OSError, RuntimeError, ValueError) as e:  # link loop, NUL byte, no rights
++            raise ToolError(f"cannot read {sub}: {getattr(e, 'strerror', None) or e}") from None
+ 
+     if name == "run_preflight":
+         if bool((setup_context or {}).get("installation_only")):
+@@ -817,24 +1369,35 @@
+     if project_mode and name == "list_project_files":
+         base = _inside_project(args.get("subdir") or ".")
+         if not base.is_dir():
+-            raise ToolError(f"no such project directory: {args.get('subdir')}")
++            raise ToolError(f"no such project directory: {args.get('subdir')}"
++                            + _project_folder_hint(base, project_root))
+         names = []
++        keep = _name_filter(args.get("pattern"), base.relative_to(project_root).as_posix())
+         for f in sorted(base.rglob("*")):
+             if not f.is_file() or "memory" in f.relative_to(project_root).parts:
+                 continue
++            if keep is not None and not keep(f.relative_to(project_root).as_posix()):
++                continue
+             try:
+                 names.append(f"{f.relative_to(project_root)} ({f.stat().st_size} bytes)")
+             except OSError:
+                 continue
+-        return "\n".join(names[:1000]) or "(no project files yet)"
++        if keep is not None and not names:
++            return f"no project files match {str(args.get('pattern')).strip()!r}"
++        return _capped_list(names, 1000) or "(no project files yet)"
+ 
+     if project_mode and name == "read_project_file":
++        sp = _spilled(args.get("path"))
++        if sp is not None:
++            if not sp.is_file():
++                raise ToolError(f"{args.get('path')} is a folder; read one file in it")
++            return _read_text_window(sp, str(args.get("path")).strip().strip("/"), args, _ft.SPILL_READ_BYTES)
+         p = _inside_project(args.get("path") or "")
+         if not p.is_file():
+             raise ToolError(f"no such project file: {args.get('path')}")
+-        if p.stat().st_size > 5_000_000:
+-            raise ToolError("project file is too large for the text reader; use a KI tool")
+-        return p.read_text(encoding="utf-8", errors="replace")[:120000]
++        out = _read_text_window(p, p.relative_to(project_root).as_posix(), args, 120000)
++        _ft.stamp(p)
++        return out
+ 
+     if project_mode and name == "write_project_file":
+         p = _inside_project(args.get("path") or "")
+@@ -858,7 +1421,76 @@
+                             f"{flow.state.value} (protected or outside the writable subtrees)")
+         p.parent.mkdir(parents=True, exist_ok=True)
+         p.write_text(content, encoding="utf-8")
+-        return f"wrote {rel} ({len(content.encode('utf-8'))} bytes)"
++        _ft.stamp(p)
++        warn = ("\nWARNING: every line starts with a line number ('12: ...'), as read_project_file "
++                "shows them. If you copied them from a read, rewrite the file without them."
++                if _looks_line_numbered(content) else "")
++        return f"wrote {rel} ({len(content.encode('utf-8'))} bytes)" + warn
++
++    if project_mode and name == "edit_project_file":
++        p = _inside_project(args.get("path") or "")
++        rel = p.relative_to(project_root)
++        old, new = args.get("old_string"), args.get("new_string")
++        if not isinstance(old, str) or not isinstance(new, str):
++            raise ToolError("old_string and new_string must be text")
++        if not p.is_file():
++            raise ToolError(f"no such project file: {args.get('path')} (create files with write_project_file)")
++        writable = {"inputs", "runs", "outputs", "artifacts", "references"}
++        calibration_write = (len(rel.parts) >= 2 and rel.parts[0] == "calibration"
++                             and rel.parts[1] in {"cases", "kis"})
++        if not rel.parts or (rel.parts[0] not in writable and not calibration_write):
++            raise ToolError(
++                "project writes must stay under inputs, runs, outputs, artifacts, "
++                "references, calibration/cases, or calibration/kis")
++        if flow is not None and not flow.write_allowed(p):
++            raise ToolError(f"writing {rel.as_posix()} is not allowed in state "
++                            f"{flow.state.value} (protected or outside the writable subtrees)")
++        if p.stat().st_size > 1_000_000:
++            raise ToolError(f"{rel.as_posix()} is over 1 MB; edit_project_file is for small text files")
++        try:
++            _ft.check_seen(p, rel.as_posix())
++            raw = p.read_bytes()
++            if b"\0" in raw[:8192]:
++                raise _ft.FileToolError(f"{rel.as_posix()} is not a text file")
++            content = raw.decode("utf-8")
++            updated, n, firsts = _ft.apply_edit(content, old, new, bool(args.get("replace_all")),
++                                                rel.as_posix())
++        except UnicodeDecodeError:
++            raise ToolError(f"{rel.as_posix()} is not UTF-8 text; rewrite it with write_project_file") from None
++        except _ft.FileToolError as e:
++            raise ToolError(str(e)) from None
++        if len(updated.encode("utf-8")) > 1_000_000:
++            raise ToolError("the edited file would be over 1 MB; use a KI tool")
++        p.write_text(updated, encoding="utf-8", newline="")
++        _ft.stamp(p)
++        what = f"{n} places" if n > 1 else f"line {firsts[0]}"
++        return (f"edited {rel.as_posix()} ({what}). Now:\n"
++                + _ft.edit_snippet(updated, firsts[0], new))
++
++    if name == "search_files":
++        where = str(args.get("where") or "ki").strip().lower()
++        sub = str(args.get("path") or "").replace("\\", "/").strip().strip("/") or "."
++        if where == "ki":
++            base, s_root = _ki_scoped(sub)
++            skip: tuple[str, ...] = ()
++        elif where in ("project", "work") and _spilled(sub) is not None:
++            base, s_root, skip = _spilled(sub), spill.base, ()
++        elif where == "project" and project_mode:
++            base, s_root, skip = _inside_project(sub), project_root, ("memory",)
++            if base != project_root and "memory" in base.relative_to(project_root).parts:
++                raise ToolError(f"no such folder or file: {sub}")   # hidden like list_project_files
++        elif where == "work" and setup_mode:
++            base, s_root, skip = _inside_work(sub), workroot, ()
++        else:
++            raise ToolError("where must be " + " or ".join(
++                ["'ki'"] + (["'project'"] if project_mode else []) + (["'work'"] if setup_mode else [])))
++        if not base.exists():
++            raise ToolError(f"no such folder or file: {sub}")
++        try:
++            return _ft.search(str(args.get("pattern") or ""), base, s_root,
++                              include=str(args.get("include") or ""), skip_names=skip)
++        except _ft.FileToolError as e:
++            raise ToolError(str(e)) from None
+ 
+     if project_mode and name == "run_ki_tool":
+         tool_ki_name, tool_root = getattr(ki, "name", root.name), root
+@@ -949,7 +1581,7 @@
+                     tail += f"\n[receipt not written: {exc}]"
+             return f"TIMEOUT after {timeout}s\n{tail}"
+         finished = time.time()
+-        output = (proc.stdout + proc.stderr)[-80000:]
++        output = _ft.keep_ends(proc.stdout + proc.stderr, 200_000)
+         if flow is None:
+             return f"exit_code={proc.returncode}\n{output}"
+         from .flowgate import FlowDenied
+@@ -1137,14 +1769,23 @@
+         base = _inside_work(args.get("subdir") or ".")
+         if not base.is_dir():
+             raise ToolError(f"no such workspace directory: {args.get('subdir')}")
+-        names = sorted(str(f.relative_to(workroot)) for f in base.rglob("*") if f.is_file())
+-        return "\n".join(names[:800]) or "(empty)"
++        keep = _name_filter(args.get("pattern"), base.relative_to(workroot).as_posix())
++        names = sorted(str(f.relative_to(workroot)) for f in base.rglob("*") if f.is_file()
++                       and (keep is None or keep(f.relative_to(workroot).as_posix())))
++        if keep is not None and not names:
++            return f"no workspace files match {str(args.get('pattern')).strip()!r}"
++        return _capped_list(names, 800) or "(empty)"
+ 
+     if setup_mode and name == "read_work_file":
++        sp = _spilled(args.get("path"))
++        if sp is not None:
++            if not sp.is_file():
++                raise ToolError(f"{args.get('path')} is a folder; read one file in it")
++            return _read_text_window(sp, str(args.get("path")).strip().strip("/"), args, _ft.SPILL_READ_BYTES)
+         p = _inside_work(args.get("path") or "")
+         if not p.is_file():
+             raise ToolError(f"no such workspace file: {args.get('path')}")
+-        return p.read_text(encoding="utf-8", errors="replace")[:60000]
++        return _read_text_window(p, p.relative_to(workroot).as_posix(), args, 60000)
+ 
+     if setup_mode and name == "write_work_file":
+         p = _inside_work(args.get("path") or "")
+@@ -1329,7 +1970,8 @@
+             # choose another invocation (usually ``python3 script.py``)
+             # instead of aborting the entire API turn.
+             return f"FAILED_TO_START: {type(e).__name__}: {e}"
+-        output = proc.stdout[-25000:] + "\n" + proc.stderr[-25000:]
++        output = (_ft.keep_ends(proc.stdout, max(100_000, 200_000 - len(proc.stderr))) + "\n"
++                  + _ft.keep_ends(proc.stderr, max(100_000, 200_000 - len(proc.stdout))))
+         if isolate_probe:
+             output = "Startup probe used an empty workspace directory (no bundled case inputs).\n" + output
+         return f"exit_code={proc.returncode}\n{output}"
+@@ -1407,36 +2049,346 @@
+ 
+ # --- wire formats -----------------------------------------------------------
+ 
++#: Optional live stream callbacks set by agent.py for web stream-json turns (or per-thread by _run
++#: for Desktop GUI / CLI callers that iterate directly over api.run()).
++#: _STREAM_SINK(kind, text, has_tool_calls) receives "thinking", "tool_preparing", or "content".
++#: _TOOL_EVENT_SINK(call_id, name, args) receives structured tool metadata right before each marker.
++_STREAM_SINK: Callable[[str, str, bool], None] | None = None
++_TOOL_EVENT_SINK: Callable[[str, str, dict], None] | None = None
++_LOCAL_STREAM = threading.local()
++
++
++def _current_stream_sink() -> Callable[[str, str, bool], None] | None:
++    return getattr(_LOCAL_STREAM, "sink", None) or _STREAM_SINK
++
++_KEEPALIVE_LOCK = threading.Lock()
++_KEEPALIVE_POOL: dict[tuple[str, str, int, int], http.client.HTTPConnection] = {}
++
++
++def _checkout_conn(scheme: str, host: str, port: int, timeout: float) -> tuple[http.client.HTTPConnection, bool]:
++    key = (scheme, host, port, os.getpid())
++    with _KEEPALIVE_LOCK:
++        conn = _KEEPALIVE_POOL.pop(key, None)
++    if conn is not None:
++        conn.timeout = timeout
++        if getattr(conn, "sock", None) is not None:
++            try:
++                conn.sock.settimeout(timeout)
++            except OSError:
++                try:
++                    conn.close()
++                except Exception:
++                    pass
++                conn = None
++        if conn is not None:
++            return conn, True
++    if scheme == "https":
++        return http.client.HTTPSConnection(host, port, context=tls.context(), timeout=timeout), False
++    return http.client.HTTPConnection(host, port, timeout=timeout), False
++
++
++def _return_conn(scheme: str, host: str, port: int, conn: http.client.HTTPConnection) -> None:
++    key = (scheme, host, port, os.getpid())
++    with _KEEPALIVE_LOCK:
++        old = _KEEPALIVE_POOL.get(key)
++        _KEEPALIVE_POOL[key] = conn
++    if old is not None and old is not conn:
++        try:
++            old.close()
++        except Exception:
++            pass
++
++
++def _parse_sse_openai(readline: Callable[[], bytes], sink: Callable[[str, str, bool], None] | None,
++                      emitted_ref: list[bool] | None = None) -> tuple[dict, bool]:
++    """Read an OpenAI-compatible text/event-stream response and reconstruct the chat/completions dict.
++    Returns (assembled_dict, emitted_any_live_chunk)."""
++    content_parts: list[str] = []
++    reasoning_parts: list[str] = []
++    reasoning_key = "reasoning_content"
++    tool_calls_by_idx: dict[int, dict] = {}
++    announced_tools: set[int] = set()
++    finish_reason: str | None = None
++    usage: dict = {}
++    resp_id = ""
++    resp_model = ""
++    has_tool_calls = False
++    saw_done = False
++    saw_any_event = False
++    emitted_live = False
++
++    def _mark_emitted() -> None:
++        nonlocal emitted_live
++        emitted_live = True
++        if emitted_ref is not None:
++            emitted_ref[0] = True
++
++    while True:
++        raw_line = readline()
++        if not raw_line:
++            break
++        line = raw_line.decode("utf-8", "replace").strip()
++        if not line or line.startswith(":"):
++            continue
++        if not line.startswith("data:"):
++            continue
++        data_str = line[5:].strip()
++        if not data_str:
++            continue
++        if data_str == "[DONE]":
++            saw_done = True
++            continue
++        try:
++            chunk = json.loads(data_str)
++        except ValueError:
++            continue
++        if not isinstance(chunk, dict):
++            continue
++        saw_any_event = True
++        if chunk.get("error"):
++            err = chunk["error"]
++            msg = err.get("message") if isinstance(err, dict) else str(err)
++            raise ToolError(f"provider stream error: {str(msg)[:600]}")
++        if chunk.get("id"):
++            resp_id = str(chunk["id"])
++        if chunk.get("model"):
++            resp_model = str(chunk["model"])
++        u = chunk.get("usage")
++        if isinstance(u, dict) and u:
++            usage = u
++        choices = chunk.get("choices")
++        if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
++            continue
++        c0 = choices[0]
++        if c0.get("finish_reason") is not None:
++            finish_reason = c0["finish_reason"]
++        delta = c0.get("delta")
++        if not isinstance(delta, dict):
++            continue
++        for rkey in ("reasoning_content", "reasoning"):
++            rval = delta.get(rkey)
++            if isinstance(rval, str) and rval:
++                reasoning_key = rkey
++                reasoning_parts.append(rval)
++                if sink is not None:
++                    sink("thinking", rval, has_tool_calls)
++                    _mark_emitted()
++                break
++        tc_deltas = delta.get("tool_calls")
++        if isinstance(tc_deltas, list) and tc_deltas:
++            has_tool_calls = True
++            for tc in tc_deltas:
++                if not isinstance(tc, dict):
++                    continue
++                idx = tc.get("index", 0)
++                if not isinstance(idx, int):
++                    idx = 0
++                entry = tool_calls_by_idx.setdefault(
++                    idx, {"id": "", "type": "function", "function": {"name": "", "arguments": ""}}
++                )
++                if isinstance(tc.get("id"), str) and tc["id"]:
++                    entry["id"] += tc["id"]
++                if isinstance(tc.get("type"), str) and tc["type"]:
++                    entry["type"] = tc["type"]
++                fn = tc.get("function")
++                if isinstance(fn, dict):
++                    if isinstance(fn.get("name"), str) and fn["name"]:
++                        entry["function"]["name"] += fn["name"]
++                        if sink is not None and idx not in announced_tools and entry["function"]["name"]:
++                            announced_tools.add(idx)
++                            sink("tool_preparing", entry["function"]["name"], True)
++                            _mark_emitted()
++                    if isinstance(fn.get("arguments"), str) and fn["arguments"]:
++                        entry["function"]["arguments"] += fn["arguments"]
++        cval = delta.get("content")
++        if isinstance(cval, str) and cval:
++            content_parts.append(cval)
++            if sink is not None:
++                sink("content", cval, has_tool_calls)
++                _mark_emitted()
++
++    if not saw_done and finish_reason is None:
++        if not saw_any_event and not emitted_live:
++            raise http.client.IncompleteRead(b"")
++        raise ToolError("provider connection interrupted: IncompleteRead")
++
++    msg: dict = {"role": "assistant", "content": "".join(content_parts)}
++    if reasoning_parts:
++        msg[reasoning_key] = "".join(reasoning_parts)
++    if tool_calls_by_idx:
++        msg["tool_calls"] = [tool_calls_by_idx[i] for i in sorted(tool_calls_by_idx)]
++    assembled: dict = {
++        "choices": [{"index": 0, "message": msg, "finish_reason": finish_reason}],
++        "usage": usage,
++    }
++    if resp_id:
++        assembled["id"] = resp_id
++    if resp_model:
++        assembled["model"] = resp_model
++    return assembled, emitted_live
++
++
++def _emit_json_thinking(data: dict, sink: Callable[[str, str, bool], None] | None) -> None:
++    """When a non-SSE endpoint returns reasoning_content in JSON, still surface it to the UI."""
++    if sink is None or not isinstance(data, dict):
++        return
++    choices = data.get("choices")
++    if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
++        return
++    msg = choices[0].get("message")
++    if not isinstance(msg, dict):
++        return
++    has_tools = bool(msg.get("tool_calls"))
++    for rkey in ("reasoning_content", "reasoning"):
++        rval = msg.get(rkey)
++        if isinstance(rval, str) and rval:
++            sink("thinking", rval, has_tools)
++            break
++
++
+ def _post(url: str, headers: dict, payload: dict, *, provider: str) -> dict:
+-    req = urllib.request.Request(
+-        url, data=json.dumps(payload).encode(), method="POST",
+-        headers={"Content-Type": "application/json", **headers},
+-    )
++    sink = _current_stream_sink()
++    want_sse = (sink is not None and isinstance(payload, dict)
++                and "tools" in payload and "system" not in payload and "stream" not in payload)
++    include_stream_usage = True
+     from .settings import proxy_url_for
+     proxy = proxy_url_for(provider)
+-    # Only retry the provider response, before any returned tool is executed.
+-    # A transient disconnect must not discard a whole installation repair loop.
++    parsed = urllib.parse.urlsplit(url)
++    scheme = (parsed.scheme or "https").lower()
++    host = parsed.hostname or ""
++    port = parsed.port or (443 if scheme == "https" else 80)
++    target_path = (parsed.path or "/") + (f"?{parsed.query}" if parsed.query else "")
++
++    # Only retry the provider response, before any returned tool is executed (and before
++    # any live SSE chunks have been emitted).
+     for attempt in range(3):
++        wire_payload = payload
++        if want_sse:
++            wire_payload = {**payload, "stream": True}
++            if include_stream_usage and "stream_options" not in wire_payload:
++                wire_payload["stream_options"] = {"include_usage": True}
++        body_bytes = json.dumps(wire_payload).encode()
++        req_headers = {
++            "Content-Type": "application/json",
++            "Accept": "text/event-stream, application/json" if want_sse else "application/json",
++            **headers,
++        }
++        if proxy:
++            req = urllib.request.Request(url, data=body_bytes, method="POST", headers=req_headers)
++            emitted_ref = [False]
++            try:
++                handlers = [
++                    urllib.request.ProxyHandler({"http": proxy, "https": proxy}),
++                    urllib.request.HTTPSHandler(context=tls.context()),
++                ]
++                with urllib.request.build_opener(*handlers).open(req, timeout=TIMEOUT) as r:
++                    ctype = (r.headers.get("Content-Type") or "").lower()
++                    if "text/event-stream" in ctype:
++                        data, _ = _parse_sse_openai(r.readline, sink, emitted_ref)
++                        return data
++                    data = json.loads(r.read())
++                    _emit_json_thinking(data, sink)
++                    return data
++            except urllib.error.HTTPError as e:
++                err_body = e.read().decode("utf-8", "replace")[:800]
++                if want_sse and include_stream_usage and e.code == 400 and "stream_options" in err_body:
++                    include_stream_usage = False
++                    continue
++                if e.code not in {429, 502, 503, 504} or attempt == 2:
++                    raise ToolError(f"HTTP {e.code} from {url}: {err_body}") from None
++            except urllib.error.URLError as e:
++                if isinstance(e.reason, ssl.SSLCertVerificationError) or attempt == 2 or emitted_ref[0]:
++                    raise ToolError(f"cannot reach {url}: {e.reason}") from None
++            except (http.client.RemoteDisconnected, http.client.IncompleteRead,
++                    TimeoutError, socket.timeout, ConnectionError) as e:
++                if attempt == 2 or emitted_ref[0]:
++                    if isinstance(e, (TimeoutError, socket.timeout)):
++                        raise ToolError(f"request to {url} timed out after {TIMEOUT}s") from None
++                    raise ToolError(f"provider connection interrupted: {type(e).__name__}") from None
++            time.sleep(2 ** attempt)
++            continue
++
++        # Direct keep-alive HTTP/HTTPS connection (avoids TCP+TLS handshake per tool step)
++        req_headers.setdefault("Connection", "keep-alive")
++        retried_stale = False
++        while True:
++            conn = None
++            reused = False
++            try:
++                conn, reused = _checkout_conn(scheme, host, port, TIMEOUT)
++                conn.request("POST", target_path, body=body_bytes, headers=req_headers)
++                resp = conn.getresponse()
++                break
++            except ssl.SSLCertVerificationError as e:
++                if conn is not None:
++                    conn.close()
++                raise ToolError(f"cannot reach {url}: {e}") from None
++            except (http.client.RemoteDisconnected, http.client.BadStatusLine,
++                    BrokenPipeError, ConnectionResetError) as e:
++                if conn is not None:
++                    conn.close()
++                if reused and not retried_stale:
++                    retried_stale = True
++                    continue
++                if attempt == 2:
++                    raise ToolError(f"provider connection interrupted: {type(e).__name__}") from None
++                resp = None
++                break
++            except (TimeoutError, socket.timeout):
++                if conn is not None:
++                    conn.close()
++                if attempt == 2:
++                    raise ToolError(f"request to {url} timed out after {TIMEOUT}s") from None
++                resp = None
++                break
++            except OSError as e:
++                if conn is not None:
++                    conn.close()
++                if attempt == 2:
++                    raise ToolError(f"cannot reach {url}: {e}") from None
++                resp = None
++                break
++
++        if resp is None:
++            time.sleep(2 ** attempt)
++            continue
++
++        emitted_ref = [False]
+         try:
+-            handlers = [
+-                urllib.request.ProxyHandler(
+-                    {"http": proxy, "https": proxy} if proxy else {}),
+-                urllib.request.HTTPSHandler(context=tls.context()),
+-            ]
+-            with urllib.request.build_opener(*handlers).open(req, timeout=TIMEOUT) as r:
+-                return json.loads(r.read())
+-        except urllib.error.HTTPError as e:
+-            body = e.read().decode("utf-8", "replace")[:800]
+-            if e.code not in {429, 502, 503, 504} or attempt == 2:
+-                raise ToolError(f"HTTP {e.code} from {url}: {body}") from None
+-        except urllib.error.URLError as e:
+-            if isinstance(e.reason, ssl.SSLCertVerificationError) or attempt == 2:
+-                raise ToolError(f"cannot reach {url}: {e.reason}") from None
++            status = resp.status
++            if status >= 400:
++                err_body = resp.read().decode("utf-8", "replace")[:800]
++                conn.close()
++                if want_sse and include_stream_usage and status == 400 and "stream_options" in err_body:
++                    include_stream_usage = False
++                    continue
++                if status not in {429, 502, 503, 504} or attempt == 2:
++                    raise ToolError(f"HTTP {status} from {url}: {err_body}") from None
++                time.sleep(2 ** attempt)
++                continue
++            ctype = (resp.getheader("Content-Type") or "").lower()
++            if "text/event-stream" in ctype:
++                data, _ = _parse_sse_openai(resp.readline, sink, emitted_ref)
++            else:
++                raw_bytes = resp.read()
++                data = json.loads(raw_bytes)
++                _emit_json_thinking(data, sink)
++            if resp.will_close:
++                conn.close()
++            else:
++                _return_conn(scheme, host, port, conn)
++            return data
++        except ToolError:
++            conn.close()
++            raise
+         except (http.client.RemoteDisconnected, http.client.IncompleteRead,
+-                TimeoutError, ConnectionError) as e:
+-            if attempt == 2:
++                TimeoutError, socket.timeout, ConnectionError) as e:
++            conn.close()
++            if attempt == 2 or emitted_ref[0]:
++                if isinstance(e, (TimeoutError, socket.timeout)):
++                    raise ToolError(f"request to {url} timed out after {TIMEOUT}s") from None
+                 raise ToolError(f"provider connection interrupted: {type(e).__name__}") from None
+-        time.sleep(2 ** attempt)
++            time.sleep(2 ** attempt)
+ 
+ 
+ def _cacheable_system(system: str) -> list[dict]:
+@@ -1497,30 +2449,49 @@
+     data = _post(prov.base_url, {"Authorization": f"Bearer {key}"},
+                  {"model": model, "messages": msgs, "tools": oai_tools},
+                  provider=f"api:{getattr(prov, 'name', 'openai')}")
+-    choice = (data.get("choices") or [{}])[0].get("message", {})
++    choices = data.get("choices") if isinstance(data, dict) else None
++    if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
++        raise ToolError("the provider returned no usable completion")
++    result = choices[0]
++    reason = result.get("finish_reason")
++    if reason not in (None, "stop", "tool_calls"):
++        if reason == "length":
++            raise ToolError("the reply reached the provider's output limit before it finished")
++        raise ToolError(f"the provider stopped before completing the reply ({str(reason)[:80]})")
++    choice = result.get("message")
++    if not isinstance(choice, dict):
++        raise ToolError("the provider returned no assistant message")
+     text = choice.get("content") or ""
++    if not isinstance(text, str):
++        raise ToolError("the provider returned unsupported message content")
++    raw_calls = choice.get("tool_calls", [])
++    if raw_calls is None:
++        raw_calls = []
++    if not isinstance(raw_calls, list) or (reason == "tool_calls" and not raw_calls):
++        raise ToolError("the provider returned an incomplete tool request")
++    if not raw_calls and not text.strip():
++        raise ToolError("the provider returned an empty answer")
+     calls = []
+-    for c in (choice.get("tool_calls") or []):
+-        # Preserve a valid call id/name even when the vendor truncates only
+-        # the JSON arguments.  Feeding a normal tool error back under that id
+-        # lets the model retry on the next step instead of dropping the whole
+-        # turn.  Missing structural fields still fail closed below.
++    call_ids = set()
++    for c in raw_calls:
+         try:
+             call_id = c["id"]
+             function = c["function"]
+             name = function["name"]
+-            raw_args = function.get("arguments") or "{}"
++            raw_args = function.get("arguments")
+         except (KeyError, TypeError) as e:
+             raise ToolError(f"vendor returned a malformed tool call: {e}") from None
++        if not all(isinstance(v, str) and v.strip() for v in (call_id, name)) or call_id in call_ids:
++            raise ToolError("the provider returned an invalid tool call name or ID")
++        call_ids.add(call_id)
+         try:
++            if not isinstance(raw_args, str):
++                raise ValueError("arguments must be a JSON object encoded as a string")
+             args = json.loads(raw_args)
+             if not isinstance(args, dict):
+-                args = {}
+-        except json.JSONDecodeError as e:
+-            args = {
+-                "_vendor_argument_error": f"invalid JSON arguments: {e}",
+-                "_raw_arguments": str(raw_args)[:2000],
+-            }
++                raise ValueError("arguments must be a JSON object")
++        except (ValueError, RecursionError) as e:
++            args = {"_vendor_argument_error": str(e), "_raw_arguments": str(raw_args)[:2000]}
+         calls.append((call_id, name, args))
+     return text, calls, choice
+ 
+@@ -1542,15 +2513,34 @@
+     return bool(_TEXT_TOOL_REQUEST.search(str(text or "")))
+ 
+ 
+-def run(prov: ApiProvider, ki, cfg, system: str, task: str,
+-        *, model: str | None = None, max_steps: int | None = None,
+-        history: list[dict] | None = None,
+-        approve: Callable[[str, dict], bool] | None = None,
+-        setup_mode: bool = False,
+-        setup_context: dict | None = None,
+-        project_mode: bool = False,
+-        presentation: str = "chat",
+-        flow=None) -> Iterator[str]:
++def run(prov: ApiProvider, ki, cfg, system: str, task: str, **kw) -> Iterator[str]:
++    """Drive one task to completion (see ``_run``). LOCAL PATCH (VENDOR_PATCHES.md #3,
++    2026-11-20): a tool result over ``filetools.SPILL_OVER`` characters is saved to a private
++    folder for this turn (read back as ``_tool_output/<name>``) and the model sees its start and end."""
++    offered = {s["name"] for s in tool_schemas(ki, setup_mode=kw.get("setup_mode", False),
++                                               project_mode=kw.get("project_mode", False),
++                                               flow=kw.get("flow"))}
++    if kw.get("project_mode") and "read_project_file" in offered:
++        spill = _ft.Spill("read_project_file", "project", search="search_files" in offered)
++    elif kw.get("setup_mode") and "read_work_file" in offered:
++        spill = _ft.Spill("read_work_file", "work", search="search_files" in offered)
++    else:
++        spill = _ft.Spill(None)               # no read tool to page it: results stay as they are
++    try:
++        yield from _run(prov, ki, cfg, system, task, spill=spill, **kw)
++    finally:
++        spill.close()
++
++
++def _run(prov: ApiProvider, ki, cfg, system: str, task: str,
++         *, model: str | None = None, max_steps: int | None = None,
++         history: list[dict] | None = None,
++         approve: Callable[[str, dict], bool] | None = None,
++         setup_mode: bool = False,
++         setup_context: dict | None = None,
++         project_mode: bool = False,
++         presentation: str = "chat",
++         flow=None, spill: "_ft.Spill | None" = None) -> Iterator[str]:
+     """Drive one task to completion, yielding text as it is produced.
+ 
+     ``approve`` is the seam the CLI driver cannot offer: it is called before
+@@ -1572,6 +2562,8 @@
+     model_id = prov.models.get(want, want)
+     tool_context = dict(setup_context or {})
+     tool_context.setdefault("provider_id", f"api:{prov.name}")
++    if spill is not None:
++        tool_context["_spill"] = spill
+     tools = tool_schemas(ki, setup_mode=setup_mode, project_mode=project_mode, flow=flow)
+     # Prior turns travel as REAL messages, not flattened into one user blob
+     # with USER:/YOU: markers — the vendor's own multi-turn handling is the
+@@ -1596,11 +2588,75 @@
+     # available only for small, explicitly bounded probes and unit tests.
+     while max_steps is None or step < max_steps:
+         step += 1
++        streamed_prefix = ""
+         try:
+             if prov.wire == "anthropic":
+                 text, calls, raw = _anthropic_turn(prov, model_id, system, messages, tools, key)
+-            else:
++            elif _STREAM_SINK is not None:
+                 text, calls, raw = _openai_turn(prov, model_id, system, messages, tools, key)
++            else:
++                # Native live SSE streaming for Desktop GUI / CLI callers of api.run()
++                chunk_q: queue.Queue[str | None] = queue.Queue()
++                turn_box: list = []
++                err_box: list[BaseException] = []
++                d_state = {"buf": "", "flushed": 0, "tool_mode": False}
++
++                def _desktop_sink(kind: str, chunk: str, has_tools: bool) -> None:
++                    if kind == "tool_preparing":
++                        d_state["tool_mode"] = True
++                        return
++                    if kind != "content" or not chunk:
++                        return
++                    if has_tools or d_state["tool_mode"]:
++                        d_state["tool_mode"] = True
++                        return
++                    d_state["buf"] += chunk
++                    buf = str(d_state["buf"])
++                    flushed = int(d_state["flushed"])
++                    if flushed == 0 and len(buf) < 96:
++                        return
++                    unflushed = buf[flushed:]
++                    low = unflushed.lower()
++                    if not unflushed or "[[geof_tool:" in low or "<invoke" in low or "```hc_" in low:
++                        return
++                    safe_end = len(unflushed)
++                    tail = unflushed[-12:]
++                    for ch in ("`", "[", "<"):
++                        idx = tail.find(ch)
++                        if idx != -1:
++                            cand = len(unflushed) - (len(tail) - idx)
++                            if cand < safe_end:
++                                safe_end = cand
++                    if safe_end <= 0:
++                        return
++                    piece_out = unflushed[:safe_end]
++                    d_state["flushed"] = flushed + len(piece_out)
++                    chunk_q.put(piece_out)
++
++                def _worker() -> None:
++                    _LOCAL_STREAM.sink = _desktop_sink
++                    try:
++                        turn_box.append(_openai_turn(prov, model_id, system, messages, tools, key))
++                    except BaseException as exc:  # noqa: BLE001
++                        err_box.append(exc)
++                    finally:
++                        _LOCAL_STREAM.sink = None
++                        chunk_q.put(None)
++
++                t = threading.Thread(target=_worker, daemon=True)
++                t.start()
++                emitted_parts: list[str] = []
++                while True:
++                    item = chunk_q.get()
++                    if item is None:
++                        break
++                    emitted_parts.append(item)
++                    yield item
++                t.join()
++                streamed_prefix = "".join(emitted_parts)
++                if err_box:
++                    raise err_box[0]
++                text, calls, raw = turn_box[0]
+         except ToolError as e:
+             yield f"\n[{prov.label} failed: {e}]"
+             return
+@@ -1633,27 +2689,62 @@
+         # internal history, but reserve the visible answer for the final
+         # no-tool response. Forensic setup pages can still request log mode.
+         if text and (not calls or presentation == "log"):
+-            yield text
++            if streamed_prefix and text.startswith(streamed_prefix):
++                rem = text[len(streamed_prefix):]
++                if rem:
++                    yield rem
++            else:
++                yield text
+         if not calls:
+             if flow is not None:
+                 flow.provider_succeeded = True
+             return
+ 
+         results = []
++        can_parallel = (
++            len(calls) > 1
++            and approve is None
++            and all(
++                name in {
++                    "read_ki_file", "list_ki_files", "search_diagnostics",
++                    "list_skills", "read_skill", "list_project_files",
++                    "read_project_file", "read_conversation",
++                    "inspect_data_file", "search_files",
++                }
++                and isinstance(args, dict)
++                and "_vendor_argument_error" not in args
++                for _, name, args in calls
++            )
++        )
+         for call_id, name, args in calls:
++            if _TOOL_EVENT_SINK is not None:
++                _TOOL_EVENT_SINK(call_id, name, args if isinstance(args, dict) else {})
+             if presentation == "log":
+                 yield f"\n`> {name}({', '.join(f'{k}={v!r}' for k, v in args.items())[:80]})`\n"
+             else:
+                 yield activity_marker(name)
+-            if approve is not None and not approve(name, args):
+-                out = "DENIED by the user. Do not retry; explain what you needed it for."
+-            else:
+-                try:
+-                    out = execute_tool(name, args, ki, cfg, setup_mode=setup_mode,
++
++        def _exec_one(item: tuple[str, str, dict]) -> tuple[str, str, str]:
++            cid, tname, targs = item
++            if approve is not None and not approve(tname, targs):
++                return cid, tname, "DENIED by the user. Do not retry; explain what you needed it for."
++            try:
++                out_str = execute_tool(tname, targs, ki, cfg, setup_mode=setup_mode,
+                                        setup_context=tool_context,
+                                        project_mode=project_mode, flow=flow)
+-                except ToolError as e:
+-                    out = f"ERROR: {e}"
++            except ToolError as e:
++                out_str = f"ERROR: {e}"
++            return cid, tname, out_str
++
++        if can_parallel:
++            with concurrent.futures.ThreadPoolExecutor(max_workers=min(4, len(calls))) as pool:
++                raw_results = list(pool.map(_exec_one, calls))
++        else:
++            raw_results = [_exec_one(c) for c in calls]
++
++        for call_id, name, out in raw_results:
++            if spill is not None:
++                out = spill.shorten(name, out)
+             results.append((call_id, out))
+ 
+         if prov.wire == "anthropic":

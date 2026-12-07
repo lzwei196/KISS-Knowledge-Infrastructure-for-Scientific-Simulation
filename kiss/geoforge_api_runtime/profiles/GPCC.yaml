@@ -1,0 +1,61 @@
+schema: kimem-profile-0.1
+model: GPCC
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/gpcc_processor.py
+  stage: null
+  function: spatial_processing
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: GPCC-T01
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: high
+- id: GPCC-T02
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: medium
+- id: GPCC-T03
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: medium
+- id: GPCC-T04
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: medium
+- id: GPCC-T05
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: low
+- id: GPCC-T06
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: low
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

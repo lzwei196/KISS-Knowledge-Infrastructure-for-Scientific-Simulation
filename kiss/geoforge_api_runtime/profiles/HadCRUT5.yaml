@@ -1,0 +1,55 @@
+schema: kimem-profile-0.1
+model: HadCRUT5
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/hadcrut5_processor.py
+  stage: null
+  function: forcing_prep
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: hadcrut5_summary_and_grid_file_confused
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: hadcrut5_native_baseline_used_as_preindustrial
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: hadcrut5_too_few_years_for_trend
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: hadcrut5_tas_mean_is_blended_gmst
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: hadcrut5_download_listing_or_proxy_failure
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

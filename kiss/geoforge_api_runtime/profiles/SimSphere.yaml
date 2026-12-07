@@ -1,0 +1,439 @@
+schema: kimem-profile-0.1
+model: SimSphere
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_sounding_prep
+- s2_input_assembly
+- s3_execution
+- s4_output_parsing
+- s5_visualization
+operators:
+- path: tools/build_i_model_json.py
+  stage: null
+  function: unit_conversion
+- path: tools/parse_simsphere_output.py
+  stage: null
+  function: output_processing
+- path: tools/prepare_sounding.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_simsphere.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: ps, ts, dep
+  aliases: []
+  label: ps, ts, dep
+  unit: 'ps: mb (=hPa); ts: degC; dep (T-Td): degC'
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Sets initial static stability and ABL initialization. ts MUST be Celsius (Kelvin leaves the column statically
+    stable so the ABL never grows); pressure MUST descend (reversed order causes static instability / NaN); dep
+    is dew-point DEPRESSION (>=0), not dew-point temperature.
+  source_kind: forcing
+- name: dd0 direction, ff0 speed, zh height
+  aliases: []
+  label: dd0 direction, ff0 speed, zh height
+  unit: 'dd0: deg from N (meteorological FROM); ff0: knots; zh: m AGL'
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives friction velocity and turbulent mixing. Wind speed is in KNOTS internally (legacy USAF convention);
+    m/s under-mixes by ~2x and collapses fluxes to near zero.
+  source_kind: forcing
+- name: ugs, vgs
+  aliases: []
+  label: ugs, vgs
+  unit: knots
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Should be derived from the same morning sounding as wind_sounding[0] for flux consistency.
+  source_kind: forcing
+- name: index_soils
+  aliases: []
+  label: index_soils
+  unit: integer 1-12
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Sets thermal inertia and albedo; a mismatch biases radiometric surface temperature by 5-10 K (fatal for
+    triangle-method retrievals).
+  source_kind: dataset_lookup
+- name: wmax
+  aliases: []
+  label: wmax
+  unit: volumetric m3/m3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Volumetric, NOT gravimetric. Must be consistent with the texture-class porosity or thermal-inertia/latent-heat
+    calcs go off.
+  source_kind: dataset_lookup
+- name: btemp deep soil temperature, tp, albg, epsi, thermal-inertia ti_a/ti_b/dual_ti
+  aliases: []
+  label: btemp deep soil temperature, tp, albg, epsi, thermal-inertia ti_a/ti_b/dual_ti
+  unit: 'btemp: degC; albg: fraction; epsi: dimensionless'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Substrate reservoir temperature plus ground albedo/emissivity and thermal inertia; thermal inertia sets
+    the substrate-layer depth (1.5-3 m).
+  source_kind: calibrated
+- name: index_veggies
+  aliases: []
+  label: index_veggies
+  unit: integer 1-13
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Drives leaf-table lookups for stomatal resistance; mismatch makes CO2 flux/stomatal resistance/LE uninterpretable.
+  source_kind: dataset_lookup
+- name: xlai
+  aliases: []
+  label: xlai
+  unit: m2/m2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Cap at 7 for the built-in canopy radiation table; xlai>6 combined with a near-surface inversion can push
+    the boundary-layer scheme unstable (afternoon NaN).
+  source_kind: user_provided
+- name: frveg
+  aliases: []
+  label: frveg
+  unit: percent 0-100
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: PERCENT, not fraction. Supplied as 0-1 the model treats the surface as ~bare soil and silently understates
+    LE.
+  source_kind: user_provided
+- name: rmin, rcut, wilt, vegheight, width, epsf, albf
+  aliases: []
+  label: rmin, rcut, wilt, vegheight, width, epsf, albf
+  unit: 'rmin/rcut: s/m; vegheight/width: m; wilt: fractional; epsf/albf: dimensionless'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Minimum and cuticular stomatal resistance, wilting point, canopy height/leaf width, foliage emissivity/albedo;
+    shipped defaults rmin=150, rcut=1000.
+  source_kind: calibrated
+- name: ci, co, coz_sfc, coz_air
+  aliases: []
+  label: ci, co, coz_sfc, coz_air
+  unit: 'CO2: ppmv; O3: ppmv'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Shipped defaults ci=300, co=330 ppmv (legacy fixed ambient CO2); set the boundary concentrations for the
+    canopy gas-exchange solvers.
+  source_kind: default
+- name: zo, obst_hgt, omega
+  aliases: []
+  label: zo, obst_hgt, omega
+  unit: 'zo: m; obst_hgt: m'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Roughness length range ~0.001 (water) to 1.0 (forest); shipped defaults zo=0.2, omega=3.13 (subsidence/divergence).
+  source_kind: calibrated
+- name: f, fsub
+  aliases: []
+  label: f, fsub
+  unit: fraction 0-1
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Surface (M0) and substrate/root-zone (Mr) moisture availability at simulation start; controls evapotranspiration
+    and Bowen ratio. No automatic carryover between days.
+  source_kind: user_provided
+- name: xlat, xlong, tz, station_height
+  aliases: []
+  label: xlat, xlong, tz, station_height
+  unit: 'xlat: deg; xlong: deg positive WEST; tz: hours west of UTC (positive); station_height: km AMSL'
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: 'Longitude is positive WEST (USAF convention): east-hemisphere sites must be negated (Beijing 116.4E =>
+    -116.4, tz=-8). Station height in km (886 m => 0.886).'
+  source_kind: user_provided
+- name: year, month, day, strtim, timend, outtt
+  aliases: []
+  label: year, month, day, strtim, timend, outtt
+  unit: 'year: 2-digit (year mod 100); strtim/timend: HHMM integer; outtt: minutes'
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Year is 2-digit (4-digit year breaks solar geometry, sun stuck at noon). strtim/timend are HHMM integers
+    (530, 2330), NOT decimal hours; outtt default 30 min.
+  source_kind: user_provided
+- name: slope and aspect
+  aliases: []
+  label: slope and aspect
+  unit: degrees
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Used only for the incident-shortwave radiation angle, not as a spatial grid; steeply sloped terrain is not
+    handled robustly.
+  source_kind: user_provided
+- name: cloud_flag, cld_fract
+  aliases: []
+  label: cloud_flag, cld_fract
+  unit: fraction 0-1 (0-100%)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Crude scaling of solar/longwave radiant forcing; relationship to real cloud is approximate. Default operation
+    is clear-sky.
+  source_kind: user_provided
+- name: stmtype
+  aliases: []
+  label: stmtype
+  unit: 'code: ''L'' lookup table | ''J'' Jarvis | ''B'' Ball-Berry'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects the canopy stomatal-conductance formulation (simplified lookup vs advanced plant-canopy form with
+    leaf water potential and VPD); choice changes the H/LE partitioning.
+  source_kind: user_provided
+- name: Rn
+  aliases: []
+  label: Rn
+  unit: W/m2
+  role: output
+  file: o_model.json (and o_model.dat)
+  metric: nse
+  rank: 2
+- name: H
+  aliases: []
+  label: H
+  unit: W/m2
+  role: output
+  file: o_model.json (and o_model.dat)
+  metric: nse
+  rank: 3
+- name: LE
+  aliases: []
+  label: Latent Heat Flux
+  unit: W/m2
+  role: output
+  file: o_model.json (and o_model.dat)
+  metric: nse
+  rank: 4
+- name: G
+  aliases: []
+  label: G
+  unit: W/m2
+  role: output
+  file: o_model.json (and o_model.dat)
+  metric: nse
+  rank: 5
+- name: Trad
+  aliases: []
+  label: Trad
+  unit: degC
+  role: output
+  file: o_model.json (and o_model.dat)
+  metric: nse
+  rank: 1
+- name: Bowen Ratio
+  aliases: []
+  label: Bowen Ratio
+  unit: dimensionless
+  role: output
+  file: o_model.json (and o_model.dat)
+  metric: nse
+  rank: 6
+- name: M0
+  aliases: []
+  label: Surface Moisture Availability
+  unit: fraction 0-1
+  role: output
+  file: o_model.json (and o_model.dat)
+  metric: nse
+  rank: 7
+- name: Mr
+  aliases: []
+  label: Mr
+  unit: fraction 0-1
+  role: output
+  file: o_model.json (and o_model.dat)
+  metric: nse
+  rank: 8
+- name: CO2
+  aliases: []
+  label: CO2 Flux
+  unit: umol/m2/s
+  role: output
+  file: o_model.json (and o_model.dat)
+  metric: nse
+  rank: 9
+- name: rs
+  aliases: []
+  label: rs
+  unit: s/m
+  role: output
+  file: o_model.json (and o_model.dat)
+  metric: nse
+  rank: 10
+- name: O3
+  aliases: []
+  label: O3 flux to plant
+  unit: ug/m2/s
+  role: output
+  file: o_model.json (and o_model.dat)
+  metric: nse
+  rank: 11
+decision_handles:
+  FORCING_SOURCE:
+  - dd0 direction, ff0 speed, zh height
+  - ps, ts, dep
+  - ugs, vgs
+  PARAMETER_SELECTION:
+  - btemp deep soil temperature, tp, albg, epsi, thermal-inertia ti_a/ti_b/dual_ti
+  - ci, co, coz_sfc, coz_air
+  - frveg
+  - index_soils
+  - index_veggies
+  - rmin, rcut, wilt, vegheight, width, epsf, albf
+  - wmax
+  - xlai
+  - zo, obst_hgt, omega
+  BOUNDARY_CONDITIONS:
+  - cloud_flag, cld_fract
+  - f, fsub
+  - slope and aspect
+  - stmtype
+  SPATIAL_DOMAIN:
+  - xlat, xlong, tz, station_height
+  TEMPORAL_CONFIG:
+  - year, month, day, strtim, timend, outtt
+dependencies:
+  M0:
+  - LE
+failure_patterns:
+- id: dt_001
+  stage: s1_sounding_prep
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_002
+  stage: s1_sounding_prep
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_007
+  stage: s2_input_assembly
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_010
+  stage: s2_input_assembly
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_003
+  stage: s1_sounding_prep
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: NaN
+  severity: fatal
+- id: dt_005
+  stage: s2_input_assembly
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_006
+  stage: s2_input_assembly
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: fatal
+- id: dt_008
+  stage: s1_sounding_prep
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: negative dewpoint depression
+  severity: fatal
+- id: dt_004
+  stage: s3_execution
+  failure_domain: path_resolution
+  root_cause: IO_FORMAT
+  regex: data/lut.dat
+  severity: fatal
+- id: dt_009
+  stage: s3_execution
+  failure_domain: path_resolution
+  root_cause: IO_FORMAT
+  regex: i_model.json
+  severity: fatal
+- id: dt_011
+  stage: s0_config
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: ''
+  severity: silent
+- id: dt_012
+  stage: s0_config
+  failure_domain: dependency_mismatch
+  root_cause: PARAMETER
+  regex: ''
+  severity: silent
+- id: dt_013
+  stage: s1_sounding_prep
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_014
+  stage: s2_input_assembly
+  failure_domain: silent_error
+  root_cause: RUNTIME
+  regex: ''
+  severity: silent
+- id: dt_015
+  stage: s3_execution
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: JSON parse error
+  severity: fatal
+- id: dt_016
+  stage: s3_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: ''
+  severity: degraded
+- id: dt_017
+  stage: s4_output_parsing
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+calibration:
+  params:
+  - btemp deep soil temperature, tp, albg, epsi, thermal-inertia ti_a/ti_b/dual_ti
+  - rmin, rcut, wilt, vegheight, width, epsf, albf
+  - zo, obst_hgt, omega
+  targets:
+  - Trad
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

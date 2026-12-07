@@ -1,0 +1,464 @@
+schema: kimem-profile-0.1
+model: PySedSim
+ki_dir: <server-root>
+stages:
+- s1_input_workbook
+- s2_network_creation
+- s3_parameterization
+- s4_daily_mass_balance
+- s5_sediment_management
+operators:
+- path: tools/parse_outputs.py
+  stage: null
+  function: output_processing
+- path: tools/pysedsim_tools_common.py
+  stage: null
+  function: config_generation
+- path: tools/run_model.py
+  stage: null
+  function: config_generation
+- path: tools/s1_input_workbook.py
+  stage: s1_input_workbook
+  function: config_generation
+- path: tools/s2_network_creation.py
+  stage: s2_network_creation
+  function: spatial_processing
+- path: tools/s3_parameterization.py
+  stage: s3_parameterization
+  function: forcing_prep
+tracked_vars:
+- name: junction inflow
+  aliases: []
+  label: junction inflow
+  unit: m^3/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Average daily incremental flow entering each incremental-inflow junction; primary water driver routed downstream
+    every timestep.
+  source_kind: forcing
+- name: Incremental sediment load
+  aliases: []
+  label: Incremental sediment load
+  unit: kg (per period; mean annual kg/yr basis)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Suspended-sediment load generated from incremental flow via rating curve Cs=k*Q^x; the primary sediment
+    driver. Externally supplied (receiving model).
+  source_kind: forcing
+- name: Evaporation
+  aliases: []
+  label: Evaporation
+  unit: mm/month
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Applied as a reservoir surface-water loss flux (m^3/s) using interpolated surface area; also rescales reservoir
+    SS concentration for evaporative concentration.
+  source_kind: forcing
+- name: E-V-A-S
+  aliases: []
+  label: E-V-A-S
+  unit: mamsl; m^3; ha; fraction 0-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Drives water-surface-elevation, surface area, active/dead capacity; the cumulative-fraction column distributes
+    settled sediment across elevations (defaults to equal distribution if unspecified).
+  source_kind: dataset_lookup
+- name: Reservoir storage and supply-level specifications
+  aliases: []
+  label: Reservoir storage and supply-level specifications
+  unit: m^3; mamsl; fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Static per-reservoir geometry and trapping-zone parameters.
+  source_kind: calibrated
+- name: Brune alpha / Gill envelope
+  aliases: []
+  label: Brune alpha / Gill envelope
+  unit: dimensionless code; monthly|annual
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Selects Low/Medium/High Gill-approximated Brune envelope and the residence-time averaging window (defaults
+    to annual/365 d).
+  source_kind: calibrated
+- name: delta, gamma
+  aliases: []
+  label: delta, gamma
+  unit: dimensionless; m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Selects/parameterizes null, storage-power-law, or Manning-SWAT reach flow routing.
+  source_kind: calibrated
+- name: a, b / sed_alpha, sed_beta
+  aliases: []
+  label: a, b / sed_alpha, sed_beta
+  unit: dimensionless (rating-curve)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Carrying capacity SS_W_carycap = sed_alpha*Q_out^(sed_beta+1)*86400 governs reach scour/deposition.
+  source_kind: calibrated
+- name: Hydropower plant capacity and efficiency
+  aliases: []
+  label: Hydropower plant capacity and efficiency
+  unit: MW; fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Turbine efficiency defaults to 0.9 and MW capacity to 0 (cap disabled) in the Py3 port when the Excel cell
+    is blank; both change hydropower output silently.
+  source_kind: calibrated
+- name: Outlet discharge capacities
+  aliases: []
+  label: Outlet discharge capacities
+  unit: m^3/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Per-outlet discharge capacities used to distribute total release and compute turbine flow.
+  source_kind: calibrated
+- name: Suspended-sediment dry bulk density
+  aliases: []
+  label: Suspended-sediment dry bulk density
+  unit: kg/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Converts sediment mass <-> volume everywhere (BS_V = BS_W/density_SS); silent default of 1000 if blank.
+  source_kind: default
+- name: Initial reservoir / reach water storage
+  aliases: []
+  label: Initial reservoir / reach water storage
+  unit: m^3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Must equal the end-of-period value for the day before simulation start.
+  source_kind: user_provided
+- name: Initial settled sediment mass
+  aliases: []
+  label: Initial settled sediment mass
+  unit: kg
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Suspended sediment in reaches assumed zero at start; affects first few days (warm-up recommended).
+  source_kind: user_provided
+- name: Regulated vs Unregulated system mode
+  aliases: []
+  label: Regulated vs Unregulated system mode
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Unregulated converts reservoirs to reaches; controls whether trapping is active.
+  source_kind: user_provided
+- name: Deterministic vs Stochastic and number of realizations
+  aliases: []
+  label: Deterministic vs Stochastic and number of realizations
+  unit: categorical; count
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects Monte Carlo sampling of hydrologic/sediment inflows.
+  source_kind: user_provided
+- name: Simulation start/end dates
+  aliases: []
+  label: Simulation start/end dates
+  unit: date (MM/DD/YYYY)
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Daily timestep fixed at 1 day.
+  source_kind: user_provided
+- name: Network connectivity
+  aliases: []
+  label: Network connectivity
+  unit: graph (element IDs and links)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Determines the topological Element_Simulation_Order.
+  source_kind: user_provided
+- name: Flow-routing and sediment-calibration method selectors
+  aliases: []
+  label: Flow-routing and sediment-calibration method selectors
+  unit: categorical code
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Structural switches selecting the reach routing and carrying-capacity formulation.
+  source_kind: user_provided
+- name: Reservoir operating goal and release targets
+  aliases: []
+  label: Reservoir operating goal and release targets
+  unit: categorical; m^3 or mamsl time series; m^3/s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Rule curve, storage-volume target, elevation target, RBF Direct Policy Search (goal ID 5), or environmental-flow
+    minimum (takes precedence over rule curve).
+  source_kind: user_provided
+- name: Sediment-management technique specifications
+  aliases: []
+  label: Sediment-management technique specifications
+  unit: per-method parameters
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: When/how each technique is triggered at each reservoir; flushing/dredging can couple reservoirs across the
+    network.
+  source_kind: user_provided
+- name: Water Surface Elevation
+  aliases: []
+  label: Water Surface Elevation
+  unit: mamsl
+  role: output
+  file: Time series output CSV
+  metric: nse
+  rank: 1
+- name: Flow_outflow / Downstream Flow
+  aliases: []
+  label: Flow_outflow / Downstream Flow
+  unit: m^3/s
+  role: output
+  file: Time series output CSV
+  metric: nse
+  rank: 2
+- name: Suspended Sediment Mass Outflow
+  aliases: []
+  label: Suspended Sediment Mass Outflow
+  unit: kg
+  role: output
+  file: Time series output CSV
+  metric: pbias
+  rank: 3
+- name: SS_C
+  aliases: []
+  label: Suspended Sediment Concentration
+  unit: kg/m^3
+  role: output
+  file: Time series output CSV (derived from SS_W and storage/flow)
+  metric: pbias
+  rank: 4
+- name: Trap Efficiency
+  aliases: []
+  label: Trap Efficiency
+  unit: fraction
+  role: output
+  file: Time series output CSV
+  metric: pbias
+  rank: 5
+- name: Settled Sediment Mass / Total Sediment Surplus Deficit
+  aliases: []
+  label: Settled Sediment Mass / Total Sediment Surplus Deficit
+  unit: kg
+  role: output
+  file: Time series output CSV
+  metric: pbias
+  rank: 6
+- name: Active/Dead Storage Capacity Reduction
+  aliases: []
+  label: Active/Dead Storage Capacity Reduction
+  unit: '%'
+  role: output
+  file: Time series output CSV
+  metric: pbias
+  rank: 7
+- name: Power Production
+  aliases: []
+  label: Power Production
+  unit: MW
+  role: output
+  file: Time series output CSV
+  metric: nse
+  rank: 8
+- name: Energy Production
+  aliases: []
+  label: Energy Production
+  unit: MWh
+  role: output
+  file: Time series output CSV
+  metric: nse
+  rank: 9
+decision_handles:
+  FORCING_SOURCE:
+  - Evaporation
+  - Incremental sediment load
+  - junction inflow
+  PARAMETER_SELECTION:
+  - Brune alpha / Gill envelope
+  - E-V-A-S
+  - Hydropower plant capacity and efficiency
+  - Outlet discharge capacities
+  - Reservoir storage and supply-level specifications
+  - Suspended-sediment dry bulk density
+  - a, b / sed_alpha, sed_beta
+  - delta, gamma
+  UNIT_SYSTEM:
+  - Regulated vs Unregulated system mode
+  - Suspended-sediment dry bulk density
+  BOUNDARY_CONDITIONS:
+  - Deterministic vs Stochastic and number of realizations
+  - Initial reservoir / reach water storage
+  - Initial settled sediment mass
+  - Network connectivity
+  - Regulated vs Unregulated system mode
+  - Reservoir operating goal and release targets
+  - Sediment-management technique specifications
+  TEMPORAL_CONFIG:
+  - Simulation start/end dates
+  PHYSICS_OPTIONS:
+  - Flow-routing and sediment-calibration method selectors
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s1_input_workbook
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_002
+  stage: s1_input_workbook
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_003
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s1_input_workbook
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_005
+  stage: s5_sediment_management
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: PARAMETER
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s4_daily_mass_balance
+  failure_domain: initial_conditions
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s2_network_creation
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_013
+  stage: s1_input_workbook
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_014
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_016
+  stage: s2_network_creation
+  failure_domain: grid_coupling
+  root_cause: OUTPUT
+  regex: null
+  severity: fatal
+- id: dt_017
+  stage: s3_parameterization
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_018
+  stage: s5_sediment_management
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_019
+  stage: s5_sediment_management
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_020
+  stage: s1_input_workbook
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+calibration:
+  params:
+  - Reservoir storage and supply-level specifications
+  - Brune alpha / Gill envelope
+  - delta, gamma
+  - a, b / sed_alpha, sed_beta
+  - Hydropower plant capacity and efficiency
+  - Outlet discharge capacities
+  targets:
+  - Water Surface Elevation
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

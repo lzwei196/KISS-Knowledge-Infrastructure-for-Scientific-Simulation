@@ -1,0 +1,207 @@
+schema: kimem-profile-0.1
+model: iris_grib
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/_irisgrib_env.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_cube_to_grib.py
+  stage: null
+  function: forcing_prep
+- path: tools/filter_messages.py
+  stage: null
+  function: validation
+- path: tools/grib1_loading.py
+  stage: null
+  function: parameter_estimation
+- path: tools/inspect_grib.py
+  stage: null
+  function: parameter_estimation
+- path: tools/load_grib.py
+  stage: null
+  function: unit_conversion
+- path: tools/modify_save.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_outputs.py
+  stage: null
+  function: output_processing
+- path: tools/phenom_translate.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_demo.py
+  stage: null
+  function: validation
+- path: tools/save_grib.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: grib_file
+  aliases: []
+  label: grib_file
+  unit: null
+  role: input
+  group: data_sources
+  decision_category: PARAMETER_SELECTION
+  trap: One file holds one or more messages; each message is one 2-D field. May carry a WMO GTS bulletin header
+    before the GRIB marker.
+- name: cube
+  aliases: []
+  label: cube
+  unit: null
+  role: input
+  group: data_sources
+  decision_category: PARAMETER_SELECTION
+  trap: 'Must satisfy gribbability_check: exactly one X dim coord, one Y dim coord, both with the same supported
+    coord_system, plus a scalar ''time'' coord.'
+- name: grib_message
+  aliases: []
+  label: grib_message
+  unit: null
+  role: input
+  group: data_sources
+  decision_category: PARAMETER_SELECTION
+  trap: Load and save use different message representations — do not confuse them.
+decision_handles:
+  PARAMETER_SELECTION:
+  - cube
+  - grib_file
+  - grib_message
+dependencies: {}
+failure_patterns:
+- id: import_fail
+  stage: null
+  failure_domain: environment
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: eccodes_c_library_missing
+  stage: null
+  failure_domain: environment
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: not_a_grib_file
+  stage: null
+  failure_domain: input
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: unsupported_edition
+  stage: null
+  failure_domain: load
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: unsupported_gdt
+  stage: null
+  failure_domain: load
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: unsupported_scanning_mode
+  stage: null
+  failure_domain: load
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: no_time_coord
+  stage: null
+  failure_domain: save
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: no_coord_system
+  stage: null
+  failure_domain: save
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: missing_param_code
+  stage: null
+  failure_domain: save
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: lossy_packing
+  stage: null
+  failure_domain: encoding
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: units_not_converted
+  stage: null
+  failure_domain: encoding
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: time_unit_wrong
+  stage: null
+  failure_domain: encoding
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: section_no_get
+  stage: null
+  failure_domain: api
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: message_type_confusion
+  stage: null
+  failure_domain: api
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: no_grib1_save
+  stage: null
+  failure_domain: save
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: grib1_legacy_default
+  stage: null
+  failure_domain: load
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: non_cf_standard_name
+  stage: null
+  failure_domain: translation
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: bare_nan
+  stage: null
+  failure_domain: data
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: filter_kept_zero
+  stage: null
+  failure_domain: api
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: unsupported_grid_definition_source
+  stage: null
+  failure_domain: load
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'inputs: from the manifest (no dag.yaml inputs)'
+- 'outputs: from the manifest (no dag.yaml outputs; no units)'
+- 'dependencies: no influence edges; stage order only'

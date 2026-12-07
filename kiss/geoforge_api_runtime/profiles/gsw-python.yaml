@@ -1,0 +1,121 @@
+schema: kimem-profile-0.1
+model: gsw-python
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/_catalog_update.py
+  stage: null
+  function: validation
+- path: tools/_db_inspect.py
+  stage: null
+  function: other
+- path: tools/_db_schema.py
+  stage: null
+  function: validation
+- path: tools/_db_write.py
+  stage: null
+  function: validation
+- path: tools/_dump_teos10_ref.py
+  stage: null
+  function: other
+- path: tools/_final_verify.py
+  stage: null
+  function: validation
+- path: tools/_inspect_argo.py
+  stage: null
+  function: other
+- path: tools/_register_in_flight.py
+  stage: null
+  function: other
+- path: tools/_register_tested.py
+  stage: null
+  function: other
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: T01_sp_vs_sa_intrinsic_offset
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T02_silicate_north_pacific
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T03_t_vs_CT_enthalpy_correction
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T04_rho_is_not_potential_density
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T05_pressure_dbar_vs_depth_m
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T06_Nsquared_finite_difference_edges
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: T07_eos80_vs_teos10
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T08_broadcasting_lon_lat_arrays
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T09_mixed_layer_depth_definition_drift
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T10_proxy_tls_trust_env
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T11_freezing_saturation_fraction
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T12_check_function_blacklist
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

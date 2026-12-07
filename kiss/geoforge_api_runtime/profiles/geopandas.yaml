@@ -1,0 +1,94 @@
+schema: kimem-profile-0.1
+model: geopandas
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/area_in_equal_area.py
+  stage: null
+  function: spatial_processing
+- path: tools/dissolve_aggregate.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_shapefile_metadata.py
+  stage: null
+  function: spatial_processing
+- path: tools/spatial_join_points_in_polys.py
+  stage: null
+  function: spatial_processing
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: '1'
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: '2'
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: '3'
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: '4'
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: '5'
+  stage: null
+  failure_domain: null
+  root_cause: PLATFORM
+  regex: null
+  severity: null
+- id: '6'
+  stage: null
+  failure_domain: null
+  root_cause: CONFIGURATION
+  regex: null
+  severity: null
+- id: '7'
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: '8'
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: '9'
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: '10'
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

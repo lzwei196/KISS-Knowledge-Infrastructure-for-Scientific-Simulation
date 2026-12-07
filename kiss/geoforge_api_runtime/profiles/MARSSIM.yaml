@@ -1,0 +1,453 @@
+schema: kimem-profile-0.1
+model: MARSSIM
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/parse_marssim_output.py
+  stage: null
+  function: output_processing
+- path: tools/prepare_inelev.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_marssim.py
+  stage: null
+  function: forcing_prep
+- path: tools/set_erode_stop.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: Runoff / discharge generation
+  aliases: []
+  label: Runoff / discharge generation
+  unit: m^3/yr (discharge); dimensionless runoff coefficient
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Discharge is computed internally from accumulated drainage area and runoff; under lake-evaporation mode
+    an X-ratio (potential-evaporation / runoff aridity) controls net hydrologic forcing.
+  source_kind: forcing
+- name: Time-varying process rates
+  aliases: []
+  label: Time-varying process rates
+  unit: per-yr (rate-dependent)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional driver allowing rates (e.g., cratering, runoff) to vary through model time.
+  source_kind: forcing
+- name: Bedrock erodibility K
+  aliases: []
+  label: Bedrock erodibility K
+  unit: m/yr (consistent with m,n)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Stream-power discharge/area exponent m
+  aliases: []
+  label: Stream-power discharge/area exponent m
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Stream-power gradient/slope exponent n
+  aliases: []
+  label: Stream-power gradient/slope exponent n
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Critical bedrock shear stress tau_c
+  aliases: []
+  label: Critical bedrock shear stress tau_c
+  unit: shear-stress threshold
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Gravity / water density
+  aliases: []
+  label: Gravity / water density
+  unit: m/s^2 ; kg/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: GRAVITY is Mars-configurable, but fluvial-slope formulas hardcode 9.8 m/s^2 as an internal Earth-gravity
+    normalization reference.
+  source_kind: calibrated
+- name: Transport coefficient / Manning n / alluvial discharge & gradient exponents
+  aliases: []
+  label: Transport coefficient / Manning n / alluvial discharge & gradient exponents
+  unit: transport-capacity coefficients (dimensionless / mixed)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Maximum weathering rate / weathering depth-decay scale
+  aliases: []
+  label: Maximum weathering rate / weathering depth-decay scale
+  unit: rate (m/yr); depth-decay e-folding scale (m)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Hillslope diffusivity
+  aliases: []
+  label: Hillslope diffusivity
+  unit: m^2/yr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Critical gradient
+  aliases: []
+  label: Critical gradient
+  unit: dimensionless (tan slope, typ. ~tan 33 deg)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Bingham vs Glen selection
+  aliases: []
+  label: Bingham vs Glen selection
+  unit: yield stress; viscosity
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Hydraulic conductivity / porosity / recharge
+  aliases: []
+  label: Hydraulic conductivity / porosity / recharge
+  unit: m/yr ; dimensionless ; m/yr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Spatially-variable rock resistance / surface crust
+  aliases: []
+  label: Spatially-variable rock resistance / surface crust
+  unit: dimensionless resistance; crust thickness (m)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: Vertical scaling / cell-size conversion factor
+  aliases: []
+  label: Vertical scaling / cell-size conversion factor
+  unit: dimensionless multipliers
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: VERTICAL_SCALING converts INELEV units to metres (km->1000); output is always metres. CELL_SIZE is in metres.
+  source_kind: user_provided
+- name: DEM
+  aliases: []
+  label: Initial elevation grid
+  unit: m (after VERTICAL_SCALING)
+  role: input
+  group: initial_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Ignored on restart (NEW_SIMULATION=0); NaN/nodata sentinels not supported. Header MX/MY must equal MX/MY
+    in master PRM.
+  source_kind: user_provided
+- name: Initial regolith thickness
+  aliases: []
+  label: Initial regolith thickness
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Restart state fields
+  aliases: []
+  label: Restart state fields
+  unit: m (and yr for time)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Process on/off switches
+  aliases: []
+  label: Process on/off switches
+  unit: integer flags
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: Grid dimensions and cell size
+  aliases: []
+  label: Grid dimensions and cell size
+  unit: cells ; m
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: Lower-boundary base-level control
+  aliases: []
+  label: Lower-boundary base-level control
+  unit: flag ; m/yr
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Enabling HORIZONTAL_LOWER_BOUNDARY imposes tectonic base-level fall and forces REFLECTIVE_UPPER_BOUNDARY.
+  source_kind: user_provided
+- name: Lateral periodic boundary options
+  aliases: []
+  label: Lateral periodic boundary options
+  unit: flags
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: Timestep and run-length controls
+  aliases: []
+  label: Timestep and run-length controls
+  unit: yr ; iterations
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: Output / report print intervals
+  aliases: []
+  label: Output / report print intervals
+  unit: iterations
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Random seed and new/restart flag
+  aliases: []
+  label: Random seed and new/restart flag
+  unit: integer
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Live stop control
+  aliases: []
+  label: Live stop control
+  unit: flag (0=continue, 1=stop)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Programmed event / inflow-river sequences
+  aliases: []
+  label: Programmed event / inflow-river sequences
+  unit: event schedules
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: FINAL_ELEVATION
+  aliases: []
+  label: FINAL_ELEVATION
+  unit: m
+  role: output
+  file: FINAL_ELEVATION.DAT / OUTELEV.DAT / INITIAL_ELEVATION.DAT
+  metric: csi
+  rank: 2
+- name: drainage_morphometry
+  aliases: []
+  label: drainage_morphometry
+  unit: dimensionless (slope-area concavity, drainage density, hypsometric integral)
+  role: output
+  file: BASIN.LST / STATISTICS.PRN / CHANNEL.DAT / SOURCE.DAT
+  metric: pbias
+  rank: 3
+- name: sediment_yield
+  aliases: []
+  label: sediment_yield
+  unit: volume/yr
+  role: output
+  file: REPORT.PRN
+  metric: pbias
+  rank: 1
+- name: regolith_thickness
+  aliases: []
+  label: regolith_thickness
+  unit: m
+  role: output
+  file: FINAL_REGOLITH.DAT / regolith.dat
+  metric: csi
+  rank: 4
+- name: cumulative_elevation_change
+  aliases: []
+  label: cumulative_elevation_change
+  unit: m
+  role: output
+  file: CUMULATIVE_ELEVATION_CHANGE.DAT / TOTAL_ELEVATION_CHANGE.DAT / CUMULATIVE_FLUVIAL_EROSION.DAT / CUMULATIVE_MASS_WASTING.DAT
+    / CUMULATIVE_WEATHERING.DAT / CUMULATIVE_SEDIMENTATION.DAT
+  metric: pbias
+  rank: 5
+decision_handles:
+  FORCING_SOURCE:
+  - Runoff / discharge generation
+  - Time-varying process rates
+  PARAMETER_SELECTION:
+  - Bedrock erodibility K
+  - Bingham vs Glen selection
+  - Critical bedrock shear stress tau_c
+  - Critical gradient
+  - Gravity / water density
+  - Hillslope diffusivity
+  - Hydraulic conductivity / porosity / recharge
+  - Maximum weathering rate / weathering depth-decay scale
+  - Spatially-variable rock resistance / surface crust
+  - Stream-power discharge/area exponent m
+  - Stream-power gradient/slope exponent n
+  - Transport coefficient / Manning n / alluvial discharge & gradient exponents
+  - Vertical scaling / cell-size conversion factor
+  UNIT_SYSTEM:
+  - Vertical scaling / cell-size conversion factor
+  SPATIAL_DOMAIN:
+  - DEM
+  - Grid dimensions and cell size
+  BOUNDARY_CONDITIONS:
+  - Initial regolith thickness
+  - Live stop control
+  - Lower-boundary base-level control
+  - Output / report print intervals
+  - Programmed event / inflow-river sequences
+  - Random seed and new/restart flag
+  - Restart state fields
+  PHYSICS_OPTIONS:
+  - Lateral periodic boundary options
+  - Process on/off switches
+  TEMPORAL_CONFIG:
+  - Timestep and run-length controls
+dependencies: {}
+failure_patterns:
+- id: T001
+  stage: null
+  failure_domain: null
+  root_cause: CONFIGURATION
+  regex: null
+  severity: null
+- id: T002
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T003
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T004
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T005
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T006
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: T007
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: T008
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T009
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T010
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T011
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T012
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T013
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T014
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: T015
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T016
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T017
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration:
+  params:
+  - Bedrock erodibility K
+  - Stream-power discharge/area exponent m
+  - Stream-power gradient/slope exponent n
+  - Critical bedrock shear stress tau_c
+  - Gravity / water density
+  - Transport coefficient / Manning n / alluvial discharge & gradient exponents
+  - Maximum weathering rate / weathering depth-decay scale
+  - Hillslope diffusivity
+  - Critical gradient
+  - Bingham vs Glen selection
+  - Hydraulic conductivity / porosity / recharge
+  targets:
+  - sediment_yield
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

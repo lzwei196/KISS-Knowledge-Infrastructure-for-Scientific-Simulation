@@ -1,0 +1,327 @@
+schema: kimem-profile-0.1
+model: pyaerocom
+ki_dir: <server-root>
+stages:
+- s0_overview
+- s1_read_gridded
+- s2_read_observations
+- s3_colocation
+- s4_aeroval
+- s5_statistics
+operators:
+- path: tools/colocate.py
+  stage: null
+  function: forcing_prep
+- path: tools/compute_statistics.py
+  stage: null
+  function: validation
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/read_model_data.py
+  stage: null
+  function: parameter_estimation
+- path: tools/read_observations.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_aeroval.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: e.g., od550aer AOD, surface concentrations
+  aliases: []
+  label: e.g., od550aer AOD, surface concentrations
+  unit: variable-dependent (1 for AOD; ug m-3 for concentrations)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: ReadGridded validates units and format from filename metadata against AeroCom conventions.
+  source_kind: user_provided
+- name: AERONET
+  aliases:
+  - EBAS
+  - CNEMC
+  - ICOS
+  - EARLINET
+  label: ungridded ground-based observations
+  unit: variable-dependent
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: dataset_lookup
+- name: MODIS
+  aliases:
+  - CALIPSO
+  - ENVISAT
+  label: satellite retrievals
+  unit: variable-dependent
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: dataset_lookup
+- name: minimum data points to compute a statistic
+  aliases: []
+  label: minimum data points to compute a statistic
+  unit: count
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: MDA8
+  aliases: []
+  label: MDA8 valid-coverage fraction
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Applies only to O3 max-daily-8h-mean computation.
+  source_kind: default
+- name: FAIRMODE
+  aliases: []
+  label: UrRV, RV, alpha per species
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: MQI scoring is coupled to this hardcoded table rather than user config.
+  source_kind: default
+- name: target colocation output frequency
+  aliases: []
+  label: target colocation output frequency
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: allow frequency fallback
+  aliases: []
+  label: allow frequency fallback
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: enforce temporal colocation before averaging
+  aliases: []
+  label: enforce temporal colocation before averaging
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: minimum valid sub-samples per resample step
+  aliases: []
+  label: minimum valid sub-samples per resample step
+  unit: count or dict
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: temporal aggregator when downsampling
+  aliases: []
+  label: temporal aggregator when downsampling
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: unit harmonisation toggle
+  aliases: []
+  label: unit harmonisation toggle
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: default
+- name: obs/model remove_outliers + outlier_ranges
+  aliases: []
+  label: obs/model remove_outliers + outlier_ranges
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: uniform regrid resolution
+  aliases: []
+  label: uniform regrid resolution
+  unit: degrees
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: region + altitude/land-sea filter
+  aliases: []
+  label: region + altitude/land-sea filter
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: ColocatedData
+  aliases: []
+  label: ColocatedData
+  unit: variable-dependent (1 for AOD; ug m-3 for concentrations)
+  role: output
+  file: ColocatedData NetCDF (.nc)
+  metric: R
+  rank: 2
+- name: calc_statistics
+  aliases: []
+  label: calc_statistics
+  unit: mixed (dimensionless biases, RMS in variable units, R in [-1,1])
+  role: output
+  file: calc_statistics dict / AeroVal heatmap JSON
+  metric: R
+  rank: 3
+- name: TrendsEngine
+  aliases: []
+  label: TrendsEngine
+  unit: per-year (slope) or normalised T=m/v0
+  role: output
+  file: trends result dict / AeroVal JSON
+  metric: trend_slope
+  rank: 1
+decision_handles:
+  UNIT_SYSTEM:
+  - e.g., od550aer AOD, surface concentrations
+  FORCING_SOURCE:
+  - AERONET
+  - CALIPSO
+  - CNEMC
+  - EARLINET
+  - EBAS
+  - ENVISAT
+  - ICOS
+  - MODIS
+  - e.g., od550aer AOD, surface concentrations
+  PARAMETER_SELECTION:
+  - FAIRMODE
+  - MDA8
+  - minimum data points to compute a statistic
+  BOUNDARY_CONDITIONS:
+  - allow frequency fallback
+  - enforce temporal colocation before averaging
+  - minimum valid sub-samples per resample step
+  - obs/model remove_outliers + outlier_ranges
+  - region + altitude/land-sea filter
+  - target colocation output frequency
+  - temporal aggregator when downsampling
+  PHYSICS_OPTIONS:
+  - unit harmonisation toggle
+  SPATIAL_DOMAIN:
+  - uniform regrid resolution
+dependencies:
+  AERONET: []
+failure_patterns:
+- id: t01_var_not_available
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t02_temporal_resolution_error
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: t03_no_ppi_access
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t04_gridded_container_missing
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: t05_aod_unit_trap
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t06_pm_unit_trap
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: t07_zero_stations_colocated
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t08_cache_stale
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: t09_aeronet_missing_data
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t10_time_alignment
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: t11_aeroval_json_empty
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t12_network_not_implemented
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t13_ebas_format_error
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: t14_deposition_unit_confusion
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: t15_import_error_no_venv
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: t16_ang_exponent_trap
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: t17_coldata_shape_2d
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks: []

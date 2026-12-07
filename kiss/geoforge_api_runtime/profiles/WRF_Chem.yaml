@@ -1,0 +1,415 @@
+schema: kimem-profile-0.1
+model: WRF-Chem
+ki_dir: <server-root>
+stages:
+- docs/s1_build_and_preflight.md
+- docs/s2_emissions_from_hemco.md
+- docs/s3_run_and_validation.md
+operators:
+- path: tools/run_wrf_chem.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: Anthropogenic gas + aerosol emission fluxes
+  aliases: []
+  label: Anthropogenic gas + aerosol emission fluxes
+  unit: mol km-2 hr-1 (gas) / ug m-2 s-1 (aerosol)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Activated by emiss_opt>0; one file per simulation hour/block. Speciation must match the chosen chem_opt
+    mechanism.
+  source_kind: forcing
+- name: FINN
+  aliases:
+  - GFED
+  label: Biomass-burning / wildfire emission fluxes
+  unit: mol km-2 hr-1 / ug m-2 s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Plume-rise model lofts the wildfire emissions vertically; biomass_burn_opt selects mechanism speciation.
+  source_kind: forcing
+- name: winds, temperature, moisture, pressure at domain edges
+  aliases: []
+  label: winds, temperature, moisture, pressure at domain edges
+  unit: model-state units (m s-1, K, kg kg-1, Pa)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Time-varying edge forcing for the limited-area domain; updated at the boundary interval.
+  source_kind: forcing
+- name: gas + aerosol mixing ratios at domain edges
+  aliases: []
+  label: gas + aerosol mixing ratios at domain edges
+  unit: ppmv (gas) / ug kg-1 (aerosol)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Default zero (have_bcs_chem=.false.) makes chemistry form only from local emissions and spin up slowly;
+    acceptable only for short runs (<48 h) away from major sources.
+  source_kind: forcing
+- name: Soil erodibility / clay-sand fraction fields
+  aliases: []
+  label: Soil erodibility / clay-sand fraction fields
+  unit: fraction (-)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Drives online GOCART/AFWA dust emission; dominant uncertainty for dust magnitude.
+  source_kind: dataset_lookup
+- name: Land-use / vegetation fields
+  aliases: []
+  label: Land-use / vegetation fields
+  unit: categorical / fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Used by online biogenic emissions and dry-deposition resistance.
+  source_kind: dataset_lookup
+- name: MEGAN
+  aliases: []
+  label: Biogenic emission factor maps
+  unit: ug m-2 h-1 (emission potential)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Online scheme scales these by meteorology (light/temperature) each step.
+  source_kind: dataset_lookup
+- name: Photolysis cross-section / lookup tables
+  aliases: []
+  label: Photolysis cross-section / lookup tables
+  unit: cross-section / rate-coefficient tables
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Absent/unreadable tables silently yield zero/NaN photolysis and corrupt O3/OH.
+  source_kind: dataset_lookup
+- name: Upper-boundary gas climatology and tropopause climatology
+  aliases: []
+  label: Upper-boundary gas climatology and tropopause climatology
+  unit: ppmv / Pa
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Optional; fixes o3,no,no2,hno3,ch4,co,n2o,n2o5 at model top.
+  source_kind: dataset_lookup
+- name: winds, temperature, moisture, pressure
+  aliases: []
+  label: winds, temperature, moisture, pressure
+  unit: m s-1, K, kg kg-1, Pa
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Standard WRF-ARW prognostic initial state.
+  source_kind: derived
+- name: chem array
+  aliases: []
+  label: chem array
+  unit: ppmv (gas) / ug kg-1 (aerosol mass), number kg-1 (aerosol number)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Default zero unless an idealized profile (NH mid-latitude clean) or a prior-run restart is requested; zero
+    IC lengthens spin-up.
+  source_kind: default
+- name: gas mechanism + aerosol module selection
+  aliases: []
+  label: gas mechanism + aerosol module selection
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects the entire species set and downstream solver branches; chem_opt=0 produces no chemistry even on
+    a WRF_CHEM=1 binary.
+  source_kind: user_provided
+- name: Process toggles and method switches
+  aliases: []
+  label: Process toggles and method switches
+  unit: enum / on-off
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Each toggle enables/disables a process_solver in chem_driver.
+  source_kind: user_provided
+- name: Aerosol feedback switches
+  aliases: []
+  label: Aerosol feedback switches
+  unit: enum / on-off
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Direct effect via RRTMG/Goddard SW; indirect effect requires double-moment microphysics (Lin/Morrison) +
+    aqueous chemistry.
+  source_kind: user_provided
+- name: Chemistry timestep and update intervals
+  aliases: []
+  label: Chemistry timestep and update intervals
+  unit: minutes
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Chemistry advances less often than dynamics; controls cost vs. fidelity.
+  source_kind: user_provided
+- name: Coupled physics scheme selectors
+  aliases: []
+  label: Coupled physics scheme selectors
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Each chem_opt has hard compatibility requirements (authoritative matrix in chem/Registry/registry.chem);
+    incompatible combos abort at runtime.
+  source_kind: user_provided
+- name: Tracer advection options
+  aliases: []
+  label: Tracer advection options
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Recommended positive-definite/monotonic advection (=2) prevents WRF advection 'digging holes' (spurious
+    low chem values at strong gradients).
+  source_kind: user_provided
+- name: o3
+  aliases: []
+  label: o3
+  unit: ppmv (commonly reported as ppbv)
+  role: output
+  file: wrfout_d01_*
+  metric: nse
+  rank: 2
+- name: PM2_5_DRY
+  aliases: []
+  label: PM2_5_DRY
+  unit: ug m-3
+  role: output
+  file: wrfout_d01_*
+  metric: nse
+  rank: 1
+- name: no2
+  aliases: []
+  label: no2
+  unit: ppmv (commonly ppbv)
+  role: output
+  file: wrfout_d01_*
+  metric: nse
+  rank: 3
+- name: AOD_OUT
+  aliases: []
+  label: AOD_OUT
+  unit: 1 (dimensionless optical depth)
+  role: output
+  file: wrfout_d01_*
+  metric: nse
+  rank: 4
+- name: co
+  aliases: []
+  label: co
+  unit: ppmv
+  role: output
+  file: wrfout_d01_*
+  metric: nse
+  rank: 5
+decision_handles:
+  FORCING_SOURCE:
+  - Anthropogenic gas + aerosol emission fluxes
+  - FINN
+  - GFED
+  - gas + aerosol mixing ratios at domain edges
+  - winds, temperature, moisture, pressure at domain edges
+  PARAMETER_SELECTION:
+  - Land-use / vegetation fields
+  - MEGAN
+  - Photolysis cross-section / lookup tables
+  - Soil erodibility / clay-sand fraction fields
+  - Upper-boundary gas climatology and tropopause climatology
+  BOUNDARY_CONDITIONS:
+  - chem array
+  - gas mechanism + aerosol module selection
+  - winds, temperature, moisture, pressure
+  PHYSICS_OPTIONS:
+  - Aerosol feedback switches
+  - Coupled physics scheme selectors
+  - Process toggles and method switches
+  - Tracer advection options
+  TEMPORAL_CONFIG:
+  - Chemistry timestep and update intervals
+dependencies:
+  PBL:
+  - PBL
+  - PM
+  VOC: []
+failure_patterns:
+- id: dt_001
+  stage: s1_build
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s2_execution
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s1_build
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s1_build
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_005
+  stage: s1_build
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_006
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: s4_forcing
+  failure_domain: initial_conditions
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_008
+  stage: s4_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s5_validation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s5_validation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s4_forcing
+  failure_domain: initial_conditions
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_012
+  stage: s4_forcing
+  failure_domain: grid_coupling
+  root_cause: INITIALIZATION
+  regex: null
+  severity: degraded
+- id: dt_013
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_015
+  stage: s3_parameterization
+  failure_domain: grid_coupling
+  root_cause: OUTPUT
+  regex: null
+  severity: degraded
+- id: dt_016
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: s5_validation
+  failure_domain: validation
+  root_cause: RUNTIME
+  regex: null
+  severity: silent
+- id: dt_019
+  stage: s4_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: build_timeout_chem_subdir
+  stage: s1_build
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: missing_libjasper
+  stage: s1_build
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: chem_opt_zero_no_chem_output
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: missing_wrfchemi
+  stage: s4_forcing
+  failure_domain: initial_conditions
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: kpp_build_yacc_missing
+  stage: s1_build
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: namelist_chem_phys_mismatch
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: CONFIGURATION
+  regex: null
+  severity: fatal
+- id: domain_too_small_for_chem
+  stage: s4_forcing
+  failure_domain: grid_coupling
+  root_cause: INITIALIZATION
+  regex: null
+  severity: degraded
+- id: serial_dmpar_mix
+  stage: s1_build
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks: []

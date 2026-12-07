@@ -1,0 +1,664 @@
+schema: kimem-profile-0.1
+model: CAMx
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s2_emissions
+- s4_control_file
+- s6_execution
+- s7_output_analysis
+operators:
+- path: tools/check_source.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_forcing_to_camx.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_camx_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_camx.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: UWIND_MpS
+  aliases: []
+  label: UWIND_MpS
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: staggered Arakawa C grid (recommended) or cell-center; drives advection, plume rise, deposition
+  source_kind: forcing
+- name: VWIND_MpS
+  aliases: []
+  label: VWIND_MpS
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: TEMP_K
+  aliases: []
+  label: Temperature
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: HUMID_PPM
+  aliases: []
+  label: Humidity / water-vapor mixing ratio
+  unit: ppm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: PRESS_MB
+  aliases: []
+  label: Pressure
+  unit: mb
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: ZGRID_M
+  aliases: []
+  label: Layer interface heights
+  unit: m AGL
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: vertical layer structure defined externally; interface heights may vary in space/time
+  source_kind: forcing
+- name: KV_M2pS
+  aliases: []
+  label: KV_M2pS
+  unit: m2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: kept in a separate file to allow substituting alternative mixing rates; solver floor ~0.1 m2/s, below which
+    the surface layer can decouple (nighttime O3 collapse)
+  source_kind: forcing
+- name: CLODW_GpM3
+  aliases: []
+  label: CLODW_GpM3
+  unit: g/m3
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: RAINW_GpM3
+  aliases: []
+  label: RAINW_GpM3
+  unit: g/m3
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: precipitation rate is not supplied directly — derived internally from rain/snow/graupel water content
+  source_kind: forcing
+- name: SNOWW_GpM3
+  aliases: []
+  label: SNOWW_GpM3
+  unit: g/m3
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: GRPLW_GpM3
+  aliases: []
+  label: GRPLW_GpM3
+  unit: g/m3
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: CLOUDOD
+  aliases: []
+  label: Cloud optical depth
+  unit: dimensionless
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: scales photolysis rates for in-line UV attenuation/reflection
+  source_kind: forcing
+- name: TSURF_K
+  aliases: []
+  label: Surface temperature
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: used for dry deposition and surface-layer stability
+  source_kind: forcing
+- name: SNOWEW_M
+  aliases: []
+  label: Snow water equivalent depth
+  unit: m
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: snow cover held constant within a run; affects albedo, dry-dep resistance, surface-model snow compartment
+  source_kind: forcing
+- name: SNOWAGE_HR
+  aliases: []
+  label: Snow age
+  unit: hr
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: Gridded surface emissions
+  aliases: []
+  label: Gridded surface emissions
+  unit: mol/time-period (gases), g/time-period (aerosols)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: must be UTC; species names must match the chemistry mechanism exactly or CAMx silently drops unknown species;
+    negative emissions abort the run; file cadence must equal the namelist Ems_Input_Frequency
+  source_kind: forcing
+- name: Elevated point-source emissions
+  aliases: []
+  label: Elevated point-source emissions
+  unit: mol/time-period (gases), g/time-period (aerosols)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: drives plume rise and optional plume-in-grid (PiG)
+  source_kind: forcing
+- name: Clear-sky photolysis rates
+  aliases: []
+  label: Clear-sky photolysis rates
+  unit: s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: adjusted in-line for clouds and aerosols
+  source_kind: forcing
+- name: Ozone column
+  aliases: []
+  label: Ozone column
+  unit: DU
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: used for photolysis adjustment
+  source_kind: forcing
+- name: Landuse category fractions
+  aliases: []
+  label: Landuse category fractions
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 26 Zhang categories (internally mapped to 11 for Wesely/Slinn); sets surface UV albedo and dry-deposition
+    surface resistances
+  source_kind: dataset_lookup
+- name: TOPO_M
+  aliases: []
+  label: Topographic elevation
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: LAI
+  aliases: []
+  label: Leaf Area Index
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: mechanism definition
+  aliases: []
+  label: mechanism definition
+  unit: rate units ppm-1 min-1 or cm3 molecule-1 s-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: defines the gas/aerosol mechanism, species list, reaction-rate expressions, species lower-bound concentrations,
+    and deposition reactivity/resistance scaling; selected mechanism is one of CB6r5 (~80 sp / ~250 rxn, default),
+    SAPRC07TC (~120 sp / ~400 rxn, toxics/HAPs), or CB6r3 (CMAQ inter-comparison)
+  source_kind: dataset_lookup
+- name: IC
+  aliases: []
+  label: 3-D initial concentration fields
+  unit: mol/m3 (gases), g/m3 (aerosols)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: subset of species allowed — missing species set to chemistry-parameters lower-bound values; interpolated
+    to nests; first-record timestamp must exactly match Start_Date_Hour (to the minute) or the run aborts with 'Date
+    out of range'; 1-day spin-up ramp common
+  source_kind: user_provided
+- name: Restart instantaneous field
+  aliases: []
+  label: Restart instantaneous field
+  unit: mol/m3 (gases), g/m3 (aerosols)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: used as restart input when Restart=.true.; multi-day runs chained day-by-day
+  source_kind: user_provided
+- name: Lateral boundary conditions
+  aliases: []
+  label: Lateral boundary conditions
+  unit: mixing ratio (ppm gas, ug/m3 aerosol)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: typically down-scaled from global chemistry models (GEOS-Chem / MOZART / CAM-Chem); must be unit-converted
+    to the CAMx mixing-ratio convention
+  source_kind: user_provided
+- name: Top boundary conditions
+  aliases: []
+  label: Top boundary conditions
+  unit: mixing ratio (ppm gas, ug/m3 aerosol)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: improves stratospheric O3/NOx influx; alternative internal zero-gradient top treatment requires no file
+  source_kind: user_provided
+- name: Map projection & nested-grid configuration
+  aliases: []
+  label: Map projection & nested-grid configuration
+  unit: —
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: projection (LAMBERT/LATLON/MERCATOR/POLAR/UTM); number of grids and nest ratios (1:3:9:27); vertical layer
+    count nz and model top (~100 hPa)
+  source_kind: user_provided
+- name: Time_Zone
+  aliases: []
+  label: Time_Zone
+  unit: hour offset
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: must be 0 (UTC); nonzero desynchronizes UTC emissions/meteorology and produces a step artefact at hour 0
+    of each UTC day
+  source_kind: user_provided
+- name: Start_Date_Hour / End_Date_Hour
+  aliases: []
+  label: Start_Date_Hour / End_Date_Hour
+  unit: (YYJJJ, HHMM)
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: day-of-year + military hour; End hour exclusive
+  source_kind: user_provided
+- name: Maximum_Timestep
+  aliases: []
+  label: Maximum_Timestep
+  unit: minutes
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: upper bound only; model subdivides automatically for CFL and chemical stiffness (typ. 15 min for 12 km,
+    5 min for 1 km nests)
+  source_kind: user_provided
+- name: Aerosols mode
+  aliases: []
+  label: Aerosols mode
+  unit: —
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'structural switch: ''CF'' (CF6 — ISORROPIA inorganic + SOAP organic, speciated PM2.5) vs ''INERT'' (tracer-only,
+    no thermodynamics)'
+  source_kind: user_provided
+- name: Gas_Chemistry_Solver
+  aliases: []
+  label: Gas_Chemistry_Solver
+  unit: —
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'structural switch: EBI (default, fastest), IEH, or LSODE (Gear-type, benchmark-only, much slower)'
+  source_kind: user_provided
+- name: Drydep_Model
+  aliases: []
+  label: Drydep_Model
+  unit: —
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'structural switch: ZHANG03 (modern, 26-category) vs WESELY89 (legacy, 11-category)'
+  source_kind: user_provided
+- name: Vertical-diffusion scheme / ACM2_Diffusion
+  aliases: []
+  label: Vertical-diffusion scheme / ACM2_Diffusion
+  unit: —
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: 'structural switch: K-theory vs ACM2 (Pleim 2007); recommended .true. to match WRF YSU/ACM2 PBL and avoid
+    nighttime surface-O3 collapse'
+  source_kind: user_provided
+- name: Advection solver choice
+  aliases: []
+  label: Advection solver choice
+  unit: —
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'structural switch: horizontal Bott (1989, CFL 0.9) vs PPM (Colella-Woodward 1984, CFL 0.5); vertical PPM
+    or implicit hybrid'
+  source_kind: user_provided
+- name: PiG
+  aliases: []
+  label: PiG
+  unit: —
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: structural switches enabling wet scavenging, plume-in-grid (~10% runtime cost), and the embedded land-surface
+    model (soil moisture/temp for biogenic VOC and bidirectional ammonia flux)
+  source_kind: user_provided
+- name: Probing-tool selection
+  aliases: []
+  label: Probing-tool selection
+  unit: —
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: optional diagnostic extensions OSAT/PSAT/APCA (source apportionment), (H)DDM (source sensitivity dC/dE),
+    Process Analysis, RTRAC — each with mechanism/aerosol/PiG compatibility constraints
+  source_kind: user_provided
+- name: O3
+  aliases: []
+  label: O3
+  unit: ppm (avrg) / µmol/m3
+  role: output
+  file: CAMx.YYJJJ.avrg.grdNN
+  metric: nse
+  rank: 1
+- name: NO2
+  aliases: []
+  label: NO2
+  unit: ppm (avrg) / µmol/m3
+  role: output
+  file: CAMx.YYJJJ.avrg.grdNN
+  metric: nse
+  rank: 4
+- name: PM2.5
+  aliases: []
+  label: PM2.5
+  unit: µg/m3
+  role: output
+  file: CAMx.YYJJJ.avrg.grdNN
+  metric: nse
+  rank: 2
+- name: PM2.5_speciated
+  aliases: []
+  label: PM2.5_speciated
+  unit: µg/m3
+  role: output
+  file: CAMx.YYJJJ.avrg.grdNN
+  metric: nse
+  rank: 3
+- name: CO
+  aliases: []
+  label: CO
+  unit: ppm (avrg) / µmol/m3
+  role: output
+  file: CAMx.YYJJJ.avrg.grdNN
+  metric: nse
+  rank: 5
+- name: SO2
+  aliases: []
+  label: SO2
+  unit: ppm (avrg) / µmol/m3
+  role: output
+  file: CAMx.YYJJJ.avrg.grdNN
+  metric: nse
+  rank: 6
+- name: deposition_flux
+  aliases: []
+  label: deposition_flux
+  unit: kg/ha (mol/ha gases, g/ha aerosols); dep velocity m/s; precip liquid conc mol/l or g/l
+  role: output
+  file: CAMx.YYJJJ.depn.grdNN
+  metric: pbias
+  rank: 7
+- name: mass_balance_diagnostic
+  aliases: []
+  label: mass_balance_diagnostic
+  unit: dimensionless (relative residual)
+  role: output
+  file: CAMx.YYJJJ.massbal
+  metric: pbias
+  rank: 8
+decision_handles:
+  FORCING_SOURCE:
+  - CLODW_GpM3
+  - CLOUDOD
+  - Clear-sky photolysis rates
+  - Elevated point-source emissions
+  - GRPLW_GpM3
+  - Gridded surface emissions
+  - HUMID_PPM
+  - KV_M2pS
+  - Ozone column
+  - PRESS_MB
+  - RAINW_GpM3
+  - SNOWAGE_HR
+  - SNOWEW_M
+  - SNOWW_GpM3
+  - TEMP_K
+  - TSURF_K
+  - UWIND_MpS
+  - VWIND_MpS
+  - ZGRID_M
+  PARAMETER_SELECTION:
+  - LAI
+  - Landuse category fractions
+  - TOPO_M
+  - mechanism definition
+  BOUNDARY_CONDITIONS:
+  - Advection solver choice
+  - Aerosols mode
+  - Drydep_Model
+  - Gas_Chemistry_Solver
+  - IC
+  - Lateral boundary conditions
+  - Maximum_Timestep
+  - Probing-tool selection
+  - Restart instantaneous field
+  - Time_Zone
+  - Top boundary conditions
+  UNIT_SYSTEM:
+  - Lateral boundary conditions
+  SPATIAL_DOMAIN:
+  - Map projection & nested-grid configuration
+  TEMPORAL_CONFIG:
+  - Start_Date_Hour / End_Date_Hour
+  PHYSICS_OPTIONS:
+  - PiG
+  - Vertical-diffusion scheme / ACM2_Diffusion
+dependencies:
+  SO2: []
+  NH3: []
+failure_patterns:
+- id: dt_001
+  stage: s1_source
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s6_execution
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s2_meteorology
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_004
+  stage: s2_meteorology
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_005
+  stage: s2_meteorology
+  failure_domain: grid_coupling
+  root_cause: RUNTIME
+  regex: null
+  severity: fatal
+- id: dt_006
+  stage: s2_meteorology
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_007
+  stage: s3_emissions
+  failure_domain: configuration
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s3_emissions
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s3_emissions
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_010
+  stage: s3_emissions
+  failure_domain: validation
+  root_cause: RUNTIME
+  regex: null
+  severity: fatal
+- id: dt_011
+  stage: s4_control_file
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s2_meteorology
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s2_meteorology
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s2_meteorology
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s7_output_analysis
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_016
+  stage: s4_control_file
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: fatal
+- id: dt_017
+  stage: s4_control_file
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_018
+  stage: s6_execution
+  failure_domain: grid_coupling
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_019
+  stage: s7_output_analysis
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_020
+  stage: s7_output_analysis
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: null
+  severity: silent
+- id: dt_021
+  stage: s7_output_analysis
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_022
+  stage: s7_output_analysis
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_023
+  stage: s7_output_analysis
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_024
+  stage: s7_output_analysis
+  failure_domain: validation
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_025
+  stage: s4_control_file
+  failure_domain: configuration
+  root_cause: INITIALIZATION
+  regex: null
+  severity: degraded
+- id: dt_026
+  stage: s6_execution
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_027
+  stage: s5_build
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_028
+  stage: s7_output_analysis
+  failure_domain: validation
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks: []

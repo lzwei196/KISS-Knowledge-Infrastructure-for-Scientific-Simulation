@@ -1,0 +1,304 @@
+schema: kimem-profile-0.1
+model: AquaCrop_OS
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/config_io.py
+  stage: null
+  function: forcing_prep
+- path: tools/configure_co2.py
+  stage: null
+  function: forcing_prep
+- path: tools/configure_crop.py
+  stage: null
+  function: forcing_prep
+- path: tools/configure_field_management.py
+  stage: null
+  function: unit_conversion
+- path: tools/configure_groundwater.py
+  stage: null
+  function: config_generation
+- path: tools/configure_initial_water.py
+  stage: null
+  function: config_generation
+- path: tools/configure_irrigation.py
+  stage: null
+  function: config_generation
+- path: tools/configure_soil.py
+  stage: null
+  function: parameter_estimation
+- path: tools/convert_forcing_to_aquacrop.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_output.py
+  stage: null
+  function: validation
+- path: tools/run_aquacrop.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: precipitation
+  aliases: []
+  label: precipitation
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: CMFD 3-hourly aggregated to daily by convert_forcing_to_aquacrop.py.
+  source_kind: forcing
+- name: Tmin / Tmax
+  aliases: []
+  label: Tmin / Tmax
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drive GDD and temperature stress.
+  source_kind: forcing
+- name: ET0
+  aliases: []
+  label: ReferenceET
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: FAO-56 Penman-Monteith ET0 computed when not supplied in the forcing.
+  source_kind: forcing
+- name: WP
+  aliases:
+  - HI
+  label: crop type / WP / HI / CCx
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: e.g. MaizeGDD WP=25; configure_crop.py.
+  source_kind: parameter
+- name: soil texture / hydraulic properties
+  aliases: []
+  label: soil texture / hydraulic properties
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Saxton-Rawls from texture or HWSD lookup; configure_soil.py.
+  source_kind: parameter
+- name: SMT
+  aliases: []
+  label: irrigation schedule / SMT thresholds
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: configure_irrigation.py.
+  source_kind: parameter
+- name: initial water content
+  aliases: []
+  label: initial water content
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: FC default; configure_initial_water.py.
+  source_kind: parameter
+- name: DryYield
+  aliases: []
+  label: DryYield
+  unit: tonne/ha
+  role: output
+  file: final_stats.csv
+  metric: pbias
+  rank: 1
+- name: Biomass
+  aliases: []
+  label: Biomass
+  unit: tonne/ha
+  role: output
+  file: final_stats.csv / crop_growth.csv
+  metric: pbias
+  rank: 2
+- name: CanopyCover
+  aliases: []
+  label: CanopyCover
+  unit: fraction
+  role: output
+  file: crop_growth.csv
+  metric: null
+  rank: null
+decision_handles:
+  UNIT_SYSTEM:
+  - precipitation
+  FORCING_SOURCE:
+  - ET0
+  - Tmin / Tmax
+  - precipitation
+  PARAMETER_SELECTION:
+  - HI
+  - SMT
+  - WP
+  - initial water content
+  - soil texture / hydraulic properties
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s1_forcing
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_005
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s1_forcing
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_010
+  stage: s2_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s2_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s2_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s2_parameterization
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_014
+  stage: s2_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s3_execution
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_016
+  stage: s3_execution
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_017
+  stage: s3_execution
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_018
+  stage: s4_validation
+  failure_domain: validation
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_019
+  stage: s4_validation
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_020
+  stage: s4_validation
+  failure_domain: validation
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_021
+  stage: s4_validation
+  failure_domain: validation
+  root_cause: NUMERICAL
+  regex: null
+  severity: silent
+- id: dt_021_bengbu_one_season
+  stage: s4_validation
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_022
+  stage: s4_validation
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_023_verdict_payload_must_drop_reject_families
+  stage: s4_validation
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_024_faostat_prodbelt_rainfed_fullrecord
+  stage: s4_validation
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'dependencies: no influence edges; stage order only'

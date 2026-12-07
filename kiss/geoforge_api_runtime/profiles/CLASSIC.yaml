@@ -1,0 +1,641 @@
+schema: kimem-profile-0.1
+model: CLASSIC
+ki_dir: <server-root>
+stages:
+- s1_met_forcing
+- s2_soil_init
+- s3_configuration
+- s4_execution
+- s5_output_analysis
+operators:
+- path: tools/convert_forcing_to_classic.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_soil_to_classic.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_classic_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_classic.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: FSS
+  aliases: []
+  label: FSS — downwelling shortwave radiation
+  unit: W m-2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: FDL
+  aliases: []
+  label: FDL — downwelling longwave radiation
+  unit: W m-2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: PRE
+  aliases: []
+  label: PRE — precipitation rate
+  unit: kg m-2 s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Driver expects a mass flux rate, NOT an mm depth per interval; wrong units silently scale the water balance.
+  source_kind: forcing
+- name: TA
+  aliases: []
+  label: TA — air temperature at reference height
+  unit: deg C
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Driver expects Celsius and converts to Kelvin internally (distinct from init-file TBAR which is Kelvin).
+  source_kind: forcing
+- name: QA
+  aliases: []
+  label: QA — specific humidity at reference height
+  unit: kg kg-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: VMOD
+  aliases: []
+  label: VMOD — wind speed at reference height
+  unit: m s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: PRES
+  aliases: []
+  label: PRES — surface air pressure
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: CO2
+  aliases: []
+  label: CO2 — atmospheric CO2 concentration
+  unit: ppmv
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives photosynthetic CO2 response; required when ctem_on.
+  source_kind: forcing
+- name: CH4
+  aliases: []
+  label: CH4 — atmospheric CH4 concentration
+  unit: ppmv
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: POPD
+  aliases: []
+  label: fire ignition
+  unit: people km-2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional; consumed only when dofire enabled.
+  source_kind: forcing
+- name: LGHT
+  aliases: []
+  label: fire ignition
+  unit: strikes km-2 yr-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional; consumed only when dofire enabled.
+  source_kind: forcing
+- name: LUC
+  aliases: []
+  label: LUC — prescribed land-use-change PFT fractions
+  unit: fraction
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional; consumed only when lnduseon enabled.
+  source_kind: forcing
+- name: OBSWETF
+  aliases: []
+  label: OBSWETF — observed wetland fraction
+  unit: fraction
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional prescribed wetland extent for CH4 emissions.
+  source_kind: forcing
+- name: SAND
+  aliases:
+  - CLAY
+  - ORGM
+  label: SAND / CLAY / ORGM — soil texture
+  unit: '% (0-100)'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: SDEP
+  aliases: []
+  label: SDEP — permeable/bedrock depth
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: DRN
+  aliases: []
+  label: DRN — drainage index
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: SOCI
+  aliases: []
+  label: bare-soil albedo
+  unit: 1-20 index
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: DELZ
+  aliases: []
+  label: DELZ — ground-layer thickness
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: FCAN
+  aliases:
+  - ALVC
+  - ALIC
+  - CMAS
+  - LNZ0
+  - PAMN
+  - PAMX
+  - ROOT
+  label: FCAN / ALVC / ALIC / CMAS / LNZ0 / PAMN / PAMX / ROOT — CLASS PFT canopy parameters
+  unit: mixed (fraction, albedo, kg m-2, m, ln(m))
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: CTEM
+  aliases: []
+  label: vmax, quantum efficiency, specific leaf area, stomatal-conductance, allocation, respiration coefficients
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: ZRFH
+  aliases:
+  - ZRFM
+  - ZBLD
+  label: ZRFH / ZRFM / ZBLD — reference and blending heights
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Must exceed canopy height or surface-atmosphere exchange cannot be solved.
+  source_kind: user_provided
+- name: FARE
+  aliases:
+  - GC
+  - MID
+  label: grclarea / FARE / GC / MID — cell area, tile fraction, land mask, mosaic id
+  unit: km2 / fraction / index
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: TBAR
+  aliases: []
+  label: TBAR — soil layer temperature
+  unit: K
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Init file is Kelvin, unlike Celsius forcing TA.
+  source_kind: user_provided
+- name: THLQ
+  aliases:
+  - THIC
+  label: THLQ / THIC — liquid / frozen soil moisture
+  unit: m3 m-3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: SNO
+  aliases:
+  - TSNO
+  - ALBS
+  - RHOS
+  - WSNO
+  label: SNO / TSNO / ALBS / RHOS / WSNO — snowpack mass, temperature, albedo, density, liquid water
+  unit: kg m-2 / K / - / kg m-3 / kg m-2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: gleafmas / bleafmas / stemmass / rootmass / litrmass / soilcmas — CTEM carbon pools
+  aliases: []
+  label: gleafmas / bleafmas / stemmass / rootmass / litrmass / soilcmas — CTEM carbon pools
+  unit: kgC m-2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Must be pre-spun-up; pools equilibrate only after repeated forcing cycling.
+  source_kind: user_provided
+- name: fcancmx — CTEM PFT fractional coverage
+  aliases: []
+  label: fcancmx — CTEM PFT fractional coverage
+  unit: fraction
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: ctem_on — enable CTEM biogeochemistry
+  aliases: []
+  label: ctem_on — enable CTEM biogeochemistry
+  unit: logical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: .false. gives physics-only run with all-zero carbon fluxes.
+  source_kind: user_provided
+- name: spinfast — soil-carbon spin-up acceleration factor
+  aliases: []
+  label: spinfast — soil-carbon spin-up acceleration factor
+  unit: integer
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: '>1 accelerates decomposition and breaks NEP=GPP-Ra-Rh; set 1 for transient/carbon-budget runs.'
+  source_kind: user_provided
+- name: metLoop — number of forcing-cycle repeats for spin-up
+  aliases: []
+  label: metLoop — number of forcing-cycle repeats for spin-up
+  unit: integer
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: dofire / PFTCompetition / lnduseon — disturbance, competition, land-use switches
+  aliases: []
+  label: dofire / PFTCompetition / lnduseon — disturbance, competition, land-use switches
+  unit: logical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: ITC
+  aliases:
+  - ITCG
+  - ITG
+  label: ITC / ITCG / ITG — surface-temperature iteration scheme
+  unit: 1=bisection | 2=Newton-Raphson
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Use 1; 2 (Newton-Raphson) diverges to NaN.
+  source_kind: user_provided
+- name: IDISP
+  aliases:
+  - IZREF
+  - ISLFD
+  - IPCP
+  - IWF
+  label: IDISP / IZREF / ISLFD / IPCP / IWF / isnoalb — physics method switches
+  unit: integer codes
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: lon/lat or lon/lon/lat/lat box
+  aliases: []
+  label: lon/lat or lon/lon/lat/lat box
+  unit: degrees
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Must match init-file grid or model exits with 'No valid gridcells'.
+  source_kind: user_provided
+- name: PFT
+  aliases: []
+  label: PFT counts ican / icc / l2max
+  unit: integer
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Must match init-file ic/icc dimensions or segfault.
+  source_kind: user_provided
+- name: JMOSTY
+  aliases:
+  - JDSTY
+  label: JMOSTY / JDSTY — monthly/daily output start years
+  unit: year
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: rss
+  aliases: []
+  label: rss
+  unit: W m-2
+  role: output
+  file: per-variable netCDF (rss_hh/_d/_mo/_yr.nc)
+  metric: nse
+  rank: 3
+- name: hfss
+  aliases: []
+  label: hfss
+  unit: W m-2
+  role: output
+  file: per-variable netCDF (hfss_hh/_d/_mo/_yr.nc)
+  metric: nse
+  rank: 4
+- name: hfls
+  aliases: []
+  label: hfls
+  unit: W m-2
+  role: output
+  file: per-variable netCDF (hfls_hh/_d/_mo/_yr.nc)
+  metric: nse
+  rank: 5
+- name: gpp
+  aliases: []
+  label: gpp
+  unit: kgC m-2 s-1 (instantaneous) or kgC m-2 month-1 (accumulated)
+  role: output
+  file: per-variable netCDF (gpp_d/_mo/_yr.nc)
+  metric: nse
+  rank: 1
+- name: nep
+  aliases: []
+  label: nep
+  unit: kgC m-2 s-1 or kgC m-2 month-1
+  role: output
+  file: per-variable netCDF (nep_d/_mo/_yr.nc)
+  metric: nse
+  rank: 6
+- name: nbp
+  aliases: []
+  label: nbp
+  unit: kgC m-2 s-1 or kgC m-2 yr-1
+  role: output
+  file: per-variable netCDF (nbp_mo/_yr.nc)
+  metric: pbias
+  rank: 7
+- name: rh
+  aliases: []
+  label: rh
+  unit: kgC m-2 s-1
+  role: output
+  file: per-variable netCDF (rh_d/_mo/_yr.nc)
+  metric: nse
+  rank: 8
+- name: mrro
+  aliases: []
+  label: mrro
+  unit: kg m-2 s-1
+  role: output
+  file: per-variable netCDF (mrro_d/_mo/_yr.nc)
+  metric: nse
+  rank: 9
+- name: snw
+  aliases: []
+  label: snw
+  unit: kg m-2
+  role: output
+  file: per-variable netCDF (snw_d/_mo/_yr.nc)
+  metric: pbias
+  rank: 2
+- name: lai
+  aliases: []
+  label: lai
+  unit: m2 m-2
+  role: output
+  file: per-variable netCDF (lai_d/_mo/_yr.nc)
+  metric: csi
+  rank: 10
+- name: cSoil
+  aliases: []
+  label: cSoil
+  unit: kgC m-2
+  role: output
+  file: per-variable netCDF (cSoil_yr.nc)
+  metric: csi
+  rank: 11
+decision_handles:
+  FORCING_SOURCE:
+  - CH4
+  - CO2
+  - FDL
+  - FSS
+  - LGHT
+  - LUC
+  - OBSWETF
+  - POPD
+  - PRE
+  - PRES
+  - QA
+  - TA
+  - VMOD
+  UNIT_SYSTEM:
+  - PRE
+  - TA
+  PARAMETER_SELECTION:
+  - ALIC
+  - ALVC
+  - CLAY
+  - CMAS
+  - CTEM
+  - DELZ
+  - DRN
+  - FARE
+  - FCAN
+  - GC
+  - LNZ0
+  - MID
+  - ORGM
+  - PAMN
+  - PAMX
+  - ROOT
+  - SAND
+  - SDEP
+  - SOCI
+  - ZBLD
+  - ZRFH
+  - ZRFM
+  BOUNDARY_CONDITIONS:
+  - ALBS
+  - PFT
+  - RHOS
+  - SNO
+  - TBAR
+  - THIC
+  - THLQ
+  - TSNO
+  - WSNO
+  - ctem_on — enable CTEM biogeochemistry
+  - fcancmx — CTEM PFT fractional coverage
+  - gleafmas / bleafmas / stemmass / rootmass / litrmass / soilcmas — CTEM carbon pools
+  TEMPORAL_CONFIG:
+  - JDSTY
+  - JMOSTY
+  - metLoop — number of forcing-cycle repeats for spin-up
+  - spinfast — soil-carbon spin-up acceleration factor
+  PHYSICS_OPTIONS:
+  - IDISP
+  - IPCP
+  - ISLFD
+  - ITC
+  - ITCG
+  - ITG
+  - IWF
+  - IZREF
+  - dofire / PFTCompetition / lnduseon — disturbance, competition, land-use switches
+  SPATIAL_DOMAIN:
+  - lon/lat or lon/lon/lat/lat box
+dependencies:
+  SLA: []
+  Q10: []
+  SL12: []
+failure_patterns:
+- id: dt_001
+  stage: s1_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: TBAR > 200
+  severity: silent
+- id: dt_002
+  stage: s1_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: overflow
+  severity: silent
+- id: dt_003
+  stage: s1_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_004
+  stage: s1_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_005
+  stage: s1_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: time
+  severity: critical
+- id: dt_006
+  stage: s2_soil_init
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_007
+  stage: s2_soil_init
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_008
+  stage: s3_configuration
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: ZRFM
+  severity: critical
+- id: dt_009
+  stage: s3_configuration
+  failure_domain: configuration
+  root_cause: INITIALIZATION
+  regex: ''
+  severity: critical
+- id: dt_010
+  stage: s3_configuration
+  failure_domain: configuration
+  root_cause: NUMERICAL
+  regex: NaN
+  severity: critical
+- id: dt_011
+  stage: s3_configuration
+  failure_domain: dimension_mismatch
+  root_cause: PARAMETER
+  regex: SIGSEGV
+  severity: critical
+- id: dt_012
+  stage: s1_met_forcing
+  failure_domain: missing_data
+  root_cause: OUTPUT
+  regex: ''
+  severity: critical
+- id: dt_013
+  stage: s4_execution
+  failure_domain: missing_data
+  root_cause: RUNTIME
+  regex: No valid gridcells
+  severity: critical
+- id: dt_014
+  stage: s5_output
+  failure_domain: output
+  root_cause: OUTPUT
+  regex: ''
+  severity: medium
+- id: dt_015
+  stage: s5_output
+  failure_domain: output
+  root_cause: CONFIGURATION
+  regex: ''
+  severity: medium
+- id: dt_016
+  stage: s5_output
+  failure_domain: output
+  root_cause: OUTPUT
+  regex: ''
+  severity: medium
+- id: dt_017
+  stage: s4_execution
+  failure_domain: compilation
+  root_cause: IO_FORMAT
+  regex: cannot find -lnetcdff
+  severity: critical
+- id: dt_018
+  stage: s1_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: NaN
+  severity: silent
+calibration:
+  params:
+  - FCAN
+  - CTEM
+  targets:
+  - gpp
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

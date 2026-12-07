@@ -1,0 +1,418 @@
+schema: kimem-profile-0.1
+model: DualSPHysics
+ki_dir: <server-root>
+stages:
+- s1_case_definition
+- s2_case_generation
+- s3_forcing_setup
+- s4_execution
+- s5_output_analysis
+operators:
+- path: tools/convert_forcing_to_dsph.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_parameters.py
+  stage: null
+  function: parameter_estimation
+- path: tools/generate_case_xml.py
+  stage: null
+  function: unit_conversion
+- path: tools/parse_dsph_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_dualsphysics.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: significant height Hs, peak period Tp / spectrum
+  aliases: []
+  label: significant height Hs, peak period Tp / spectrum
+  unit: m, s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Heights in meters (ocean 0.5-5 m, lab 0.01-0.3 m); cm authoring blows up or vanishes.
+  source_kind: user_provided
+- name: inlet velocity / current
+  aliases: []
+  label: inlet velocity / current
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Must be m/s; cm/s or knots can exceed artificial sound speed and destabilize.
+  source_kind: user_provided
+- name: water level / tide
+  aliases: []
+  label: water level / tide
+  unit: m
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: user_provided
+- name: rhop0
+  aliases: []
+  label: rhop0
+  unit: kg/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 1000 freshwater, 1025 seawater. g/cm^3 (1.0) corrupts the EOS.
+  source_kind: default
+- name: gravity
+  aliases: []
+  label: gravity
+  unit: m/s^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical (0,0,-9.81); also couples into the density-diffusion term via DDTgz=rhop0*Gravity.z/CteB, so a wrong
+    gravity direction silently alters the DDT2 correction. cm/s^2 authoring is a critical unit error.
+  source_kind: default
+- name: gamma
+  aliases: []
+  label: gamma
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 7 for water (Tait EOS).
+  source_kind: default
+- name: coefsound
+  aliases: []
+  label: coefsound
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Sets artificial sound speed >=10x max velocity (typical 15-20).
+  source_kind: default
+- name: coefh
+  aliases: []
+  label: coefh
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: h = coefh*sqrt(n*dp^2); sets kernel support and neighbor count.
+  source_kind: default
+- name: dp
+  aliases: []
+  label: dp
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Fundamental resolution; 3-D cost ~dp^-3. mm/cm authoring yields billions of particles / OOM.
+  source_kind: user_provided
+- name: Visco
+  aliases: []
+  label: Visco
+  unit: dimensionless (artificial 0.01-0.1) OR m^2/s (laminar ~1e-6)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: UNITS depend on ViscoTreatment — conditional-unit trap; mismatch is ~10,000x error.
+  source_kind: default
+- name: DensityDTvalue
+  aliases: []
+  label: DensityDTvalue
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: delta-SPH coefficient, typical 0.1.
+  source_kind: default
+- name: Case.bi4
+  aliases: []
+  label: Case.bi4
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Particles fill fluid and boundary regions within pointmin/pointmax; geometry outside the box is clipped.
+  source_kind: derived
+- name: initial particle density / velocity
+  aliases: []
+  label: initial particle density / velocity
+  unit: kg/m^3, m/s
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: 'Boundary: DBC vs mDBC'
+  aliases: []
+  label: 'Boundary: DBC vs mDBC'
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: mDBC required for quantitative wall pressure; DBC leaves an artificial fluid-wall gap.
+  source_kind: user_provided
+- name: StepAlgorithm
+  aliases: []
+  label: StepAlgorithm
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: default
+- name: SPH
+  aliases: []
+  label: Kernel
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: ViscoTreatment
+  aliases: []
+  label: ViscoTreatment
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: DensityDT
+  aliases: []
+  label: DensityDT
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: default
+- name: Shifting
+  aliases: []
+  label: Shifting
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: CFL
+  aliases: []
+  label: cflnumber
+  unit: dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Typical 0.1-0.2; >0.5 risks NaN blow-up.
+  source_kind: default
+- name: RhopOutMin/Max
+  aliases: []
+  label: RhopOutMin/Max
+  unit: kg/m^3
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Too-tight range over-excludes particles and terminates early.
+  source_kind: default
+- name: TimeMax, TimeOut
+  aliases: []
+  label: TimeMax, TimeOut
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: wave paddle / relaxation-zone & AWAS absorption
+  aliases: []
+  label: wave paddle / relaxation-zone & AWAS absorption
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: DEM
+  aliases: []
+  label: rigid/floating-body coupling
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: pressure
+  aliases: []
+  label: pressure
+  unit: Pa
+  role: output
+  file: Part_XXXX.bi4 (press field, exported via PartVTK/MeasureTool)
+  metric: nse
+  rank: 2
+- name: water_surface_elevation
+  aliases: []
+  label: water_surface_elevation
+  unit: m
+  role: output
+  file: Part_XXXX.bi4 (via IsoSurface / MeasureTool gauge)
+  metric: nse
+  rank: 1
+- name: force_on_structure
+  aliases: []
+  label: force_on_structure
+  unit: N
+  role: output
+  file: CSV (via ComputeForces)
+  metric: nse
+  rank: 3
+- name: velocity
+  aliases: []
+  label: velocity
+  unit: m/s
+  role: output
+  file: Part_XXXX.bi4 (vel field)
+  metric: nse
+  rank: 4
+decision_handles:
+  FORCING_SOURCE:
+  - inlet velocity / current
+  - significant height Hs, peak period Tp / spectrum
+  - water level / tide
+  PARAMETER_SELECTION:
+  - DensityDTvalue
+  - Visco
+  - coefh
+  - coefsound
+  - dp
+  - gamma
+  - gravity
+  - rhop0
+  UNIT_SYSTEM:
+  - Visco
+  - gravity
+  BOUNDARY_CONDITIONS:
+  - CFL
+  - Case.bi4
+  - DEM
+  - RhopOutMin/Max
+  - SPH
+  - Shifting
+  - TimeMax, TimeOut
+  - ViscoTreatment
+  - initial particle density / velocity
+  - wave paddle / relaxation-zone & AWAS absorption
+  PHYSICS_OPTIONS:
+  - 'Boundary: DBC vs mDBC'
+  - DensityDT
+  - StepAlgorithm
+dependencies:
+  DBC: []
+failure_patterns:
+- id: dt_001
+  stage: s1_case_definition
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: bad_alloc|out of memory|Cannot allocate
+  severity: critical
+- id: dt_002
+  stage: s1_case_definition
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: critical
+- id: dt_003
+  stage: s1_case_definition
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_004
+  stage: s3_forcing_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: high
+- id: dt_005
+  stage: s3_forcing_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: high
+- id: dt_006
+  stage: s4_execution
+  failure_domain: numerical_stability
+  root_cause: NUMERICAL
+  regex: nan|NaN|inf|exception
+  severity: critical
+- id: dt_007
+  stage: s4_execution
+  failure_domain: numerical_stability
+  root_cause: CONFIGURATION
+  regex: ''
+  severity: medium
+- id: dt_008
+  stage: s4_execution
+  failure_domain: numerical_stability
+  root_cause: NUMERICAL
+  regex: PartsOutMax|particles excluded
+  severity: high
+- id: dt_009
+  stage: s2_case_generation
+  failure_domain: geometry
+  root_cause: SPATIAL
+  regex: ''
+  severity: high
+- id: dt_010
+  stage: s1_case_definition
+  failure_domain: geometry
+  root_cause: UNIT
+  regex: 'Total particles: 0|Fluid particles: 0'
+  severity: high
+- id: dt_011
+  stage: s1_case_definition
+  failure_domain: geometry
+  root_cause: OTHER
+  regex: ''
+  severity: medium
+- id: dt_012
+  stage: s4_execution
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: file.*not found|Cannot open|No such file
+  severity: critical
+- id: dt_013
+  stage: s4_execution
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: libChronoEngine|libdsphchrono|GLIBC|cannot open shared
+  severity: critical
+- id: dt_014
+  stage: s4_execution
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: CUDA error|cudaGetDevice|no CUDA-capable device
+  severity: medium
+- id: dt_015
+  stage: s5_output_analysis
+  failure_domain: post_processing
+  root_cause: NUMERICAL
+  regex: nan|0.000000
+  severity: medium
+- id: dt_016
+  stage: s5_output_analysis
+  failure_domain: post_processing
+  root_cause: IO_FORMAT
+  regex: ParserError|unexpected separator
+  severity: low
+- id: dt_017
+  stage: s5_output_analysis
+  failure_domain: post_processing
+  root_cause: BUILD
+  regex: ''
+  severity: medium
+- id: dt_018
+  stage: s1_case_definition
+  failure_domain: numerical_stability
+  root_cause: PARAMETER
+  regex: ''
+  severity: medium
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks: []

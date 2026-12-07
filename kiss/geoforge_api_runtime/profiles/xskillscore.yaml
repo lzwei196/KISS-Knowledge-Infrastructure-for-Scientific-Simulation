@@ -1,0 +1,82 @@
+schema: kimem-profile-0.1
+model: hydrocraft-xskillscore-verification
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/compute_brier.py
+  stage: null
+  function: validation
+- path: tools/compute_contingency.py
+  stage: null
+  function: validation
+- path: tools/compute_correlation.py
+  stage: null
+  function: validation
+- path: tools/compute_crps.py
+  stage: null
+  function: validation
+- path: tools/compute_error_metrics.py
+  stage: null
+  function: validation
+- path: tools/compute_nse.py
+  stage: null
+  function: validation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: t1_module_not_found
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t2_dim_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t3_member_dim_missing
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t4_brier_prob_outside_01
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: t5_r2_inverted
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t6_kge_not_available
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t7_skipna_default
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

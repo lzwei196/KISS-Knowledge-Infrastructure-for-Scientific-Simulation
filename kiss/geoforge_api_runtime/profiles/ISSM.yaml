@@ -1,0 +1,474 @@
+schema: kimem-profile-0.1
+model: ISSM
+ki_dir: <server-root>
+stages:
+- s1_mesh_generation
+- s2_mask_definition
+- s3_parameterization
+- s5_flow_equations
+- s7_execution
+operators:
+- path: tools/convert_forcing_to_issm.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_geometry_to_issm.py
+  stage: null
+  function: spatial_processing
+- path: tools/parse_issm_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_issm.py
+  stage: null
+  function: spatial_processing
+tracked_vars:
+- name: md.smb.mass_balance
+  aliases: []
+  label: md.smb.mass_balance
+  unit: m/yr ice equivalent
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: 'Prescribed surface mass balance; SMBgradients variant is in mm/yr water equivalent. Common unit trap: datasets
+    in kg/m^2/yr or mm w.e./yr must be converted via division by rho_ice (917).'
+  source_kind: forcing
+- name: md.thermal.spctemperature
+  aliases: []
+  label: md.thermal.spctemperature
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Surface temperature boundary forcing for the thermal solve; must be in Kelvin.
+  source_kind: forcing
+- name: md.basalforcings.geothermalflux
+  aliases: []
+  label: md.basalforcings.geothermalflux
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: 'Common trap: geothermal datasets in mW/m^2 are off by 1000x.'
+  source_kind: forcing
+- name: md.basalforcings.groundedice_melting_rate / floatingice_melting_rate
+  aliases: []
+  label: md.basalforcings.groundedice_melting_rate / floatingice_melting_rate
+  unit: m/yr
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Floating-ice melt enters the shelf thickness budget; can also be computed by a basal-melt parameterization
+    (linear/quadratic/PICO/ISMIP6).
+  source_kind: forcing
+- name: md.materials.rheology_B
+  aliases: []
+  label: md.materials.rheology_B
+  unit: Pa s^(1/n)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Glen''s flow-law ice hardness (B convention). Trap: Glen''s fluidity A must be converted as B = A^(-1/n),
+    not used directly. Units reduce to Pa s^(1/3) only when n=3.'
+  source_kind: calibrated
+- name: md.materials.rheology_n
+  aliases: []
+  label: md.materials.rheology_n
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: md.materials.rho_ice / rho_water / rho_freshwater
+  aliases: []
+  label: md.materials.rho_ice / rho_water / rho_freshwater
+  unit: kg/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: rho_ice and rho_water set flotation and hydrostatic base; using freshwater 1000 instead of seawater 1023
+    for marine ice sheets shifts the grounding line.
+  source_kind: default
+- name: md.materials.heatcapacity / latentheat / thermalconductivity / meltingpoint / beta
+  aliases: []
+  label: md.materials.heatcapacity / latentheat / thermalconductivity / meltingpoint / beta
+  unit: J/kg/K, J/kg, W/m/K, K, K/Pa
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Clausius-Clapeyron beta sets pressure-dependence of the melting point; meltingpoint is the 1-atm pressure-melting
+    reference.
+  source_kind: default
+- name: md.friction.coefficient
+  aliases: []
+  label: md.friction.coefficient
+  unit: law-dependent (e.g. (Pa m^-1 s)^(1/2) for the default law)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: MUST be 0 on floating ice (ocean_levelset < 0), else artificial drag slows shelves. Dimensional meaning
+    depends on the configured friction law (p/q exponents).
+  source_kind: calibrated
+- name: md.friction.p / md.friction.q
+  aliases: []
+  label: md.friction.p / md.friction.q
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: md.geometry.bed
+  aliases: []
+  label: md.geometry.bed
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Static substrate; consumed by the flotation criterion.
+  source_kind: dataset_lookup
+- name: md.geometry.surface / base / thickness
+  aliases: []
+  label: md.geometry.surface / base / thickness
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Initial ice geometry; thickness evolves prognostically in transient runs. Inconsistent surface/base/thickness
+    causes solver instability. Trap: thickness in km is off by 1000x.'
+  source_kind: dataset_lookup
+- name: md.initialization.vx / vy / vz
+  aliases: []
+  label: md.initialization.vx / vy / vz
+  unit: m/yr
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'For transient runs, seed from a prior Stressbalance solve; zero/NaN initial velocity gives a spurious first-step
+    jump. Trap: m/s input is off by ~3.15e7.'
+  source_kind: user_provided
+- name: md.initialization.temperature
+  aliases: []
+  label: md.initialization.temperature
+  unit: K
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Trap: Celsius input shifts by 273.15 and corrupts paterson()-derived rheology.'
+  source_kind: user_provided
+- name: md.initialization.pressure
+  aliases: []
+  label: md.initialization.pressure
+  unit: Pa
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: derived
+- name: md.initialization.waterfraction
+  aliases: []
+  label: md.initialization.waterfraction
+  unit: 0-1
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: domain outline / ice-front contour
+  aliases: []
+  label: domain outline / ice-front contour
+  unit: m (projected)
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: 'Defines the meshed domain; Front contour sets the ice-shelf / marine boundary. Trap: degree (lat/lon) coordinates
+    give a microscopic mesh; reproject to polar stereographic (EPSG:3031/3413).'
+  source_kind: user_provided
+- name: mesh resolution / hmin / hmax / gradation
+  aliases: []
+  label: mesh resolution / hmin / hmax / gradation
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: 'Trap: resolution in km yields too-fine or too-coarse meshes.'
+  source_kind: user_provided
+- name: md.mask.ocean_levelset / ice_levelset
+  aliases: []
+  label: md.mask.ocean_levelset / ice_levelset
+  unit: '- (signed distance)'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Partitions grounded/floating and ice/no-ice. Inverted sign convention inverts the velocity pattern.
+  source_kind: user_provided
+- name: md.stressbalance.spcvx / spcvy
+  aliases: []
+  label: md.stressbalance.spcvx / spcvy
+  unit: m/yr
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Use NaN, not 0, for free nodes; 0 constrains the node and creates artificial frozen interiors/divides.
+  source_kind: user_provided
+- name: approximation choice
+  aliases: []
+  label: approximation choice
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Structural switch selecting the momentum approximation; wrong choice for the regime degrades magnitudes
+    (e.g. SSA on slow grounded interior).
+  source_kind: user_provided
+- name: md.groundingline.migration / md.masstransport.stabilization / md.thermal.isenthalpy / md.friction.coupling
+  aliases: []
+  label: md.groundingline.migration / md.masstransport.stabilization / md.thermal.isenthalpy / md.friction.coupling
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Numerical-scheme and formulation switches. Advection-dominated thermal/mass-transport equations require
+    stabilization (artificial diffusion or SUPG).
+  source_kind: user_provided
+- name: md.timestepping.start_time / final_time / time_step / time_adapt / cfl_coefficient
+  aliases: []
+  label: md.timestepping.start_time / final_time / time_step / time_adapt / cfl_coefficient
+  unit: year
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Time step must satisfy the CFL condition dt < dx/max(vel); too-large steps make transient thickness oscillate
+    or diverge.
+  source_kind: user_provided
+- name: and Vx, Vy, Vz
+  aliases: []
+  label: and Vx, Vy, Vz
+  unit: m/yr
+  role: output
+  file: md.results.StressbalanceSolution (or TransientSolution[i])
+  metric: csi
+  rank: 3
+- name: Thickness
+  aliases: []
+  label: Thickness
+  unit: m
+  role: output
+  file: md.results.MasstransportSolution / TransientSolution[i].Thickness
+  metric: csi
+  rank: 4
+- name: and Base
+  aliases: []
+  label: and Base
+  unit: m
+  role: output
+  file: md.results.MasstransportSolution / TransientSolution[i].Surface
+  metric: csi
+  rank: 5
+- name: Temperature
+  aliases: []
+  label: Temperature
+  unit: K
+  role: output
+  file: md.results.ThermalSolution.Temperature
+  metric: pbias
+  rank: 2
+- name: MaskOceanLevelset
+  aliases: []
+  label: MaskOceanLevelset
+  unit: '- (signed distance)'
+  role: output
+  file: md.results.TransientSolution[i] (MaskOceanLevelset)
+  metric: csi
+  rank: 6
+- name: IceVolume / GroundedArea / TotalSmb
+  aliases: []
+  label: IceVolume / GroundedArea / TotalSmb
+  unit: m^3 / m^2 / m^3 ice eq
+  role: output
+  file: md.results.TransientSolution[i]
+  metric: pbias
+  rank: 1
+- name: S
+  aliases: []
+  label: S
+  unit: m
+  role: output
+  file: md.results (Slr / sea-level-change solution)
+  metric: csi
+  rank: 7
+decision_handles:
+  UNIT_SYSTEM:
+  - md.materials.rheology_B
+  - md.smb.mass_balance
+  - md.thermal.spctemperature
+  FORCING_SOURCE:
+  - md.basalforcings.geothermalflux
+  - md.basalforcings.groundedice_melting_rate / floatingice_melting_rate
+  - md.smb.mass_balance
+  - md.thermal.spctemperature
+  PARAMETER_SELECTION:
+  - md.friction.coefficient
+  - md.friction.p / md.friction.q
+  - md.geometry.bed
+  - md.materials.heatcapacity / latentheat / thermalconductivity / meltingpoint / beta
+  - md.materials.rheology_B
+  - md.materials.rheology_n
+  - md.materials.rho_ice / rho_water / rho_freshwater
+  BOUNDARY_CONDITIONS:
+  - approximation choice
+  - md.geometry.surface / base / thickness
+  - md.groundingline.migration / md.masstransport.stabilization / md.thermal.isenthalpy / md.friction.coupling
+  - md.initialization.pressure
+  - md.initialization.temperature
+  - md.initialization.vx / vy / vz
+  - md.initialization.waterfraction
+  - md.mask.ocean_levelset / ice_levelset
+  - md.stressbalance.spcvx / spcvy
+  SPATIAL_DOMAIN:
+  - domain outline / ice-front contour
+  - mesh resolution / hmin / hmax / gradation
+  TEMPORAL_CONFIG:
+  - md.timestepping.start_time / final_time / time_step / time_adapt / cfl_coefficient
+dependencies:
+  SMB: []
+failure_patterns:
+- id: dt_001
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: max(Vel) < 0.01
+  severity: silent
+- id: dt_002
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: rheology_B out of range
+  severity: silent
+- id: dt_003
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: max(thickness) < 10
+  severity: silent
+- id: dt_004
+  stage: s1_mesh_generation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: mesh extent < 1000
+  severity: silent
+- id: dt_005
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: shelf velocity < 10 m/yr
+  severity: silent
+- id: dt_006
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: rheology_B unrealistic
+  severity: silent
+- id: dt_007
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: SMB magnitude unrealistic
+  severity: silent
+- id: dt_008
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: geothermal flux > 1
+  severity: silent
+- id: dt_009
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: pressure range unexpected
+  severity: silent
+- id: dt_010
+  stage: s1_mesh_generation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: unexpected element count
+  severity: silent
+- id: dt_011
+  stage: s2_mask_definition
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: velocity spatial pattern inverted
+  severity: silent
+- id: dt_012
+  stage: s3_parameterization
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: velocity = 0 at interior nodes
+  severity: silent
+- id: dt_013
+  stage: s1_mesh_generation
+  failure_domain: mesh_quality
+  root_cause: NUMERICAL
+  regex: singular matrix
+  severity: fatal
+- id: dt_014
+  stage: s1_mesh_generation
+  failure_domain: mesh_quality
+  root_cause: BUILD
+  regex: velocity = 0 in large regions
+  severity: fatal
+- id: dt_015
+  stage: s5_flow_equations
+  failure_domain: solver_config
+  root_cause: UNIT
+  regex: velocity pattern doesn't match observations
+  severity: degraded
+- id: dt_016
+  stage: s7_execution
+  failure_domain: solver_config
+  root_cause: BUILD
+  regex: 'libpetsc.so: cannot open shared object'
+  severity: fatal
+- id: dt_017
+  stage: s5_flow_equations
+  failure_domain: solver_config
+  root_cause: NUMERICAL
+  regex: thickness oscillation or NaN
+  severity: degraded
+- id: dt_018
+  stage: s3_parameterization
+  failure_domain: physics_coupling
+  root_cause: OUTPUT
+  regex: surface != base + thickness
+  severity: silent
+- id: dt_019
+  stage: s7_execution
+  failure_domain: physics_coupling
+  root_cause: OUTPUT
+  regex: TransientSolution[0].Vel all zeros
+  severity: degraded
+- id: dt_020
+  stage: s3_parameterization
+  failure_domain: physics_coupling
+  root_cause: OTHER
+  regex: grounding line mismatch
+  severity: silent
+- id: dt_021
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration:
+  params:
+  - md.materials.rheology_B
+  - md.friction.coefficient
+  targets:
+  - IceVolume / GroundedArea / TotalSmb
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

@@ -1,0 +1,596 @@
+schema: kimem-profile-0.1
+model: PRMS
+ki_dir: <server-root>
+stages:
+- s0_basin_configuration
+- s1_forcing_preparation
+- s2_parameter_preparation
+- s3_control_file_generation
+- s4_model_execution
+- s5_output_analysis
+- s6_calibration
+- s7_troubleshooting
+operators:
+- path: tools/convert_forcing_to_prms.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_params_to_prms.py
+  stage: null
+  function: spatial_processing
+- path: tools/generate_control_file.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_prms_output.py
+  stage: null
+  function: validation
+- path: tools/run_prms.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: tmax
+  aliases: []
+  label: tmax
+  unit: degrees Fahrenheit
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Internally Fahrenheit; rain/snow partition keys off tmax against tmax_allsnow/tmax_allrain.
+  source_kind: forcing
+- name: tmin
+  aliases: []
+  label: tmin
+  unit: degrees Fahrenheit
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: precip
+  aliases: []
+  label: precip
+  unit: inches/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: solar radiation
+  aliases: []
+  label: solar radiation
+  unit: Langleys/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: humidity
+  aliases: []
+  label: humidity
+  unit: percent (0-100)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Required only by potet_pt and potet_pm.
+  source_kind: forcing
+- name: wind speed
+  aliases: []
+  label: wind speed
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Required only by potet_pt and potet_pm.
+  source_kind: forcing
+- name: pan evaporation
+  aliases: []
+  label: pan evaporation
+  unit: inches/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Required only by potet_pan.
+  source_kind: forcing
+- name: observed runoff
+  aliases: []
+  label: observed runoff
+  unit: cfs (runoff_units=0)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Observed streamflow used for routing reference and calibration comparison, not a model driver of the water
+    budget.
+  source_kind: forcing
+- name: hru_area
+  aliases: []
+  label: hru_area
+  unit: acres
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: hru_elev
+  aliases: []
+  label: hru_elev
+  unit: feet or meters (per elev_units)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: hru_lat
+  aliases: []
+  label: hru_lat
+  unit: degrees
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: cov_type / covden_sum / covden_win
+  aliases: []
+  label: cov_type / covden_sum / covden_win
+  unit: categorical / fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Vegetation cover type and seasonal canopy density driving interception.
+  source_kind: dataset_lookup
+- name: hru_percent_imperv
+  aliases: []
+  label: hru_percent_imperv
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: soil_type
+  aliases: []
+  label: soil_type
+  unit: categorical (1=sand,2=loam,3=clay)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: soil_moist_max
+  aliases: []
+  label: soil_moist_max
+  unit: inches
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Maximum soil-zone water-holding capacity; dominant water-balance partition parameter.
+  source_kind: calibrated
+- name: soil_rechr_max
+  aliases: []
+  label: soil_rechr_max
+  unit: inches
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: smidx_coef / smidx_exp
+  aliases: []
+  label: smidx_coef / smidx_exp
+  unit: fraction / (1/inch)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Coefficient and exponent of the variable-source-area SMIDX surface-runoff scheme.
+  source_kind: calibrated
+- name: carea_max
+  aliases: []
+  label: carea_max
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Maximum contributing area for surface runoff (srunoff CAREA / SMIDX).
+  source_kind: calibrated
+- name: slowcoef_lin / slowcoef_sq / fastcoef_lin
+  aliases: []
+  label: slowcoef_lin / slowcoef_sq / fastcoef_lin
+  unit: fraction/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Linear and nonlinear slow/fast interflow routing coefficients; slowcoef_sq is the nonlinear (squared-storage)
+    slow-interflow term, a MEDIUM-sensitivity lever on interflow (influence block).
+  source_kind: calibrated
+- name: soil2gw_max
+  aliases: []
+  label: soil2gw_max
+  unit: inches
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Maximum soil-water excess routed from the capillary reservoir to groundwater; HIGH-sensitivity lever on
+    interflow and baseflow (influence block).
+  source_kind: calibrated
+- name: pref_flow_den
+  aliases: []
+  label: pref_flow_den
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Preferential-flow reservoir fraction of the soil zone; HIGH-sensitivity lever on interflow (influence block).
+    PRMS default 0 replicates classic no-preferential-flow behavior.
+  source_kind: calibrated
+- name: ssr2gw_rate
+  aliases: []
+  label: ssr2gw_rate
+  unit: fraction/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Gravity-reservoir to groundwater transfer rate.
+  source_kind: calibrated
+- name: gwflow_coef
+  aliases: []
+  label: gwflow_coef
+  unit: fraction/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Linear groundwater-reservoir baseflow recession coefficient.
+  source_kind: calibrated
+- name: tmax_allsnow / tmax_allrain
+  aliases: []
+  label: tmax_allsnow / tmax_allrain
+  unit: degrees Fahrenheit
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Temperature thresholds bounding the rain/snow partition (defaults 32F / 38F).
+  source_kind: calibrated
+- name: jh_coef / jh_coef_hru
+  aliases: []
+  label: jh_coef / jh_coef_hru
+  unit: 1/degF / degF
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Jensen-Haise potential-ET coefficients (defaults 0.014 / 13.0).
+  source_kind: calibrated
+- name: dday_intcp / dday_slope / radmax
+  aliases: []
+  label: dday_intcp / dday_slope / radmax
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Degree-day shortwave radiation intercept/slope and max radiation fraction.
+  source_kind: calibrated
+- name: rad_trncf / cecn_coef / freeh2o_cap
+  aliases: []
+  label: rad_trncf / cecn_coef / freeh2o_cap
+  unit: fraction / cal·cm-2·degC-1·day-1 / fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Canopy radiation transmission, convection-condensation energy coefficient, and snowpack free-water holding
+    capacity.
+  source_kind: calibrated
+- name: snarea_curve
+  aliases: []
+  label: snarea_curve
+  unit: fraction (ndeplval = 11 values)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Snow-depletion curve relating snow-covered area to water equivalent.
+  source_kind: dataset_lookup
+- name: soil_moist_init_frac
+  aliases: []
+  label: soil_moist_init_frac
+  unit: fraction of soil_moist_max
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: soil_rechr_init_frac
+  aliases: []
+  label: soil_rechr_init_frac
+  unit: fraction of soil_rechr_max
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: ssstor_init
+  aliases: []
+  label: ssstor_init
+  unit: inches
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: gwstor_init
+  aliases: []
+  label: gwstor_init
+  unit: inches
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: start_time / end_time
+  aliases: []
+  label: start_time / end_time
+  unit: array of 6 long integers [year, month, day, hour, min, sec]
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Must be type-code-1 longs; otherwise PRMS silently falls back to a default 2000-2001 period.
+  source_kind: user_provided
+- name: temp_module / precip_module / solrad_module / et_module / srunoff_module / strmflow_module / transp_module
+  aliases: []
+  label: temp_module / precip_module / solrad_module / et_module / srunoff_module / strmflow_module / transp_module
+  unit: module selector
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Swappable process-module choices (e.g., potet_jh vs potet_pm; srunoff_smidx vs srunoff_carea; muskingum
+    vs strmflow). Selected variant must match available forcing.
+  source_kind: user_provided
+- name: elev_units / temp_units / precip_units / runoff_units
+  aliases: []
+  label: elev_units / temp_units / precip_units / runoff_units
+  unit: unit-system switch
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Declare the unit system of inputs (0=feet/F/inches/cfs defaults). Mismatch silently corrupts results.
+  source_kind: user_provided
+- name: initial_deltat
+  aliases: []
+  label: initial_deltat
+  unit: hours
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Must be 24.0 for the daily model.
+  source_kind: user_provided
+- name: prms_warmup
+  aliases: []
+  label: prms_warmup
+  unit: years
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Warmup years excluded from statistics.
+  source_kind: user_provided
+- name: basin_cfs
+  aliases: []
+  label: basin_cfs
+  unit: cfs
+  role: output
+  file: prms.out / CSV summary
+  metric: nse
+  rank: 2
+- name: basin_stflow_out
+  aliases: []
+  label: basin_stflow_out
+  unit: inches
+  role: output
+  file: prms.out / CSV summary
+  metric: nse
+  rank: 3
+- name: seg_outflow
+  aliases: []
+  label: seg_outflow
+  unit: cfs
+  role: output
+  file: nsegment CSV / NetCDF
+  metric: nse
+  rank: 4
+- name: basin_actet
+  aliases: []
+  label: basin_actet
+  unit: inches
+  role: output
+  file: prms.out / CSV summary
+  metric: nse
+  rank: 1
+- name: basin_pweqv
+  aliases: []
+  label: basin_pweqv
+  unit: inches
+  role: output
+  file: prms.out / CSV summary
+  metric: nse
+  rank: 5
+- name: basin_soil_moist
+  aliases: []
+  label: basin_soil_moist
+  unit: inches
+  role: output
+  file: prms.out / CSV summary
+  metric: nse
+  rank: 6
+- name: basin_ppt
+  aliases: []
+  label: basin_ppt
+  unit: inches
+  role: output
+  file: prms.out / CSV summary
+  metric: nse
+  rank: 7
+decision_handles:
+  FORCING_SOURCE:
+  - humidity
+  - observed runoff
+  - pan evaporation
+  - precip
+  - solar radiation
+  - tmax
+  - tmin
+  - wind speed
+  PARAMETER_SELECTION:
+  - carea_max
+  - cov_type / covden_sum / covden_win
+  - dday_intcp / dday_slope / radmax
+  - gwflow_coef
+  - hru_area
+  - hru_elev
+  - hru_lat
+  - hru_percent_imperv
+  - jh_coef / jh_coef_hru
+  - pref_flow_den
+  - rad_trncf / cecn_coef / freeh2o_cap
+  - slowcoef_lin / slowcoef_sq / fastcoef_lin
+  - smidx_coef / smidx_exp
+  - snarea_curve
+  - soil2gw_max
+  - soil_moist_max
+  - soil_rechr_max
+  - soil_type
+  - ssr2gw_rate
+  - tmax_allsnow / tmax_allrain
+  BOUNDARY_CONDITIONS:
+  - gwstor_init
+  - initial_deltat
+  - prms_warmup
+  - soil_moist_init_frac
+  - soil_rechr_init_frac
+  - ssstor_init
+  - temp_module / precip_module / solrad_module / et_module / srunoff_module / strmflow_module / transp_module
+  TEMPORAL_CONFIG:
+  - start_time / end_time
+  UNIT_SYSTEM:
+  - elev_units / temp_units / precip_units / runoff_units
+  SPATIAL_DOMAIN:
+  - elev_units / temp_units / precip_units / runoff_units
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_002
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_003
+  stage: s2_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_004
+  stage: s2_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_005
+  stage: s2_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_006
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_007
+  stage: s4_execution
+  failure_domain: file_format
+  root_cause: IO_FORMAT
+  regex: 'Usage: Set the full path'
+  severity: fatal
+- id: dt_008
+  stage: s1_forcing
+  failure_domain: file_format
+  root_cause: IO_FORMAT
+  regex: IOSTAT
+  severity: fatal
+- id: dt_009
+  stage: s3_control
+  failure_domain: file_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_010
+  stage: s1_forcing
+  failure_domain: file_format
+  root_cause: IO_FORMAT
+  regex: not declared
+  severity: fatal
+- id: dt_011
+  stage: s2_parameters
+  failure_domain: parameterization
+  root_cause: RUNTIME
+  regex: dimension
+  severity: fatal
+- id: dt_012
+  stage: s2_parameters
+  failure_domain: parameterization
+  root_cause: PARAMETER
+  regex: ''
+  severity: silent
+- id: dt_013
+  stage: s2_parameters
+  failure_domain: parameterization
+  root_cause: PARAMETER
+  regex: ''
+  severity: silent
+- id: dt_014
+  stage: s2_parameters
+  failure_domain: parameterization
+  root_cause: OUTPUT
+  regex: snarea_curve
+  severity: fatal
+- id: dt_015
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: libnetcdff
+  severity: fatal
+- id: dt_016
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_017
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: fallow-argument-mismatch
+  severity: fatal
+- id: dt_018
+  stage: s2_parameters
+  failure_domain: parameterization
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+calibration:
+  params:
+  - soil_moist_max
+  - soil_rechr_max
+  - smidx_coef / smidx_exp
+  - carea_max
+  - slowcoef_lin / slowcoef_sq / fastcoef_lin
+  - soil2gw_max
+  - pref_flow_den
+  - ssr2gw_rate
+  - gwflow_coef
+  - tmax_allsnow / tmax_allrain
+  - jh_coef / jh_coef_hru
+  - dday_intcp / dday_slope / radmax
+  - rad_trncf / cecn_coef / freeh2o_cap
+  targets:
+  - basin_actet
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

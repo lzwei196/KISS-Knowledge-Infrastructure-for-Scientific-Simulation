@@ -1,0 +1,549 @@
+schema: kimem-profile-0.1
+model: HYCOM
+ki_dir: <server-root>
+stages:
+- s1_domain_setup
+- s2_forcing_preparation
+- s3_model_configuration
+- s4_execution
+- s5_output_analysis
+- s6_validation
+operators:
+- path: tools/configure_blkdat.py
+  stage: null
+  function: unit_conversion
+- path: tools/configure_domain.py
+  stage: null
+  function: parameter_estimation
+- path: tools/configure_ice.py
+  stage: null
+  function: forcing_prep
+- path: tools/configure_tides.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_forcing.py
+  stage: null
+  function: forcing_prep
+- path: tools/ocean_transport.py
+  stage: null
+  function: output_processing
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_model.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: tauewd / taunwd
+  aliases: []
+  label: tauewd / taunwd
+  unit: N/m^2 (Pa)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: zonal/meridional wind stress, ~6-hourly; required for wndflg=1 or 2; oriented to the local HYCOM grid (only
+    truly N/E when the grid is N-S/E-W aligned)
+  source_kind: forcing
+- name: wndspd
+  aliases: []
+  label: wndspd
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: scalar 10 m wind speed; required for wndflg=5 (simplest wind path)
+  source_kind: forcing
+- name: wnd10u / wnd10v
+  aliases: []
+  label: wnd10u / wnd10v
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: 10 m wind components; required for wndflg=4
+  source_kind: forcing
+- name: airtmp
+  aliases: []
+  label: airtmp
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: 2 m air temperature; bulk formula expects Kelvin. Raw reanalyses often in degC and must have 273.15 added
+    (degC fed as K corrupts heat flux)
+  source_kind: forcing
+- name: vapmix
+  aliases: []
+  label: vapmix
+  unit: kg/kg
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: specific humidity / water-vapor mixing ratio
+  source_kind: forcing
+- name: radflx
+  aliases: []
+  label: radflx
+  unit: W/m^2 (positive into ocean)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: net (or shortwave, scheme-dependent) radiation; sign convention positive down
+  source_kind: forcing
+- name: shwflx / lwdflx
+  aliases: []
+  label: shwflx / lwdflx
+  unit: W/m^2 (positive into ocean)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: shortwave / longwave components for full-bulk paths; CORE2 longwave is positive-up and must be sign-flipped
+  source_kind: forcing
+- name: precip
+  aliases: []
+  label: precip
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: precipitation; must be clipped non-negative before use (negative values from E-P reanalysis artifacts drive
+    salinity drift)
+  source_kind: forcing
+- name: river
+  aliases: []
+  label: river
+  unit: m^3/s per gridcell
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: river discharge; active when priver=1
+  source_kind: forcing
+- name: .a/.b
+  aliases: []
+  label: .a/.b
+  unit: m / radians
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'curvilinear grid: plon/plat, qlon/qlat, ulon/ulat/vlon/vlat, grid rotation angle pang, grid spacings scpx..scvy;
+    not bundled in source repo'
+  source_kind: dataset_lookup
+- name: .a/.b
+  aliases: []
+  label: .a/.b
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: bathymetry at P-points, land=0; from ETOPO2 / TerrainBase; not bundled in source repo
+  source_kind: dataset_lookup
+- name: idm / jdm / kdm
+  aliases: []
+  label: idm / jdm / kdm
+  unit: count
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: zonal/meridional grid dimensions and number of vertical layers
+  source_kind: user_provided
+- name: nhybrd / nsigma
+  aliases: []
+  label: nhybrd / nsigma
+  unit: count
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: number of hybrid (z+sigma) levels and sigma levels; constraints nhybrd<=kdm, nsigma<nhybrd
+  source_kind: user_provided
+- name: thbase
+  aliases: []
+  label: thbase
+  unit: sigma units (density - 1000)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: reference density in sigma units (NOT absolute density); ~34.0 for sigma2, ~26.0 for sigma0
+  source_kind: calibrated
+- name: isotop
+  aliases: []
+  label: isotop
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: shallowest isopycnal depth, typically ~83 m
+  source_kind: calibrated
+- name: dp00 / dp00f / dp00s
+  aliases: []
+  label: dp00 / dp00f / dp00s
+  unit: m / nondim
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: hybrid-layer thickness control
+  source_kind: calibrated
+- name: viscos, veldff, thkdff, temdff, cb, ricr
+  aliases: []
+  label: viscos, veldff, thkdff, temdff, cb, ricr
+  unit: various (m/s, nondim)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: lateral/vertical diffusion velocities, bottom friction, critical bulk Richardson number
+  source_kind: calibrated
+- name: Jerlov water type / solar penetration
+  aliases: []
+  label: Jerlov water type / solar penetration
+  unit: type 1-5
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: shortwave attenuation / turbidity controlling penetration depth
+  source_kind: calibrated
+- name: tidcon
+  aliases: []
+  label: tidcon
+  unit: 8-digit binary string
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: tidal constituent selector Q1 K2 P1 N2 O1 K1 S2 M2; active when tidflg>0
+  source_kind: user_provided
+- name: TPXO9.atlas tidal constituents
+  aliases: []
+  label: TPXO9.atlas tidal constituents
+  unit: amplitude (m) / phase (deg)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: open-boundary/body tidal amplitudes and phases; required when tidflg>0
+  source_kind: dataset_lookup
+- name: WOA13
+  aliases: []
+  label: T/S climatology
+  unit: degC / PSU
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: initial temperature/salinity profiles; potential-density profile must be stable at every column or the model
+    blows up. Also used for surface relaxation and lateral-boundary nudging
+  source_kind: dataset_lookup
+- name: initial-state mode
+  aliases: []
+  label: initial-state mode
+  unit: flag 0-3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 0=level, 1=zonal, 2=climatology, 3=from existing archive
+  source_kind: user_provided
+- name: .a/.b
+  aliases: []
+  label: .a/.b
+  unit: container
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: full prior model state for continuation runs
+  source_kind: user_provided
+- name: baclin / batrop
+  aliases: []
+  label: baclin / batrop
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: baroclinic step (integer divisor of 86400) and barotropic step (integer divisor of baclin/2); CFL-limited
+    by grid resolution
+  source_kind: user_provided
+- name: calendar
+  aliases: []
+  label: calendar
+  unit: flag
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 0=360-day, 1=366-day no-leap, 3=actual calendar; must match forcing-file calendar
+  source_kind: user_provided
+- name: wndflg / flxflg / empflg
+  aliases: []
+  label: wndflg / flxflg / empflg
+  unit: flag
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: wind-forcing type, heat-flux formulation (net / SST-bulk / Fairall / NCAR), and E-P balance method; must
+    match available forcing files
+  source_kind: user_provided
+- name: mixed-layer scheme selector
+  aliases: []
+  label: mixed-layer scheme selector
+  unit: flag
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: 0=none, 1=KPP, 2=KT, 4=PWP, 5=Mellor-Yamada; selects which vertical-mixing closure runs
+  source_kind: user_provided
+- name: EOS
+  aliases: []
+  label: thflag
+  unit: flag
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 0=sigma0, 2=sigma2; must be consistent with the compile-time EOS form baked into the binary
+  source_kind: user_provided
+- name: ice model selector
+  aliases: []
+  label: ice model selector
+  unit: flag
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 0=none, 1=ENLN thermodynamic, 2/4=CICE via ESMF (requires CICE-coupled build)
+  source_kind: user_provided
+- name: tidal forcing selector
+  aliases: []
+  label: tidal forcing selector
+  unit: flag
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 0=none, 1=open-boundary, 2=boundary+body tides
+  source_kind: user_provided
+- name: lateral barotropic boundary
+  aliases: []
+  label: lateral barotropic boundary
+  unit: flag + port list
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 0=none, 1=port, 2=input; nesting boundary conditions can come from a coarser HYCOM run combined with relaxation-zone
+    nudging
+  source_kind: user_provided
+- name: MPI
+  aliases: []
+  label: patch.input
+  unit: tile layout ith x jth
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: required even for single-process (1x1); number of tiles must equal MPI rank count or the binary aborts after
+    MPI init
+  source_kind: user_provided
+- name: temp
+  aliases: []
+  label: temp
+  unit: degC
+  role: output
+  file: archv.YYYY_DDD_HH.a/.b
+  metric: nse
+  rank: 3
+- name: saln
+  aliases: []
+  label: saln
+  unit: PSU
+  role: output
+  file: archv.YYYY_DDD_HH.a/.b
+  metric: nse
+  rank: 2
+- name: u-vel, v-vel
+  aliases: []
+  label: u-vel, v-vel
+  unit: m/s
+  role: output
+  file: archv.YYYY_DDD_HH.a/.b
+  metric: nse
+  rank: 4
+- name: srfhgt
+  aliases: []
+  label: srfhgt
+  unit: m
+  role: output
+  file: archv.YYYY_DDD_HH.a/.b
+  metric: nse
+  rank: 1
+- name: bl_dep / mix_dp
+  aliases: []
+  label: bl_dep / mix_dp
+  unit: m
+  role: output
+  file: archv.YYYY_DDD_HH.a/.b
+  metric: nse
+  rank: 5
+- name: MOC
+  aliases: []
+  label: transport diagnostics
+  unit: Sv / W
+  role: output
+  file: transport diagnostics (derived from archv / meanv files)
+  metric: nse
+  rank: 6
+decision_handles:
+  FORCING_SOURCE:
+  - airtmp
+  - precip
+  - radflx
+  - river
+  - shwflx / lwdflx
+  - tauewd / taunwd
+  - vapmix
+  - wnd10u / wnd10v
+  - wndspd
+  PARAMETER_SELECTION:
+  - .a/.b
+  - Jerlov water type / solar penetration
+  - TPXO9.atlas tidal constituents
+  - dp00 / dp00f / dp00s
+  - idm / jdm / kdm
+  - isotop
+  - nhybrd / nsigma
+  - thbase
+  - tidcon
+  - viscos, veldff, thkdff, temdff, cb, ricr
+  UNIT_SYSTEM:
+  - thbase
+  BOUNDARY_CONDITIONS:
+  - .a/.b
+  - EOS
+  - WOA13
+  - baclin / batrop
+  - calendar
+  - ice model selector
+  - initial-state mode
+  - lateral barotropic boundary
+  - tidal forcing selector
+  - wndflg / flxflg / empflg
+  PHYSICS_OPTIONS:
+  - mixed-layer scheme selector
+  SPATIAL_DOMAIN:
+  - MPI
+dependencies:
+  KT: []
+  PWP: []
+  MY: []
+  EOS: []
+failure_patterns:
+- id: missing_patch_input
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: fatal
+- id: missing_eos_macros
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: baclin_not_divisor
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: batrop_not_divisor
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: wrong_thbase_units
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: fatal
+- id: wrong_airtmp_units
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: high
+- id: negative_precip
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: medium
+- id: endian_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: high
+- id: yrflag_calendar_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: high
+- id: wndflg_forcing_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: high
+- id: blkdat_wrong_format
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: missing_grid_files
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: mpi_rank_patch_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: fatal
+- id: cice_not_compiled
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: high
+- id: ssh_blowup
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: high
+- id: tidal_phase_error
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: medium
+- id: salinity_drift
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration:
+  params:
+  - thbase
+  - isotop
+  - dp00 / dp00f / dp00s
+  - viscos, veldff, thkdff, temdff, cb, ricr
+  - Jerlov water type / solar penetration
+  targets:
+  - srfhgt
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

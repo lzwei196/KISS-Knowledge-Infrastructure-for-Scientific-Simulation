@@ -1,0 +1,281 @@
+schema: kimem-profile-0.1
+model: hydrocraft-climetlab
+ki_dir: <server-root>
+stages:
+- s1_ingestion
+- s2_inspection
+- s3_selection
+- s4_conversion
+- s5_export
+- s6_caching_settings
+operators:
+- path: tools/_climetlab_common.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_data.py
+  stage: null
+  function: spatial_processing
+- path: tools/export_grib.py
+  stage: null
+  function: validation
+- path: tools/inspect_fieldlist.py
+  stage: null
+  function: parameter_estimation
+- path: tools/load_dataset.py
+  stage: null
+  function: validation
+- path: tools/load_remote.py
+  stage: null
+  function: forcing_prep
+- path: tools/load_source.py
+  stage: null
+  function: parameter_estimation
+- path: tools/manage_cache.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_output.py
+  stage: null
+  function: validation
+- path: tools/plot_map.py
+  stage: null
+  function: spatial_processing
+- path: tools/run_climetlab.py
+  stage: null
+  function: config_generation
+- path: tools/select_fields.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: GRIB
+  aliases: []
+  label: GRIB
+  unit: null
+  role: input
+  group: formats_read
+  decision_category: PARAMETER_SELECTION
+- name: NetCDF
+  aliases: []
+  label: NetCDF
+  unit: null
+  role: input
+  group: formats_read
+  decision_category: PARAMETER_SELECTION
+- name: CSV
+  aliases: []
+  label: CSV
+  unit: null
+  role: input
+  group: formats_read
+  decision_category: PARAMETER_SELECTION
+- name: BUFR
+  aliases: []
+  label: BUFR
+  unit: null
+  role: input
+  group: formats_read
+  decision_category: PARAMETER_SELECTION
+- name: ODB
+  aliases: []
+  label: ODB
+  unit: null
+  role: input
+  group: formats_read
+  decision_category: PARAMETER_SELECTION
+- name: archive
+  aliases: []
+  label: archive
+  unit: null
+  role: input
+  group: formats_read
+  decision_category: PARAMETER_SELECTION
+- name: 2t
+  aliases: []
+  label: 2t
+  unit: K
+  role: input
+  group: common_variables
+  decision_category: PARAMETER_SELECTION
+- name: msl
+  aliases: []
+  label: msl
+  unit: Pa
+  role: input
+  group: common_variables
+  decision_category: PARAMETER_SELECTION
+- name: t
+  aliases: []
+  label: t
+  unit: K
+  role: input
+  group: common_variables
+  decision_category: PARAMETER_SELECTION
+- name: z
+  aliases: []
+  label: z
+  unit: m2/s2
+  role: input
+  group: common_variables
+  decision_category: PARAMETER_SELECTION
+- name: tp
+  aliases: []
+  label: tp
+  unit: m
+  role: input
+  group: common_variables
+  decision_category: PARAMETER_SELECTION
+decision_handles:
+  PARAMETER_SELECTION:
+  - 2t
+  - BUFR
+  - CSV
+  - GRIB
+  - NetCDF
+  - ODB
+  - archive
+  - msl
+  - t
+  - tp
+  - z
+dependencies: {}
+failure_patterns:
+- id: climetlab-import-fails
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: eccodes-missing
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: sel-returns-zero-fields
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: temperature-looks-wrong-kelvin
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: pressure-magnitude-too-big
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: geopotential-vs-height
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: precip-tiny-values
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: xarray-var-name-keyerror
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: extra-singleton-dims
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: remote-credentials-missing
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: longitude-0-360-wraparound
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: magics-plot-fails-headless
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: cache-evicted-redownload
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: archive-not-unpacked
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dataset-plugin-not-installed
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: grib-write-shape-mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: csv-loaded-as-fields
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: settings-cli-cannot-set-dict
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: roundtrip-not-lossless
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: numpy-field-axis-confusion
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: physical-range-check-fails
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'inputs: from the manifest (no dag.yaml inputs)'
+- 'outputs: from the manifest (no dag.yaml outputs; no units)'
+- 'dependencies: no influence edges; stage order only'

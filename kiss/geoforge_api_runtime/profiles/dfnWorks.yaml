@@ -1,0 +1,500 @@
+schema: kimem-profile-0.1
+model: dfnWorks
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_network_generation
+- s2_meshing
+- s3_flow_simulation
+- s4_transport
+- s5_postprocessing
+- s6_coupling
+operators:
+- path: tools/convert_fracture_input.py
+  stage: null
+  function: unit_conversion
+- path: tools/convert_hydraulic_params.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_dfnworks_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_dfnworks.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: domainSize
+  aliases: []
+  label: domainSize
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: All spatial dimensions strictly in meters (SI); km/cm inputs silently produce explosive or microscopic networks.
+  source_kind: user_provided
+- name: domainSizeIncrease
+  aliases: []
+  label: domainSizeIncrease
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Oversize generation buffer; fractures are generated in the buffered domain then truncated to domainSize,
+    which sets boundary-face flags.
+  source_kind: user_provided
+- name: h
+  aliases: []
+  label: h
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Minimum feature size; simultaneously the FRAM rejection threshold and the LaGriT mesh resolution. Must be
+    < 0.5*min_radius (recommended < 0.1) and > 1e-3*min_radius.
+  source_kind: user_provided
+- name: fracture shape
+  aliases: []
+  label: fracture shape
+  unit: enum
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Elliptical, rectangular, or polygonal planar fractures.
+  source_kind: user_provided
+- name: edistr/rdistr
+  aliases: []
+  label: edistr/rdistr
+  unit: enum
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Selector per family; TPL exponent alpha, min/max radius, log_mean/log_std, or exp_mean parameterize the
+    chosen law.
+  source_kind: user_provided
+- name: min_radius / max_radius
+  aliases: []
+  label: min_radius / max_radius
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: ekappa/rkappa
+  aliases: []
+  label: ekappa/rkappa
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Controls orientation clustering: ~0 random, high nearly parallel. Too low overestimates connectivity.'
+  source_kind: user_provided
+- name: theta/phi trend & plunge, or dip/strike
+  aliases: []
+  label: theta/phi trend & plunge, or dip/strike
+  unit: degrees
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Model default unit is degrees.
+  source_kind: user_provided
+- name: easpect/raspect
+  aliases: []
+  label: easpect/raspect
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: e_p32Targets/r_p32Targets
+  aliases: []
+  label: e_p32Targets/r_p32Targets
+  unit: 1/m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Fracture intensity; typical field range 0.01-10 /m. Used when stopCondition=1.
+  source_kind: user_provided
+- name: famProb / probability
+  aliases: []
+  label: famProb / probability
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: permeability k
+  aliases: []
+  label: permeability k
+  unit: m^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Intrinsic permeability (NOT hydraulic conductivity K m/s). Cubic-law default k=b^2/12. Calibrated range
+    1e-15 to 1e-8 m^2; highest-sensitivity parameter.
+  source_kind: calibrated
+- name: aperture b
+  aliases: []
+  label: aperture b
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Calibrated range 1e-6 to 1e-2 m. Cubic law amplifies aperture error quadratically into permeability. v2.6+
+    supports stress-field-based hydraulic aperture.
+  source_kind: calibrated
+- name: transmissivity T
+  aliases: []
+  label: transmissivity T
+  unit: m^2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Under-documented input path; only permeability is exercised in worked examples.
+  source_kind: calibrated
+- name: fluid_viscosity
+  aliases: []
+  label: fluid_viscosity
+  unit: Pa.s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Hardcoded model default 8.9e-4 (water ~20C) when caller does not override; governs Darcy flux = (k/mu)*(dp/L).
+  source_kind: default
+- name: fluid_density
+  aliases: []
+  label: fluid_density
+  unit: kg/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: matrix_porosity
+  aliases: []
+  label: matrix_porosity
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Calibrated range 0.001-0.3; only used when tdrw_flag enabled.
+  source_kind: calibrated
+- name: matrix_diffusivity
+  aliases: []
+  label: matrix_diffusivity
+  unit: m^2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Calibrated range 1e-12 to 1e-9 m^2/s; cm^2/s confusion gives 1e4x retardation.
+  source_kind: calibrated
+- name: graph-flow velocity porosity
+  aliases: []
+  label: graph-flow velocity porosity
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Hardcoded default 1; edge velocity = flux/phi, so default makes velocity equal Darcy flux and directly scales
+    travel times if not overridden.
+  source_kind: default
+- name: seed
+  aliases: []
+  label: seed
+  unit: n/a
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: seed>0 reproducible; seed==0 substitutes a clock-based seed at runtime, making every run a different network.
+  source_kind: user_provided
+- name: stopCondition
+  aliases: []
+  label: stopCondition
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: nPoly
+  aliases: []
+  label: nPoly
+  unit: count
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: boundaryFaces
+  aliases: []
+  label: boundaryFaces
+  unit: 6 binary flags
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Needs >=1 inflow and >=1 outflow face. Three distinct face conventions across subsystems: positional list
+    (dfnGen), string names (''left''/''right''/...) (graph flow), 1-based index (1=top..6=back) (DFNTrans).'
+  source_kind: user_provided
+- name: keepOnlyLargestCluster / keepIsolatedFractures / removeFracturesLessThan / disableFram
+  aliases: []
+  label: keepOnlyLargestCluster / keepIsolatedFractures / removeFracturesLessThan / disableFram
+  unit: switches
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: pressure_in / pressure_out
+  aliases: []
+  label: pressure_in / pressure_out
+  unit: Pa
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Pascals required; MPa/psi confusion shifts graph-flow velocities by orders of magnitude. Solver requires
+    pressure_in > pressure_out.
+  source_kind: user_provided
+- name: nparticles
+  aliases: []
+  label: nparticles
+  unit: count
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: tdrw_flag
+  aliases: []
+  label: tdrw_flag
+  unit: bool
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: flux_weight / init_nf / init_partn
+  aliases: []
+  label: flux_weight / init_nf / init_partn
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Flux-weighting biases breakthrough toward fast paths; init_nf gives unbiased per-fracture sampling.
+  source_kind: user_provided
+- name: control_planes
+  aliases: []
+  label: control_planes
+  unit: m + direction
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: particle_travel_time
+  aliases: []
+  label: particle_travel_time
+  unit: s
+  role: output
+  file: partime / partime.dat
+  metric: nse
+  rank: 1
+- name: breakthrough_curve
+  aliases: []
+  label: breakthrough_curve
+  unit: cumulative arrival fraction vs s
+  role: output
+  file: derived in s5 post-processing from partime
+  metric: nse
+  rank: 2
+- name: travel_time_statistics
+  aliases: []
+  label: travel_time_statistics
+  unit: s
+  role: output
+  file: derived in s5 post-processing
+  metric: spearman
+  rank: 3
+- name: effective_permeability
+  aliases: []
+  label: effective_permeability
+  unit: m^2
+  role: output
+  file: derived in s5 post-processing
+  metric: pbias
+  rank: 4
+- name: flow_channeling_metric
+  aliases: []
+  label: flow_channeling_metric
+  unit: dimensionless
+  role: output
+  file: derived in s5 post-processing
+  metric: pbias
+  rank: 5
+- name: fracture_network_geometry
+  aliases: []
+  label: fracture_network_geometry
+  unit: radii/coords m
+  role: output
+  file: radii_Final.dat / normal_vectors.dat / translations.dat / intersection_list.dat / connectivity.dat
+  metric: spearman
+  rank: 6
+- name: upscaled_continuum_properties
+  aliases: []
+  label: upscaled_continuum_properties
+  unit: permeability tensor m^2; porosity dimensionless
+  role: output
+  file: upscaled permeability tensor / ECPM PFLOTRAN input (full-physics)
+  metric: csi
+  rank: 7
+decision_handles:
+  PARAMETER_SELECTION:
+  - aperture b
+  - domainSize
+  - domainSizeIncrease
+  - e_p32Targets/r_p32Targets
+  - easpect/raspect
+  - edistr/rdistr
+  - ekappa/rkappa
+  - famProb / probability
+  - fluid_density
+  - fluid_viscosity
+  - fracture shape
+  - graph-flow velocity porosity
+  - h
+  - matrix_diffusivity
+  - matrix_porosity
+  - min_radius / max_radius
+  - permeability k
+  - theta/phi trend & plunge, or dip/strike
+  - transmissivity T
+  UNIT_SYSTEM:
+  - theta/phi trend & plunge, or dip/strike
+  BOUNDARY_CONDITIONS:
+  - boundaryFaces
+  - control_planes
+  - flux_weight / init_nf / init_partn
+  - keepOnlyLargestCluster / keepIsolatedFractures / removeFracturesLessThan / disableFram
+  - nPoly
+  - nparticles
+  - pressure_in / pressure_out
+  - seed
+  - stopCondition
+  - tdrw_flag
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s0_configuration
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: nPoly exceeded|memory|Segmentation fault
+  severity: silent
+- id: dt_002
+  stage: s0_configuration
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: velocity.*1e[+]|travel_time.*1e[-]
+  severity: silent
+- id: dt_003
+  stage: s3_flow
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: velocity.*0\.0|velocity.*1e[+]10
+  severity: silent
+- id: dt_004
+  stage: s1_generation
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: degenerate|zero area|ERROR.*mesh|LaGriT.*fail
+  severity: fatal
+- id: dt_005
+  stage: s0_configuration
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: aperture.*1e[-]|permeability.*1e[-]20
+  severity: silent
+- id: dt_006
+  stage: s1_generation
+  failure_domain: runtime
+  root_cause: OUTPUT
+  regex: velocity.*0\.0|no.*particles|empty.*partime
+  severity: fatal
+- id: dt_007
+  stage: s0_configuration
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: unexpected.*boundary|wrong.*direction
+  severity: degraded
+- id: dt_008
+  stage: s0_configuration
+  failure_domain: silent_error
+  root_cause: PARAMETER
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s1_generation
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: version mismatch|Required.*2\.3|Installed
+  severity: fatal
+- id: dt_010
+  stage: s0_configuration
+  failure_domain: path_resolution
+  root_cause: IO_FORMAT
+  regex: not a valid path|not a directory|not an executable|dfnworks_PATH
+  severity: fatal
+- id: dt_011
+  stage: s1_generation
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: rejection|retry|slow
+  severity: degraded
+- id: dt_012
+  stage: s4_transport
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: travel_time.*1e[+]15|matrix_diffusion.*extreme
+  severity: silent
+- id: dt_013
+  stage: s2_meshing
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: LaGriT.*ERROR|degenerate.*triangle|merge.*fail|missing.*edges
+  severity: fatal
+- id: dt_014
+  stage: s2_meshing
+  failure_domain: silent_error
+  root_cause: NUMERICAL
+  regex: NaN|inf|zero.*volume|singular.*matrix
+  severity: silent
+- id: dt_015
+  stage: s0_configuration
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Error.*nFam|mismatch.*family|array.*length
+  severity: degraded
+- id: dt_016
+  stage: s4_transport
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: s3_flow
+  failure_domain: dependency_mismatch
+  root_cause: IO_FORMAT
+  regex: PFLOTRAN.*ERROR|unknown.*keyword|input.*parse
+  severity: fatal
+calibration:
+  params:
+  - permeability k
+  - aperture b
+  - transmissivity T
+  - matrix_porosity
+  - matrix_diffusivity
+  targets:
+  - particle_travel_time
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

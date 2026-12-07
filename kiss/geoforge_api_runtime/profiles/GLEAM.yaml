@@ -1,0 +1,55 @@
+schema: kimem-profile-0.1
+model: GLEAM
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/gleam_processor.py
+  stage: null
+  function: unit_conversion
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: gleam_001
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: high
+- id: gleam_002
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: medium
+- id: gleam_003
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: medium
+- id: gleam_004
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: low
+- id: gleam_005_unsupported_time_units
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

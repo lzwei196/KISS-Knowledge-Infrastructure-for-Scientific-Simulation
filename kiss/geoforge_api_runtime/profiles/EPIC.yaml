@@ -1,0 +1,578 @@
+schema: kimem-profile-0.1
+model: EPIC
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/_common.py
+  stage: null
+  function: config_generation
+- path: tools/build_control_files.py
+  stage: null
+  function: config_generation
+- path: tools/build_opc_file.py
+  stage: null
+  function: forcing_prep
+- path: tools/build_site_file.py
+  stage: null
+  function: config_generation
+- path: tools/build_soil_file.py
+  stage: null
+  function: parameter_estimation
+- path: tools/configure_control.py
+  stage: null
+  function: config_generation
+- path: tools/configure_irrigation.py
+  stage: null
+  function: config_generation
+- path: tools/convert_forcing_to_epic.py
+  stage: null
+  function: forcing_prep
+- path: tools/edit_opc.py
+  stage: null
+  function: unit_conversion
+- path: tools/parse_outputs.py
+  stage: null
+  function: output_processing
+- path: tools/quickstart.py
+  stage: null
+  function: spatial_processing
+- path: tools/resolve_obs_shape.py
+  stage: null
+  function: validation
+- path: tools/run_epic.py
+  stage: null
+  function: config_generation
+- path: tools/select_crop.py
+  stage: null
+  function: parameter_estimation
+- path: tools/set_output_types.py
+  stage: null
+  function: config_generation
+- path: tools/tune_parm.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: SRAD
+  aliases: []
+  label: solar radiation
+  unit: MJ m-2 day-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Range 0.01-900; 999.0 triggers weather-generator backfill. W m-2 vs MJ m-2 day-1 confusion silently depresses
+    yields.
+  source_kind: forcing
+- name: TMX
+  aliases: []
+  label: maximum air temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Range -50 to 100; Kelvin input inflates PET to ~6000 mm/yr silently.
+  source_kind: forcing
+- name: TMN
+  aliases: []
+  label: minimum air temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: PRCP
+  aliases:
+  - RFV
+  label: precipitation, required
+  unit: mm day-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Range 0-900; raw kg m-2 s-1 input gives yields 10-100x too small silently.
+  source_kind: forcing
+- name: RH
+  aliases:
+  - RHD
+  label: relative humidity, fraction
+  unit: fraction 0-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: WSPD
+  aliases:
+  - U10
+  label: wind velocity at 10 m
+  unit: m s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Penman-Monteith PET is sensitive to wind-speed errors; Hargreaves is more robust.
+  source_kind: forcing
+- name: CO2
+  aliases: []
+  label: atmospheric concentration
+  unit: ppm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives radiation-use-efficiency / water-use-efficiency CO2 response; CO2 set to zero causes near-zero yield.
+    EPIC's built-in EPICCONT.DAT default CO2 is 370.0 ppm (held constant between any X1 values provided in .DLY).
+  source_kind: forcing
+- name: EVI
+  aliases: []
+  label: vegetation index, optional
+  unit: dimensionless
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Range -1 to 1; optional remote-sensing driver.
+  source_kind: forcing
+- name: SCS
+  aliases: []
+  label: Latitude / longitude / elevation / aspect / slope / channel geometry / SCS curve number
+  unit: deg, m, m/m, dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Slope valid 0.001-0.2 m/m; CN2 75-85 typical for row crops.
+  source_kind: dataset_lookup
+- name: up to 10
+  aliases: []
+  label: up to 10
+  unit: mixed (m, t/m3, m3/m3, %, cmol/kg, mm/hr)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Bulk density 1.35-1.55 t/m3 typical; organic C expected as percent (0-100), C/N near 10 and N/P near 8.
+    Hydrologic soil group must not be confused with curve number on soil line 2.
+  source_kind: dataset_lookup
+- name: ~58 columns, 150+ crops
+  aliases: []
+  label: ~58 columns, 150+ crops
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: CENTURY
+  aliases: []
+  label: Global equation/calibration coefficients
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Shipped values are Texas A&M Blackland defaults; PARM(13)=0.6 and PARM(38)=0.0032 are model-modified Hargreaves
+    PET coefficients (raised from origin 0.5/0.0023).
+  source_kind: calibrated
+- name: Fertilizer / tillage-implement / pesticide databases
+  aliases: []
+  label: Fertilizer / tillage-implement / pesticide databases
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: Initial soil water, nitrate/ammonium, organic C/N pools, residue per layer
+  aliases: []
+  label: Initial soil water, nitrate/ammonium, organic C/N pools, residue per layer
+  unit: mm, kg/ha
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: EPIC carries field state forward over the full multi-year run; soil-water pool must equilibrate (>=2-yr
+    spin-up) or water-balance residual grows.
+  source_kind: user_provided
+- name: 'Operation schedule: plant, fertilize, irrigate, harvest, kill, tillage operations'
+  aliases: []
+  label: 'Operation schedule: plant, fertilize, irrigate, harvest, kill, tillage operations'
+  unit: date + equipment/crop/material codes + OPV1..OPV9 operation values
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Wrong crop or equipment code yields zero/tiny yields silently; OPV6=0 in plant row applies a lifetime (not
+    annual) max-N cap from CROPCOM.
+  source_kind: user_provided
+- name: 'Simulation control: NBYR years, start year/month/day, print code IPD, weather-input mode NGN, leap-year
+    flag LPYR'
+  aliases: []
+  label: 'Simulation control: NBYR years, start year/month/day, print code IPD, weather-input mode NGN, leap-year
+    flag LPYR'
+  unit: integer flags
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: NBYR*365 must be <= rows in .DLY or EPIC reads past EOF and crashes.
+  source_kind: user_provided
+- name: PET
+  aliases: []
+  label: 1=Penman-Monteith, 2=Penman, 3=Priestley-Taylor, 4=Hargreaves, 5=Baier-Robertson
+  unit: method code
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Penman-Monteith most accurate but wind-sensitive; Hargreaves most robust; Baier-Robertson for cold climates.
+  source_kind: user_provided
+- name: 0=MUST, 2=USLE, 3=MUSS, 4=MUSL, 6=RUSL, 7=RUS2
+  aliases: []
+  label: 0=MUST, 2=USLE, 3=MUSS, 4=MUSL, 6=RUSL, 7=RUS2
+  unit: method code
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: 0=dryland, 1=scheduled, 2=auto-stress, 3=auto-deficit
+  aliases: []
+  label: 0=dryland, 1=scheduled, 2=auto-stress, 3=auto-deficit
+  unit: method code
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: At water-surplus monsoon sites auto-irrigation never fires (WS=0) by correct physics.
+  source_kind: user_provided
+- name: 32 file-class toggles
+  aliases: []
+  label: 32 file-class toggles
+  unit: print flags
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: A blank selection block yields 0-byte / header-only output files.
+  source_kind: user_provided
+- name: YLDG
+  aliases: []
+  label: YLDG
+  unit: t/ha
+  role: output
+  file: .ACY
+  metric: pbias
+  rank: 1
+- name: BIOM
+  aliases: []
+  label: BIOM
+  unit: t/ha
+  role: output
+  file: .ACY
+  metric: nse
+  rank: 3
+- name: ET
+  aliases: []
+  label: ET
+  unit: mm/yr
+  role: output
+  file: .ANN
+  metric: nse
+  rank: 2
+- name: Q
+  aliases: []
+  label: Q
+  unit: mm/yr
+  role: output
+  file: .ANN
+  metric: nse
+  rank: 4
+- name: MUSS
+  aliases:
+  - MUST
+  - USLE
+  label: water erosion sediment yield
+  unit: Mg/ha
+  role: output
+  file: .ANN
+  metric: pbias
+  rank: 5
+- name: DN2O
+  aliases:
+  - VN2O
+  label: DN2O / VN2O
+  unit: kg/ha
+  role: output
+  file: .ANN
+  metric: pbias
+  rank: 6
+- name: QNO3
+  aliases:
+  - SNO3
+  label: nitrate loss / soil nitrate
+  unit: kg/ha
+  role: output
+  file: .ANN
+  metric: pbias
+  rank: 7
+- name: YOC
+  aliases:
+  - TOC
+  label: soil organic carbon
+  unit: kg/ha
+  role: output
+  file: .ANN / .ACN
+  metric: pbias
+  rank: 8
+- name: NPPC
+  aliases: []
+  label: NPPC
+  unit: kg/ha
+  role: output
+  file: .ANN
+  metric: nse
+  rank: 9
+decision_handles:
+  FORCING_SOURCE:
+  - CO2
+  - EVI
+  - PRCP
+  - RFV
+  - RH
+  - RHD
+  - SRAD
+  - TMN
+  - TMX
+  - U10
+  - WSPD
+  UNIT_SYSTEM:
+  - CO2
+  PARAMETER_SELECTION:
+  - CENTURY
+  - Fertilizer / tillage-implement / pesticide databases
+  - SCS
+  - up to 10
+  - ~58 columns, 150+ crops
+  BOUNDARY_CONDITIONS:
+  - 0=MUST, 2=USLE, 3=MUSS, 4=MUSL, 6=RUSL, 7=RUS2
+  - 0=dryland, 1=scheduled, 2=auto-stress, 3=auto-deficit
+  - Initial soil water, nitrate/ammonium, organic C/N pools, residue per layer
+  - 'Operation schedule: plant, fertilize, irrigate, harvest, kill, tillage operations'
+  TEMPORAL_CONFIG:
+  - 'Simulation control: NBYR years, start year/month/day, print code IPD, weather-input mode NGN, leap-year flag
+    LPYR'
+  PHYSICS_OPTIONS:
+  - 32 file-class toggles
+  - PET
+dependencies:
+  WA:
+  - YLDG
+  HI:
+  - YLDG
+  PHU:
+  - YLDG
+  WSYF:
+  - YLDG
+  PET:
+  - YLDG
+  OT:
+  - YLDG
+  DLAP1:
+  - LAI
+  DLAP2:
+  - LAI
+  FBM: []
+failure_patterns:
+- id: EPIC_001
+  stage: null
+  failure_domain: format_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: critical
+- id: EPIC_002
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: EPIC_003
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: EPIC_004
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: major
+- id: EPIC_005
+  stage: null
+  failure_domain: format_error
+  root_cause: PARAMETER
+  regex: null
+  severity: critical
+- id: EPIC_006
+  stage: null
+  failure_domain: path_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: critical
+- id: EPIC_007
+  stage: null
+  failure_domain: format_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: major
+- id: EPIC_008
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: critical
+- id: EPIC_009
+  stage: null
+  failure_domain: format_error
+  root_cause: RUNTIME
+  regex: null
+  severity: major
+- id: EPIC_010
+  stage: null
+  failure_domain: silent_error
+  root_cause: BUILD
+  regex: null
+  severity: major
+- id: EPIC_011
+  stage: null
+  failure_domain: runtime_error
+  root_cause: PLATFORM
+  regex: null
+  severity: critical
+- id: EPIC_012
+  stage: null
+  failure_domain: format_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: major
+- id: EPIC_013
+  stage: null
+  failure_domain: data_error
+  root_cause: NUMERICAL
+  regex: null
+  severity: major
+- id: EPIC_014
+  stage: null
+  failure_domain: format_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: minor
+- id: EPIC_015
+  stage: null
+  failure_domain: format_error
+  root_cause: OTHER
+  regex: null
+  severity: critical
+- id: EPIC_016
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: minor
+- id: EPIC_017
+  stage: null
+  failure_domain: silent_error
+  root_cause: INITIALIZATION
+  regex: null
+  severity: major
+- id: EPIC_018
+  stage: null
+  failure_domain: management_schedule
+  root_cause: PARAMETER
+  regex: null
+  severity: critical
+- id: EPIC_019
+  stage: null
+  failure_domain: management_schedule
+  root_cause: BUILD
+  regex: null
+  severity: major
+- id: EPIC_020
+  stage: null
+  failure_domain: domain_mismatch
+  root_cause: OTHER
+  regex: null
+  severity: info
+- id: EPIC_021
+  stage: null
+  failure_domain: management_schedule
+  root_cause: BUILD
+  regex: null
+  severity: major
+- id: EPIC_022
+  stage: null
+  failure_domain: management_schedule
+  root_cause: BUILD
+  regex: null
+  severity: info
+- id: EPIC_023
+  stage: null
+  failure_domain: forcing
+  root_cause: OUTPUT
+  regex: null
+  severity: critical
+- id: EPIC_024
+  stage: null
+  failure_domain: silent_error
+  root_cause: PARAMETER
+  regex: null
+  severity: critical
+- id: EPIC_025
+  stage: null
+  failure_domain: validation_contract
+  root_cause: IO_FORMAT
+  regex: null
+  severity: critical
+- id: EPIC_026
+  stage: null
+  failure_domain: tooling
+  root_cause: IO_FORMAT
+  regex: null
+  severity: high
+- id: EPIC_027
+  stage: null
+  failure_domain: tooling
+  root_cause: BUILD
+  regex: null
+  severity: high
+- id: EPIC_028
+  stage: null
+  failure_domain: validation_contract
+  root_cause: OTHER
+  regex: null
+  severity: high
+- id: EPIC_029
+  stage: null
+  failure_domain: forcing
+  root_cause: BUILD
+  regex: null
+  severity: critical
+- id: EPIC_030
+  stage: null
+  failure_domain: forcing
+  root_cause: IO_FORMAT
+  regex: null
+  severity: major
+- id: EPIC_031
+  stage: null
+  failure_domain: site_preparation
+  root_cause: RUNTIME
+  regex: null
+  severity: high
+- id: EPIC_032
+  stage: null
+  failure_domain: management_schedule
+  root_cause: IO_FORMAT
+  regex: null
+  severity: critical
+calibration:
+  params:
+  - CENTURY
+  targets:
+  - YLDG
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

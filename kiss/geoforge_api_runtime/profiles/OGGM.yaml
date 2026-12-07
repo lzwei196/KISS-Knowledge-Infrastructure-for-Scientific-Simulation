@@ -1,0 +1,503 @@
+schema: kimem-profile-0.1
+model: OGGM
+ki_dir: <server-root>
+stages:
+- s1_glacier_inventory
+- s2_preprocessing
+- s3_climate_input
+- s4_calibration
+- s5_simulation
+- s6_vic_coupling
+operators:
+- path: tools/s1_glacier_inventory/download_rgi_region.py
+  stage: s1_glacier_inventory
+  function: spatial_processing
+- path: tools/s1_glacier_inventory/find_glaciers_in_basin.py
+  stage: s1_glacier_inventory
+  function: spatial_processing
+- path: tools/s1_glacier_inventory/validate_glacier_selection.py
+  stage: s1_glacier_inventory
+  function: spatial_processing
+- path: tools/s2_preprocessing/configure_oggm.py
+  stage: s2_preprocessing
+  function: config_generation
+- path: tools/s2_preprocessing/init_glacier_directories.py
+  stage: s2_preprocessing
+  function: spatial_processing
+- path: tools/s2_preprocessing/validate_preprocessing.py
+  stage: s2_preprocessing
+  function: spatial_processing
+- path: tools/s3_climate_input/process_climate_baseline.py
+  stage: s3_climate_input
+  function: forcing_prep
+- path: tools/s3_climate_input/process_cmip6_projections.py
+  stage: s3_climate_input
+  function: forcing_prep
+- path: tools/s3_climate_input/process_custom_climate.py
+  stage: s3_climate_input
+  function: forcing_prep
+- path: tools/s4_calibration/calibrate_mass_balance.py
+  stage: s4_calibration
+  function: output_processing
+- path: tools/s4_calibration/validate_calibration.py
+  stage: s4_calibration
+  function: parameter_estimation
+- path: tools/s5_simulation/compile_glacier_output.py
+  stage: s5_simulation
+  function: output_processing
+- path: tools/s5_simulation/run_glacier_projections.py
+  stage: s5_simulation
+  function: forcing_prep
+- path: tools/s5_simulation/run_glacier_simulation.py
+  stage: s5_simulation
+  function: parameter_estimation
+- path: tools/s5_simulation/validate_wgms_reference_mb.py
+  stage: s5_simulation
+  function: validation
+- path: tools/s6_vic_coupling/glacier_contribution_analysis.py
+  stage: s6_vic_coupling
+  function: output_processing
+- path: tools/s6_vic_coupling/oggm_to_vic_runoff.py
+  stage: s6_vic_coupling
+  function: spatial_processing
+- path: tools/s6_vic_coupling/plot_glacier_hydro.py
+  stage: s6_vic_coupling
+  function: output_processing
+tracked_vars:
+- name: air temperature
+  aliases: []
+  label: air temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Baseline datasets W5E5 (default, calibration tuned against it), GSWP3, CRU TS4, ERA5. Default temperature
+    lapse rate -6.5 K/km (cfg.PARAMS temp_default_gradient = -0.0065 K/m). CMIP6/ISIMIP3b raw fields may be delivered
+    in Kelvin and must be converted to degC before use.
+  source_kind: forcing
+- name: precipitation
+  aliases: []
+  label: precipitation
+  unit: kg m^-2 month^-1 (mm w.e./month)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Solid/liquid partition by temp_all_solid (default 0 degC) and temp_all_liq (default 2 degC), linearly interpolated.
+  source_kind: forcing
+- name: degree-day / temperature-sensitivity melt factor; legacy mu_star
+  aliases: []
+  label: degree-day / temperature-sensitivity melt factor; legacy mu_star
+  unit: kg m^-2 day^-1 degC^-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: v1.6 MonthlyTIModel uses melt_f; the v1.1-era equivalent is mu_star (typical 50-600, can reach 0-1000).
+    Pinning at a bound signals climate mismatch.
+  source_kind: calibrated
+- name: precipitation correction factor
+  aliases: []
+  label: precipitation correction factor
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default ~2.5; typical 0.5-5.0, higher (2-4) for high-altitude Himalaya/Karakoram due to gauge undercatch.
+  source_kind: calibrated
+- name: temperature bias adjustment
+  aliases: []
+  label: temperature bias adjustment
+  unit: degC
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical -3 to +3 degC, compensates systematic climate biases.
+  source_kind: calibrated
+- name: melt threshold temperature
+  aliases: []
+  label: melt threshold temperature
+  unit: degC
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default -1 degC.
+  source_kind: default
+- name: f_d = 2A/(n+2
+  aliases: []
+  label: f_d = 2A/(n+2
+  unit: s^-1 Pa^-3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default ~2.4e-24; calibrated against the Farinotti 2019 consensus volume in OGGM v1.4+.
+  source_kind: calibrated
+- name: basal sliding parameter
+  aliases: []
+  label: basal sliding parameter
+  unit: s^-1 Pa^-3 m^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Free parameter, zero by default (often ignored initially).
+  source_kind: default
+- name: RGI
+  aliases: []
+  label: glacier outlines
+  unit: polygon / km^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: DEM
+  aliases: []
+  label: digital elevation model
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: SRTM (60S-60N, default), COPDEM (global), NASADEM, AW3D30, DEM3, RAMP. Use COPDEM above 60N where SRTM has
+    voids.
+  source_kind: dataset_lookup
+- name: spun-up glacier geometry
+  aliases: []
+  label: spun-up glacier geometry
+  unit: m (ice thickness), m^2/m^3 (area/volume)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Spinup default on; if it fails (surging/calving/DEM-outline errors or short history) the run starts from
+    the RGI-date geometry with an initial shock.
+  source_kind: derived
+- name: inverted bed topography and initial ice thickness
+  aliases: []
+  label: inverted bed topography and initial ice thickness
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: derived
+- name: Hugonnet et al. 2021
+  aliases: []
+  label: Hugonnet et al. 2021
+  unit: kg m^-2 yr^-1 (mm w.e./yr)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: ~1-3% of RGI glaciers lack geodetic MB; regional means or parameter transfer used as fallback. Per-glacier
+    uncertainty ~200-500 mm w.e./yr — avoid overfitting.
+  source_kind: dataset_lookup
+- name: Farinotti 2019 consensus ice thickness
+  aliases: []
+  label: Farinotti 2019 consensus ice thickness
+  unit: m / km^3
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: dataset_lookup
+- name: CMIP6
+  aliases: []
+  label: CMIP6/ISIMIP3b GCM + SSP scenario selection
+  unit: category
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: model_type
+  aliases: []
+  label: model_type
+  unit: category
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: flowline construction method
+  aliases: []
+  label: flowline construction method
+  unit: category
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: volume
+  aliases: []
+  label: volume
+  unit: m^3
+  role: output
+  file: model_diagnostics.nc
+  metric: nse
+  rank: 2
+- name: area
+  aliases: []
+  label: area
+  unit: m^2
+  role: output
+  file: model_diagnostics.nc
+  metric: pbias
+  rank: 3
+- name: length
+  aliases: []
+  label: length
+  unit: m
+  role: output
+  file: model_diagnostics.nc
+  metric: nse
+  rank: 4
+- name: specific_mass_balance
+  aliases: []
+  label: specific_mass_balance
+  unit: kg m^-2 yr^-1 (mm w.e./yr)
+  role: output
+  file: model_diagnostics.nc
+  metric: pbias
+  rank: 1
+- name: calving
+  aliases: []
+  label: calving
+  unit: m^3
+  role: output
+  file: model_diagnostics.nc
+  metric: pbias
+  rank: 5
+- name: melt_on_glacier
+  aliases: []
+  label: melt_on_glacier
+  unit: kg m^-2 month^-1
+  role: output
+  file: run_output_hydro.nc
+  metric: nse
+  rank: 6
+- name: melt_off_glacier
+  aliases: []
+  label: melt_off_glacier
+  unit: kg m^-2 month^-1
+  role: output
+  file: run_output_hydro.nc
+  metric: nse
+  rank: 7
+- name: liq_prcp_on_glacier
+  aliases: []
+  label: liq_prcp_on_glacier
+  unit: kg m^-2 month^-1
+  role: output
+  file: run_output_hydro.nc
+  metric: pbias
+  rank: 8
+- name: snowfall_on_glacier
+  aliases: []
+  label: snowfall_on_glacier
+  unit: kg m^-2 month^-1
+  role: output
+  file: run_output_hydro.nc
+  metric: nse
+  rank: 9
+- name: refreezing
+  aliases: []
+  label: refreezing
+  unit: kg m^-2 month^-1
+  role: output
+  file: run_output_hydro.nc
+  metric: pbias
+  rank: 10
+decision_handles:
+  UNIT_SYSTEM:
+  - air temperature
+  FORCING_SOURCE:
+  - air temperature
+  - precipitation
+  PARAMETER_SELECTION:
+  - DEM
+  - RGI
+  - basal sliding parameter
+  - degree-day / temperature-sensitivity melt factor; legacy mu_star
+  - f_d = 2A/(n+2
+  - melt threshold temperature
+  - precipitation correction factor
+  - temperature bias adjustment
+  BOUNDARY_CONDITIONS:
+  - CMIP6
+  - Farinotti 2019 consensus ice thickness
+  - Hugonnet et al. 2021
+  - inverted bed topography and initial ice thickness
+  - spun-up glacier geometry
+  PHYSICS_OPTIONS:
+  - flowline construction method
+  - model_type
+dependencies: {}
+failure_patterns:
+- id: dt_oggm_001
+  stage: s1_glacier_inventory
+  failure_domain: dependency_mismatch
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_oggm_002
+  stage: s1_glacier_inventory
+  failure_domain: silent_error
+  root_cause: SPATIAL
+  regex: null
+  severity: silent
+- id: dt_oggm_003
+  stage: s2_preprocessing
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_oggm_004
+  stage: s2_preprocessing
+  failure_domain: dependency_mismatch
+  root_cause: SPATIAL
+  regex: null
+  severity: fatal
+- id: dt_oggm_005
+  stage: s2_preprocessing
+  failure_domain: runtime
+  root_cause: OUTPUT
+  regex: null
+  severity: degraded
+- id: dt_oggm_006
+  stage: s2_preprocessing
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: null
+  severity: degraded
+- id: dt_oggm_007
+  stage: s2_preprocessing
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_oggm_008
+  stage: s3_climate_input
+  failure_domain: dependency_mismatch
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_oggm_009
+  stage: s3_climate_input
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_oggm_010
+  stage: s3_climate_input
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_oggm_011
+  stage: s4_calibration
+  failure_domain: runtime
+  root_cause: SPATIAL
+  regex: null
+  severity: degraded
+- id: dt_oggm_012
+  stage: s4_calibration
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_oggm_013
+  stage: s4_calibration
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_oggm_014
+  stage: s5_simulation
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: null
+  severity: degraded
+- id: dt_oggm_015
+  stage: s5_simulation
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: null
+  severity: degraded
+- id: dt_oggm_020
+  stage: s5_simulation
+  failure_domain: runtime
+  root_cause: SPATIAL
+  regex: null
+  severity: fatal
+- id: dt_oggm_016
+  stage: s6_vic_coupling
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_oggm_017
+  stage: s6_vic_coupling
+  failure_domain: silent_error
+  root_cause: COUPLING
+  regex: null
+  severity: silent
+- id: dt_oggm_018
+  stage: s6_vic_coupling
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_oggm_019
+  stage: s6_vic_coupling
+  failure_domain: silent_error
+  root_cause: SPATIAL
+  regex: null
+  severity: silent
+- id: dt_oggm_021
+  stage: s2_preprocessing
+  failure_domain: environment
+  root_cause: RUNTIME
+  regex: null
+  severity: fatal
+- id: dt_oggm_022
+  stage: s5_simulation
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_oggm_023
+  stage: s2_preprocessing
+  failure_domain: environment
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_oggm_024
+  stage: s2_preprocessing
+  failure_domain: environment
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_oggm_025
+  stage: all
+  failure_domain: environment
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_oggm_degenerate_self_obs
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+calibration:
+  params:
+  - degree-day / temperature-sensitivity melt factor; legacy mu_star
+  - precipitation correction factor
+  - temperature bias adjustment
+  - f_d = 2A/(n+2
+  targets:
+  - specific_mass_balance
+  case_id: null
+  dup_tol: 0.01
+open_choices:
+- CMIP6
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

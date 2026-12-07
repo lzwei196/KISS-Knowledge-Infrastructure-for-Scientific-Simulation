@@ -1,0 +1,312 @@
+schema: kimem-profile-0.1
+model: AquaCrop-OS
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/run_aquacrop.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: Minimum air temperature
+  aliases: []
+  label: Minimum air temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives growing-degree-day phenology and temperature stress.
+  source_kind: forcing
+- name: Maximum air temperature
+  aliases: []
+  label: Maximum air temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives GDD accumulation and temperature stress on canopy/HI/biomass.
+  source_kind: forcing
+- name: Precipitation
+  aliases: []
+  label: Precipitation
+  unit: mm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Partitioned into infiltration and curve-number runoff.
+  source_kind: forcing
+- name: ET0
+  aliases: []
+  label: Reference evapotranspiration
+  unit: mm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Must be FAO-56 Penman-Monteith ET0; Hargreaves is accepted but biases yields. Drives potential soil evaporation
+    and potential transpiration.
+  source_kind: forcing
+- name: Atmospheric CO2 concentration
+  aliases: []
+  label: Atmospheric CO2 concentration
+  unit: ppm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Scales water productivity via the fCO2 factor relative to a 369.41 ppm reference; the CO2 effect is baked
+    into derived crop parameters at initialization rather than applied per timestep.
+  source_kind: forcing
+- name: WP*
+  aliases: []
+  label: WP*
+  unit: g m-2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Biomass per unit normalized transpiration. Default tuned for US irrigated conditions can overestimate yield
+    for low-input cropping; calibration target.
+  source_kind: calibrated
+- name: HI0
+  aliases: []
+  label: Reference harvest index
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: CCx
+  aliases: []
+  label: CCx
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: CGC
+  aliases: []
+  label: Canopy growth coefficient
+  unit: fraction day-1 (or per GDD)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: CDC
+  aliases: []
+  label: Canopy decline coefficient
+  unit: fraction day-1 (or per GDD)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Kcb/Kc
+  aliases: []
+  label: Kcb/Kc
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Zr
+  aliases: []
+  label: Zr
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Tbase
+  aliases: []
+  label: Tbase
+  unit: degC
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Lower threshold for growing-degree-day accumulation.
+  source_kind: calibrated
+- name: p_upper / p_lower for canopy, stomatal, senescence, aeration
+  aliases: []
+  label: p_upper / p_lower for canopy, stomatal, senescence, aeration
+  unit: fraction of TAW
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: saturation, field capacity, wilting point water contents, saturated hydraulic conductivity, penetrability
+  aliases: []
+  label: saturation, field capacity, wilting point water contents, saturated hydraulic conductivity, penetrability
+  unit: m3 m-3 / mm day-1 / %
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: compartment thicknesses, layer mapping
+  aliases: []
+  label: compartment thicknesses, layer mapping
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: Initial soil water content
+  aliases: []
+  label: Initial soil water content
+  unit: m3 m-3 (or proportion of SAT/FC/WP, or %)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: When off-season balance is not simulated, soil moisture is reset to these values at the start of each season;
+    spinup-sensitive runs should set per-layer values.
+  source_kind: user_provided
+- name: Planting date
+  aliases: []
+  label: Planting date
+  unit: calendar date
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: Irrigation management method and parameters
+  aliases: []
+  label: Irrigation management method and parameters
+  unit: method code 0-4 / mm / % TAW / %
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: When irrigation management is unset, rainfed (method 0) is silently assumed. Application efficiency accounts
+    only for losses not already simulated (runoff/evap/deep percolation are modeled).
+  source_kind: user_provided
+- name: mulches, soil bunds, curve-number change
+  aliases: []
+  label: mulches, soil bunds, curve-number change
+  unit: Y/N, %, m, mm
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: Simulation window and off-season balance switch
+  aliases: []
+  label: Simulation window and off-season balance switch
+  unit: date / Y-N
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Window must cover planting plus the full crop cycle or the season is silently dropped.
+  source_kind: user_provided
+- name: Groundwater / water-table depth
+  aliases: []
+  label: Groundwater / water-table depth
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: When active, adjusts effective field capacity for the whole soil-water balance.
+  source_kind: user_provided
+- name: DryYield
+  aliases: []
+  label: DryYield
+  unit: tonne ha-1
+  role: output
+  file: final_stats (get_simulation_results); also daily in crop_growth
+  metric: pbias
+  rank: 1
+- name: TotIrr
+  aliases: []
+  label: TotIrr
+  unit: mm
+  role: output
+  file: final_stats (get_simulation_results)
+  metric: pbias
+  rank: 2
+- name: Bio
+  aliases: []
+  label: Bio
+  unit: g m-2
+  role: output
+  file: crop_growth (daily)
+  metric: nse
+  rank: 3
+- name: CC
+  aliases: []
+  label: CC
+  unit: fraction
+  role: output
+  file: crop_growth (daily)
+  metric: nse
+  rank: 4
+- name: wRZ
+  aliases: []
+  label: wRZ
+  unit: mm
+  role: output
+  file: water_flux (daily)
+  metric: nse
+  rank: 5
+- name: Tr
+  aliases: []
+  label: Tr
+  unit: mm
+  role: output
+  file: water_flux (daily)
+  metric: nse
+  rank: 6
+decision_handles:
+  FORCING_SOURCE:
+  - Atmospheric CO2 concentration
+  - ET0
+  - Maximum air temperature
+  - Minimum air temperature
+  - Precipitation
+  UNIT_SYSTEM:
+  - WP*
+  PARAMETER_SELECTION:
+  - CCx
+  - CDC
+  - CGC
+  - HI0
+  - Kcb/Kc
+  - Tbase
+  - WP*
+  - Zr
+  - compartment thicknesses, layer mapping
+  - p_upper / p_lower for canopy, stomatal, senescence, aeration
+  - saturation, field capacity, wilting point water contents, saturated hydraulic conductivity, penetrability
+  BOUNDARY_CONDITIONS:
+  - Groundwater / water-table depth
+  - Initial soil water content
+  TEMPORAL_CONFIG:
+  - Planting date
+  PHYSICS_OPTIONS:
+  - Irrigation management method and parameters
+  - Simulation window and off-season balance switch
+  - mulches, soil bunds, curve-number change
+dependencies:
+  HI0: []
+  CGC: []
+  PWP: []
+  CDC: []
+failure_patterns: []
+calibration:
+  params:
+  - WP*
+  - HI0
+  - CCx
+  - CGC
+  - CDC
+  - Kcb/Kc
+  - Zr
+  - Tbase
+  - p_upper / p_lower for canopy, stomatal, senescence, aeration
+  targets:
+  - DryYield
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: false
+  dag.yaml: true
+  triplets.yaml: false
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

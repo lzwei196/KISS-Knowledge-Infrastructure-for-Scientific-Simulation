@@ -1,0 +1,420 @@
+schema: kimem-profile-0.1
+model: GOLEM
+ki_dir: <server-root>
+stages:
+- s0_moose_install_required
+- s1_input_format
+- s2_thm_coupling
+- s3_run
+- s4_output
+- s5_validation_status
+operators:
+- path: tools/configure_thm_coupling.py
+  stage: null
+  function: config_generation
+- path: tools/parse_exodus_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_golem_simulation.py
+  stage: null
+  function: spatial_processing
+- path: tools/setup_golem_input.py
+  stage: null
+  function: unit_conversion
+tracked_vars:
+- name: permeability
+  aliases: []
+  label: permeability
+  unit: m^2 (tensor)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Tensor; controls Darcy flux k/mu and pressure equilibration timescale.
+  source_kind: calibrated
+- name: porosity
+  aliases: []
+  label: porosity
+  unit: dimensionless [0,1]
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Fraction, not percent; sets storativity. May evolve with THM state.
+  source_kind: calibrated
+- name: solid_thermal_conductivity
+  aliases: []
+  label: solid_thermal_conductivity
+  unit: W/(m.K) (tensor)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: solid_specific_heat
+  aliases: []
+  label: solid_specific_heat
+  unit: J/(kg.K)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: solid_density
+  aliases: []
+  label: solid_density
+  unit: kg/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: fluid_specific_heat
+  aliases: []
+  label: fluid_specific_heat
+  unit: J/(kg.K)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: young_modulus
+  aliases: []
+  label: young_modulus
+  unit: Pa
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: poisson_ratio
+  aliases: []
+  label: poisson_ratio
+  unit: dimensionless [0,0.5)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: biot_coefficient
+  aliases: []
+  label: biot_coefficient
+  unit: dimensionless fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Strength of HM (pore-pressure <-> effective-stress) coupling.
+  source_kind: calibrated
+- name: thermal_expansion
+  aliases: []
+  label: thermal_expansion
+  unit: 1/K
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Couples temperature change into thermal strain/stress (TM, THM).
+  source_kind: calibrated
+- name: hydraulic_aperture
+  aliases: []
+  label: hydraulic_aperture
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Scales continuous mass/energy exchange between fracture and host matrix.
+  source_kind: calibrated
+- name: mechanical_aperture
+  aliases: []
+  label: mechanical_aperture
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Scales mechanical exchange between fracture and host matrix.
+  source_kind: calibrated
+- name: cohesion, friction/dilation angle, cap
+  aliases: []
+  label: cohesion, friction/dilation angle, cap
+  unit: Pa / degrees
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Applicable only when inelastic (Drucker-Prager or PQ) plasticity is enabled.
+  source_kind: calibrated
+- name: temp
+  aliases: []
+  label: temp
+  unit: K
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Kelvin (MOOSE convention); supplying Celsius is the #1 silent failure.'
+  source_kind: user_provided
+- name: pore_pressure
+  aliases: []
+  label: pore_pressure
+  unit: Pa
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Absolute Pa within the IAPWS-IF97 validity envelope.
+  source_kind: user_provided
+- name: disp_x / disp_y / disp_z
+  aliases: []
+  label: disp_x / disp_y / disp_z
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: concentration
+  aliases: []
+  label: concentration
+  unit: dimensionless
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: prescribed temperature / pressure / displacement
+  aliases: []
+  label: prescribed temperature / pressure / displacement
+  unit: K / Pa / m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: heat flux / fluid flux / traction
+  aliases: []
+  label: heat flux / fluid flux / traction
+  unit: W/m^2, kg/(m^2.s), Pa
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: mass & heat
+  aliases: []
+  label: mass & heat
+  unit: kg/s (positive = injection)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Operator-set well term acting as the time-varying mass/energy driver of the reservoir.
+  source_kind: user_provided
+- name: active physics leg
+  aliases: []
+  label: active physics leg
+  unit: T | H | M | TH | HM | TM | THM | GMS
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Which coupled subset is solved; omitting a coupling kernel removes that feedback.
+  source_kind: user_provided
+- name: fluid property model
+  aliases: []
+  label: fluid property model
+  unit: IAPWS-IF97 | constant
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects T,P-dependent water EOS vs fixed density/viscosity.
+  source_kind: user_provided
+- name: mechanical constitutive model
+  aliases: []
+  label: mechanical constitutive model
+  unit: elastic | Drucker-Prager | PQ-cap plasticity
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: pore_pressure
+  aliases: []
+  label: pore_pressure
+  unit: Pa
+  role: output
+  file: <input>_out.e (ExodusII vals_nod_var); scalar summaries in <input>_out.csv
+  metric: nse
+  rank: 2
+- name: temp
+  aliases: []
+  label: temp
+  unit: K
+  role: output
+  file: <input>_out.e (ExodusII vals_nod_var); max-T postprocessor in <input>_out.csv
+  metric: nse
+  rank: 1
+- name: disp_x / disp_y / disp_z
+  aliases: []
+  label: disp_x / disp_y / disp_z
+  unit: m
+  role: output
+  file: <input>_out.e (ExodusII vals_nod_var)
+  metric: csi
+  rank: 3
+- name: stress / strain
+  aliases: []
+  label: stress / strain
+  unit: Pa / dimensionless
+  role: output
+  file: <input>_out.e (ExodusII vals_elem_var*eb1)
+  metric: pbias
+  rank: 4
+- name: concentration
+  aliases: []
+  label: concentration
+  unit: dimensionless
+  role: output
+  file: <input>_out.e (ExodusII vals_nod_var)
+  metric: nse
+  rank: 5
+decision_handles:
+  PARAMETER_SELECTION:
+  - biot_coefficient
+  - cohesion, friction/dilation angle, cap
+  - fluid_specific_heat
+  - hydraulic_aperture
+  - mechanical_aperture
+  - permeability
+  - poisson_ratio
+  - porosity
+  - solid_density
+  - solid_specific_heat
+  - solid_thermal_conductivity
+  - thermal_expansion
+  - young_modulus
+  BOUNDARY_CONDITIONS:
+  - active physics leg
+  - concentration
+  - disp_x / disp_y / disp_z
+  - fluid property model
+  - heat flux / fluid flux / traction
+  - mass & heat
+  - mechanical constitutive model
+  - pore_pressure
+  - prescribed temperature / pressure / displacement
+  - temp
+dependencies: {}
+failure_patterns:
+- id: GOLEM_001
+  stage: null
+  failure_domain: missing_dependency
+  root_cause: BUILD
+  regex: null
+  severity: critical
+- id: GOLEM_002
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: GOLEM_003
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: GOLEM_004
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: GOLEM_005
+  stage: null
+  failure_domain: build_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: critical
+- id: GOLEM_006
+  stage: null
+  failure_domain: build_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: critical
+- id: GOLEM_007
+  stage: null
+  failure_domain: linker_error
+  root_cause: BUILD
+  regex: null
+  severity: critical
+- id: GOLEM_008
+  stage: null
+  failure_domain: linker_error
+  root_cause: BUILD
+  regex: null
+  severity: major
+- id: GOLEM_009
+  stage: null
+  failure_domain: hit_syntax
+  root_cause: RUNTIME
+  regex: null
+  severity: major
+- id: GOLEM_010
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: major
+- id: GOLEM_011
+  stage: null
+  failure_domain: config_error
+  root_cause: NUMERICAL
+  regex: null
+  severity: major
+- id: GOLEM_012
+  stage: null
+  failure_domain: runtime_error
+  root_cause: NUMERICAL
+  regex: null
+  severity: major
+- id: GOLEM_013
+  stage: null
+  failure_domain: format_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: minor
+- id: GOLEM_014
+  stage: null
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: null
+  severity: major
+- id: GOLEM_015
+  stage: null
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: null
+  severity: major
+- id: GOLEM_016
+  stage: null
+  failure_domain: api_drift
+  root_cause: BUILD
+  regex: null
+  severity: major
+- id: GOLEM_017
+  stage: null
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: minor
+calibration:
+  params:
+  - permeability
+  - porosity
+  - solid_thermal_conductivity
+  - solid_specific_heat
+  - solid_density
+  - fluid_specific_heat
+  - young_modulus
+  - poisson_ratio
+  - biot_coefficient
+  - thermal_expansion
+  - hydraulic_aperture
+  - mechanical_aperture
+  - cohesion, friction/dilation angle, cap
+  targets:
+  - temp
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

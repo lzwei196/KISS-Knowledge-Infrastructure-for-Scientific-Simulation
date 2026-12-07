@@ -1,0 +1,700 @@
+schema: kimem-profile-0.1
+model: DynQual
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s2_forcing_preparation
+- s3_offline_hydrology
+- s5_pollutant_loadings
+- s6_powerplants
+- s8_execution
+- s9_output_analysis
+operators:
+- path: tools/configure_dynqual_ini.py
+  stage: null
+  function: config_generation
+- path: tools/convert_forcing_to_dynqual.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_soil_params.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_dynqual_output.py
+  stage: null
+  function: output_processing
+- path: tools/prepare_dynqual_domain.py
+  stage: null
+  function: forcing_prep
+- path: tools/prepare_offline_hydrology.py
+  stage: null
+  function: unit_conversion
+- path: tools/prepare_pollutant_loadings.py
+  stage: null
+  function: config_generation
+- path: tools/prepare_powerplant_forcing.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_dynqual.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: precipitation
+  aliases: []
+  label: precipitation
+  unit: m day-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: PCR-GLOBWB m-based unit convention; common sources ship mm day-1
+  source_kind: forcing
+- name: air temperature
+  aliases: []
+  label: air temperature
+  unit: deg C
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: snow and energy-balance modules expect deg C; many sources ship Kelvin
+  source_kind: forcing
+- name: reference potential evapotranspiration
+  aliases: []
+  label: reference potential evapotranspiration
+  unit: m day-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: only when referenceETPotMethod=Input; alternative is internal Hamon method
+  source_kind: forcing
+- name: shortwave radiation
+  aliases: []
+  label: shortwave radiation
+  unit: W m-2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: DynWat energy balance; sometimes provided as MJ m-2 day-1
+  source_kind: forcing
+- name: cloud cover
+  aliases: []
+  label: cloud cover
+  unit: fraction (0-1)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: DynWat back-radiation; some sources ship percent (0-100)
+  source_kind: forcing
+- name: vapor pressure
+  aliases: []
+  label: vapor pressure
+  unit: hPa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: DynWat latent-heat flux; ERA5 ships Pa
+  source_kind: forcing
+- name: annual mean air temperature
+  aliases: []
+  label: annual mean air temperature
+  unit: deg C
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: DynWat; proxy for baseflow/groundwater inflow temperature
+  source_kind: forcing
+- name: baseflow
+  aliases: []
+  label: baseflow
+  unit: m day-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: offline mode only; read directly by routing in place of in-memory LSM modules
+  source_kind: forcing
+- name: interflow
+  aliases: []
+  label: interflow
+  unit: m day-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: offline mode only
+  source_kind: forcing
+- name: direct runoff
+  aliases: []
+  label: direct runoff
+  unit: m day-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: offline mode only
+  source_kind: forcing
+- name: prescribed TDS load
+  aliases: []
+  label: prescribed TDS load
+  unit: g s-1 per cell
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: offline/prescribed mode (calculateLoads=False); per-second rate
+  source_kind: forcing
+- name: prescribed BOD load
+  aliases: []
+  label: prescribed BOD load
+  unit: g s-1 per cell
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: offline/prescribed mode; per-second rate
+  source_kind: forcing
+- name: prescribed FC load
+  aliases: []
+  label: prescribed FC load
+  unit: cfu s-1 per cell
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: offline/prescribed mode; per-second rate
+  source_kind: forcing
+- name: powerplant thermal return flow
+  aliases: []
+  label: powerplant thermal return flow
+  unit: m3 s-1 per cell (with implicit dT)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: mandatory input in v1.0 even with no powerplants; zero-fill if unused
+  source_kind: forcing
+- name: gridded population
+  aliases: []
+  label: gridded population
+  unit: capita per cell
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: online calculateLoads=True only; drives domestic loadings
+  source_kind: forcing
+- name: livestock population
+  aliases: []
+  label: livestock population
+  unit: stock per cell per species
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: online calculateLoads=True only; intensive/extensive livestock loadings
+  source_kind: forcing
+- name: BOD
+  aliases: []
+  label: k_BOD
+  unit: day-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: van Vliet et al. 2021; not exposed in .ini
+  source_kind: default
+- name: BOD
+  aliases: []
+  label: Theta
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Arrhenius-type correction; k_BOD = k20*Theta^(Tw-20)
+  source_kind: default
+- name: FC
+  aliases: []
+  label: FC dark inactivation rate
+  unit: day-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Reder et al. 2015
+  source_kind: default
+- name: FC
+  aliases: []
+  label: FC temperature-correction base
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Reder 2015
+  source_kind: default
+- name: FC
+  aliases: []
+  label: FC solar inactivation coefficient
+  unit: m2 W-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Reder 2015
+  source_kind: default
+- name: FC
+  aliases: []
+  label: slope/intercept
+  unit: m-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: ties FC solar die-off to the suspended-sediment forcing map
+  source_kind: default
+- name: FC
+  aliases: []
+  label: FC settling velocity
+  unit: m day-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Reder 2015; sedimentation removal above 0.5 m depth
+  source_kind: default
+- name: BOD
+  aliases: []
+  label: tertiary/secondary/primary
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: applied when online loadings computed
+  source_kind: default
+- name: FC
+  aliases: []
+  label: tertiary/secondary/primary
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: TDS
+  aliases: []
+  label: TDS treatment removal efficiency
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: TDS fully conservative through treatment
+  source_kind: default
+- name: DynWat energy-balance constants
+  aliases: []
+  label: DynWat energy-balance constants
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: waterTemp clamped 273.15-322.15 K; maxIceThickness=3 m; powerplant dT target ~7 K
+  source_kind: default
+- name: soil and topography parameters
+  aliases: []
+  label: soil and topography parameters
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: PCR-GLOBWB convention; online land-surface only
+  source_kind: dataset_lookup
+- name: channel and floodplain geometry
+  aliases: []
+  label: channel and floodplain geometry
+  unit: m / -
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: channel width/depth/roughness for kinematic-wave routing
+  source_kind: dataset_lookup
+- name: background salinity
+  aliases: []
+  label: background salinity
+  unit: mg L-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: from minimum observed electrical conductivity; added to reported salinity
+  source_kind: dataset_lookup
+- name: total suspended sediment map
+  aliases: []
+  label: total suspended sediment map
+  unit: mg L-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: drives FC light attenuation
+  source_kind: dataset_lookup
+- name: local drainage direction network
+  aliases: []
+  label: local drainage direction network
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: eight-point steepest-gradient flow direction for advection
+  source_kind: dataset_lookup
+- name: initial water temperature
+  aliases: []
+  label: initial water temperature
+  unit: K
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: missing -> all-zero cold start
+  source_kind: user_provided
+- name: initial ice thickness
+  aliases: []
+  label: initial ice thickness
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial routed TDS
+  aliases: []
+  label: initial routed TDS
+  unit: g
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial routed BOD
+  aliases: []
+  label: initial routed BOD
+  unit: g
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial routed FC
+  aliases: []
+  label: initial routed FC
+  unit: cfu
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial channel storage / hydrology states
+  aliases: []
+  label: initial channel storage / hydrology states
+  unit: m3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: spin-up (maxSpinUpsInYears) cycles the first year until convergence before the transient run
+  source_kind: user_provided
+- name: online vs offline
+  aliases: []
+  label: online vs offline
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: online couples PCR-GLOBWB hydrology in-memory; offline consumes runoff NetCDFs from an external LSM
+  source_kind: user_provided
+- name: calculateLoads
+  aliases: []
+  label: calculateLoads
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: True derives sectoral loads from socio-economic inputs; online-only
+  source_kind: user_provided
+- name: loadsPerSector
+  aliases: []
+  label: loadsPerSector
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: online + calculateLoads only; otherwise per-sector outputs are zero
+  source_kind: user_provided
+- name: quality
+  aliases: []
+  label: quality
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: True enables DynWat energy balance + TDS/BOD/FC kinetics
+  source_kind: user_provided
+- name: routing method
+  aliases: []
+  label: routing method
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: accuTravelTime | kinematicWave | simplifiedKinematicWave; manningsN typically 0.03-0.05
+  source_kind: user_provided
+- name: reference ET method
+  aliases: []
+  label: reference ET method
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Input (read NetCDF) or Hamon (internal)
+  source_kind: user_provided
+- name: sub-timestep length cap
+  aliases: []
+  label: sub-timestep length cap
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: 720 s for 5 arcmin, 3600 s for 30 arcmin
+  source_kind: user_provided
+- name: wastewater treatment pathway fractions
+  aliases: []
+  label: wastewater treatment pathway fractions
+  unit: fraction (sum to 1)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: online calculateLoads; sets per-sector treatment removal applied to loads
+  source_kind: user_provided
+- name: discharge
+  aliases: []
+  label: discharge
+  unit: m3 s-1
+  role: output
+  file: discharge NetCDF
+  metric: nse
+  rank: 1
+- name: waterTemp
+  aliases: []
+  label: waterTemp
+  unit: K
+  role: output
+  file: waterTemperature NetCDF
+  metric: nse
+  rank: 2
+- name: iceThickness
+  aliases: []
+  label: iceThickness
+  unit: m
+  role: output
+  file: iceThickness NetCDF
+  metric: csi
+  rank: 3
+- name: salinity
+  aliases: []
+  label: salinity
+  unit: mg L-1
+  role: output
+  file: salinity NetCDF
+  metric: nse
+  rank: 4
+- name: organic
+  aliases: []
+  label: organic
+  unit: mg L-1
+  role: output
+  file: organic NetCDF
+  metric: nse
+  rank: 5
+- name: pathogen
+  aliases: []
+  label: pathogen
+  unit: cfu (100 mL)-1
+  role: output
+  file: pathogen NetCDF
+  metric: nse
+  rank: 6
+- name: channelStorage
+  aliases: []
+  label: channelStorage
+  unit: m3
+  role: output
+  file: channelStorage NetCDF
+  metric: nse
+  rank: 7
+- name: Dom_*, Man_*, USR_*, Irr_*, intLiv_*, extLiv_*
+  aliases: []
+  label: Dom_*, Man_*, USR_*, Irr_*, intLiv_*, extLiv_*
+  unit: g s-1 (cfu s-1)
+  role: output
+  file: per-sector load NetCDFs
+  metric: spearman
+  rank: 8
+decision_handles:
+  UNIT_SYSTEM:
+  - precipitation
+  FORCING_SOURCE:
+  - air temperature
+  - annual mean air temperature
+  - baseflow
+  - cloud cover
+  - direct runoff
+  - gridded population
+  - interflow
+  - livestock population
+  - powerplant thermal return flow
+  - precipitation
+  - prescribed BOD load
+  - prescribed FC load
+  - prescribed TDS load
+  - reference potential evapotranspiration
+  - shortwave radiation
+  - vapor pressure
+  PARAMETER_SELECTION:
+  - BOD
+  - DynWat energy-balance constants
+  - FC
+  - TDS
+  - background salinity
+  - channel and floodplain geometry
+  - local drainage direction network
+  - soil and topography parameters
+  - total suspended sediment map
+  BOUNDARY_CONDITIONS:
+  - calculateLoads
+  - initial channel storage / hydrology states
+  - initial ice thickness
+  - initial routed BOD
+  - initial routed FC
+  - initial routed TDS
+  - initial water temperature
+  - loadsPerSector
+  - online vs offline
+  - wastewater treatment pathway fractions
+  PHYSICS_OPTIONS:
+  - quality
+  - reference ET method
+  - routing method
+  TEMPORAL_CONFIG:
+  - sub-timestep length cap
+dependencies:
+  BOD: []
+  FC: []
+failure_patterns:
+- id: dq_001
+  stage: s2_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dq_002
+  stage: s2_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dq_003
+  stage: s2_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dq_004
+  stage: s2_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dq_005
+  stage: s2_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dq_006
+  stage: s2_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dq_012
+  stage: s3_offline_hydrology
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dq_007
+  stage: s9_output_analysis
+  failure_domain: misinterpretation
+  root_cause: UNIT
+  regex: null
+  severity: misinterpretation
+- id: dq_008
+  stage: s5_pollutant_loadings
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dq_010
+  stage: s5_pollutant_loadings
+  failure_domain: format_mismatch
+  root_cause: IO_FORMAT
+  regex: null
+  severity: hard_fail
+- id: dq_011
+  stage: s6_powerplants
+  failure_domain: missing_input
+  root_cause: IO_FORMAT
+  regex: null
+  severity: hard_fail
+- id: dq_013
+  stage: s8_execution
+  failure_domain: configuration
+  root_cause: CONFIGURATION
+  regex: null
+  severity: hard_fail
+- id: dq_014
+  stage: s8_execution
+  failure_domain: missing_input
+  root_cause: SPATIAL
+  regex: null
+  severity: hard_fail
+- id: dq_015
+  stage: s8_execution
+  failure_domain: convergence
+  root_cause: OUTPUT
+  regex: null
+  severity: hard_fail
+- id: dq_016
+  stage: s2_forcing_preparation
+  failure_domain: missing_input
+  root_cause: IO_FORMAT
+  regex: null
+  severity: hard_fail
+- id: dq_017
+  stage: s9_output_analysis
+  failure_domain: misinterpretation
+  root_cause: OTHER
+  regex: null
+  severity: misconfiguration
+- id: dq_018
+  stage: s7_spinup
+  failure_domain: convergence
+  root_cause: INITIALIZATION
+  regex: null
+  severity: warning
+- id: dq_019
+  stage: s8_execution
+  failure_domain: environment
+  root_cause: BUILD
+  regex: null
+  severity: hard_fail
+- id: dq_020
+  stage: s8_execution
+  failure_domain: missing_input
+  root_cause: INITIALIZATION
+  regex: null
+  severity: warning
+- id: dq_021
+  stage: s1_setup
+  failure_domain: missing_input
+  root_cause: IO_FORMAT
+  regex: FileNotFoundError.*(lddsound_05min|hydro_W5E5|ini_states_W5E5|uniqueIds_30min|gtopo05min|Background_TDS|waterBodies5ArcMin)
+  severity: fatal
+- id: dq_000
+  stage: s1_input_bundle
+  failure_domain: missing_infrastructure
+  root_cause: INITIALIZATION
+  regex: FileNotFoundError.*(lddsound_05min|hydro_W5E5|ini_states_W5E5|calc_loadings|loadings)
+  severity: blocking
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks: []

@@ -1,0 +1,338 @@
+schema: kimem-profile-0.1
+model: Scoops3D
+ki_dir: <server-root>
+stages:
+- s1_dem_layer_preparation
+- s2_scp_assembly
+- s3_execution
+- s4_output_analysis
+- s5_calibration_validation
+operators:
+- path: tools/generate_scp.py
+  stage: null
+  function: validation
+- path: tools/parse_scoops3d_output.py
+  stage: null
+  function: output_processing
+- path: tools/prepare_scoops3d_grids.py
+  stage: null
+  function: spatial_processing
+- path: tools/run_scoops3d.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: cee
+  aliases: []
+  label: cee
+  unit: kPa
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Enters the resisting term linearly; typical 0-500 kPa. Value must be self-consistent with the declared ceeunits
+    label.
+  source_kind: calibrated
+- name: phi
+  aliases: []
+  label: phi
+  unit: degrees
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Mohr-Coulomb shear strength via tan(phi); typical 15-45 degrees. Entering radians yields near-zero friction.
+  source_kind: calibrated
+- name: gamt / gamr
+  aliases: []
+  label: gamt / gamr
+  unit: kN/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Scales both gravitational driving and resisting stress; typical 16-22 kN/m^3.
+  source_kind: calibrated
+- name: layer
+  aliases: []
+  label: layer
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Maps material properties to depth via layer interfaces; prefix only, never a full filename.
+  source_kind: dataset_lookup
+- name: ru
+  aliases: []
+  label: ru
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Simple approximation of pore pressure as a fraction of overburden when no piezometric/3D field is given.
+  source_kind: calibrated
+- name: SWCC
+  aliases: []
+  label: van Genuchten vga,vgn / Fredlund-Xing fxa,fxn,fxm,fxr; thetasat,thetares
+  unit: mixed (1/length, dimensionless, m^3/m^3)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Only active for unsaturated-suction water methods; governs effective saturation and suction strength contribution.
+  source_kind: calibrated
+- name: DEM
+  aliases: []
+  label: Digital elevation model
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Defines the landscape over which trial surfaces are searched; results recorded per DEM cell.
+  source_kind: user_provided
+- name: piezo
+  aliases: []
+  label: piezo
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Lowers effective normal stress on the slip base; elevation not depth.
+  source_kind: user_provided
+- name: pressh
+  aliases: []
+  label: pressh
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Typically supplied by a coupled transient pore-pressure model (e.g., TRIGRS); pore pressure in kPa/feet
+    must be pre-converted to m of head.
+  source_kind: user_provided
+- name: pseudostatic
+  aliases: []
+  label: pseudostatic
+  unit: dimensionless (a/g)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Adds horizontal pseudostatic driving force; typical 0-0.3.
+  source_kind: user_provided
+- name: method = b Bishop | o Ordinary
+  aliases: []
+  label: method = b Bishop | o Ordinary
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Bishop's simplified 3D accounts for inter-column forces (default); Ordinary/Fellenius ignores them (lower
+    bound).
+  source_kind: user_provided
+- name: single vs box; ismin/ismax, jsmin/jsmax, zsmin/zsmax, nsrchres, zsrchres; vmin/vmax, armin/armax, vacriterion
+  aliases: []
+  label: single vs box; ismin/ismax, jsmin/jsmax, zsmin/zsmax, nsrchres, zsrchres; vmin/vmax, armin/armax, vacriterion
+  unit: mixed (cells, m, m^3, m^2)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Controls which trial surfaces are evaluated and therefore the recorded minimum FOS; 'single' evaluates one
+    surface, 'box' searches the lattice.
+  source_kind: user_provided
+- name: irefine, multres, fostol
+  aliases: []
+  label: irefine, multres, fostol
+  unit: mixed (flag, integer multiplier, fraction)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Coarse-to-fine refinement; finer refinement typically lowers the critical FOS by 1-5%.
+  source_kind: user_provided
+- name: remove = A/L/M/N, foscut, nretro
+  aliases: []
+  label: remove = A/L/M/N, foscut, nretro
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: When active, the failed mass is removed and (with nretro>0) the search re-runs on the mutated DEM.
+  source_kind: user_provided
+- name: FOS_Bishop3D
+  aliases: []
+  label: FOS_Bishop3D
+  unit: dimensionless
+  role: output
+  file: <prefix>_fos3d_out.asc
+  metric: pbias
+  rank: 1
+- name: FOS_Ordinary3D
+  aliases: []
+  label: FOS_Ordinary3D
+  unit: dimensionless
+  role: output
+  file: <prefix>_ordfos3d_out.asc
+  metric: pbias
+  rank: 2
+- name: critical_landslide_size
+  aliases: []
+  label: critical_landslide_size
+  unit: m^3 (volume) or m^2 (area)
+  role: output
+  file: <prefix>_fosvol_out.asc / <prefix>_fosarea_out.asc
+  metric: pbias
+  rank: 3
+- name: critical_slip_surface_geometry
+  aliases: []
+  label: critical_slip_surface_geometry
+  unit: n/a (sphere center x,y,z, radius, fall angle, columns, volume, FOS)
+  role: output
+  file: <prefix>_spheres_out.okc
+  metric: csi
+  rank: 4
+decision_handles:
+  PARAMETER_SELECTION:
+  - SWCC
+  - cee
+  - gamt / gamr
+  - layer
+  - phi
+  - ru
+  SPATIAL_DOMAIN:
+  - DEM
+  - piezo
+  UNIT_SYSTEM:
+  - pressh
+  BOUNDARY_CONDITIONS:
+  - irefine, multres, fostol
+  - pressh
+  - pseudostatic
+  - remove = A/L/M/N, foscut, nretro
+  - single vs box; ismin/ismax, jsmin/jsmax, zsmin/zsmax, nsrchres, zsrchres; vmin/vmax, armin/armax, vacriterion
+  PHYSICS_OPTIONS:
+  - method = b Bishop | o Ordinary
+dependencies:
+  DEM: []
+failure_patterns:
+- id: ds_001
+  stage: build
+  failure_domain: build_compile
+  root_cause: BUILD
+  regex: 'Error: Type mismatch in argument ''errcode'' at .* passed REAL\(8\) to INTEGER\(4\)'
+  severity: build_break
+- id: ds_002
+  stage: build
+  failure_domain: build_compile
+  root_cause: IO_FORMAT
+  regex: Cannot read module file '.+\.mod'
+  severity: build_break
+- id: ds_003
+  stage: build
+  failure_domain: build_compile
+  root_cause: BUILD
+  regex: Reading module .* at line 1 column 2
+  severity: build_break
+- id: ds_004
+  stage: build
+  failure_domain: build_compile
+  root_cause: BUILD
+  regex: undefined reference to .MAIN__.
+  severity: build_break
+- id: ds_005
+  stage: build
+  failure_domain: build_compile
+  root_cause: BUILD
+  regex: ''
+  severity: runtime
+- id: ds_006
+  stage: s2_scp_assembly
+  failure_domain: scp_format
+  root_cause: IO_FORMAT
+  regex: (?i)At line \d+ of file readin\.f90.*end-of-file
+  severity: runtime
+- id: ds_007
+  stage: s2_scp_assembly
+  failure_domain: scp_format
+  root_cause: IO_FORMAT
+  regex: (?i)File not found.*\.asc
+  severity: runtime
+- id: ds_008
+  stage: s2_scp_assembly
+  failure_domain: scp_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: ds_009
+  stage: s2_scp_assembly
+  failure_domain: scp_format
+  root_cause: IO_FORMAT
+  regex: (?i)bad value|negative.*radius
+  severity: runtime
+- id: ds_010
+  stage: s2_scp_assembly
+  failure_domain: unit_consistency
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: ds_011
+  stage: s2_scp_assembly
+  failure_domain: unit_consistency
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: ds_012
+  stage: s2_scp_assembly
+  failure_domain: unit_consistency
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: ds_013
+  stage: s3_execution
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: (?i)cannot open .*out\.txt
+  severity: runtime
+- id: ds_014
+  stage: s3_execution
+  failure_domain: runtime
+  root_cause: OUTPUT
+  regex: ''
+  severity: runtime
+- id: ds_015
+  stage: s3_execution
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: ''
+  severity: degraded
+- id: ds_016
+  stage: s4_output_parse
+  failure_domain: physical_consistency
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: ds_017
+  stage: s4_output_parse
+  failure_domain: physical_consistency
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: ds_018
+  stage: s4_output_parse
+  failure_domain: output_interpretation
+  root_cause: OUTPUT
+  regex: ''
+  severity: interpretation
+calibration:
+  params:
+  - cee
+  - phi
+  - gamt / gamr
+  - ru
+  - SWCC
+  targets:
+  - FOS_Bishop3D
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

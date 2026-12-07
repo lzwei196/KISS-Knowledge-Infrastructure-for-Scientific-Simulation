@@ -1,0 +1,486 @@
+schema: kimem-profile-0.1
+model: MOSART
+ki_dir: <server-root>
+stages:
+- s1_runoff_forcing
+- s2_grid_preparation
+- s3_configuration
+- s4_execution
+- s5_output_analysis
+operators:
+- path: tools/build_mosart_grid.py
+  stage: null
+  function: spatial_processing
+- path: tools/convert_grid_parameters.py
+  stage: null
+  function: spatial_processing
+- path: tools/convert_runoff_forcing.py
+  stage: null
+  function: forcing_prep
+- path: tools/delineate_d8_from_merit.py
+  stage: null
+  function: spatial_processing
+- path: tools/frac_to_basin_shp.py
+  stage: null
+  function: spatial_processing
+- path: tools/parse_mosart_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_mosartwmpy.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: QOVER
+  aliases: []
+  label: surface_runoff
+  unit: mm/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: BMI standard name surface_runoff_flux -> state hillslope_surface_runoff. Converted mm/s -> m3/s (x 0.001
+    x land_fraction x area) -> m/s internally and back each update().
+  source_kind: forcing
+- name: QDRAI
+  aliases: []
+  label: subsurface_runoff
+  unit: mm/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: BMI standard name subsurface_runoff_flux -> state hillslope_subsurface_runoff; enters the subnetwork channel
+    as lateral inflow.
+  source_kind: forcing
+- name: QGWL
+  aliases: []
+  label: wetland_runoff
+  unit: mm/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Glacier/wetland/lake runoff; negative values gated to direct-to-ocean flow when river depth below minimum.
+  source_kind: forcing
+- name: totalDemand
+  aliases: []
+  label: totalDemand
+  unit: m3/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: BMI standard name demand_flux -> state grid_cell_demand_rate; read monthly and padded to nearest past month.
+    Active only when water_management.enabled.
+  source_kind: forcing
+- name: rlen, rslp, rwid, rwid0, rdep
+  aliases: []
+  label: rlen, rslp, rwid, rwid0, rdep
+  unit: m, m/m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Main channel length, slope, bankfull width, floodplain width, bankfull depth; missing floodplain width rwid0
+    makes flood water disappear.
+  source_kind: dataset_lookup
+- name: tributary
+  aliases: []
+  label: tributary
+  unit: m, m/m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: hslp, gxr
+  aliases: []
+  label: hslp, gxr
+  unit: m/m, m^-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Hillslope topographic slope and drainage density (channel length per unit area).
+  source_kind: dataset_lookup
+- name: nr, nt, nh
+  aliases: []
+  label: nr, nt, nh
+  unit: s/m^(1/3)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Main-channel / tributary / overland roughness; the principal (and nearly only) calibrated parameter family
+    in MOSART.
+  source_kind: calibrated
+- name: ID
+  aliases: []
+  label: grid topology
+  unit: -, degrees, m2, 0-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Defines river-network connectivity (dnID=-1 marks outlet) and per-cell drainage area/fraction.
+  source_kind: dataset_lookup
+- name: GRAND_ID
+  aliases:
+  - CAP_MCM
+  - AREA_SKM
+  - DAM_HGT_M
+  - ISTARF
+  label: reservoir parameters
+  unit: million m3, km2, m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: GRanD reservoir geometry + ISTARF release coefficients. CAP_MCM x 1e6 -> m3; AREA_SKM x 1e6 -> m2 internally.
+  source_kind: dataset_lookup
+- name: reservoir dependency database
+  aliases: []
+  label: reservoir dependency database
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Maps dependent grid cells to the reservoir(s) that supply them.
+  source_kind: dataset_lookup
+- name: mean monthly reservoir flow and demand schedules
+  aliases: []
+  label: mean monthly reservoir flow and demand schedules
+  unit: m3/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Monthly climatological inflow/demand schedules driving ISTARF and minimum-flow release rules.
+  source_kind: dataset_lookup
+- name: model state restart
+  aliases: []
+  label: model state restart
+  unit: mixed
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Full snapshot of routing and reservoir state arrays; restart date reflects the day after the last completed
+    output day. Absent a restart, all state arrays zero-initialize.
+  source_kind: user_provided
+- name: simulation.timestep
+  aliases: []
+  label: simulation.timestep
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Main routing timestep (default 10800 s).
+  source_kind: user_provided
+- name: simulation.subcycles / simulation.routing_iterations
+  aliases: []
+  label: simulation.subcycles / simulation.routing_iterations
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Subdivide the timestep; effective routing resolution = timestep/subcycles/routing_iterations (default ~720
+    s). Too few for large/steep basins causes CFL violation.
+  source_kind: user_provided
+- name: simulation.output_resolution / output_file_frequency
+  aliases: []
+  label: simulation.output_resolution / output_file_frequency
+  unit: s, -
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: output_resolution must be an integer multiple of timestep (averaging window); file frequency monthly/yearly
+    avoids one-timestep-per-file output.
+  source_kind: user_provided
+- name: water_management.enabled
+  aliases: []
+  label: water_management.enabled
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Structural switch turning the reservoir + demand + irrigation system on/off; off gives natural (unregulated)
+    flow.
+  source_kind: user_provided
+- name: water_management.reservoirs.enable_istarf
+  aliases: []
+  label: water_management.reservoirs.enable_istarf
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects ISTARF statistical target-release rules vs the simpler inflow-matching regulation.
+  source_kind: user_provided
+- name: grid.subdomain
+  aliases: []
+  label: grid.subdomain
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: List of lat,lon pairs subsetting basins; reduces memory/runtime versus full-domain runs.
+  source_kind: user_provided
+- name: runoff.read_from_file
+  aliases: []
+  label: runoff.read_from_file
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: When true, file runoff overwrites BMI-set runoff each timestep; set false to drive runoff via BMI set_value.
+  source_kind: user_provided
+- name: RIVER_DISCHARGE_OVER_LAND_LIQ
+  aliases: []
+  label: RIVER_DISCHARGE_OVER_LAND_LIQ
+  unit: m3/s
+  role: output
+  file: output NetCDF
+  metric: nse
+  rank: 1
+- name: channel_outflow
+  aliases: []
+  label: channel_outflow
+  unit: m3/s
+  role: output
+  file: output NetCDF
+  metric: nse
+  rank: 2
+- name: STORAGE_LIQ
+  aliases: []
+  label: STORAGE_LIQ
+  unit: m3
+  role: output
+  file: output NetCDF
+  metric: nse
+  rank: 3
+- name: WRM_STORAGE
+  aliases: []
+  label: WRM_STORAGE
+  unit: m3
+  role: output
+  file: output NetCDF
+  metric: nse
+  rank: 4
+- name: WRM_SUPPLY
+  aliases: []
+  label: WRM_SUPPLY
+  unit: m3/s
+  role: output
+  file: output NetCDF
+  metric: pbias
+  rank: 5
+- name: WRM_DEFICIT
+  aliases: []
+  label: WRM_DEFICIT
+  unit: m3
+  role: output
+  file: output NetCDF
+  metric: pbias
+  rank: 6
+decision_handles:
+  UNIT_SYSTEM:
+  - AREA_SKM
+  - CAP_MCM
+  - DAM_HGT_M
+  - GRAND_ID
+  - ISTARF
+  - QOVER
+  - hslp, gxr
+  FORCING_SOURCE:
+  - QDRAI
+  - QGWL
+  - QOVER
+  - totalDemand
+  PARAMETER_SELECTION:
+  - AREA_SKM
+  - CAP_MCM
+  - DAM_HGT_M
+  - GRAND_ID
+  - ID
+  - ISTARF
+  - hslp, gxr
+  - mean monthly reservoir flow and demand schedules
+  - nr, nt, nh
+  - reservoir dependency database
+  - rlen, rslp, rwid, rwid0, rdep
+  - tributary
+  BOUNDARY_CONDITIONS:
+  - model state restart
+  - runoff.read_from_file
+  - simulation.output_resolution / output_file_frequency
+  - simulation.subcycles / simulation.routing_iterations
+  - water_management.enabled
+  - water_management.reservoirs.enable_istarf
+  TEMPORAL_CONFIG:
+  - simulation.timestep
+  SPATIAL_DOMAIN:
+  - grid.subdomain
+dependencies: {}
+failure_patterns:
+- id: T001
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T002
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T003
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T004
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T005
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T006
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: T007
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T008
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T009
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T010
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T011
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T012
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: T013
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T014
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T015
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T016
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: T017
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T018
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T019
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T020
+  stage: null
+  failure_domain: null
+  root_cause: CONFIGURATION
+  regex: null
+  severity: null
+- id: T021
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: T022
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T023
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: T024
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T025
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T026
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+calibration:
+  params:
+  - nr, nt, nh
+  targets:
+  - RIVER_DISCHARGE_OVER_LAND_LIQ
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

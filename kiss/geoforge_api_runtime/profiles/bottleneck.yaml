@@ -1,0 +1,175 @@
+schema: kimem-profile-0.1
+model: bottleneck
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/compare_with_numpy.py
+  stage: null
+  function: validation
+- path: tools/make_validation_figure.py
+  stage: null
+  function: output_processing
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/prepare_array.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_bench.py
+  stage: null
+  function: validation
+- path: tools/run_bundled_tests.py
+  stage: null
+  function: config_generation
+- path: tools/run_moving_window.py
+  stage: null
+  function: output_processing
+- path: tools/run_nonreduce_axis.py
+  stage: null
+  function: other
+- path: tools/run_reduce.py
+  stage: null
+  function: other
+- path: tools/run_replace.py
+  stage: null
+  function: other
+- path: tools/validate_dtype.py
+  stage: null
+  function: validation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: t01_in_tree_shadow
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: t02_dtype_slow_path
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t03_endian_slow_path
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: t04_nansum_allnan_zero
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: t05_nanargmin_allnan_raises
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: t06_move_std_ddof_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t07_replace_returns_none
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: t08_partition_not_sorted
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t09_move_window_too_large
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t10_move_first_nans
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: t11_ss_is_not_variance
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t12_rankdata_method_average_only
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t13_push_overfills
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: t14_empty_array_crash
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t15_object_dtype_crash
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t16_in_tree_shadow_pytest
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: t17_move_argmin_offset
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t18_byteswap_after_load
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: t19_numpy_version_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: t20_bench_timing_variance
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

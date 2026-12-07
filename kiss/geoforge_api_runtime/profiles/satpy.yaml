@@ -1,0 +1,193 @@
+schema: kimem-profile-0.1
+model: satpy
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/apply_modifier.py
+  stage: null
+  function: other
+- path: tools/build_scene.py
+  stage: null
+  function: unit_conversion
+- path: tools/crop_scene.py
+  stage: null
+  function: other
+- path: tools/derive_dataset.py
+  stage: null
+  function: validation
+- path: tools/fetch_demo.py
+  stage: null
+  function: forcing_prep
+- path: tools/find_files.py
+  stage: null
+  function: other
+- path: tools/inspect_scene.py
+  stage: null
+  function: forcing_prep
+- path: tools/list_areas.py
+  stage: null
+  function: config_generation
+- path: tools/list_composites.py
+  stage: null
+  function: other
+- path: tools/list_readers.py
+  stage: null
+  function: validation
+- path: tools/list_writers.py
+  stage: null
+  function: output_processing
+- path: tools/make_composite.py
+  stage: null
+  function: output_processing
+- path: tools/multiscene_run.py
+  stage: null
+  function: output_processing
+- path: tools/resample_scene.py
+  stage: null
+  function: other
+- path: tools/run_bundled_tests.py
+  stage: null
+  function: forcing_prep
+- path: tools/save_dataset.py
+  stage: null
+  function: output_processing
+- path: tools/validate.py
+  stage: null
+  function: spatial_processing
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: missing_satpy_version
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: filenames_must_be_list
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: gcsfs_required
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: composite_not_generated
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: geotiff_no_area
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: resampled_all_nan
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: chunk_oom_hrv
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: attrs_dropped_on_arith
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ninjotiff_warning
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: reflectance_scale_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: find_files_empty
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: nan_in_runtime_warning
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: crop_unexpected_shape
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: animation_no_imageio
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: dataarray_attrs_keys_lost_combine
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pytest_wrong_cwd
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dataquery_modifier_not_applied
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: writer_pattern_unsubstituted
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: pyresample_areadef_kwargs
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: cf_writer_no_chunks
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

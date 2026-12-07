@@ -1,0 +1,459 @@
+schema: kimem-profile-0.1
+model: DHSVM
+ki_dir: <server-root>
+stages:
+- s1_terrain_preparation
+- s2_met_forcing
+- s3_soil_parameters
+- s7_execution
+- s8_output_analysis
+operators:
+- path: tools/build_stream_network.py
+  stage: null
+  function: spatial_processing
+- path: tools/build_terrain.py
+  stage: null
+  function: spatial_processing
+- path: tools/convert_forcing.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_soil_params.py
+  stage: null
+  function: parameter_estimation
+- path: tools/generate_config.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_output.py
+  stage: null
+  function: validation
+- path: tools/run_dhsvm.py
+  stage: null
+  function: spatial_processing
+tracked_vars:
+- name: Tair
+  aliases: []
+  label: Tair
+  unit: deg C
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives rain/snow partition and turbulent fluxes; supplied in Celsius (Kelvin input silently suppresses all
+    snow).
+  source_kind: forcing
+- name: Wind speed
+  aliases: []
+  label: Wind speed
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: Relative humidity
+  aliases: []
+  label: Relative humidity
+  unit: '% (0-100)'
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Sets vapor pressure deficit for ET; fraction (0-1) input silently inflates ET.
+  source_kind: forcing
+- name: Swin
+  aliases: []
+  label: Swin
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: 0 at night, diurnal peak ~800-1200 W/m2; partitioned into beam/diffuse and visible (VISFRACT) internally.
+  source_kind: forcing
+- name: Lwin
+  aliases: []
+  label: Lwin
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: Precipitation
+  aliases: []
+  label: Precipitation
+  unit: m/timestep
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Read as meters per timestep, NOT mm; distributed by inverse-distance weighting plus precipitation lapse
+    rate.
+  source_kind: forcing
+- name: DEM
+  aliases: []
+  label: Digital elevation model
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Provides elevation for lapse rates; derives slope and aspect; must be projected (UTM).
+  source_kind: dataset_lookup
+- name: Slope
+  aliases: []
+  label: Slope
+  unit: radians
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: Aspect
+  aliases: []
+  label: Aspect
+  unit: degrees (0=N, 90=E, 180=S, 270=W)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: Soil type map
+  aliases: []
+  label: Soil type map
+  unit: index into soil parameter table
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: Soil depth / per-layer depths
+  aliases: []
+  label: Soil depth / per-layer depths
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Layer depths must be monotonically increasing surface-downward; among the most influential calibration parameters.
+  source_kind: dataset_lookup
+- name: Soil hydraulic & thermal parameters
+  aliases: []
+  label: Soil hydraulic & thermal parameters
+  unit: lateral conductivity m/s; exponential decrease (-); max infiltration m/s; porosity, field capacity, wilting
+    point (fraction); pore-size distribution; bubbling pressure; bulk density kg/m3; vertical conductivity m/s;
+    thermal conductivity & capacity (per layer)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Lateral conductivity and its exponential-decrease rate are the dominant streamflow calibration levers.
+  source_kind: calibrated
+- name: Vegetation type map
+  aliases: []
+  label: Vegetation type map
+  unit: index into vegetation parameter table
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: overstory/understory
+  aliases: []
+  label: overstory/understory
+  unit: monthly LAI; monthly albedo; height m; min/max stomatal resistance s/m; fractional & hemispheric coverage;
+    trunk space; aerodynamic & radiation attenuation; snow interception capacity & efficiency; mass-release drip
+    ratio; moisture threshold; VPD; Rpc; root-zone count, depths, and fractions
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Vegetation height must exceed the Reference Height constant or the log wind profile yields NaN; LAI and
+    minimum stomatal resistance dominate ET.
+  source_kind: calibrated
+- name: Channel class properties
+  aliases: []
+  label: Channel class properties
+  unit: Manning's n (-); channel geometry (m)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Lapse rates and rain/snow thresholds
+  aliases: []
+  label: Lapse rates and rain/snow thresholds
+  unit: temperature lapse rate C/m; precipitation lapse rate m/m; rain & snow threshold C; roughness m; reference
+    height m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Defaults: temperature lapse rate -0.0065 C/m, precipitation lapse rate 3e-6 m/m, rain threshold -0.45 C,
+    snow threshold 0.46 C, reference height 75.0 m.'
+  source_kind: calibrated
+- name: Initial snow water equivalent
+  aliases: []
+  label: Initial snow water equivalent
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Initial soil moisture per layer
+  aliases: []
+  label: Initial soil moisture per layer
+  unit: fraction
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: canopy rain/snow
+  aliases: []
+  label: canopy rain/snow
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: First simulation year(s) reflect spin-up and are commonly excluded from validation metrics.
+  source_kind: user_provided
+- name: Basin mask
+  aliases: []
+  label: Basin mask
+  unit: 0/1 (1 = inside basin)
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Only mask=1 cells are computed; binary map size must equal nrows*ncols*4 bytes.
+  source_kind: user_provided
+- name: Stream network topology
+  aliases: []
+  label: Stream network topology
+  unit: segment connectivity, length (m), slope, width (m)
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: Flow-routing method
+  aliases: []
+  label: Flow-routing method
+  unit: structural switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: D8 is the default build; D8 gradient routing is documented as experimental.
+  source_kind: user_provided
+- name: Grid geometry and time-stepping
+  aliases: []
+  label: Grid geometry and time-stepping
+  unit: rows, columns, grid spacing (m); timestep (hours); start/end dates
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Config Rows/Columns must match binary-map dimensions or the model segfaults; timestep must match the forcing
+    interval.
+  source_kind: user_provided
+- name: Streamflow
+  aliases: []
+  label: Streamflow
+  unit: m3/s
+  role: output
+  file: Stream.Flow
+  metric: nse
+  rank: 1
+- name: Swq
+  aliases: []
+  label: Swq
+  unit: m
+  role: output
+  file: Aggregated.Values; Pixel time series
+  metric: nse
+  rank: 3
+- name: TotalET
+  aliases: []
+  label: TotalET
+  unit: m/timestep
+  role: output
+  file: Aggregated.Values; Pixel time series
+  metric: nse
+  rank: 2
+- name: SoilMoist
+  aliases: []
+  label: SoilMoist
+  unit: fraction
+  role: output
+  file: Aggregated.Values; Pixel time series
+  metric: nse
+  rank: 4
+- name: TableDepth
+  aliases: []
+  label: TableDepth
+  unit: m
+  role: output
+  file: Aggregated.Values; Pixel time series
+  metric: nse
+  rank: 5
+- name: MassError
+  aliases: []
+  label: MassError
+  unit: mm
+  role: output
+  file: Mass.Final.Balance (stderr)
+  metric: pbias
+  rank: 6
+decision_handles:
+  FORCING_SOURCE:
+  - Lwin
+  - Precipitation
+  - Relative humidity
+  - Swin
+  - Tair
+  - Wind speed
+  PARAMETER_SELECTION:
+  - Aspect
+  - Channel class properties
+  - DEM
+  - Lapse rates and rain/snow thresholds
+  - Slope
+  - Soil depth / per-layer depths
+  - Soil hydraulic & thermal parameters
+  - Soil type map
+  - Vegetation type map
+  - overstory/understory
+  BOUNDARY_CONDITIONS:
+  - Initial snow water equivalent
+  - Initial soil moisture per layer
+  - canopy rain/snow
+  SPATIAL_DOMAIN:
+  - Basin mask
+  - Grid geometry and time-stepping
+  - Stream network topology
+  PHYSICS_OPTIONS:
+  - Flow-routing method
+dependencies:
+  LAI: []
+failure_patterns:
+- id: dt_001
+  stage: s2_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: no error message
+  severity: silent
+- id: dt_002
+  stage: s2_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: no error message
+  severity: silent
+- id: dt_003
+  stage: s2_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: no error message
+  severity: silent
+- id: dt_004
+  stage: s2_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: no error message
+  severity: silent
+- id: dt_005
+  stage: s2_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: no error message
+  severity: silent
+- id: dt_006
+  stage: s3_soil_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: no error message
+  severity: silent
+- id: dt_007
+  stage: s3_soil_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: no error message
+  severity: silent
+- id: dt_008
+  stage: s3_soil_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: porosity|Assertion
+  severity: fatal
+- id: dt_009
+  stage: s1_terrain
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: no error message
+  severity: silent
+- id: dt_010
+  stage: s1_terrain
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: no error message
+  severity: silent
+- id: dt_011
+  stage: s2_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: no error message
+  severity: silent
+- id: dt_012
+  stage: s2_met_forcing
+  failure_domain: path_resolution
+  root_cause: IO_FORMAT
+  regex: unable to open|cannot open
+  severity: fatal
+- id: dt_013
+  stage: s1_terrain
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: no error message
+  severity: silent
+- id: dt_014
+  stage: s3_soil_parameters
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: no error message
+  severity: degraded
+- id: dt_015
+  stage: s7_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: NaN|nan|inf
+  severity: fatal
+- id: dt_016
+  stage: s2_met_forcing
+  failure_domain: dependency_mismatch
+  root_cause: IO_FORMAT
+  regex: no error message
+  severity: silent
+- id: dt_017
+  stage: s7_execution
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: Segmentation fault|SIGSEGV
+  severity: fatal
+- id: dt_018
+  stage: s7_execution
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: no error message
+  severity: degraded
+- id: dt_019_new_basin_terrain_stream_toolchain_missing
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: dt_019
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration:
+  params:
+  - Soil hydraulic & thermal parameters
+  - overstory/understory
+  - Channel class properties
+  - Lapse rates and rain/snow thresholds
+  targets:
+  - Streamflow
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

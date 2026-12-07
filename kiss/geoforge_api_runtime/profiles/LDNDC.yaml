@@ -1,0 +1,596 @@
+schema: kimem-profile-0.1
+model: LDNDC
+ki_dir: <server-root>
+stages:
+- s1_installation
+- s1_project_setup
+- s2_site_config
+- s3_setup_modules
+- s4_climate_prep
+- s5_airchemistry_prep
+- s6_management_config
+- s7_species_params
+- s8_execution
+- s9_coupling
+- s9_output_parsing
+- s10_vic_coupling
+operators:
+- path: tools/run_ldndc_bengbu_ghg.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_ldndc_rice_paddy_ch4.py
+  stage: null
+  function: forcing_prep
+- path: tools/s10_vic_coupling/vic_to_ldndc_soilwater.py
+  stage: s10_vic_coupling
+  function: spatial_processing
+- path: tools/s1_project_setup/create_project_structure.py
+  stage: s1_installation
+  function: spatial_processing
+- path: tools/s1_project_setup/generate_project_xml.py
+  stage: s1_installation
+  function: forcing_prep
+- path: tools/s2_site_config/generate_site_xml.py
+  stage: s2_site_config
+  function: output_processing
+- path: tools/s2_site_config/hwsd_to_ldndc_soil.py
+  stage: s2_site_config
+  function: parameter_estimation
+- path: tools/s3_setup_modules/generate_setup_xml.py
+  stage: s3_setup_modules
+  function: config_generation
+- path: tools/s4_climate_prep/convert_forcing_to_ldndc_climate.py
+  stage: s4_climate_prep
+  function: forcing_prep
+- path: tools/s4_climate_prep/validate_climate_file.py
+  stage: s4_climate_prep
+  function: forcing_prep
+- path: tools/s5_airchemistry_prep/generate_airchemistry_file.py
+  stage: s5_airchemistry_prep
+  function: unit_conversion
+- path: tools/s6_management_config/generate_management_xml.py
+  stage: s6_management_config
+  function: config_generation
+- path: tools/s7_species_params/validate_species_params.py
+  stage: s7_species_params
+  function: output_processing
+- path: tools/s8_execution/run_ldndc.py
+  stage: s8_execution
+  function: forcing_prep
+- path: tools/s9_output_parsing/aggregate_annual_budget.py
+  stage: s9_coupling
+  function: output_processing
+- path: tools/s9_output_parsing/parse_physiology_output.py
+  stage: s9_coupling
+  function: output_processing
+- path: tools/s9_output_parsing/parse_soilchemistry_output.py
+  stage: s9_coupling
+  function: output_processing
+- path: tools/s9_output_parsing/parse_watercycle_output.py
+  stage: s9_coupling
+  function: output_processing
+tracked_vars:
+- name: or tmin/tmax
+  aliases: []
+  label: or tmin/tmax
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Must be Celsius; Kelvin is read silently as Celsius and corrupts all temperature-dependent processes. Precip
+    must be the daily SUM of sub-daily steps.
+  source_kind: forcing
+- name: prec
+  aliases: []
+  label: prec
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: All precipitation treated as snow when air temperature < TLIMIT=0 degC.
+  source_kind: forcing
+- name: incoming global shortwave radiation
+  aliases: []
+  label: incoming global shortwave radiation
+  unit: W m-2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: incoming longwave radiation
+  aliases: []
+  label: incoming longwave radiation
+  unit: W m-2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: wind
+  aliases: []
+  label: wind
+  unit: m s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: humidity, vapour pressure deficit, air pressure
+  aliases: []
+  label: humidity, vapour pressure deficit, air pressure
+  unit: '% / kPa / mbar'
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: co2
+  aliases: []
+  label: co2
+  unit: ppm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Typically 280-600 ppm historical, up to ~1200 ppm future; with airchemistry endless='yes' a single row repeats
+    for all years.
+  source_kind: forcing
+- name: nh4_dep, no3_dep
+  aliases: []
+  label: nh4_dep, no3_dep
+  unit: kgN/ha/yr
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Must be kgN/ha/yr; g/m2/yr is a factor-of-10 silent inflation of the N budget.
+  source_kind: forcing
+- name: clay, sand, silt
+  aliases: []
+  label: clay, sand, silt
+  unit: fraction (0-1)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Layer-specific soil type assigned only if clay+sand+silt sums to ~1.0; otherwise a profile-wide soil type
+    is used.
+  source_kind: dataset_lookup
+- name: bd
+  aliases: []
+  label: bd
+  unit: g/cm3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Valid 0.5-2.0; zero/negative bd drives negative porosity (1 - bd/2.65) and segfaults. Must represent stone-free
+    bulk soil.
+  source_kind: dataset_lookup
+- name: corg
+  aliases: []
+  label: corg
+  unit: mass fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Mass fraction (0.005-0.05 mineral soils), NOT percent; falls back to humus-type/CN-ratio defaults when omitted.
+    Initializes the soil C pool.
+  source_kind: dataset_lookup
+- name: norg
+  aliases: []
+  label: norg
+  unit: mass fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: stone/gravel fraction
+  aliases: []
+  label: stone/gravel fraction
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Handled internally; soil inputs must be the stone-free bulk soil.
+  source_kind: dataset_lookup
+- name: sks
+  aliases: []
+  label: sks
+  unit: cm/min
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: LDNDC unit is cm/min; mm/hr or m/day left unconverted gives ~600x too-fast drainage.
+  source_kind: dataset_lookup
+- name: pH
+  aliases: []
+  label: pH
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Valid 3.0-10.0; modulates nitrification.
+  source_kind: dataset_lookup
+- name: crop/vegetation species coefficients
+  aliases: []
+  label: crop/vegetation species coefficients
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Species name must EXACTLY (case-sensitive) match a runnable leaf node; abstract bases like RICE are silent
+    no-ops. Must come from the same distribution as the binary.
+  source_kind: dataset_lookup
+- name: Lresources
+  aliases: []
+  label: Lresources
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Override precedence: compiled defaults < parameters/*.xml < project site.xml.'
+  source_kind: default
+- name: initial soil organic C pools
+  aliases: []
+  label: initial soil organic C pools
+  unit: kgC/ha
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Sets the starting humus/microbial/litter C pools.
+  source_kind: derived
+- name: initial soil organic and mineral N pools
+  aliases: []
+  label: initial soil organic and mineral N pools
+  unit: kgN/ha
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Sets starting NH4/NO3/organic-N pools.
+  source_kind: derived
+- name: initial per-layer soil water and groundwater state
+  aliases: []
+  label: initial per-layer soil water and groundwater state
+  unit: mm / m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: derived
+- name: lat, lon, time span
+  aliases: []
+  label: lat, lon, time span
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Management/event dates must fall within the schedule (out-of-range is fatal).
+  source_kind: user_provided
+- name: ecosystem + process kernel choice
+  aliases: []
+  label: ecosystem + process kernel choice
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Case-sensitive, version-dependent; kernel stack must match ecosystem type (dryland metrx stack vs paddy
+    stack).
+  source_kind: user_provided
+- name: sowing/planting events
+  aliases: []
+  label: sowing/planting events
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: fertilization events
+  aliases: []
+  label: fertilization events
+  unit: kgN/ha
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: tillage events
+  aliases: []
+  label: tillage events
+  unit: m (depth), 0-1 (intensity)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Depth in METERS (0.25 = 25 cm); cm values silently mean tens of metres.
+  source_kind: user_provided
+- name: harvest / cutting / grazing events
+  aliases: []
+  label: harvest / cutting / grazing events
+  unit: 0-1 (residue fraction)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: irrigation events
+  aliases: []
+  label: irrigation events
+  unit: mm
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: flood / drain events
+  aliases: []
+  label: flood / drain events
+  unit: mm depth / DOY
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Required to establish the ponded water layer for paddy/flooded rice; absence yields no CH4 and an unrealistic
+    water balance.
+  source_kind: user_provided
+- name: output sink configuration
+  aliases: []
+  label: output sink configuration
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: At least one output module must be declared or no output is written (silent).
+  source_kind: user_provided
+- name: dN_n2o_emis
+  aliases: []
+  label: dN_n2o_emis
+  unit: kgN/ha
+  role: output
+  file: soilchemistry-daily.txt
+  metric: nse
+  rank: 2
+- name: dN_no_emis
+  aliases: []
+  label: dN_no_emis
+  unit: kgN/ha
+  role: output
+  file: soilchemistry-daily.txt
+  metric: nse
+  rank: 3
+- name: dC_co2_emis_hetero
+  aliases: []
+  label: dC_co2_emis_hetero
+  unit: kgC/ha
+  role: output
+  file: soilchemistry-daily.txt
+  metric: nse
+  rank: 4
+- name: dC_ch4_emis
+  aliases: []
+  label: dC_ch4_emis
+  unit: kgC/ha
+  role: output
+  file: soilchemistry-daily.txt
+  metric: nse
+  rank: 5
+- name: dN_no3_leach
+  aliases: []
+  label: dN_no3_leach
+  unit: kgN/ha
+  role: output
+  file: soilchemistry-daily.txt
+  metric: pbias
+  rank: 6
+- name: evapotranspiration
+  aliases: []
+  label: evapotranspiration
+  unit: mm
+  role: output
+  file: watercycle-daily.txt
+  metric: nse
+  rank: 1
+- name: yield
+  aliases: []
+  label: yield
+  unit: kgC/ha
+  role: output
+  file: physiology-daily.txt
+  metric: pbias
+  rank: 7
+- name: lai
+  aliases: []
+  label: lai
+  unit: m2/m2
+  role: output
+  file: physiology-daily.txt
+  metric: nse
+  rank: 8
+decision_handles:
+  FORCING_SOURCE:
+  - co2
+  - humidity, vapour pressure deficit, air pressure
+  - incoming global shortwave radiation
+  - incoming longwave radiation
+  - nh4_dep, no3_dep
+  - or tmin/tmax
+  - prec
+  - wind
+  PARAMETER_SELECTION:
+  - Lresources
+  - bd
+  - clay, sand, silt
+  - corg
+  - crop/vegetation species coefficients
+  - norg
+  - pH
+  - sks
+  - stone/gravel fraction
+  UNIT_SYSTEM:
+  - sks
+  BOUNDARY_CONDITIONS:
+  - ecosystem + process kernel choice
+  - fertilization events
+  - flood / drain events
+  - harvest / cutting / grazing events
+  - initial per-layer soil water and groundwater state
+  - initial soil organic C pools
+  - initial soil organic and mineral N pools
+  - irrigation events
+  - output sink configuration
+  - sowing/planting events
+  - tillage events
+  SPATIAL_DOMAIN:
+  - lat, lon, time span
+dependencies:
+  METRX_CN_MIC: []
+  METRX_AMAX: []
+  OPTYIELD: []
+failure_patterns:
+- id: dt_001
+  stage: s1_project_setup
+  failure_domain: path_resolution
+  root_cause: IO_FORMAT
+  regex: Cannot open file|Source file not found|No such file
+  severity: fatal
+- id: dt_002
+  stage: s2_site_config
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: XML parse error|invalid soil layer|Error reading site
+  severity: fatal
+- id: dt_003
+  stage: s2_site_config
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_004
+  stage: s3_setup_modules
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Unknown module|Module not registered|Cannot create module
+  severity: fatal
+- id: dt_005
+  stage: s4_climate_prep
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_006
+  stage: s4_climate_prep
+  failure_domain: parameter_format
+  root_cause: UNIT
+  regex: Error reading climate|Unexpected column|climate format
+  severity: fatal
+- id: dt_007
+  stage: s5_airchemistry_prep
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_008
+  stage: s6_management_config
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Invalid event date|outside simulation period|event date error
+  severity: fatal
+- id: dt_009
+  stage: s6_management_config
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_010
+  stage: s8_execution
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: Segmentation fault|SIGSEGV|core dumped
+  severity: fatal
+- id: dt_011
+  stage: s8_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: NaN detected|nan|inf detected
+  severity: fatal
+- id: dt_012
+  stage: s9_output_parsing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_013
+  stage: s9_output_parsing
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_014
+  stage: s4_climate_prep
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_v001
+  stage: s1_project_setup
+  failure_domain: path_resolution
+  root_cause: OTHER
+  regex: Couldn't open file.*udunits2|Failed to read udunits
+  severity: fatal
+- id: dt_v002
+  stage: s1_project_setup
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Failed to open project|invalid schedule specification
+  severity: fatal
+- id: dt_v003
+  stage: s2_site_config
+  failure_domain: parameter_format
+  root_cause: UNIT
+  regex: unknown soil type
+  severity: fatal
+- id: dt_v004
+  stage: s6_management_config
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: unknown species|crop not found
+  severity: fatal
+- id: dt_v006
+  stage: s2_site_config
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: sks > 10|drainage too fast
+  severity: silent
+- id: dt_v007
+  stage: s2_site_config
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: corg > 0.5|corg < 0.0001
+  severity: silent
+- id: dt_v008
+  stage: s6_management_config
+  failure_domain: silent_output
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_v009
+  stage: s1_model_config
+  failure_domain: dependency_and_order
+  root_cause: INITIALIZATION
+  regex: abnormal termination|segfault
+  severity: fatal
+- id: dt_v010
+  stage: s6_management_config
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: fatal
+- id: dt_v011
+  stage: s2_soil
+  failure_domain: data_quality
+  root_cause: RUNTIME
+  regex: empty soil|no site.xml|segfault at startup
+  severity: fatal
+- id: dt_v012
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: MeTrX.*balance|negative concentration|mass balance error
+  severity: degraded
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks: []

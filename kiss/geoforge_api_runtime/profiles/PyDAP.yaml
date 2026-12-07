@@ -1,0 +1,175 @@
+schema: kimem-profile-0.1
+model: PyDAP
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/build_constraint_expression.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_in_memory_dataset.py
+  stage: null
+  function: unit_conversion
+- path: tools/build_session.py
+  stage: null
+  function: other
+- path: tools/consolidate_metadata.py
+  stage: null
+  function: other
+- path: tools/get_cmr_urls.py
+  stage: null
+  function: parameter_estimation
+- path: tools/inspect_dataset.py
+  stage: null
+  function: other
+- path: tools/open_local_dap.py
+  stage: null
+  function: other
+- path: tools/open_local_dmr.py
+  stage: null
+  function: other
+- path: tools/open_remote_url.py
+  stage: null
+  function: other
+- path: tools/parse_dataset_output.py
+  stage: null
+  function: output_processing
+- path: tools/preflight.py
+  stage: null
+  function: other
+- path: tools/render_response.py
+  stage: null
+  function: other
+- path: tools/run_bundled_tests.py
+  stage: null
+  function: other
+- path: tools/run_server.py
+  stage: null
+  function: config_generation
+- path: tools/subset_to_netcdf.py
+  stage: null
+  function: forcing_prep
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: pydap_lazy_proxy_cleared
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pydap_dap2_vs_dap4_separator
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: pydap_url_escaping
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pydap_protocol_inference
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: pydap_dmr_data_is_zero
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: pydap_dap4_checksum_attr_leak
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pydap_session_double_specified
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pydap_netrc_permission_error
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pydap_edl_token_expired
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pydap_server_relative_data_dir
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: pydap_handler_not_found
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pydap_cmr_zero_results
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pydap_consolidate_metadata_session_required
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pydap_to_netcdf_empty_file
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pydap_numpy_size_warning
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: pydap_xarray_token_passthrough
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pydap_sequence_deprecated_iteration
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pydap_grid_axis_missing
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: false
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

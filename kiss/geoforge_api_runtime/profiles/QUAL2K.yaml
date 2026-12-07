@@ -1,0 +1,386 @@
+schema: kimem-profile-0.1
+model: QUAL2K
+ki_dir: <server-root>
+stages:
+- s0_configure
+- s1_initial_conditions
+- s2_kinetics_setup
+operators:
+- path: tools/qual2k_kinetics.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_qual2k.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: PAR
+  aliases: []
+  label: Photosynthetically active radiation
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: PAR ~= 0.45 x total solar; passing full solar overstates algal growth ~2x. Drives the f_light photosynthesis
+    limitation.
+  source_kind: forcing
+- name: Water temperature
+  aliases: []
+  label: Water temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Exogenous in this port (no internal heat balance). Arrhenius-corrects every rate constant via theta^(T-20)
+    and sets DO saturation.
+  source_kind: forcing
+- name: length, velocity, depth
+  aliases: []
+  label: length, velocity, depth
+  unit: m, m/s, m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Depth H in metres not feet. H also sets reaeration formula output and the depth-division of sediment fluxes;
+    small H amplifies SOD and settling losses.
+  source_kind: dataset_lookup
+- name: k20 family
+  aliases: []
+  label: k20 family
+  unit: 1/day at 20 degC (kep settling in m/d)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Arrhenius-corrected by theta^(T-20). Priority calibration order: kdcf (DO sag), kre (recovery), knit, khn,
+    khc, kdn.'
+  source_kind: calibrated
+- name: Oxygen attenuation half-saturation constants
+  aliases: []
+  label: Oxygen attenuation half-saturation constants
+  unit: mg O2/L
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Michaelis half-saturations for O2 attenuation of oxidation/nitrification/respiration and O2 inhibition of
+    denitrification. Set ksoc=0 to recover pure first-order (Streeter-Phelps) oxidation.
+  source_kind: default
+- name: compiled constants
+  aliases: []
+  label: compiled constants
+  unit: gC/gA, gN/gA, gP/gA, gD/gA
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Carbon/N/P/dry-weight to chlorophyll ratios baked into the kinetics; not exposed as runtime parameters in
+    this port (upstream manual lets the user set the D:C:N:P:A stoichiometry).
+  source_kind: default
+- name: Headwater dissolved oxygen
+  aliases: []
+  label: Headwater dissolved oxygen
+  unit: mg O2/L
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Upstream sampling at the segment headwater.
+  source_kind: user_provided
+- name: slow + fast pools
+  aliases: []
+  label: slow + fast pools
+  unit: mg O2/L
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Ultimate CBOD; 5-day BOD measurements must be converted before use.
+  source_kind: user_provided
+- name: Headwater nitrogen species
+  aliases: []
+  label: Headwater nitrogen species
+  unit: ugN/L
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Programmatic State() callers must supply micrograms (5 mg/L NH4 -> na=5000); the CLI --ic-nh4 accepts mgN/L
+    and converts internally.
+  source_kind: user_provided
+- name: Headwater phosphorus species
+  aliases: []
+  label: Headwater phosphorus species
+  unit: ugP/L
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Micrograms, same convention as nitrogen.
+  source_kind: user_provided
+- name: Headwater alkalinity and total inorganic carbon
+  aliases: []
+  label: Headwater alkalinity and total inorganic carbon
+  unit: mg CaCO3/L; mol/L
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: alk is mg CaCO3/L everywhere except inside the pH solver (eq/L). cT default 1e-3 is low for hard/buffered
+    waters; use 2-3e-3.
+  source_kind: user_provided
+- name: Headwater conductivity
+  aliases: []
+  label: Headwater conductivity
+  unit: umho/cm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Conservative tracer, no kinetics.
+  source_kind: user_provided
+- name: Sediment-water exchange fluxes
+  aliases: []
+  label: Sediment-water exchange fluxes
+  unit: g O2/m^2/d (sod); mg/m^2/d (jnh4, jno3, jpo4, jch4)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Treated as external forcings (the Di Toro sediment diagenesis module is not ported). Divided by depth H
+    into the water column.
+  source_kind: user_provided
+- name: Reaeration formula selection
+  aliases: []
+  label: Reaeration formula selection
+  unit: —
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: The kre_* formula helpers are NOT auto-invoked by the kinetics; the caller must precompute kre and inject
+    it as an effective k20. Default kre=0.5/d is a generic placeholder; choose per stream type (manual Sec 5.6).
+  source_kind: user_provided
+- name: Run preset selection
+  aliases: []
+  label: Run preset selection
+  unit: —
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects analytic-comparison configurations; presets govern which processes are exercised and the NH4/NO3
+    output unit convention.
+  source_kind: user_provided
+- name: o
+  aliases: []
+  label: o
+  unit: mg O2/L
+  role: output
+  file: per-reach exit-state CSV (DO column)
+  metric: nse
+  rank: 2
+- name: cf
+  aliases: []
+  label: cf
+  unit: mg O2/L
+  role: output
+  file: per-reach exit-state CSV (BOD column)
+  metric: csi
+  rank: 3
+- name: na
+  aliases: []
+  label: na
+  unit: ugN/L (or mgN/L per preset)
+  role: output
+  file: per-reach exit-state CSV (NH4 column)
+  metric: csi
+  rank: 4
+- name: nn
+  aliases: []
+  label: nn
+  unit: ugN/L (or mgN/L per preset)
+  role: output
+  file: per-reach exit-state CSV (NO3 column)
+  metric: csi
+  rank: 1
+- name: alk
+  aliases: []
+  label: alk
+  unit: mg CaCO3/L
+  role: output
+  file: per-reach exit-state CSV (Alk column)
+  metric: csi
+  rank: 5
+- name: pH
+  aliases: []
+  label: pH
+  unit: pH units
+  role: output
+  file: computed via the pH solver (not in the default CSV columns)
+  metric: csi
+  rank: 6
+decision_handles:
+  FORCING_SOURCE:
+  - PAR
+  - Water temperature
+  PARAMETER_SELECTION:
+  - Oxygen attenuation half-saturation constants
+  - compiled constants
+  - k20 family
+  - length, velocity, depth
+  BOUNDARY_CONDITIONS:
+  - Headwater alkalinity and total inorganic carbon
+  - Headwater conductivity
+  - Headwater dissolved oxygen
+  - Headwater nitrogen species
+  - Headwater phosphorus species
+  - Run preset selection
+  - Sediment-water exchange fluxes
+  - slow + fast pools
+  UNIT_SYSTEM:
+  - Headwater nitrogen species
+  - Run preset selection
+  - slow + fast pools
+  PHYSICS_OPTIONS:
+  - Reaeration formula selection
+dependencies:
+  CBOD: []
+failure_patterns:
+- id: dt_001
+  stage: s0_configure
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s5_validate
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_003
+  stage: s1_initial_conditions
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s1_initial_conditions
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_005
+  stage: s1_initial_conditions
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: s5_validate
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_007
+  stage: s2_kinetics_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s2_kinetics_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s2_kinetics_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s2_kinetics_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s2_kinetics_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s4_write_output
+  failure_domain: validation
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s0_configure
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_014
+  stage: s3_advect_cascade
+  failure_domain: grid_coupling
+  root_cause: RUNTIME
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s2_kinetics_setup
+  failure_domain: configuration
+  root_cause: PARAMETER
+  regex: null
+  severity: silent
+- id: dt_016
+  stage: s5_validate
+  failure_domain: validation
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: s5_validate
+  failure_domain: validation
+  root_cause: OUTPUT
+  regex: null
+  severity: degraded
+- id: dt_018
+  stage: s3_advect_cascade
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: degraded
+- id: dt_019
+  stage: s1_initial_conditions
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: dt_020
+  stage: s1_initial_conditions
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_021
+  stage: s4_write_output
+  failure_domain: validation
+  root_cause: UNIT
+  regex: null
+  severity: warning
+- id: dt_022
+  stage: s3_advect_cascade
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: silent
+calibration:
+  params:
+  - k20 family
+  targets:
+  - nn
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

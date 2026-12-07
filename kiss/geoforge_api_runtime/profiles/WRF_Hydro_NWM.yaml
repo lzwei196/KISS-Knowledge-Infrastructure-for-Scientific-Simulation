@@ -1,0 +1,668 @@
+schema: kimem-profile-0.1
+model: WRF-Hydro-NWM
+ki_dir: <server-root>
+stages:
+- s1_domain
+- s2_geo_em
+- s3_wrfinput
+- s4_fulldom
+- s5_soil_properties
+- s6_groundwater
+- s8_forcing
+- s9_namelists
+- s10_execution
+- s11_output
+operators:
+- path: tools/convert_forcing_to_wrfhydro.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_soil_to_wrfhydro.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_gwout.py
+  stage: null
+  function: output_processing
+- path: tools/parse_lakeout.py
+  stage: null
+  function: output_processing
+- path: tools/parse_ldasout.py
+  stage: null
+  function: spatial_processing
+- path: tools/parse_rtout.py
+  stage: null
+  function: output_processing
+- path: tools/parse_streamflow.py
+  stage: null
+  function: unit_conversion
+- path: tools/run_wrfhydro.py
+  stage: null
+  function: config_generation
+- path: tools/run_wrfhydro_full_pipeline.py
+  stage: null
+  function: spatial_processing
+- path: tools/s10_execution/calibrate_wrfhydro.py
+  stage: s10_execution
+  function: parameter_estimation
+- path: tools/s10_execution/run_wrfhydro.py
+  stage: s10_execution
+  function: spatial_processing
+- path: tools/s11_output/extract_discharge.py
+  stage: s11_output
+  function: output_processing
+- path: tools/s1_domain/define_lambert_domain.py
+  stage: s1_domain
+  function: spatial_processing
+- path: tools/s2_geo_em/build_geo_em.py
+  stage: s2_geo_em
+  function: spatial_processing
+- path: tools/s3_wrfinput/build_wrfinput.py
+  stage: s3_wrfinput
+  function: forcing_prep
+- path: tools/s4_fulldom/build_fulldom_hires.py
+  stage: s4_fulldom
+  function: spatial_processing
+- path: tools/s4_fulldom/build_route_link.py
+  stage: s4_fulldom
+  function: output_processing
+- path: tools/s4_fulldom/build_spatial_weights.py
+  stage: s4_fulldom
+  function: spatial_processing
+- path: tools/s5_soil_properties/build_soil_properties.py
+  stage: s5_soil_properties
+  function: parameter_estimation
+- path: tools/s6_groundwater/build_groundwater.py
+  stage: s6_groundwater
+  function: spatial_processing
+- path: tools/s8_forcing/cmfd_to_ldasin.py
+  stage: s8_forcing
+  function: spatial_processing
+- path: tools/s8_forcing/nasa_power_to_ldasin.py
+  stage: s8_forcing
+  function: forcing_prep
+- path: tools/s9_namelists/generate_namelists.py
+  stage: s9_namelists
+  function: forcing_prep
+tracked_vars:
+- name: T2D
+  aliases: []
+  label: T2D
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: 2-m air temperature in Kelvin; supplying degrees C triggers a range-check error.
+  source_kind: forcing
+- name: Q2D
+  aliases: []
+  label: Q2D
+  unit: kg kg-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: 2-m specific humidity; supplying RH (0-100) is silently wrong.
+  source_kind: forcing
+- name: U2D
+  aliases: []
+  label: U2D
+  unit: m s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: V2D
+  aliases: []
+  label: V2D
+  unit: m s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: PSFC
+  aliases: []
+  label: PSFC
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Surface pressure in Pascals, not hPa.
+  source_kind: forcing
+- name: LWDOWN
+  aliases: []
+  label: LWDOWN
+  unit: W m-2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Instantaneous downward longwave.
+  source_kind: forcing
+- name: SWDOWN
+  aliases: []
+  label: SWDOWN
+  unit: W m-2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Instantaneous downward shortwave.
+  source_kind: forcing
+- name: RAINRATE
+  aliases: []
+  label: RAINRATE
+  unit: mm s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Precipitation rate per second (kg m-2 s-1); supplying mm/h underestimates inflow ~3600x.
+  source_kind: forcing
+- name: LQFRAC
+  aliases: []
+  label: LQFRAC
+  unit: '%'
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional liquid-water fraction 0-100 (0=frozen, 100=liquid).
+  source_kind: forcing
+- name: bexp
+  aliases: []
+  label: bexp
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Clapp-Hornberger pore-size index; per soil layer.
+  source_kind: dataset_lookup
+- name: smcmax
+  aliases: []
+  label: smcmax
+  unit: m3 m-3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Saturation soil moisture, per layer.
+  source_kind: dataset_lookup
+- name: dksat
+  aliases: []
+  label: dksat
+  unit: m s-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Saturated hydraulic conductivity, per layer.
+  source_kind: dataset_lookup
+- name: smcwlt
+  aliases: []
+  label: smcwlt
+  unit: m3 m-3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Wilting point, per layer.
+  source_kind: dataset_lookup
+- name: psisat
+  aliases: []
+  label: psisat
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Saturation matric potential, per layer.
+  source_kind: dataset_lookup
+- name: smcref
+  aliases: []
+  label: smcref
+  unit: m3 m-3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Field capacity, per layer.
+  source_kind: dataset_lookup
+- name: REFKDT
+  aliases: []
+  label: refkdt
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Surface infiltration partitioning parameter; primary runoff-volume calibration lever.
+  source_kind: calibrated
+- name: refdk
+  aliases: []
+  label: refdk
+  unit: m s-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Reference Ksat used with REFKDT for infiltration partitioning.
+  source_kind: calibrated
+- name: channel Manning's n
+  aliases: []
+  label: channel Manning's n
+  unit: s m-1/3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Channel roughness; controls hydrograph shape/timing.
+  source_kind: calibrated
+- name: OVROUGHRTFAC
+  aliases: []
+  label: OVROUGHRTFAC
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Overland-roughness multiplier (shape/timing lever).
+  source_kind: calibrated
+- name: RETDEPRTFAC
+  aliases: []
+  label: RETDEPRTFAC
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Surface retention-depth multiplier (volume lever, region-dependent).
+  source_kind: calibrated
+- name: LKSATFAC
+  aliases: []
+  label: LKSATFAC
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Lateral saturated-conductivity multiplier for subsurface routing.
+  source_kind: calibrated
+- name: bottom width, side slope, slope, ComID, gages
+  aliases: []
+  label: bottom width, side slope, slope, ComID, gages
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Reach topology + trapezoidal channel geometry for Muskingum routing.
+  source_kind: dataset_lookup
+- name: C, expon E, zmax
+  aliases: []
+  label: C, expon E, zmax
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Exponential-bucket baseflow parameters per sub-basin.
+  source_kind: calibrated
+- name: weir length/coeff, orifice area, max depth, surface area
+  aliases: []
+  label: weir length/coeff, orifice area, max depth, surface area
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Level-pool weir/orifice geometry per catchment.
+  source_kind: dataset_lookup
+- name: LSM
+  aliases: []
+  label: soil moisture/temperature, skin temp, canopy water, snow SNEQV/SNOWH
+  unit: mixed
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Cold start needs >=1 yr spinup; restart mandatory for hot starts.
+  source_kind: user_provided
+- name: GW
+  aliases: []
+  label: Routing/channel state
+  unit: mixed
+  role: input
+  group: initial_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Hydro/routing restart paired with LSM RESTART.
+  source_kind: user_provided
+- name: CHANRTSWCRT
+  aliases: []
+  label: channel-routing switch
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: 0 disables channel routing -> zero streamflow despite positive runoff.
+  source_kind: user_provided
+- name: 1/2 reach Muskingum / Muskingum-Cunge; 3 gridded diffusive-wave
+  aliases: []
+  label: 1/2 reach Muskingum / Muskingum-Cunge; 3 gridded diffusive-wave
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Selects channel routing scheme; 1/2 use Route_Link.nc, 3 uses CHANNELGRID in Fulldom_hires.nc.
+  source_kind: user_provided
+- name: DTRT_CH
+  aliases:
+  - DTRT_TER
+  label: routing sub-timesteps
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Must satisfy CFL for diffusive-wave (channel_option=3); Muskingum reach options unconditionally stable.
+  source_kind: user_provided
+- name: DXRT
+  aliases:
+  - AGGFACTRT
+  label: terrain-grid resolution and aggregation factor
+  unit: m / -
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: DXRT x AGGFACTRT must equal the LSM cell size or silent water-balance errors occur.
+  source_kind: user_provided
+- name: 0 none / 1 level-pool / 3 reservoir-DA
+  aliases: []
+  label: 0 none / 1 level-pool / 3 reservoir-DA
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: lake_option>0 requires LAKEPARM.nc; DA requires persistence flags and time-slice obs dirs.
+  source_kind: user_provided
+- name: Nudging / streamflow-DA enable + time-slice observations
+  aliases: []
+  label: Nudging / streamflow-DA enable + time-slice observations
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Streamflow data assimilation overwriting QLINK at gage reaches; OFF in the offline default.
+  source_kind: user_provided
+- name: SPATIAL_SOIL
+  aliases: []
+  label: compile-time soil-source flag
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 1 expects soil_properties.nc; 0 expects SOILPARM.TBL; rebuild to switch.
+  source_kind: user_provided
+- name: START_YEAR
+  aliases:
+  - MONTH
+  - KDAY
+  label: Simulation window
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Forcing timestamps must be UTC; LDASIN names exactly YYYYMMDDHH (10-digit, no minutes).
+  source_kind: user_provided
+- name: streamflow
+  aliases: []
+  label: streamflow
+  unit: m3 s-1
+  role: output
+  file: YYYYMMDDHHMM.CHRTOUT_DOMAIN1
+  metric: nse
+  rank: 1
+- name: streamflow_at_gages
+  aliases: []
+  label: streamflow_at_gages
+  unit: m3 s-1
+  role: output
+  file: '*.CHANOBS_DOMAIN1'
+  metric: nse
+  rank: 2
+- name: velocity
+  aliases: []
+  label: velocity
+  unit: m s-1
+  role: output
+  file: '*.CHRTOUT_DOMAIN1'
+  metric: nse
+  rank: 5
+- name: SOIL_M
+  aliases:
+  - SOIL_W
+  label: soil_moisture
+  unit: m3 m-3
+  role: output
+  file: '*.LDASOUT_DOMAIN1'
+  metric: csi
+  rank: 4
+- name: SNEQV
+  aliases: []
+  label: snow water equivalent
+  unit: mm
+  role: output
+  file: '*.LDASOUT_DOMAIN1'
+  metric: nse
+  rank: 6
+- name: ACCET
+  aliases: []
+  label: accumulated ET
+  unit: mm
+  role: output
+  file: '*.LDASOUT_DOMAIN1'
+  metric: csi
+  rank: 3
+- name: storage/inflow/outflow
+  aliases: []
+  label: storage/inflow/outflow
+  unit: depth mm; flows m3 s-1
+  role: output
+  file: '*.GWOUT_DOMAIN1'
+  metric: nse
+  rank: 7
+- name: level/inflow/outflow
+  aliases: []
+  label: level/inflow/outflow
+  unit: elevation m; flows m3 s-1
+  role: output
+  file: '*.LAKEOUT_DOMAIN1'
+  metric: nse
+  rank: 8
+- name: sfcheadsubrt, zwattablrt
+  aliases: []
+  label: sfcheadsubrt, zwattablrt
+  unit: mixed (m)
+  role: output
+  file: '*.RTOUT_DOMAIN1'
+  metric: csi
+  rank: 9
+decision_handles:
+  FORCING_SOURCE:
+  - LQFRAC
+  - LWDOWN
+  - PSFC
+  - Q2D
+  - RAINRATE
+  - SWDOWN
+  - T2D
+  - U2D
+  - V2D
+  PARAMETER_SELECTION:
+  - C, expon E, zmax
+  - LKSATFAC
+  - OVROUGHRTFAC
+  - REFKDT
+  - RETDEPRTFAC
+  - bexp
+  - bottom width, side slope, slope, ComID, gages
+  - channel Manning's n
+  - dksat
+  - psisat
+  - refdk
+  - smcmax
+  - smcref
+  - smcwlt
+  - weir length/coeff, orifice area, max depth, surface area
+  BOUNDARY_CONDITIONS:
+  - 0 none / 1 level-pool / 3 reservoir-DA
+  - LSM
+  - Nudging / streamflow-DA enable + time-slice observations
+  - SPATIAL_SOIL
+  SPATIAL_DOMAIN:
+  - 1/2 reach Muskingum / Muskingum-Cunge; 3 gridded diffusive-wave
+  - AGGFACTRT
+  - DXRT
+  - GW
+  PHYSICS_OPTIONS:
+  - CHANRTSWCRT
+  TEMPORAL_CONFIG:
+  - DTRT_CH
+  - DTRT_TER
+  - KDAY
+  - MONTH
+  - START_YEAR
+dependencies:
+  REFKDT: []
+  RAINRATE: []
+  OVROUGHRTFAC: []
+  RETDEPRTFAC: []
+  LKSATFAC: []
+failure_patterns:
+- id: dt_001
+  stage: s8_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_002
+  stage: s8_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s8_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s8_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: degraded
+- id: dt_005
+  stage: s8_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: s8_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: s10_execution
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: null
+  severity: fatal
+- id: dt_008
+  stage: s9_namelists
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s9_namelists
+  failure_domain: grid_coupling
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s10_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: null
+  severity: fatal
+- id: dt_011
+  stage: s10_execution
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_012
+  stage: s10_execution
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_013
+  stage: s8_forcing
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_014
+  stage: s4_fulldom
+  failure_domain: grid_coupling
+  root_cause: SPATIAL
+  regex: null
+  severity: fatal
+- id: dt_015
+  stage: s4_fulldom
+  failure_domain: grid_coupling
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_016
+  stage: s11_output
+  failure_domain: validation
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+- id: dt_017
+  stage: s11_output
+  failure_domain: validation
+  root_cause: PARAMETER
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: s11_output
+  failure_domain: validation
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_019
+  stage: s10_execution
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_020
+  stage: s6_restart
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: silent
+- id: dtbl
+  stage: s6_groundwater
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+calibration:
+  params:
+  - REFKDT
+  - refdk
+  - channel Manning's n
+  - OVROUGHRTFAC
+  - RETDEPRTFAC
+  - LKSATFAC
+  - C, expon E, zmax
+  targets:
+  - streamflow
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

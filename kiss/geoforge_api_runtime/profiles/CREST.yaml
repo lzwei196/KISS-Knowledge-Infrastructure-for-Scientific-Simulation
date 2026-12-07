@@ -1,0 +1,463 @@
+schema: kimem-profile-0.1
+model: CREST
+ki_dir: <server-root>
+stages:
+- s1_dem_preparation
+- s2_forcing_conversion
+- s3_parameter_preparation
+- s4_execution
+- s5_output_analysis
+operators:
+- path: tools/convert_forcing_to_ef5.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_params_to_ef5.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_ef5_output.py
+  stage: null
+  function: validation
+- path: tools/prepare_basic_grids.py
+  stage: null
+  function: spatial_processing
+- path: tools/run_ef5.py
+  stage: null
+  function: spatial_processing
+tracked_vars:
+- name: Precipitation
+  aliases: []
+  label: Precipitation
+  unit: mm per config UNIT interval (internally converted to mm/hr)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Config UNIT must match the true file unit; EF5 converts mm/d->mm/hr by /24. When Snow-17 is active the precip
+    vector is silently replaced by rain+melt before CREST consumes it.
+  source_kind: forcing
+- name: PET
+  aliases: []
+  label: potential evapotranspiration
+  unit: mm per config UNIT interval, or C (UNIT=C for internally-computed temperature-based PET)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: UNIT=C converts temperature to PET internally; temperature must be in Celsius (Kelvin causes near-total
+    evaporation).
+  source_kind: forcing
+- name: Temperature
+  aliases: []
+  label: Temperature
+  unit: C
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional; only consumed when Snow-17 or temperature-PET is enabled.
+  source_kind: forcing
+- name: WM
+  aliases: []
+  label: WM
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Maximum soil water capacity (depth-integrated pore space). Negative values silently clamped to 100 mm.
+  source_kind: calibrated
+- name: B
+  aliases: []
+  label: B
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Variable-infiltration-curve exponent; higher B = more runoff for given soil moisture. B<0 clamped to 1.0,
+    NaN to 0.0; B=0 risks VIC division-by-zero.
+  source_kind: calibrated
+- name: IM
+  aliases: []
+  label: IM
+  unit: '% (0-100)'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Impervious area ratio. Dual semantics: scalar divided by 100 (percent->fraction) when no grid; acts as
+    direct multiplier when im_grid present.'
+  source_kind: calibrated
+- name: KE
+  aliases: []
+  label: KE
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: PET-to-actual-ET multiplier (adjPET = PET x KE).
+  source_kind: calibrated
+- name: FC
+  aliases: []
+  label: Ksat
+  unit: mm/hr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Saturated hydraulic conductivity controlling the overland/interflow split. Despite the FC label this is
+    Ksat, not field capacity.
+  source_kind: calibrated
+- name: COEM
+  aliases:
+  - UNDER
+  - LEAKO
+  - LEAKI
+  - BETA
+  - ALPHA0
+  - TH
+  label: Channel routing coefficients
+  unit: mixed (multipliers, fractions, FAM-cell threshold)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Routing parameter set must match the chosen router. TH (FAM-cell threshold) defines channel cells. KW exponent
+    BETA also has a hardcoded 0.6 fallback in the solver.
+  source_kind: calibrated
+- name: IWU
+  aliases: []
+  label: IWU
+  unit: '% of WM (0-100)'
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial soil water as percent of WM; SM_init = IWU x WM / 100. Spin-up sensitive; warmup window set by TIME_WARMEND.
+  source_kind: user_provided
+- name: ISO
+  aliases:
+  - ISU
+  label: ISO / ISU
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial overland (ISO) and interflow (ISU) reservoir storages. ISU also used by KW interflow.
+  source_kind: user_provided
+- name: Saved state grids
+  aliases: []
+  label: Saved state grids
+  unit: mm (SM); module-specific for routing/snow
+  role: input
+  group: initial_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Written and reloaded automatically for restart continuity.
+  source_kind: user_provided
+- name: ROUTING
+  aliases: []
+  label: ROUTING selector
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Must be set or only the water balance runs (no discharge produced). In EF5 v1.2.3, LR never assigns discharge
+    (see safety); KW is the operative router.
+  source_kind: user_provided
+- name: DDM
+  aliases: []
+  label: ESRIDDM
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Must match the actual DDM encoding or routing goes the wrong direction.
+  source_kind: user_provided
+- name: FAM
+  aliases: []
+  label: SELFFAM
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Mismatch causes off-by-one basin area and gauge snapping errors.
+  source_kind: user_provided
+- name: TIME_BEGIN
+  aliases:
+  - TIME_END
+  - TIME_WARMEND
+  - TIMESTEP
+  label: Simulation window and timestep
+  unit: datetime / interval
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: TIMESTEP must satisfy Courant condition for the grid resolution, especially under KW routing.
+  source_kind: user_provided
+- name: LON
+  aliases:
+  - LAT
+  - BASINAREA
+  - OBS
+  label: Gauge specification
+  unit: WGS84 degrees / km2 / m3/s
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Gauge LON/LAT always in unprojected WGS84 regardless of grid PROJ; BASINAREA aids cell snapping. OBS discharge
+    in m3/s; non-matching CSV lines silently skipped.
+  source_kind: user_provided
+- name: DEM
+  aliases:
+  - DDM
+  - FAM
+  label: Static basic grids
+  unit: m / direction code / cell count
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Define basin topology; DEM also feeds Snow-17 atmospheric-pressure calculation. Nodata standardized to -9999.
+  source_kind: dataset_lookup
+- name: STREAMFLOW
+  aliases: []
+  label: Q
+  unit: m3/s
+  role: output
+  file: gridded streamflow product + per-gauge time-series file (e.g. ts.<gauge>.crest.csv)
+  metric: nse
+  rank: 1
+- name: SOILMOISTURE
+  aliases: []
+  label: SM
+  unit: '% of WM'
+  role: output
+  file: gridded soilmoisture product; per-gauge time series
+  metric: r
+  rank: 2
+- name: SNOWWATER
+  aliases: []
+  label: SWE
+  unit: mm
+  role: output
+  file: gridded swe product; per-gauge time series
+  metric: csi
+  rank: 3
+- name: RETURNPERIOD
+  aliases: []
+  label: RP
+  unit: years
+  role: output
+  file: gridded return-period product
+  metric: spearman
+  rank: 4
+- name: INUNDATION
+  aliases: []
+  label: depth
+  unit: m
+  role: output
+  file: gridded depth product
+  metric: csi
+  rank: 5
+decision_handles:
+  UNIT_SYSTEM:
+  - PET
+  - Precipitation
+  FORCING_SOURCE:
+  - PET
+  - Precipitation
+  - Temperature
+  PARAMETER_SELECTION:
+  - ALPHA0
+  - B
+  - BETA
+  - COEM
+  - FC
+  - IM
+  - KE
+  - LEAKI
+  - LEAKO
+  - TH
+  - UNDER
+  - WM
+  BOUNDARY_CONDITIONS:
+  - DDM
+  - FAM
+  - ISO
+  - ISU
+  - IWU
+  - ROUTING
+  SPATIAL_DOMAIN:
+  - BASINAREA
+  - DDM
+  - DEM
+  - FAM
+  - LAT
+  - LON
+  - OBS
+  - Saved state grids
+  TEMPORAL_CONFIG:
+  - TIMESTEP
+  - TIME_BEGIN
+  - TIME_END
+  - TIME_WARMEND
+dependencies:
+  WM:
+  - STREAMFLOW
+  FC:
+  - STREAMFLOW
+  IWU:
+  - STREAMFLOW
+  KE:
+  - STREAMFLOW
+  IM:
+  - STREAMFLOW
+  ALPHA:
+  - STREAMFLOW
+  BETA:
+  - STREAMFLOW
+  ALPHA0:
+  - STREAMFLOW
+  UNDER:
+  - STREAMFLOW
+  LEAKI:
+  - STREAMFLOW
+failure_patterns:
+- id: T001
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T002
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T003
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: T004
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T005
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T006
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: T007
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T008
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T009
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: T010
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T011
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T012
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: T013
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: T014
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T015
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T016
+  stage: null
+  failure_domain: null
+  root_cause: CONFIGURATION
+  regex: null
+  severity: null
+- id: T017
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: T018
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T019
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T020
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: T021
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+calibration:
+  params:
+  - WM
+  - B
+  - IM
+  - KE
+  - FC
+  - COEM
+  targets:
+  - STREAMFLOW
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

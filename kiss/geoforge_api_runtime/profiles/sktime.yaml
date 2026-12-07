@@ -1,0 +1,245 @@
+schema: kimem-profile-0.1
+model: hydrocraft-sktime-tsml
+ki_dir: <server-root>
+stages:
+- s0_data_ingestion
+- s1_estimator_construction
+- s2_forecasting
+- s3_classification_regression
+- s4_transformations_distances
+- s5_detection_clustering
+- s6_backtesting_tuning
+- s7_composition
+operators:
+- path: tools/_common.py
+  stage: null
+  function: output_processing
+- path: tools/build_estimator.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_pipeline.py
+  stage: null
+  function: validation
+- path: tools/cluster_series.py
+  stage: null
+  function: validation
+- path: tools/compute_metrics.py
+  stage: null
+  function: validation
+- path: tools/convert_datatype.py
+  stage: null
+  function: parameter_estimation
+- path: tools/cross_validate.py
+  stage: null
+  function: validation
+- path: tools/detect_anomalies.py
+  stage: null
+  function: parameter_estimation
+- path: tools/distances_align.py
+  stage: null
+  function: validation
+- path: tools/forecast.py
+  stage: null
+  function: validation
+- path: tools/load_dataset.py
+  stage: null
+  function: validation
+- path: tools/param_estimate.py
+  stage: null
+  function: parameter_estimation
+- path: tools/predict_panel.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_sktime.py
+  stage: null
+  function: validation
+- path: tools/transform_series.py
+  stage: null
+  function: parameter_estimation
+- path: tools/tune_hyperparameters.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: sp
+  aliases: []
+  label: sp
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+- name: fh
+  aliases: []
+  label: fh
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+- name: window_length / lags
+  aliases: []
+  label: window_length / lags
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+- name: estimator hyper-parameters
+  aliases: []
+  label: estimator hyper-parameters
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+- name: sktime.datasets.load_*
+  aliases: []
+  label: sktime.datasets.load_*
+  unit: null
+  role: input
+  group: sources
+  decision_category: PARAMETER_SELECTION
+- name: load_dataset.py --synthetic
+  aliases: []
+  label: load_dataset.py --synthetic
+  unit: null
+  role: input
+  group: sources
+  decision_category: PARAMETER_SELECTION
+- name: user CSV / .ts / .tsf / .arff files
+  aliases: []
+  label: user CSV / .ts / .tsf / .arff files
+  unit: null
+  role: input
+  group: sources
+  decision_category: PARAMETER_SELECTION
+decision_handles:
+  PARAMETER_SELECTION:
+  - estimator hyper-parameters
+  - fh
+  - load_dataset.py --synthetic
+  - sktime.datasets.load_*
+  - sp
+  - user CSV / .ts / .tsf / .arff files
+  - window_length / lags
+dependencies: {}
+failure_patterns:
+- id: sktime_not_importable
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: bad_time_index
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: csv_roundtrip_loses_index
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: trend_not_exact_on_period_index
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: forecast_nan
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: missing_soft_dependency
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: forecasting_horizon_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: panel_vs_series_scitype
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: detector_not_in_registry
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: detector_index_offset_error
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: cv_zero_folds
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: tuned_param_outside_grid
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: predict_proba_unsupported
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ensemble_member_param_error
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: convergence_warning_holtwinters
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: readme_quickstart_value_drift
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: deep_learning_estimator_missing_backend
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: empty_transform_output
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'inputs: from the manifest (no dag.yaml inputs)'
+- 'outputs: from the manifest (no dag.yaml outputs; no units)'
+- 'dependencies: no influence edges; stage order only'

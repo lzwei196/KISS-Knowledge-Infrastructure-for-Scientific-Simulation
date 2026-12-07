@@ -1,0 +1,237 @@
+schema: kimem-profile-0.1
+model: stackstac
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/build_stack.py
+  stage: null
+  function: unit_conversion
+- path: tools/gdal_env.py
+  stage: null
+  function: spatial_processing
+- path: tools/inspect_items.py
+  stage: null
+  function: spatial_processing
+- path: tools/mosaic.py
+  stage: null
+  function: output_processing
+- path: tools/parse_outputs.py
+  stage: null
+  function: output_processing
+- path: tools/reproject.py
+  stage: null
+  function: spatial_processing
+- path: tools/run_demo.py
+  stage: null
+  function: validation
+- path: tools/search_stac.py
+  stage: null
+  function: output_processing
+- path: tools/synth_stac.py
+  stage: null
+  function: spatial_processing
+- path: tools/xyztile.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: items
+  aliases: []
+  label: items
+  unit: null
+  role: input
+  group: data_sources
+  decision_category: PARAMETER_SELECTION
+  trap: 'Each Item must carry `properties.datetime` (for sorting) and at
+
+    least one asset with `href`. Stronger geometry (proj:epsg,
+
+    proj:transform, proj:shape, proj:bbox, raster:bands) allows
+
+    stackstac to auto-derive CRS/resolution/bounds; otherwise the
+
+    caller must pass `epsg=` and `resolution=` to stack().
+
+    '
+- name: or JP2
+  aliases: []
+  label: or JP2
+  unit: null
+  role: input
+  group: data_sources
+  decision_category: PARAMETER_SELECTION
+  trap: 'Multi-band assets (RGB-in-one-file) are NOT supported in 0.5.1.
+
+    rasterio + GDAL drive the actual read.
+
+    '
+decision_handles:
+  PARAMETER_SELECTION:
+  - items
+  - or JP2
+dependencies: {}
+failure_patterns:
+- id: stackstac-install-001
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: stackstac-install-002
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: stackstac-items-001
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: stackstac-items-002
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: stackstac-items-003
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: stackstac-items-004
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: stackstac-items-005
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: stackstac-geometry-001
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: stackstac-geometry-002
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: stackstac-dtype-001
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: stackstac-dtype-002
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: stackstac-mosaic-001
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: stackstac-mosaic-002
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: stackstac-dask-001
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: stackstac-dask-002
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: stackstac-network-001
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: stackstac-network-002
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: stackstac-viz-001
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: stackstac-items-006
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: stackstac-items-007
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: stackstac-geometry-003
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: stackstac-dask-003
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: stackstac-items-008
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: stackstac-dtype-003
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: stackstac-mosaic-003
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'inputs: from the manifest (no dag.yaml inputs)'
+- 'outputs: from the manifest (no dag.yaml outputs; no units)'
+- 'dependencies: no influence edges; stage order only'

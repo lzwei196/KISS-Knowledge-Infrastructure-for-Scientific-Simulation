@@ -1,0 +1,511 @@
+schema: kimem-profile-0.1
+model: Pastas
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/add_trend_step.py
+  stage: null
+  function: parameter_estimation
+- path: tools/add_well_stress.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_model.py
+  stage: null
+  function: parameter_estimation
+- path: tools/compare_models.py
+  stage: null
+  function: validation
+- path: tools/compute_sgi.py
+  stage: null
+  function: other
+- path: tools/compute_signatures.py
+  stage: null
+  function: output_processing
+- path: tools/configure_stressmodel.py
+  stage: null
+  function: parameter_estimation
+- path: tools/convert_forcing_to_pastas.py
+  stage: null
+  function: forcing_prep
+- path: tools/diagnose_model.py
+  stage: null
+  function: parameter_estimation
+- path: tools/forecast_head.py
+  stage: null
+  function: forcing_prep
+- path: tools/io_pas.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_output.py
+  stage: null
+  function: validation
+- path: tools/plot_results.py
+  stage: null
+  function: output_processing
+- path: tools/recharge_flex.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_emcee.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_pastas.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: oseries
+  aliases: []
+  label: oseries
+  unit: 'm (any datum: mNAP / mAOD / m a.s.l.)'
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Dependent series the model fits; sets default tmin/tmax. Duplicate/non-unique timestamps are rejected.
+  source_kind: user_provided
+- name: prec
+  aliases: []
+  label: prec
+  unit: m/d (Linear recharge) or mm/d (FlexModel/Berendrecht/Peterson)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Stress input to RechargeModel. Unit must be internally consistent with evaporation; the head/contribution
+    unit follows the input unit.
+  source_kind: forcing
+- name: evap
+  aliases: []
+  label: evap
+  unit: same as precipitation (m/d or mm/d)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Potential evaporation stress to RechargeModel.
+  source_kind: forcing
+- name: temp
+  aliases: []
+  label: temp
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Used only by FlexModel(snow=True) for snow/melt partitioning (threshold tt, default 0). Must be in degC,
+    not Kelvin.
+  source_kind: forcing
+- name: pumping stress
+  aliases: []
+  label: pumping stress
+  unit: m3/d (positive = extraction)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Pumping stress for WellModel/HantushWellModel; positive discharge drives head decline.
+  source_kind: forcing
+- name: stress
+  aliases: []
+  label: stress
+  unit: m
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: River-stage stress for StressModel.
+  source_kind: forcing
+- name: response gain A
+  aliases: []
+  label: response gain A
+  unit: head per unit stress
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Steady-state head response magnitude per unit stress. Exponential/Gamma A bounds pmin 1e-5, pmax 100/gain_scale_factor
+    (up=True).
+  source_kind: calibrated
+- name: Gamma shape n
+  aliases: []
+  label: Gamma shape n
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Controls peak delay/lag of the Gamma impulse response.
+  source_kind: calibrated
+- name: response time constant a
+  aliases: []
+  label: response time constant a
+  unit: days
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Decay/memory timescale of the impulse response.
+  source_kind: calibrated
+- name: Linear recharge evaporation factor f
+  aliases: []
+  label: Linear recharge evaporation factor f
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: R = P - f*E in the Linear recharge model; reported difficult to estimate.
+  source_kind: calibrated
+- name: FlexModel root-zone capacity srmax
+  aliases: []
+  label: FlexModel root-zone capacity srmax
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Conceptual unsaturated reservoir capacity; strongly correlated with ks (equifinality).
+  source_kind: calibrated
+- name: FlexModel saturated conductivity ks
+  aliases: []
+  label: FlexModel saturated conductivity ks
+  unit: mm/d
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Sets recharge magnitude via Campbell relation; ranged 100-250 mm/d across calibrations with similar fit.
+  source_kind: calibrated
+- name: FlexModel nonlinearity exponent gamma
+  aliases: []
+  label: FlexModel nonlinearity exponent gamma
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Nonlinearity of recharge flux with respect to soil saturation.
+  source_kind: calibrated
+- name: FlexModel evaporation scaling kv / lp
+  aliases: []
+  label: FlexModel evaporation scaling kv / lp
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Evaporation scaling and soil-moisture stress threshold in the nonlinear recharge reservoir.
+  source_kind: calibrated
+- name: AR(1
+  aliases: []
+  label: AR(1
+  unit: days (alpha) / dimensionless (ARMA)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: AR(1) decay timescale governing residual autocorrelation; ARMA adds further coefficients.
+  source_kind: calibrated
+- name: rfunc cutoff
+  aliases: []
+  label: rfunc cutoff
+  unit: dimensionless (fraction of step response)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Truncation fraction of the step response; sets tmax and implicit memory length of every response function.
+  source_kind: default
+- name: constant drainage level d
+  aliases: []
+  label: constant drainage level d
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Base/offset level added to the simulation; fitted, or back-filled from mean residual when fit_constant=False.
+    Aliases with a StepModel placed at record start.
+  source_kind: calibrated
+- name: rfunc selection
+  aliases: []
+  label: rfunc selection
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Choice of impulse-response shape; structural model-form switch per stress.
+  source_kind: user_provided
+- name: recharge formulation
+  aliases: []
+  label: recharge formulation
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects how precipitation/evaporation are mapped to recharge; changes which parameters and units apply.
+  source_kind: user_provided
+- name: solver selection
+  aliases: []
+  label: solver selection
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Parameter optimisation method.
+  source_kind: user_provided
+- name: noise model selection
+  aliases: []
+  label: noise model selection
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Whether and how residual autocorrelation is modelled during calibration.
+  source_kind: user_provided
+- name: model frequency freq
+  aliases: []
+  label: model frequency freq
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Model timestep; can override noise_alpha when the timestep exceeds it.
+  source_kind: default
+- name: warmup window
+  aliases: []
+  label: warmup window
+  unit: days
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Spinup window stresses must cover; ValueError if stresses start later than head_start - warmup.
+  source_kind: default
+- name: tmin / tmax
+  aliases: []
+  label: tmin / tmax
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Calibration window bounds; reset to the oseries-stress overlap when a stressmodel is added.
+  source_kind: user_provided
+- name: simulated_head
+  aliases: []
+  label: simulated_head
+  unit: m (same datum as oseries)
+  role: output
+  file: Model.simulate()
+  metric: r
+  rank: 1
+- name: stress_contributions
+  aliases: []
+  label: stress_contributions
+  unit: m (per stress)
+  role: output
+  file: per-stressmodel contribution
+  metric: nse
+  rank: 2
+- name: estimated_recharge
+  aliases: []
+  label: estimated_recharge
+  unit: mm/d (or m/d for Linear recharge)
+  role: output
+  file: RechargeModel.get_water_balance / contribution
+  metric: nse
+  rank: 3
+- name: response_functions
+  aliases: []
+  label: response_functions
+  unit: head per unit stress (step/block/impulse)
+  role: output
+  file: rfunc.step / rfunc.block / rfunc.impulse
+  metric: pbias
+  rank: 4
+- name: optimal_parameters
+  aliases: []
+  label: optimal_parameters
+  unit: various
+  role: output
+  file: ml.parameters
+  metric: pbias
+  rank: 5
+- name: fit_statistics
+  aliases: []
+  label: fit_statistics
+  unit: dimensionless
+  role: output
+  file: ml.stats.summary()
+  metric: pbias
+  rank: 6
+- name: SGI
+  aliases: []
+  label: SGI
+  unit: dimensionless (mean 0, std 1 per calendar month)
+  role: output
+  file: ps.stats.sgi
+  metric: nse
+  rank: 7
+- name: signatures
+  aliases: []
+  label: signatures
+  unit: various
+  role: output
+  file: ps.stats.signatures
+  metric: spearman
+  rank: 8
+- name: forecast
+  aliases: []
+  label: forecast
+  unit: m
+  role: output
+  file: ps.forecast()
+  metric: nse
+  rank: 9
+decision_handles:
+  FORCING_SOURCE:
+  - evap
+  - oseries
+  - prec
+  - pumping stress
+  - stress
+  - temp
+  UNIT_SYSTEM:
+  - prec
+  - recharge formulation
+  - response gain A
+  - temp
+  PARAMETER_SELECTION:
+  - AR(1
+  - FlexModel evaporation scaling kv / lp
+  - FlexModel nonlinearity exponent gamma
+  - FlexModel root-zone capacity srmax
+  - FlexModel saturated conductivity ks
+  - Gamma shape n
+  - Linear recharge evaporation factor f
+  - response gain A
+  - response time constant a
+  - rfunc cutoff
+  BOUNDARY_CONDITIONS:
+  - constant drainage level d
+  - model frequency freq
+  - noise model selection
+  - recharge formulation
+  - rfunc selection
+  - solver selection
+  - tmin / tmax
+  - warmup window
+dependencies: {}
+failure_patterns:
+- id: pastas_001
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: pastas_002
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: pastas_003
+  stage: null
+  failure_domain: runtime_error
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: pastas_004
+  stage: null
+  failure_domain: data_error
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: pastas_005
+  stage: null
+  failure_domain: silent_error
+  root_cause: RUNTIME
+  regex: null
+  severity: major
+- id: pastas_006
+  stage: null
+  failure_domain: config_error
+  root_cause: UNIT
+  regex: null
+  severity: major
+- id: pastas_007
+  stage: null
+  failure_domain: silent_error
+  root_cause: PARAMETER
+  regex: null
+  severity: minor
+- id: pastas_008
+  stage: null
+  failure_domain: format_error
+  root_cause: OTHER
+  regex: null
+  severity: minor
+- id: pastas_009
+  stage: null
+  failure_domain: runtime_error
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: pastas_010
+  stage: null
+  failure_domain: data_error
+  root_cause: NUMERICAL
+  regex: null
+  severity: major
+- id: pastas_011
+  stage: null
+  failure_domain: config_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: minor
+- id: pastas_012
+  stage: null
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: pastas_013
+  stage: null
+  failure_domain: coupling_error
+  root_cause: COUPLING
+  regex: null
+  severity: minor
+- id: pastas_014
+  stage: null
+  failure_domain: data_error
+  root_cause: OUTPUT
+  regex: null
+  severity: minor
+- id: pastas_015
+  stage: null
+  failure_domain: runtime_error
+  root_cause: NUMERICAL
+  regex: null
+  severity: minor
+- id: pastas_016
+  stage: null
+  failure_domain: silent_error
+  root_cause: NUMERICAL
+  regex: null
+  severity: major
+- id: pastas_017
+  stage: null
+  failure_domain: format_error
+  root_cause: OTHER
+  regex: null
+  severity: minor
+calibration:
+  params:
+  - response gain A
+  - Gamma shape n
+  - response time constant a
+  - Linear recharge evaporation factor f
+  - FlexModel root-zone capacity srmax
+  - FlexModel saturated conductivity ks
+  - FlexModel nonlinearity exponent gamma
+  - FlexModel evaporation scaling kv / lp
+  - AR(1
+  - constant drainage level d
+  targets:
+  - simulated_head
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

@@ -1,0 +1,391 @@
+schema: kimem-profile-0.1
+model: WRF
+ki_dir: <server-root>
+stages:
+- s0_domain_configuration
+- s1_geographical_data
+- s2_meteorological_forcing
+- s4_vertical_interpolation
+- s5_namelist_assembly
+- s6_model_execution
+- s7_output_extraction
+operators:
+- path: tools/convert_forcing_to_wrf.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_soil_to_wrf.py
+  stage: null
+  function: spatial_processing
+- path: tools/parse_wrfout.py
+  stage: null
+  function: output_processing
+- path: tools/run_wrf.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: 3-D temperature, u/v wind, geopotential height, relative humidity, surface and mean-sea-level pressure
+  aliases: []
+  label: 3-D temperature, u/v wind, geopotential height, relative humidity, surface and mean-sea-level pressure
+  unit: K, m s-1, m, %, Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives the domain-1 lateral boundary tendencies throughout the run. interval_seconds must match the driving-data
+    frequency (hourly=3600, 6-hourly=21600). 12-24 h spin-up recommended before the analysis period.
+  source_kind: forcing
+- name: Skin/sea-surface temperature, soil moisture and temperature, land-sea mask, 2-m fields
+  aliases: []
+  label: Skin/sea-surface temperature, soil moisture and temperature, land-sea mask, 2-m fields
+  unit: K, m3 m-3, 0/1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Soil moisture/temperature and SST must be present in the met_em files or real.exe falls back / produces
+    zero-soil fields. SST over water defaults to SKINTEMP when absent.
+  source_kind: forcing
+- name: top/bottom
+  aliases: []
+  label: top/bottom
+  unit: m, category index
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: num_land_cat must match the land-use dataset (MODIS=21, USGS=24).
+  source_kind: dataset_lookup
+- name: Monthly green-vegetation fraction, monthly surface albedo, maximum snow albedo, leaf area index, deep soil
+    temperature
+  aliases: []
+  label: Monthly green-vegetation fraction, monthly surface albedo, maximum snow albedo, leaf area index, deep soil
+    temperature
+  unit: fraction, K
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: Land-surface, vegetation, soil, and radiation lookup tables
+  aliases: []
+  label: Land-surface, vegetation, soil, and radiation lookup tables
+  unit: scheme-specific
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Radiation lookup tables must be present in the run directory at runtime or radiation crashes or uses wrong
+    physics.
+  source_kind: default
+- name: CAPE
+  aliases:
+  - PBL
+  label: Scheme tuning coefficients
+  unit: dimensionless / scheme-specific
+  role: input
+  group: parameters
+  decision_category: PHYSICS_OPTIONS
+  trap: These are the levers identified by published WRF sensitivity analyses (see influence). Most are not surfaced
+    in standard namelist tables.
+  source_kind: calibrated
+- name: Initial 3-D wind, perturbation potential temperature, geopotential, pressure, dry-air column mass, water-vapor
+    mixing ratio
+  aliases: []
+  label: Initial 3-D wind, perturbation potential temperature, geopotential, pressure, dry-air column mass, water-vapor
+    mixing ratio
+  unit: m s-1, K, m2 s-2, Pa, kg kg-1
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: derived
+- name: Initial soil temperature and volumetric soil moisture by layer
+  aliases: []
+  label: Initial soil temperature and volumetric soil moisture by layer
+  unit: K, m3 m-3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: derived
+- name: Domain dimensions, nesting, projection, and vertical levels
+  aliases: []
+  label: Domain dimensions, nesting, projection, and vertical levels
+  unit: grid units, m
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: parent_grid_ratio must be odd (3,5,7) for real-data nesting; e_vert must be identical across nested domains;
+    dx/dy in meters for real-data cases.
+  source_kind: user_provided
+- name: Run length, start/end times, integration timestep, boundary-update and history intervals
+  aliases: []
+  label: Run length, start/end times, integration timestep, boundary-update and history intervals
+  unit: s, min
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: time_step is CFL-bound (dt <= 6*dx_km) unless use_adaptive_time_step=.true., which overrides it at runtime
+    via observed CFL.
+  source_kind: user_provided
+- name: LW
+  aliases:
+  - SW
+  - PBL
+  label: Physics parameterization choices
+  unit: scheme index
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: num_soil_layers must match the LSM (Noah=4, RUC=6, Noah-MP=4, CLM4=10); cu_physics must be 0 for domains
+    with dx<5 km; scheme suites (surface layer / PBL / LSM) must be mutually compatible.
+  source_kind: user_provided
+- name: RK
+  aliases: []
+  label: Dynamical-core and numerics switches
+  unit: option index
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Damping/epssm options stabilize strong updrafts over steep terrain (mitigate 'WOULD GO OFF TOP' and NaN
+    growth).
+  source_kind: user_provided
+- name: T2
+  aliases: []
+  label: T2
+  unit: K
+  role: output
+  file: wrfout_d0N
+  metric: nse
+  rank: 1
+- name: RAINC+RAINNC
+  aliases: []
+  label: RAINC+RAINNC
+  unit: mm
+  role: output
+  file: wrfout_d0N
+  metric: nse
+  rank: 3
+- name: U10
+  aliases:
+  - V10
+  label: U10/V10
+  unit: m s-1
+  role: output
+  file: wrfout_d0N
+  metric: nse
+  rank: 2
+- name: PSFC
+  aliases: []
+  label: PSFC
+  unit: Pa
+  role: output
+  file: wrfout_d0N
+  metric: nse
+  rank: 4
+- name: T
+  aliases: []
+  label: T
+  unit: K
+  role: output
+  file: wrfout_d0N
+  metric: nse
+  rank: 5
+- name: SWDOWN
+  aliases: []
+  label: SWDOWN
+  unit: W m-2
+  role: output
+  file: wrfout_d0N
+  metric: nse
+  rank: 6
+- name: TSLB
+  aliases: []
+  label: TSLB
+  unit: K
+  role: output
+  file: wrfout_d0N
+  metric: nse
+  rank: 7
+- name: SMOIS
+  aliases: []
+  label: SMOIS
+  unit: m3 m-3
+  role: output
+  file: wrfout_d0N
+  metric: nse
+  rank: 8
+decision_handles:
+  FORCING_SOURCE:
+  - 3-D temperature, u/v wind, geopotential height, relative humidity, surface and mean-sea-level pressure
+  - Skin/sea-surface temperature, soil moisture and temperature, land-sea mask, 2-m fields
+  PARAMETER_SELECTION:
+  - Land-surface, vegetation, soil, and radiation lookup tables
+  - Monthly green-vegetation fraction, monthly surface albedo, maximum snow albedo, leaf area index, deep soil temperature
+  - top/bottom
+  PHYSICS_OPTIONS:
+  - CAPE
+  - PBL
+  - RK
+  BOUNDARY_CONDITIONS:
+  - Initial 3-D wind, perturbation potential temperature, geopotential, pressure, dry-air column mass, water-vapor
+    mixing ratio
+  - Initial soil temperature and volumetric soil moisture by layer
+  - LW
+  - PBL
+  - SW
+  SPATIAL_DOMAIN:
+  - Domain dimensions, nesting, projection, and vertical levels
+  TEMPORAL_CONFIG:
+  - Run length, start/end times, integration timestep, boundary-update and history intervals
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: dt_002
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: dt_003
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: dt_004
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: dt_005
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: high
+- id: dt_006
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: high
+- id: dt_007
+  stage: null
+  failure_domain: configuration
+  root_cause: NUMERICAL
+  regex: null
+  severity: critical
+- id: dt_008
+  stage: null
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: null
+  severity: critical
+- id: dt_009
+  stage: null
+  failure_domain: configuration
+  root_cause: COUPLING
+  regex: null
+  severity: high
+- id: dt_010
+  stage: null
+  failure_domain: configuration
+  root_cause: NUMERICAL
+  regex: null
+  severity: high
+- id: dt_011
+  stage: null
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: null
+  severity: high
+- id: dt_012
+  stage: null
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: null
+  severity: critical
+- id: dt_013
+  stage: null
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: null
+  severity: high
+- id: dt_014
+  stage: null
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: null
+  severity: high
+- id: dt_015
+  stage: null
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: null
+  severity: medium
+- id: dt_016
+  stage: null
+  failure_domain: input_data
+  root_cause: BUILD
+  regex: null
+  severity: critical
+- id: dt_017
+  stage: null
+  failure_domain: input_data
+  root_cause: OUTPUT
+  regex: null
+  severity: high
+- id: dt_018
+  stage: null
+  failure_domain: input_data
+  root_cause: RUNTIME
+  regex: null
+  severity: high
+- id: dt_019
+  stage: null
+  failure_domain: post_processing
+  root_cause: IO_FORMAT
+  regex: null
+  severity: high
+- id: dt_020
+  stage: null
+  failure_domain: post_processing
+  root_cause: OUTPUT
+  regex: null
+  severity: medium
+- id: dt_021
+  stage: null
+  failure_domain: post_processing
+  root_cause: OTHER
+  regex: null
+  severity: medium
+- id: dt_022_nasa_power_lst_vs_utc_and_climatology_proxy
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_wrf_snapshot_vs_climatology_spatial_csi
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+calibration:
+  params:
+  - CAPE
+  targets:
+  - T2
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

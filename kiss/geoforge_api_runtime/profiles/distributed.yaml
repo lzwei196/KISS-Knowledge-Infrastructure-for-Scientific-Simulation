@@ -1,0 +1,154 @@
+schema: kimem-profile-0.1
+model: distributed
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/actor_counter.py
+  stage: null
+  function: other
+- path: tools/adaptive_scale.py
+  stage: null
+  function: config_generation
+- path: tools/configure_tls.py
+  stage: null
+  function: config_generation
+- path: tools/launch_spec_cluster.py
+  stage: null
+  function: config_generation
+- path: tools/performance_report.py
+  stage: null
+  function: output_processing
+- path: tools/run_delayed_pipeline.py
+  stage: null
+  function: other
+- path: tools/shutdown_cluster.py
+  stage: null
+  function: other
+- path: tools/start_local_cluster.py
+  stage: null
+  function: other
+- path: tools/submit_map_gather.py
+  stage: null
+  function: other
+- path: tools/sync_primitives_demo.py
+  stage: null
+  function: validation
+- path: tools/validate_outputs.py
+  stage: null
+  function: validation
+- path: tools/worker_plugin.py
+  stage: null
+  function: config_generation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: addr_in_use
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: bokeh_missing
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: cloudpickle_failure
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: hung_worker_no_scheduler
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: nanny_died_immediately
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: oversubscribed_memory
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: lease_timeout_too_short
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: future_status_error
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: tls_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: deduplication_surprise
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: adapt_with_zero_workers
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: nanny_subprocess_in_test
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: spec_cls_string_vs_class
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gather_loses_order_with_set
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: actor_method_blocks_worker
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: idle_timeout_killed_scheduler
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

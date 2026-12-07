@@ -1,0 +1,439 @@
+schema: kimem-profile-0.1
+model: CHIMERE
+ki_dir: <server-root>
+stages:
+- s0_obtain_source
+- s1_install_libraries
+- s2_build_chimere
+operators:
+- path: tools/check_source.py
+  stage: null
+  function: forcing_prep
+- path: tools/inspect_chimere_out.py
+  stage: null
+  function: unit_conversion
+- path: tools/run_chimere.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: Surface pressure
+  aliases: []
+  label: Surface pressure
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Expected in Pa; hPa values (~1010) trigger an out-of-range exit. The preprocessor only auto-converts when
+    the units attribute literally reads 'hPa', so mislabelled files are not caught.
+  source_kind: forcing
+- name: Specific humidity
+  aliases: []
+  label: Specific humidity
+  unit: kg/kg
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Must be kg/kg; g/kg is 1000x too large and collapses the H2O/radical pool, driving O3 to near zero.
+  source_kind: forcing
+- name: Air temperature
+  aliases: []
+  label: Air temperature
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Lowest-level temperature vs 2 m skin temperature must not be confused; wrong vertical level selection biases
+    reaction rates.
+  source_kind: forcing
+- name: u, v
+  aliases: []
+  label: u, v
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: PBL
+  aliases: []
+  label: Boundary-layer / turbulence drivers
+  unit: mixed (m; m/s; W/m2; kg/kg; mm)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: Anthropogenic emission fluxes
+  aliases: []
+  label: Anthropogenic emission fluxes
+  unit: kg/m2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Per-second flux. kg/m2/day is 86400x too large and produces runaway NO2/AOD after a few hours.
+  source_kind: forcing
+- name: Biogenic VOC emissions
+  aliases: []
+  label: Biogenic VOC emissions
+  unit: molec/cm2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Unit conversion is applied only when the units string is recognized; mol/m2/s is silently mishandled otherwise.
+  source_kind: forcing
+- name: Biomass-burning / fire emissions
+  aliases: []
+  label: Biomass-burning / fire emissions
+  unit: kg/m2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: Lateral and top chemical boundary concentrations
+  aliases: []
+  label: Lateral and top chemical boundary concentrations
+  unit: species mixing ratio / concentration
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Time-varying boundary inflow; distinct from the fixed climatology used when no time-varying field is staged.
+  source_kind: forcing
+- name: LMDz-INCA
+  aliases: []
+  label: LMDz-INCA
+  unit: species concentration (4-D)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 4-D climatology providing default lateral and top boundary species fields; required for initialization.
+  source_kind: dataset_lookup
+- name: Land-use class map
+  aliases: []
+  label: Land-use class map
+  unit: categorical
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: by land use
+  aliases: []
+  label: by land use
+  unit: m; dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: seasonal
+  aliases: []
+  label: seasonal
+  unit: m2/m2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: Soil erodibility / dust source mask and soil texture
+  aliases: []
+  label: Soil erodibility / dust source mask and soil texture
+  unit: dimensionless / categorical
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: dmin, dmax
+  aliases: []
+  label: dmin, dmax
+  unit: um
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Initial 3-D species concentration field
+  aliases: []
+  label: Initial 3-D species concentration field
+  unit: ppb / ug/m3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Daily forecast chains restart from the previous day's terminal state.
+  source_kind: user_provided
+- name: MPI
+  aliases: []
+  label: nzdoms, nmdoms
+  unit: count
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: nzdoms * nmdoms must equal the requested MPI rank count exactly; no auto-decomposition.
+  source_kind: user_provided
+- name: nlevemis, dlevemis
+  aliases: []
+  label: nlevemis, dlevemis
+  unit: count; m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: nlevemis must equal size(dlevemis) or dlevemis is silently truncated and all emissions inject at level 1.
+  source_kind: user_provided
+- name: Gas-phase chemistry mechanism selection
+  aliases: []
+  label: Gas-phase chemistry mechanism selection
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: Horizontal advection scheme selection
+  aliases: []
+  label: Horizontal advection scheme selection
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Default Van Leer is conditionally stable; switching to Despres-Lagoutiere improves robustness over steep
+    terrain.
+  source_kind: user_provided
+- name: TUV
+  aliases: []
+  label: Photolysis scheme selection
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: nsubsteps
+  aliases: []
+  label: nsubsteps
+  unit: count
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Nested-domain configuration
+  aliases: []
+  label: Nested-domain configuration
+  unit: grid spec
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: O3
+  aliases: []
+  label: O3
+  unit: ppb
+  role: output
+  file: out.O3.<YYYYMMDDHH>.nc
+  metric: nse
+  rank: 1
+- name: NO2
+  aliases: []
+  label: NO2
+  unit: ppb
+  role: output
+  file: out.NO2.<YYYYMMDDHH>.nc
+  metric: nse
+  rank: 4
+- name: PM2.5
+  aliases: []
+  label: PM2.5
+  unit: ug/m3
+  role: output
+  file: out.PM2.5.<YYYYMMDDHH>.nc
+  metric: nse
+  rank: 2
+- name: PM10
+  aliases: []
+  label: PM10
+  unit: ug/m3
+  role: output
+  file: out.PM10.<YYYYMMDDHH>.nc
+  metric: nse
+  rank: 5
+- name: AOD
+  aliases: []
+  label: AOD
+  unit: dimensionless
+  role: output
+  file: out.<species>.<YYYYMMDDHH>.nc / AOD diagnostic field
+  metric: nse
+  rank: 3
+- name: deposition_flux
+  aliases: []
+  label: deposition_flux
+  unit: mass/area/time
+  role: output
+  file: deposition output field
+  metric: pbias
+  rank: 6
+decision_handles:
+  UNIT_SYSTEM:
+  - Biogenic VOC emissions
+  - Surface pressure
+  FORCING_SOURCE:
+  - Air temperature
+  - Anthropogenic emission fluxes
+  - Biogenic VOC emissions
+  - Biomass-burning / fire emissions
+  - Lateral and top chemical boundary concentrations
+  - PBL
+  - Specific humidity
+  - Surface pressure
+  - u, v
+  PARAMETER_SELECTION:
+  - LMDz-INCA
+  - Land-use class map
+  - Soil erodibility / dust source mask and soil texture
+  - by land use
+  - dmin, dmax
+  - seasonal
+  BOUNDARY_CONDITIONS:
+  - Initial 3-D species concentration field
+  - nlevemis, dlevemis
+  - nsubsteps
+  SPATIAL_DOMAIN:
+  - MPI
+  - Nested-domain configuration
+  PHYSICS_OPTIONS:
+  - Gas-phase chemistry mechanism selection
+  - Horizontal advection scheme selection
+  - TUV
+dependencies:
+  VOC:
+  - O3
+  NH3: []
+  SO2: []
+failure_patterns:
+- id: dt_001
+  stage: s0_obtain_source
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s0_obtain_source
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s4_run_chimere
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_004
+  stage: s1_install_libraries
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_005
+  stage: s1_install_libraries
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_006
+  stage: s1_install_libraries
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_007
+  stage: s2_build_chimere
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_008
+  stage: s2_build_chimere
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_009
+  stage: s3_prepare_inputs
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_010
+  stage: s3_prepare_inputs
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s3_prepare_inputs
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s3_prepare_inputs
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s3_prepare_inputs
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: degraded
+- id: dt_014
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: PARAMETER
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s3_prepare_inputs
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: fatal
+- id: dt_016
+  stage: s4_run_chimere
+  failure_domain: grid_coupling
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_017
+  stage: s4_run_chimere
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: null
+  severity: fatal
+- id: dt_018
+  stage: s5_postprocess
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_019
+  stage: s5_postprocess
+  failure_domain: validation
+  root_cause: BUILD
+  regex: null
+  severity: warning
+- id: dt_020
+  stage: s6_validation
+  failure_domain: validation
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+calibration:
+  params:
+  - dmin, dmax
+  targets:
+  - O3
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

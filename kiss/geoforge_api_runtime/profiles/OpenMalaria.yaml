@@ -1,0 +1,413 @@
+schema: kimem-profile-0.1
+model: OpenMalaria
+ki_dir: <server-root>
+stages:
+- s1_preflight
+- s2_build_edit_scenario
+- s6_validate_scenario
+- s7_execute_binary
+- s8_parse_and_compare_outputs
+operators:
+- path: tools/_om_common.py
+  stage: null
+  function: config_generation
+- path: tools/build_scenario.py
+  stage: null
+  function: parameter_estimation
+- path: tools/compare_outputs.py
+  stage: null
+  function: output_processing
+- path: tools/parse_ctsout.py
+  stage: null
+  function: output_processing
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_openmalaria.py
+  stage: null
+  function: parameter_estimation
+- path: tools/set_demography.py
+  stage: null
+  function: validation
+- path: tools/set_entomology.py
+  stage: null
+  function: config_generation
+- path: tools/set_health_system.py
+  stage: null
+  function: parameter_estimation
+- path: tools/set_interventions.py
+  stage: null
+  function: parameter_estimation
+- path: tools/set_monitoring.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: annual entomological inoculation rate target
+  aliases: []
+  label: annual entomological inoculation rate target
+  unit: infectious bites per person per year
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Global target annual EIR; per-species annualEIR values are renormalised to sum to it. 0 disables transmission.
+    Sets the force of infection driving prevalence and clinical incidence.
+  source_kind: user_provided
+- name: EIR
+  aliases: []
+  label: truncated Fourier cos/sin coefficients or 12 monthlyValues
+  unit: dimensionless (relative monthly weighting)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: User-supplied seasonal profile, NOT derived from a climate/precip forcing file; monthlyValues are internally
+    fitted to a smooth Fourier series.
+  source_kind: user_provided
+- name: within-host, immunity, clinical calibrated coefficients; up to 23 overrides
+  aliases: []
+  label: within-host, immunity, clinical calibrated coefficients; up to 23 overrides
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Selects a published calibrated set (base/R0068/R0670/Penny2015/vivaxR0668/Maire2006). Parameters are not
+    invented; they come from published calibration to ~50 studies.
+  source_kind: calibrated
+- name: EIP
+  aliases: []
+  label: Anopheles bionomics
+  unit: mixed (days, probabilities)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Per-species mosquito life-cycle constants feeding the deterministic vector dynamics.
+  source_kind: calibrated
+- name: case-fatality-rate age table and pSequelaeInpatient
+  aliases: []
+  label: case-fatality-rate age table and pSequelaeInpatient
+  unit: probability
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Lowerbounds must be strictly increasing; overlapping/out-of-order rows produce validation errors or impossible
+    CFR values.
+  source_kind: calibrated
+- name: PK
+  aliases:
+  - PD
+  label: IC50, slope, max_killing, half_life, vol_dist, ka
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Optional; required when the decision tree uses treatPKPD.
+  source_kind: calibrated
+- name: initial efficacy, half-life, decay function
+  aliases: []
+  label: initial efficacy, half-life, decay function
+  unit: mixed (fraction, duration)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Decay functions: exponential / Weibull / step / smoothcompact. Efficacy and waning are leading drivers
+    of intervention impact.'
+  source_kind: calibrated
+- name: popSize, maximumAgeYrs, age-pyramid bins
+  aliases: []
+  label: popSize, maximumAgeYrs, age-pyramid bins
+  unit: persons / years / percent
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: popSize controls Monte-Carlo noise (use >=1000; 10000-100000 typical) and does not affect mean EIR. poppercent
+    sums to ~100.
+  source_kind: user_provided
+- name: deterministic minDensity, or stochastic dens_50/specificity
+  aliases: []
+  label: deterministic minDensity, or stochastic dens_50/specificity
+  unit: parasites/uL and probability
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Deterministic minDensity (default 40 par/uL) is the patency threshold; if simulated densities never exceed
+    it, nPatent stays 0.
+  source_kind: user_provided
+- name: empirical immunity / parasite-density table
+  aliases: []
+  label: empirical immunity / parasite-density table
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Within-host immunity-density empirical lookup consumed by the within-host model.
+  source_kind: dataset_lookup
+- name: vector autoregression lifecycle constants
+  aliases: []
+  label: vector autoregression lifecycle constants
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Constants for the seasonal mosquito-emergence autoregression.
+  source_kind: dataset_lookup
+- name: dynamic | forced
+  aliases: []
+  label: dynamic | forced
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: dynamic = vector population responds to interventions and EIR is computed each step; forced = EIR fixed
+    at scaledAnnualEIR and vector-targeting interventions become silent no-ops.
+  source_kind: user_provided
+- name: ModelOptions toggles and clinical healthSystemMemory window
+  aliases: []
+  label: ModelOptions toggles and clinical healthSystemMemory window
+  unit: enum / duration
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: healthSystemMemory sets whether a recurrence counts as a new clinical episode; mis-setting shifts incidence
+    ~15-30%.
+  source_kind: user_provided
+- name: health-system case-management choice and treatment-seeking probabilities
+  aliases: []
+  label: health-system case-management choice and treatment-seeking probabilities
+  unit: 5-day probability
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Treatment-seeking probabilities are 5-day probabilities; the decision tree controls clearance of blood/liver-stage
+    parasites.
+  source_kind: user_provided
+- name: timed / continuous
+  aliases: []
+  label: timed / continuous
+  unit: ISO dates/durations
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Deployments before the monitoring startDate fall in the warm-up and are not counted in surveys.
+  source_kind: user_provided
+- name: SurveyOptions, surveys repeatStep/repeatEnd, ageGroup, continuous
+  aliases: []
+  label: SurveyOptions, surveys repeatStep/repeatEnd, ageGroup, continuous
+  unit: ISO dates/durations
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Determines which measures are snapshot vs interval-aggregated; repeatStep must divide the start-to-end interval
+    and continuous period must divide the simulation interval evenly or rows are dropped.
+  source_kind: user_provided
+- name: RNG
+  aliases: []
+  label: iseed
+  unit: integer / ISO date
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: iseed must be >0 (reference outputs use iseed=1); it selects the stochastic realization. A multi-decade
+    warm-up before startDate is required for dynamic-mode equilibrium.
+  source_kind: user_provided
+- name: nPatent
+  aliases: []
+  label: nPatent
+  unit: count (hosts with patent infection, per age group per survey)
+  role: output
+  file: output.txt (measure 3)
+  metric: nse
+  rank: 1
+- name: nUncomp
+  aliases: []
+  label: nUncomp
+  unit: count (episodes per age group per survey interval)
+  role: output
+  file: output.txt (measure 14)
+  metric: nse
+  rank: 2
+- name: nSevere
+  aliases: []
+  label: nSevere
+  unit: count (episodes per age group per survey interval)
+  role: output
+  file: output.txt (measure 15)
+  metric: nse
+  rank: 3
+- name: nDirDeaths
+  aliases: []
+  label: nDirDeaths
+  unit: count (deaths per age group per survey interval)
+  role: output
+  file: output.txt (measure 19)
+  metric: pbias
+  rank: 4
+- name: SimulatedEIR
+  aliases: []
+  label: SimulatedEIR
+  unit: inoculations per person per survey period (NOT annual)
+  role: output
+  file: output.txt (measure 36) / ctsout.txt
+  metric: nse
+  rank: 5
+decision_handles:
+  FORCING_SOURCE:
+  - EIR
+  - annual entomological inoculation rate target
+  PARAMETER_SELECTION:
+  - EIP
+  - PD
+  - PK
+  - case-fatality-rate age table and pSequelaeInpatient
+  - deterministic minDensity, or stochastic dens_50/specificity
+  - empirical immunity / parasite-density table
+  - initial efficacy, half-life, decay function
+  - popSize, maximumAgeYrs, age-pyramid bins
+  - vector autoregression lifecycle constants
+  - within-host, immunity, clinical calibrated coefficients; up to 23 overrides
+  BOUNDARY_CONDITIONS:
+  - SurveyOptions, surveys repeatStep/repeatEnd, ageGroup, continuous
+  - dynamic | forced
+  - health-system case-management choice and treatment-seeking probabilities
+  - timed / continuous
+  PHYSICS_OPTIONS:
+  - ModelOptions toggles and clinical healthSystemMemory window
+  TEMPORAL_CONFIG:
+  - RNG
+dependencies:
+  EIR: []
+failure_patterns:
+- id: binary_missing_lib
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: missing_gsl
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: schema_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: missing_resource_file
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: validation_only_zero_output
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: forced_eir_intervention_ignored
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: noisy_output_small_pop
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: schema_version_in_test_xml
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: missing_measure_id_in_map
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: surveys_outside_simulation
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: cfr_table_overlap
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: age_bin_off_by_one
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: continuous_period_no_output
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: rate_misinterpretation
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: xsd_not_found
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: deterministic_diagnostic_density
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ld_library_path_overridden
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: timed_deploy_before_start_date
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pkpd_treatment_without_pharmacology
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration:
+  params:
+  - within-host, immunity, clinical calibrated coefficients; up to 23 overrides
+  - EIP
+  - case-fatality-rate age table and pSequelaeInpatient
+  - PK
+  - initial efficacy, half-life, decay function
+  targets:
+  - nPatent
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

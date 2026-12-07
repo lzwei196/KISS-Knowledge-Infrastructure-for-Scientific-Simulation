@@ -1,0 +1,634 @@
+schema: kimem-profile-0.1
+model: PISM
+ki_dir: <server-root>
+stages:
+- s1_domain_setup
+- s2_input_preparation
+- s3_climate_forcing
+- s4_ocean_forcing
+- s5_configuration
+- s6_spinup
+- s7_transient_run
+operators:
+- path: tools/convert_climate_forcing.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_geometry.py
+  stage: null
+  function: output_processing
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_pism.py
+  stage: null
+  function: spatial_processing
+tracked_vars:
+- name: air_temp
+  aliases: []
+  label: air_temp
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Distinct from ice_surface_temp used by the 'surface given' mode; supplying the wrong one for the chosen
+    surface model is a silent error. degC accepted ONLY if the units attribute is set correctly, else +273.15 must
+    be applied.
+  source_kind: forcing
+- name: precipitation
+  aliases: []
+  label: precipitation
+  unit: kg m-2 s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Manual/source canonical flux unit is kg m-2 s-1; the bootstrap/per-year convenience unit kg m-2 year-1 is
+    also accepted via UDUNITS. m w.e. year-1 is a fatal 1000x trap.
+  source_kind: forcing
+- name: air_temp_sd
+  aliases: []
+  label: air_temp_sd
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: theta_ocean
+  aliases: []
+  label: theta_ocean
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: PICO expects degC, not kelvin; supplying kelvin is a silent trap.
+  source_kind: forcing
+- name: salinity_ocean
+  aliases: []
+  label: salinity_ocean
+  unit: g kg-1 (PSU)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: delta_SL
+  aliases: []
+  label: delta_SL
+  unit: m
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: delta_T
+  aliases: []
+  label: delta_T
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: 'An anomaly: degC and K are equivalent here; adding 273.15 double-converts (silent ~273 K offset).'
+  source_kind: forcing
+- name: frac_P / delta_P
+  aliases: []
+  label: frac_P / delta_P
+  unit: 1 or kg m-2 s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: SIA
+  aliases: []
+  label: stress_balance.sia.enhancement_factor
+  unit: '1'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Model's own default is E=1.0 (pism_config.cdl). Multiplies internal shear deformation; the single strongest
+    control on ice volume and a primary control on flow speed.
+  source_kind: calibrated
+- name: SSA
+  aliases: []
+  label: stress_balance.ssa.enhancement_factor
+  unit: '1'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Scales membrane (shelf/stream) flow.
+  source_kind: calibrated
+- name: basal_resistance.pseudo_plastic.q
+  aliases: []
+  label: basal_resistance.pseudo_plastic.q
+  unit: '1'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: q=0 is purely plastic, q=1 is linear-viscous. With q=0 and no till friction parameterization, basal yield
+    stress can collapse to zero (infinite sliding).
+  source_kind: calibrated
+- name: basal_yield_stress.mohr_coulomb.till_effective_fraction_overburden
+  aliases: []
+  label: basal_yield_stress.mohr_coulomb.till_effective_fraction_overburden
+  unit: '1'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: topg_to_phi
+  aliases: []
+  label: topg_to_phi
+  unit: degrees (with m breakpoints)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Low bed elevation -> low friction angle -> weak till -> fast sliding.
+  source_kind: calibrated
+- name: PDD
+  aliases: []
+  label: surface.pdd.factor_ice
+  unit: m degC-1 day-1 (water equiv.)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: PDD
+  aliases: []
+  label: surface.pdd.factor_snow
+  unit: m degC-1 day-1 (water equiv.)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: constants.ice.density
+  aliases: []
+  label: constants.ice.density
+  unit: kg m-3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: constants.sea_water.density
+  aliases: []
+  label: constants.sea_water.density
+  unit: kg m-3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: time_stepping.adaptive_ratio
+  aliases: []
+  label: time_stepping.adaptive_ratio
+  unit: '1'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: thk
+  aliases: []
+  label: thk
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: dataset_lookup
+- name: topg
+  aliases: []
+  label: topg
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: dataset_lookup
+- name: enthalpy
+  aliases: []
+  label: enthalpy
+  unit: J kg-1
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: dataset_lookup
+- name: tillwat
+  aliases: []
+  label: tillwat
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: dataset_lookup
+- name: ice_surface_temp
+  aliases: []
+  label: ice_surface_temp
+  unit: K
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: dataset_lookup
+- name: climatic_mass_balance
+  aliases: []
+  label: climatic_mass_balance
+  unit: kg m-2 s-1
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: dataset_lookup
+- name: restart
+  aliases: []
+  label: restart
+  unit: mixed
+  role: input
+  group: initial_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: dataset_lookup
+- name: bheatflx
+  aliases: []
+  label: bheatflx
+  unit: W m-2
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: dataset_lookup
+- name: domain / grid specification
+  aliases: []
+  label: domain / grid specification
+  unit: m (extent), count (points)
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: PROJ
+  aliases: []
+  label: map projection
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: grid registration
+  aliases: []
+  label: grid registration
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: stress-balance model selection
+  aliases: []
+  label: stress-balance model selection
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: energy model selection
+  aliases: []
+  label: energy model selection
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: subglacial hydrology selection
+  aliases: []
+  label: subglacial hydrology selection
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: SMB
+  aliases: []
+  label: surface
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: ocean model selection
+  aliases: []
+  label: ocean model selection
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: calving / front-retreat selection
+  aliases: []
+  label: calving / front-retreat selection
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: bed deformation selection
+  aliases: []
+  label: bed deformation selection
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: time axis / calendar
+  aliases: []
+  label: time axis / calendar
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: thk
+  aliases: []
+  label: thk
+  unit: m
+  role: output
+  file: spatial output NetCDF (-o / -extra_file)
+  metric: csi
+  rank: 3
+- name: usurf
+  aliases: []
+  label: usurf
+  unit: m
+  role: output
+  file: spatial output NetCDF
+  metric: csi
+  rank: 4
+- name: velsurf_mag
+  aliases: []
+  label: velsurf_mag
+  unit: m year-1
+  role: output
+  file: spatial output NetCDF
+  metric: csi
+  rank: 1
+- name: velbase_mag
+  aliases: []
+  label: velbase_mag
+  unit: m year-1
+  role: output
+  file: spatial output NetCDF
+  metric: csi
+  rank: 5
+- name: mask
+  aliases: []
+  label: mask
+  unit: categorical
+  role: output
+  file: spatial output NetCDF
+  metric: csi
+  rank: 6
+- name: ice_volume_glacierized
+  aliases: []
+  label: ice_volume_glacierized
+  unit: m3
+  role: output
+  file: scalar time-series NetCDF (-ts_file)
+  metric: nse
+  rank: 7
+- name: tendency_of_ice_mass
+  aliases: []
+  label: tendency_of_ice_mass
+  unit: Gt year-1
+  role: output
+  file: scalar time-series NetCDF
+  metric: pbias
+  rank: 2
+- name: tendency_of_ice_mass_due_to_discharge
+  aliases: []
+  label: tendency_of_ice_mass_due_to_discharge
+  unit: Gt year-1
+  role: output
+  file: scalar time-series NetCDF
+  metric: nse
+  rank: 8
+- name: tillwat
+  aliases: []
+  label: tillwat
+  unit: m
+  role: output
+  file: spatial output NetCDF
+  metric: csi
+  rank: 9
+- name: temppabase
+  aliases: []
+  label: temppabase
+  unit: K
+  role: output
+  file: spatial output NetCDF
+  metric: pbias
+  rank: 10
+decision_handles:
+  UNIT_SYSTEM:
+  - air_temp
+  - delta_T
+  - precipitation
+  FORCING_SOURCE:
+  - air_temp
+  - air_temp_sd
+  - delta_SL
+  - delta_T
+  - frac_P / delta_P
+  - precipitation
+  - salinity_ocean
+  - theta_ocean
+  PARAMETER_SELECTION:
+  - PDD
+  - SIA
+  - SSA
+  - basal_resistance.pseudo_plastic.q
+  - basal_yield_stress.mohr_coulomb.till_effective_fraction_overburden
+  - constants.ice.density
+  - constants.sea_water.density
+  - time_stepping.adaptive_ratio
+  - topg_to_phi
+  BOUNDARY_CONDITIONS:
+  - SMB
+  - bed deformation selection
+  - bheatflx
+  - calving / front-retreat selection
+  - climatic_mass_balance
+  - energy model selection
+  - enthalpy
+  - ice_surface_temp
+  - ocean model selection
+  - stress-balance model selection
+  - subglacial hydrology selection
+  - thk
+  - tillwat
+  - time axis / calendar
+  - topg
+  TEMPORAL_CONFIG:
+  - restart
+  SPATIAL_DOMAIN:
+  - PROJ
+  - domain / grid specification
+  - grid registration
+dependencies:
+  SIA: []
+  PREC: []
+  SSA: []
+  VISC: []
+failure_patterns:
+- id: dt_001
+  stage: s2_input_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ice_volume_glacierized decreasing rapidly
+  severity: fatal
+- id: dt_002
+  stage: s3_climate_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: temperature.*below zero|no ice
+  severity: fatal
+- id: dt_003
+  stage: s2_input_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: bmelt.*unrealistically high
+  severity: silent
+- id: dt_004
+  stage: s1_domain_setup
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: longitude.*latitude.*incorrect
+  severity: degraded
+- id: dt_005
+  stage: s2_input_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: climatic_mass_balance.*very small
+  severity: fatal
+- id: dt_006
+  stage: s6_spinup
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: dt.*very small|CFL
+  severity: fatal
+- id: dt_007
+  stage: s6_spinup
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: ice_volume_glacierized.*= 0
+  severity: silent
+- id: dt_008
+  stage: s5_configuration
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: PETSc.*version|incompatible
+  severity: fatal
+- id: dt_009
+  stage: s3_climate_forcing
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: temperature.*wrong season
+  severity: silent
+- id: dt_010
+  stage: s7_transient_run
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: SNESDiverged|KSPDiverged|DIVERGED
+  severity: fatal
+- id: dt_011
+  stage: s4_ocean_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ice_area_glacierized.*rapid decrease
+  severity: silent
+- id: dt_012
+  stage: s5_configuration
+  failure_domain: silent_error
+  root_cause: INITIALIZATION
+  regex: topg.*constant
+  severity: silent
+- id: dt_013
+  stage: s1_domain_setup
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: half-cell offset
+  severity: degraded
+- id: dt_014
+  stage: s6_spinup
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: Killed|OOM|out of memory|SIGKILL
+  severity: fatal
+- id: dt_015
+  stage: s2_input_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Lx.*unexpected|domain.*size
+  severity: fatal
+- id: dt_016
+  stage: s2_input_preparation
+  failure_domain: silent_error
+  root_cause: INITIALIZATION
+  regex: ice_area.*increasing unexpectedly
+  severity: silent
+- id: dt_017
+  stage: s5_configuration
+  failure_domain: dependency_mismatch
+  root_cause: IO_FORMAT
+  regex: NetCDF.*error|HDF5.*error|cannot open
+  severity: fatal
+- id: dt_018
+  stage: s3_climate_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: temperature.*offset.*too large
+  severity: silent
+- id: dt_019
+  stage: s6_spinup
+  failure_domain: silent_error
+  root_cause: INITIALIZATION
+  regex: ice_volume.*trend
+  severity: silent
+- id: dt_020
+  stage: s2_input_preparation
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: variable.*not found|cannot read
+  severity: fatal
+- id: dt_021
+  stage: s9_post_processing
+  failure_domain: structural_mismatch
+  root_cause: IO_FORMAT
+  regex: SWE|snow.?water|swe|requested variable.*not in outputs|no .* output
+  severity: structural
+- id: dt_022
+  stage: s9_post_processing
+  failure_domain: observability_contract
+  root_cause: IO_FORMAT
+  regex: snow_water_equivalent|snowmelt|Variable not found|metric=null
+  severity: null
+- id: dt_023
+  stage: s2_input_preparation
+  failure_domain: io_environment
+  root_cause: IO_FORMAT
+  regex: HDF5 library version mismatched|Cannot compute longitude and latitude|y coordinate has to be strictly increasing|signal
+    number 11 SEGV|signal 6
+  severity: fatal
+- id: dt_024
+  stage: s9_post_processing
+  failure_domain: validation_metric
+  root_cause: UNIT
+  regex: invalid -topg_to_phi argument|Maximum diffusivity of SIA flow .* is too high|raw Pearson .* (0\.0|-0\.)
+  severity: degraded
+calibration:
+  params:
+  - SIA
+  - SSA
+  - basal_resistance.pseudo_plastic.q
+  - basal_yield_stress.mohr_coulomb.till_effective_fraction_overburden
+  - topg_to_phi
+  - PDD
+  - PDD
+  targets:
+  - velsurf_mag
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

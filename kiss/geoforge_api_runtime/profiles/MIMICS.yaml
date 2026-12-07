@@ -1,0 +1,425 @@
+schema: kimem-profile-0.1
+model: MIMICS
+ki_dir: <server-root>
+stages:
+- s0_environment
+- s1_site_inputs
+- s2_patch_source
+- s3_run_forward
+- s4_run_reverse_experiments
+- s5_parse_outputs
+- s6_plot_results
+operators:
+- path: tools/fix_r_scripts.py
+  stage: null
+  function: output_processing
+- path: tools/parse_outputs.py
+  stage: null
+  function: output_processing
+- path: tools/plot_results.py
+  stage: null
+  function: output_processing
+- path: tools/prepare_site_data.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_experiments.py
+  stage: null
+  function: output_processing
+- path: tools/run_mimics.py
+  stage: null
+  function: output_processing
+- path: tools/validate_lidet.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: MAT
+  aliases: []
+  label: mean annual soil temperature, used as constant TSOI
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Must be SOIL temperature; applied as a constant with no diurnal/seasonal cycle. Valid range [-30, 30] degC.
+    Drives temperature-sensitive Vmax/Km.
+  source_kind: forcing
+- name: ANPP
+  aliases: []
+  label: litter input driver
+  unit: g m-2 yr-1 (forward, internally halved to gC) / gC m-2 yr-1 (reverse)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Forward script halves ANPP (50% C assumption); reverse does not. Converted to hourly litter input I scaled
+    by soil depth.
+  source_kind: forcing
+- name: MAP
+  aliases: []
+  label: mean annual precipitation
+  unit: mm yr-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Informational only; not consumed by the decomposition kinetics. Valid range [10, 5000].
+  source_kind: forcing
+- name: CLAY
+  aliases:
+  - CLAY2
+  label: Clay fraction
+  unit: '% (0-100)'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Read as percent then divided by 100 internally; passing a fraction collapses fPHYS and the SOMp protected
+    pool. Drives physical protection and desorption. Valid range [1, 80].
+  source_kind: dataset_lookup
+- name: SAND
+  aliases:
+  - SAND2
+  label: Sand fraction
+  unit: '% (0-100)'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Texture descriptor; complements clay.
+  source_kind: dataset_lookup
+- name: LIG
+  aliases: []
+  label: Litter lignin content
+  unit: '%'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Divided by 100 to fraction; drives DAYCENT metabolic fraction fMET and fCHEM. Published range 16-25%; valid
+    [5, 35].
+  source_kind: dataset_lookup
+- name: N
+  aliases: []
+  label: N
+  unit: '%'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Drives Nnew = N/CN/2.5 used in fMET. Published 0.7-1.4%; valid [0.3, 3.0].
+  source_kind: dataset_lookup
+- name: CN
+  aliases: []
+  label: Litter C:N ratio
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Enters fMET = 0.85 - 0.013*LIG/Nnew (DAYCENT). Valid [15, 200].
+  source_kind: dataset_lookup
+- name: Vslope, Vint, aV
+  aliases: []
+  label: Vslope, Vint, aV
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Vmax = exp(Vslope*TSOI + Vint)*aV. Forward aV=8e-6; reverse aV=1.25e-7 (undocumented order-of-magnitude
+    divergence between scripts).
+  source_kind: calibrated
+- name: Kslope, Kint, aK
+  aliases: []
+  label: Kslope, Kint, aK
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Km = exp(Kslope*TSOI + Kint)*aK. Forward aK=10; reverse aK=0.15625 ('lowKM' tuning).
+  source_kind: calibrated
+- name: vMOD[6], kMOD[6]
+  aliases: []
+  label: vMOD[6], kMOD[6]
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Per-substrate multipliers/divisors; kMOD SOMa entries scaled by texture pSCALAR.
+  source_kind: calibrated
+- name: CUE[4]
+  aliases: []
+  label: CUE[4]
+  unit: dimensionless (0-1)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Four LIT->MIC transfers; remainder lost as CO2. CUE=0 for a group collapses that microbial pool.
+  source_kind: calibrated
+- name: tau_r, tau_K, Tau_MOD[4]
+  aliases: []
+  label: tau_r, tau_K, Tau_MOD[4]
+  unit: h-1 (rate)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Modulated by litter quality fMET and by ANPP (Tau_MOD1 = sqrt(ANPP/100)).
+  source_kind: calibrated
+- name: SOM
+  aliases: []
+  label: fPHYS_r/K, fCHEM_r/K, fAVAI implied, FI[2], desorb, KO[2]
+  unit: dimensionless / rate
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: fPHYS clay-dependent, fCHEM litter-quality-dependent; fAVAI = 1 - (fPHYS+fCHEM) and can go negative for
+    high clay + low fMET. FI = direct litter->SOM injection. KO scales oxidation Km.
+  source_kind: calibrated
+- name: fmet_p[3]
+  aliases: []
+  label: fmet_p[3]
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: DAYCENT fMET coefficients controlling metabolic vs structural litter split.
+  source_kind: calibrated
+- name: LIT_1
+  aliases:
+  - LIT_2
+  - MIC_1
+  - MIC_2
+  - SOM_1
+  - SOM_2
+  - SOM_3
+  label: Steady-state pool vector
+  unit: mgC cm-3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: rootSolve::stode finds positive steady state at fixed start time 1e6 h; extreme inputs (clay=0, ANPP=0)
+    make the Newton iteration diverge, returning NA/zero pools.
+  source_kind: derived
+- name: Depth
+  aliases: []
+  label: Depth
+  unit: cm
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Used for the pool unit conversion (pool * depth scaling); differs between configurations.
+  source_kind: user_provided
+- name: warming +2/+5 degC; litter 1.3x/2.0x/0x; priming
+  aliases: []
+  label: warming +2/+5 degC; litter 1.3x/2.0x/0x; priming
+  unit: mixed
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Reverse configuration only; step perturbations applied after a ~10-yr spin-up. Reported as percent-change
+    vs the Control experiment.
+  source_kind: user_provided
+- name: LIDET
+  aliases: []
+  label: 6 litter types, bag added day 143
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Forward configuration only; days before bag addition (~143) written as NA in mass-remaining output.
+  source_kind: user_provided
+- name: LITm, LITs, MICr, MICk, SOMp, SOMc, SOMa
+  aliases: []
+  label: LITm, LITs, MICr, MICk, SOMp, SOMc, SOMa
+  unit: mgC cm-3 (stocks reportable as gC cm-2 or kgC m-2 via depth conversion)
+  role: output
+  file: Time_series/data/MIMICS_<exper>_CLAY<c>_LIG<l>.csv (reverse); steady-state stode output
+  metric: pbias
+  rank: 1
+- name: CO2
+  aliases: []
+  label: heterotrophic respiration
+  unit: mgC cm-3 h-1
+  role: output
+  file: reverse dataOUT column 8 (MIMICS_<exper>_CLAY<c>_LIG<l>.csv)
+  metric: nse
+  rank: 2
+- name: LIDET
+  aliases: []
+  label: mass_remaining_pct
+  unit: '% (0-100)'
+  role: output
+  file: results/MIMICS_<Site>_LIDET.csv (forward configuration)
+  metric: nse
+  rank: 3
+- name: fitted first-order decay rate
+  aliases: []
+  label: fitted first-order decay rate
+  unit: yr-1
+  role: output
+  file: derived from results/MIMICS_<Site>_LIDET.csv
+  metric: spearman
+  rank: 4
+decision_handles:
+  FORCING_SOURCE:
+  - ANPP
+  - MAP
+  - MAT
+  UNIT_SYSTEM:
+  - ANPP
+  - Depth
+  PARAMETER_SELECTION:
+  - CLAY
+  - CLAY2
+  - CN
+  - CUE[4]
+  - Kslope, Kint, aK
+  - LIG
+  - N
+  - SAND
+  - SAND2
+  - SOM
+  - Vslope, Vint, aV
+  - fmet_p[3]
+  - tau_r, tau_K, Tau_MOD[4]
+  - vMOD[6], kMOD[6]
+  BOUNDARY_CONDITIONS:
+  - Depth
+  - LIDET
+  - LIT_1
+  - LIT_2
+  - MIC_1
+  - MIC_2
+  - SOM_1
+  - SOM_2
+  - SOM_3
+  - warming +2/+5 degC; litter 1.3x/2.0x/0x; priming
+dependencies:
+  MGE1:
+  - CO2
+  CUE:
+  - CO2
+  MGE: []
+failure_patterns:
+- id: dimnames_must_be_list
+  stage: null
+  failure_domain: r_runtime
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: hardcoded_setwd
+  stage: null
+  failure_domain: r_runtime
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: parameter_filename_case_mismatch
+  stage: null
+  failure_domain: r_runtime
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: quartz_not_available
+  stage: null
+  failure_domain: plotting
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dev_next_no_device
+  stage: null
+  failure_domain: plotting
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: rscript_missing
+  stage: null
+  failure_domain: environment
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: deSolve_or_rootSolve_missing
+  stage: null
+  failure_domain: environment
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: cran_archived_pkg
+  stage: null
+  failure_domain: environment
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: csv_cr_only_line_endings
+  stage: null
+  failure_domain: inputs
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: clay_passed_as_fraction
+  stage: null
+  failure_domain: units
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: anpp_double_counting_in_reverse
+  stage: null
+  failure_domain: units
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: fmet_outside_range
+  stage: null
+  failure_domain: science
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: stode_nonconvergence
+  stage: null
+  failure_domain: numerics
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: pool_negativity
+  stage: null
+  failure_domain: numerics
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: cue_zero_collapse
+  stage: null
+  failure_domain: science
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: bag_mass_negative
+  stage: null
+  failure_domain: science
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: warming_no_response
+  stage: null
+  failure_domain: science
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: hydrocraft_no_anpp_data
+  stage: null
+  failure_domain: inputs
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration:
+  params:
+  - Vslope, Vint, aV
+  - Kslope, Kint, aK
+  - vMOD[6], kMOD[6]
+  - CUE[4]
+  - tau_r, tau_K, Tau_MOD[4]
+  - SOM
+  - fmet_p[3]
+  targets:
+  - LITm, LITs, MICr, MICk, SOMp, SOMc, SOMa
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

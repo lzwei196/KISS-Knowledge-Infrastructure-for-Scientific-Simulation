@@ -1,0 +1,163 @@
+schema: kimem-profile-0.1
+model: regridcat
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/_common.py
+  stage: null
+  function: forcing_prep
+- path: tools/build_target_grid.py
+  stage: null
+  function: forcing_prep
+- path: tools/choose_method.py
+  stage: null
+  function: forcing_prep
+- path: tools/load_source.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_output.py
+  stage: null
+  function: validation
+- path: tools/regrid_conservative.py
+  stage: null
+  function: forcing_prep
+- path: tools/regrid_cubic.py
+  stage: null
+  function: forcing_prep
+- path: tools/regrid_least_common.py
+  stage: null
+  function: forcing_prep
+- path: tools/regrid_linear.py
+  stage: null
+  function: forcing_prep
+- path: tools/regrid_most_common.py
+  stage: null
+  function: forcing_prep
+- path: tools/regrid_nearest.py
+  stage: null
+  function: forcing_prep
+- path: tools/regrid_stat.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_regrid.py
+  stage: null
+  function: forcing_prep
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: T-01
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-02
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-03
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-04
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-05
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T-06
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: T-07
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-08
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: T-09
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-10
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-11
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T-12
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-13
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-14
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-15
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-16
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: T-17
+  stage: null
+  failure_domain: null
+  root_cause: PLATFORM
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

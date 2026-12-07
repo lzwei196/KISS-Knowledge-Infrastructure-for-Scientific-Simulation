@@ -1,0 +1,85 @@
+schema: kimem-profile-0.1
+model: MOD13Q1
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/mod13q1_processor.py
+  stage: null
+  function: spatial_processing
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: T01
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: high
+- id: T02
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: medium
+- id: T03
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: medium
+- id: T04
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: medium
+- id: T05
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: low
+- id: T06
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: low
+- id: T07
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: medium
+- id: T08
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: high
+- id: T09
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: medium
+- id: T10
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: low
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

@@ -1,0 +1,462 @@
+schema: kimem-profile-0.1
+model: ELM
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_surface_data
+- s2_forcing_data
+- s3_namelist_setup
+- s4_initial_conditions
+- s6_execution
+- s7_output_analysis
+operators:
+- path: tools/convert_forcing_to_elm.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_surface_data.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_elm_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_elm.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: TBOT
+  aliases: []
+  label: near-surface air temperature
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: QBOT
+  aliases: []
+  label: near-surface specific humidity
+  unit: kg/kg
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: WIND
+  aliases: []
+  label: near-surface wind speed
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: total precipitation rate
+  aliases: []
+  label: total precipitation rate
+  unit: mm/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Partitioned into rain/snow by the model; precipitation is supplied as a mass flux rate, not an accumulation.
+  source_kind: forcing
+- name: FSDS
+  aliases: []
+  label: downward shortwave radiation
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: FLDS
+  aliases: []
+  label: downward longwave radiation
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: PSRF
+  aliases: []
+  label: surface pressure
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: ZBOT
+  aliases: []
+  label: atmospheric reference height
+  unit: m
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: Atmospheric CO2 mixing ratio
+  aliases: []
+  label: Atmospheric CO2 mixing ratio
+  unit: ppmv
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives photosynthesis CO2 response; can be a constant or time-varying atmospheric driver.
+  source_kind: forcing
+- name: WATSAT
+  aliases: []
+  label: saturated volumetric water content / porosity
+  unit: mm3/mm3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Derived from soil texture via Clapp-Hornberger / Cosby et al. (1984) pedotransfer functions.
+  source_kind: dataset_lookup
+- name: SUCSAT
+  aliases: []
+  label: saturated soil matric potential
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: BSW
+  aliases: []
+  label: Clapp-Hornberger b exponent
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: HKSAT
+  aliases: []
+  label: saturated hydraulic conductivity
+  unit: mm/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: PFT
+  aliases: []
+  label: PFT composition and plant functional type parameters
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Vegetation class fractions and physiological coefficients per gridcell.
+  source_kind: dataset_lookup
+- name: levgrnd / levsoi depths and thicknesses
+  aliases: []
+  label: levgrnd / levsoi depths and thicknesses
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: SOILLIQ
+  aliases:
+  - SOILICE
+  label: soil water and ice
+  unit: mm3/mm3 ; kg/m2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: soil temperature profile
+  aliases: []
+  label: soil temperature profile
+  unit: K
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: water-table depth
+  aliases: []
+  label: water-table depth
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: TOTSOMC
+  aliases: []
+  label: Initial carbon-nitrogen pools
+  unit: gC/m2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Soil organic carbon and biogeochemical pools require multi-century spin-up to equilibrate; cold start is
+    far from steady state.
+  source_kind: user_provided
+- name: leaf area index
+  aliases: []
+  label: leaf area index
+  unit: m2/m2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: carbon-nitrogen biogeochemistry enabled
+  aliases: []
+  label: carbon-nitrogen biogeochemistry enabled
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects prognostic CN cycling vs prescribed-phenology mode; governs whether GPP/NPP/NEE/TOTSOMC are prognostic
+    and whether LAI is grown.
+  source_kind: user_provided
+- name: vertically-resolved soil carbon
+  aliases: []
+  label: vertically-resolved soil carbon
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: FATES
+  aliases: []
+  label: use_fates
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Activates the optional dynamic vegetation demography module in place of the default prescribed/CN vegetation.
+  source_kind: user_provided
+- name: Simulation domain / surface dataset selection and run period
+  aliases: []
+  label: Simulation domain / surface dataset selection and run period
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: QRUNOFF
+  aliases: []
+  label: QRUNOFF
+  unit: mm/s
+  role: output
+  file: ELM history file (*.elm.h0/h1*.nc)
+  metric: nse
+  rank: 1
+- name: QDRAI
+  aliases: []
+  label: QDRAI
+  unit: mm/s
+  role: output
+  file: ELM history file
+  metric: nse
+  rank: 2
+- name: H2OSOI
+  aliases: []
+  label: H2OSOI
+  unit: mm3/mm3
+  role: output
+  file: ELM history file
+  metric: nse
+  rank: 3
+- name: EFLX_LH_TOT
+  aliases: []
+  label: EFLX_LH_TOT
+  unit: W/m2
+  role: output
+  file: ELM history file
+  metric: nse
+  rank: 4
+- name: FSH
+  aliases: []
+  label: FSH
+  unit: W/m2
+  role: output
+  file: ELM history file
+  metric: nse
+  rank: 5
+- name: GPP
+  aliases: []
+  label: GPP
+  unit: gC/m2/s
+  role: output
+  file: ELM history file
+  metric: nse
+  rank: 6
+- name: NEE
+  aliases: []
+  label: NEE
+  unit: gC/m2/s
+  role: output
+  file: ELM history file
+  metric: nse
+  rank: 7
+- name: TSOI
+  aliases: []
+  label: TSOI
+  unit: K
+  role: output
+  file: ELM history file
+  metric: nse
+  rank: 8
+- name: TWS
+  aliases: []
+  label: TWS
+  unit: mm
+  role: output
+  file: ELM history file
+  metric: r
+  rank: 9
+decision_handles:
+  FORCING_SOURCE:
+  - Atmospheric CO2 mixing ratio
+  - FLDS
+  - FSDS
+  - PSRF
+  - QBOT
+  - TBOT
+  - WIND
+  - ZBOT
+  - total precipitation rate
+  PARAMETER_SELECTION:
+  - BSW
+  - HKSAT
+  - PFT
+  - SUCSAT
+  - WATSAT
+  - levgrnd / levsoi depths and thicknesses
+  BOUNDARY_CONDITIONS:
+  - FATES
+  - SOILICE
+  - SOILLIQ
+  - TOTSOMC
+  - carbon-nitrogen biogeochemistry enabled
+  - leaf area index
+  - soil temperature profile
+  - vertically-resolved soil carbon
+  - water-table depth
+  SPATIAL_DOMAIN:
+  - Simulation domain / surface dataset selection and run period
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s2_forcing_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: temp.*out of range|unrealistic.*temperature
+  severity: silent
+- id: dt_002
+  stage: s2_forcing_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: water balance.*error|runoff.*unrealistic
+  severity: silent
+- id: dt_003
+  stage: s2_forcing_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: humidity.*out of range|latent heat.*unrealistic
+  severity: silent
+- id: dt_004
+  stage: s2_forcing_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_005
+  stage: s3_namelist_setup
+  failure_domain: parameter
+  root_cause: NUMERICAL
+  regex: FPE|NaN|floating.*point|SIGFPE
+  severity: degraded
+- id: dt_006
+  stage: s1_surface_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_007
+  stage: s1_surface_data
+  failure_domain: input_validation
+  root_cause: PARAMETER
+  regex: invalid.*hydraulic|negative.*porosity|soil.*error
+  severity: fatal
+- id: dt_008
+  stage: s3_namelist_setup
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: No valid entries|bad.*namelist|namelist.*error
+  severity: fatal
+- id: dt_009
+  stage: s4_initial_conditions
+  failure_domain: initialization
+  root_cause: INITIALIZATION
+  regex: ''
+  severity: degraded
+- id: dt_010
+  stage: s2_forcing_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_011
+  stage: s1_surface_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_012
+  stage: s3_namelist_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_013
+  stage: s2_forcing_data
+  failure_domain: calendar
+  root_cause: CONFIGURATION
+  regex: calendar.*mismatch|date.*error
+  severity: degraded
+- id: dt_014
+  stage: s1_surface_data
+  failure_domain: grid
+  root_cause: SPATIAL
+  regex: ''
+  severity: silent
+- id: dt_015
+  stage: s1_surface_data
+  failure_domain: input_validation
+  root_cause: OUTPUT
+  regex: balance.*error|missing.*area
+  severity: degraded
+- id: dt_016
+  stage: s6_execution
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: decomposition.*failed|invalid.*layout|proc.*error
+  severity: fatal
+- id: dt_017
+  stage: s6_execution
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: libnetcdf|libhdf5|cannot open shared|library not found
+  severity: fatal
+- id: dt_018
+  stage: s4_initial_conditions
+  failure_domain: initialization
+  root_cause: INITIALIZATION
+  regex: ''
+  severity: silent
+- id: dt_019
+  stage: s6_execution
+  failure_domain: runtime
+  root_cause: OUTPUT
+  regex: No space left|disk quota|write error|I/O error
+  severity: fatal
+- id: dt_020
+  stage: s7_output_analysis
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'

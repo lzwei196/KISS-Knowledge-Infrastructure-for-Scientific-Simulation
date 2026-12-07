@@ -1,0 +1,459 @@
+schema: kimem-profile-0.1
+model: Amanzi_ATS
+ki_dir: <server-root>
+stages:
+- s1_forcing_preparation
+- s2_soil_parameterization
+- s3_mesh_generation
+- s4_xml_input_assembly
+- s5_execution_and_output
+operators:
+- path: tools/convert_forcing_to_amanzi.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_soil_to_amanzi.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_amanzi_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_amanzi.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: Precipitation / recharge mass flux
+  aliases: []
+  label: Precipitation / recharge mass flux
+  unit: kg/m^2/s (internal); inputs commonly mm/hr, mm/yr, cm/yr
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Surface water input; unit conversion to kg/m^2/s required (see hazards).
+  source_kind: forcing
+- name: Atmospheric temperature
+  aliases: []
+  label: Atmospheric temperature
+  unit: K (internal); input °C or K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Active only when energy / surface-energy-balance PKs are enabled.
+  source_kind: forcing
+- name: radiation, humidity, wind, snow/rain partition
+  aliases: []
+  label: radiation, humidity, wind, snow/rain partition
+  unit: PK-specific (W/m^2, -, m/s, kg/m^2/s)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives evapotranspiration, snowpack and surface energy balance; specific variable set is PK-dependent.
+  source_kind: forcing
+- name: Intrinsic permeability k
+  aliases: []
+  label: Intrinsic permeability k
+  unit: m^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: NOT hydraulic conductivity; typical 1e-16–1e-9 m^2. Highest-sensitivity flow parameter.
+  source_kind: dataset_lookup
+- name: van Genuchten alpha
+  aliases: []
+  label: van Genuchten alpha
+  unit: 1/Pa (internal; literature commonly 1/cm)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical 1e-6–1e-2 1/Pa.
+  source_kind: dataset_lookup
+- name: van Genuchten n
+  aliases: []
+  label: van Genuchten n
+  unit: dimensionless (>1)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical 1.1–3.0; high n (>2.5) gives stiff retention curves.
+  source_kind: dataset_lookup
+- name: van Genuchten m
+  aliases: []
+  label: van Genuchten m
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Wrapper-supplied n reconciles only under the Mualem rel-perm branch (default).
+  source_kind: derived
+- name: Mualem rel-perm pore-connectivity exponent l
+  aliases: []
+  label: Mualem rel-perm pore-connectivity exponent l
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Defaults to 0.5 when 'van Genuchten l' not supplied.
+  source_kind: default
+- name: Porosity
+  aliases: []
+  label: Porosity
+  unit: dimensionless (0–1)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical 0.01–0.6.
+  source_kind: dataset_lookup
+- name: Residual saturation S_r
+  aliases: []
+  label: Residual saturation S_r
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: S_r = theta_r/theta_s; must be <1.0 (typical 0.05–0.35).
+  source_kind: dataset_lookup
+- name: Specific storage
+  aliases: []
+  label: Specific storage
+  unit: 1/m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical ~1e-5 1/m.
+  source_kind: calibrated
+- name: Longitudinal/transverse dispersivity
+  aliases: []
+  label: Longitudinal/transverse dispersivity
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical 0.1–100 m.
+  source_kind: calibrated
+- name: Sorption distribution coefficient Kd
+  aliases: []
+  label: Sorption distribution coefficient Kd
+  unit: m^3/kg (internal; literature mL/g)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical 0.001–1.0 m^3/kg; high transport sensitivity.
+  source_kind: calibrated
+- name: Gravity vector
+  aliases: []
+  label: Gravity vector
+  unit: m/s^2 (3-vector)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Wrong sign/magnitude inverts the hydrostatic gradient.
+  source_kind: default
+- name: Initial pressure
+  aliases: []
+  label: Initial pressure
+  unit: Pa
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Initial solute concentration
+  aliases: []
+  label: Initial solute concentration
+  unit: mol/L
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Initial temperature
+  aliases: []
+  label: Initial temperature
+  unit: K
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Prescribed pressure / water-table boundary
+  aliases: []
+  label: Prescribed pressure / water-table boundary
+  unit: Pa (internal; input m head)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Head must be converted to pressure (P = P_atm + rho*g*h).
+  source_kind: user_provided
+- name: Recharge rate
+  aliases: []
+  label: Recharge rate
+  unit: mm/yr (converted to kg/m^2/s)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Typical 0–500 mm/yr.
+  source_kind: user_provided
+- name: Flow model selection
+  aliases: []
+  label: Flow model selection
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Transport algorithm selection
+  aliases: []
+  label: Transport algorithm selection
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Chemistry engine selection
+  aliases: []
+  label: Chemistry engine selection
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: WRM
+  aliases: []
+  label: Relative-permeability / WRM model selection
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Execution / timestepping controls
+  aliases: []
+  label: Execution / timestepping controls
+  unit: s (times); dimensionless (factors)
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: Mesh and regions
+  aliases: []
+  label: Mesh and regions
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Exodus labeled_set integer IDs must match XML region definitions or BCs silently default to no-flow.
+  source_kind: user_provided
+- name: pressure
+  aliases: []
+  label: pressure
+  unit: Pa
+  role: output
+  file: HDF5+XDMF visualization ({base}_data.h5/.xmf) and observation time-series (.out)
+  metric: nse
+  rank: 2
+- name: hydraulic_head
+  aliases: []
+  label: hydraulic_head
+  unit: m
+  role: output
+  file: observation time-series (.out)
+  metric: r
+  rank: 1
+- name: saturation_liquid
+  aliases: []
+  label: saturation_liquid
+  unit: dimensionless (0–1)
+  role: output
+  file: HDF5+XDMF visualization
+  metric: nse
+  rank: 3
+- name: darcy_velocity
+  aliases: []
+  label: darcy_velocity
+  unit: m/s
+  role: output
+  file: HDF5+XDMF visualization and observation time-series (.out, volumetric_flux)
+  metric: nse
+  rank: 4
+- name: total_component_concentration
+  aliases: []
+  label: total_component_concentration
+  unit: mol/L
+  role: output
+  file: HDF5+XDMF visualization and observation time-series (.out, aqueous_conc)
+  metric: nse
+  rank: 5
+- name: temperature
+  aliases: []
+  label: temperature
+  unit: K
+  role: output
+  file: HDF5+XDMF visualization and observation time-series (.out)
+  metric: nse
+  rank: 6
+- name: saturation_ice
+  aliases: []
+  label: saturation_ice
+  unit: dimensionless
+  role: output
+  file: HDF5+XDMF visualization
+  metric: nse
+  rank: 7
+decision_handles:
+  UNIT_SYSTEM:
+  - Precipitation / recharge mass flux
+  - Prescribed pressure / water-table boundary
+  FORCING_SOURCE:
+  - Atmospheric temperature
+  - Precipitation / recharge mass flux
+  - radiation, humidity, wind, snow/rain partition
+  PARAMETER_SELECTION:
+  - Gravity vector
+  - Intrinsic permeability k
+  - Longitudinal/transverse dispersivity
+  - Mualem rel-perm pore-connectivity exponent l
+  - Porosity
+  - Residual saturation S_r
+  - Sorption distribution coefficient Kd
+  - Specific storage
+  - van Genuchten alpha
+  - van Genuchten m
+  - van Genuchten n
+  BOUNDARY_CONDITIONS:
+  - Chemistry engine selection
+  - Flow model selection
+  - Initial pressure
+  - Initial solute concentration
+  - Initial temperature
+  - Mesh and regions
+  - Prescribed pressure / water-table boundary
+  - Recharge rate
+  - Transport algorithm selection
+  - WRM
+  TEMPORAL_CONFIG:
+  - Execution / timestepping controls
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s2_soil_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_002
+  stage: s1_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_003
+  stage: s2_soil_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_004
+  stage: s2_soil_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_005
+  stage: s3_mesh_generation
+  failure_domain: mesh_region
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_006
+  stage: s4_xml_input_assembly
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_007
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: ''
+  severity: degraded
+- id: dt_008
+  stage: s4_xml_input_assembly
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_009
+  stage: s3_mesh_generation
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: dimension mismatch
+  severity: fatal
+- id: dt_010
+  stage: s3_mesh_generation
+  failure_domain: path_resolution
+  root_cause: IO_FORMAT
+  regex: Cannot open|file not found|No such file
+  severity: fatal
+- id: dt_011
+  stage: s1_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_012
+  stage: s2_soil_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_013
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: NaN
+  severity: fatal
+- id: dt_014
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: Nonlinear solver FAILED|cutting timestep
+  severity: degraded
+- id: dt_015
+  stage: s2_soil_parameterization
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: negative saturation|NaN
+  severity: silent
+- id: dt_016
+  stage: s4_xml_input_assembly
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Required.*not found|Missing required
+  severity: fatal
+- id: dt_017
+  stage: s4_xml_input_assembly
+  failure_domain: silent_error
+  root_cause: PARAMETER
+  regex: ''
+  severity: silent
+- id: dt_018
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: cutting timestep|dt = 1e-
+  severity: degraded
+calibration:
+  params:
+  - Specific storage
+  - Longitudinal/transverse dispersivity
+  - Sorption distribution coefficient Kd
+  targets:
+  - hydraulic_head
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

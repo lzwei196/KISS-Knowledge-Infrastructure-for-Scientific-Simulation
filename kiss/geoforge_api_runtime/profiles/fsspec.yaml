@@ -1,0 +1,160 @@
+schema: kimem-profile-0.1
+model: fsspec
+ki_dir: <server-root>
+stages:
+- s1_filesystem_construction
+- s2_inspect_path
+- s3_read_write
+- s5_transfer_and_cache
+- s6_mapper_and_archive
+- s8_validation_protocol
+operators:
+- path: tools/archive_view.py
+  stage: null
+  function: other
+- path: tools/cached_view.py
+  stage: null
+  function: other
+- path: tools/inspect_path.py
+  stage: null
+  function: other
+- path: tools/kv_mapper.py
+  stage: null
+  function: other
+- path: tools/list_protocols.py
+  stage: null
+  function: output_processing
+- path: tools/make_filesystem.py
+  stage: null
+  function: other
+- path: tools/open_compressed.py
+  stage: null
+  function: other
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/read_bytes.py
+  stage: null
+  function: other
+- path: tools/run_model.py
+  stage: null
+  function: output_processing
+- path: tools/transfer.py
+  stage: null
+  function: other
+- path: tools/write_bytes.py
+  stage: null
+  function: other
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: import_error
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: missing_sister_package
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: unknown_protocol
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: cache_type_typo
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: cache_type_all_oom
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: openfile_no_context
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: write_to_readonly_backend
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gzip_roundtrip_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: cached_metadata_corruption
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: memory_fs_cross_contamination
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: zip_write_mode_locked
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: chained_url_order
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: glob_unbounded
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: pytest_missing_aiohttp
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: instance_cache_credential_leak
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: file_protocol_no_auto_mkdir
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

@@ -1,0 +1,235 @@
+schema: kimem-profile-0.1
+model: hydrocraft-xskillscore-verification
+ki_dir: <server-root>
+stages:
+- s0_data_ingestion
+- s1_deterministic
+- s2_probabilistic
+- s3_contingency
+- s4_comparative
+- s5_execution_validation
+operators:
+- path: tools/compare_forecasts.py
+  stage: null
+  function: validation
+- path: tools/compute_contingency.py
+  stage: null
+  function: validation
+- path: tools/compute_deterministic.py
+  stage: null
+  function: validation
+- path: tools/compute_probabilistic.py
+  stage: null
+  function: validation
+- path: tools/load_verification_data.py
+  stage: null
+  function: validation
+- path: tools/multiple_tests.py
+  stage: null
+  function: spatial_processing
+- path: tools/parse_results.py
+  stage: null
+  function: validation
+- path: tools/resample_bootstrap.py
+  stage: null
+  function: validation
+- path: tools/run_verification.py
+  stage: null
+  function: validation
+- path: tools/validate_benchmark.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: dim
+  aliases: []
+  label: dim
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+- name: weights
+  aliases: []
+  label: weights
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+- name: skipna
+  aliases: []
+  label: skipna
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+- name: category_edges
+  aliases: []
+  label: category_edges
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+- name: threshold
+  aliases: []
+  label: threshold
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+- name: member_dim
+  aliases: []
+  label: member_dim
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+decision_handles:
+  PARAMETER_SELECTION:
+  - category_edges
+  - dim
+  - member_dim
+  - skipna
+  - threshold
+  - weights
+dependencies: {}
+failure_patterns:
+- id: t01_import_error
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t02_numpy_too_new
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t03_missing_backend
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: t04_sklearn_missing
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: t05_silent_nan_misalignment
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: t06_dim_not_shared
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t07_corr_empty_dim
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t08_missing_member_dim
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t09_unit_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: t10_mape_is_decimal
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t11_mape_divide_by_zero
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: t12_crps_in_data_units
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t13_brier_needs_binary
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t14_contingency_dichotomous_only
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t15_contingency_edges_not_increasing
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: t16_sign_test_orientation
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: t17_multipletests_no_effect
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: t18_resample_idx_memory
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: t19_keep_attrs_lost
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t20_dataset_vs_dataarray
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: t21_roc_return_results
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'inputs: from the manifest (no dag.yaml inputs)'
+- 'outputs: from the manifest (no dag.yaml outputs; no units)'
+- 'dependencies: no influence edges; stage order only'

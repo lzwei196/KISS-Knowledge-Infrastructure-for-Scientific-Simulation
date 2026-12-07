@@ -1,0 +1,309 @@
+schema: kimem-profile-0.1
+model: NeuralOperator
+ki_dir: <server-root>
+stages:
+- s1_configure_model
+- s2_prepare_dataset
+- s3_train_model
+- s4_predict_and_zero_shot
+- s5_evaluate
+- s6_architectures
+operators:
+- path: tools/checkpoint_utils.py
+  stage: null
+  function: parameter_estimation
+- path: tools/configure_model.py
+  stage: null
+  function: config_generation
+- path: tools/evaluate.py
+  stage: null
+  function: validation
+- path: tools/predict.py
+  stage: null
+  function: config_generation
+- path: tools/prepare_dataset.py
+  stage: null
+  function: validation
+- path: tools/run_model.py
+  stage: null
+  function: validation
+- path: tools/train_model.py
+  stage: null
+  function: parameter_estimation
+- path: tools/zero_shot_resolution.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: x
+  aliases: []
+  label: x
+  unit: problem-defined
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: The discretized input function the operator maps to the solution. When positional_embedding='grid', normalized
+    grid-coordinate channels are appended (assumes unit [0,1]^d domain), implicitly raising lifting_in_channels
+    by n_dim.
+  source_kind: user_provided
+- name: retained Fourier modes per spatial dim
+  aliases: []
+  label: retained Fourier modes per spatial dim
+  unit: count
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Mode truncation controls expressivity vs high-frequency noise; runtime-mutable for incremental/mode-growth
+    training.
+  source_kind: user_provided
+- name: latent function width
+  aliases: []
+  label: latent function width
+  unit: count
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: number of Fourier layers
+  aliases: []
+  label: number of Fourier layers
+  unit: count
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: block/lifting/projection activation
+  aliases: []
+  label: block/lifting/projection activation
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default GELU activation applied in the spatial domain (post-iFFT) across FNO blocks, lifting, and projection.
+  source_kind: default
+- name: in_channels / out_channels
+  aliases: []
+  label: in_channels / out_channels
+  unit: count
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: spectral convolution weights R
+  aliases: []
+  label: spectral convolution weights R
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: The learnable operator kernel, fitted during training; optionally low-rank (Tucker/CP/TT) factorized for
+    TFNO.
+  source_kind: calibrated
+- name: loss/objective selection
+  aliases: []
+  label: loss/objective selection
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Same relative Lp/H1 objective is used as both training loss and reported test metric.
+  source_kind: user_provided
+- name: grid coordinates on/off
+  aliases: []
+  label: grid coordinates on/off
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: '''grid'' assumes unit [0,1]^d domain; toggling after construction breaks the lifting layer width.'
+  source_kind: user_provided
+- name: non-periodic domain handling
+  aliases: []
+  label: non-periodic domain handling
+  unit: fraction
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: encode/decode
+  aliases: []
+  label: encode/decode
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Model output must be decoded before loss/metric; a mismatched or un-applied decode silently corrupts reported
+    errors.
+  source_kind: user_provided
+- name: fno_block_precision
+  aliases: []
+  label: fno_block_precision
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: '''mixed''/''half'' dispatches complex32 einsum path, changing numerical behavior; may apply a tanh stabilizer.'
+  source_kind: default
+- name: x
+  aliases: []
+  label: x
+  unit: problem-defined (physical units of the target field)
+  role: output
+  file: model forward output tensor (batch, out_channels, *spatial); state persisted via BaseModel.save_checkpoint
+  metric: null
+  rank: 1
+- name: uncertainty estimate
+  aliases: []
+  label: uncertainty estimate
+  unit: problem-defined (quantile band on the target field)
+  role: output
+  file: model forward output (UQNO variant)
+  metric: null
+  rank: 2
+decision_handles:
+  UNIT_SYSTEM:
+  - grid coordinates on/off
+  - x
+  FORCING_SOURCE:
+  - x
+  PARAMETER_SELECTION:
+  - block/lifting/projection activation
+  - in_channels / out_channels
+  - latent function width
+  - number of Fourier layers
+  - retained Fourier modes per spatial dim
+  - spectral convolution weights R
+  BOUNDARY_CONDITIONS:
+  - encode/decode
+  - fno_block_precision
+  - loss/objective selection
+  SPATIAL_DOMAIN:
+  - grid coordinates on/off
+  - non-periodic domain handling
+dependencies:
+  PDE: []
+failure_patterns:
+- id: NO-001
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: NO-002
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: NO-003
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: NO-004
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: NO-005
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: NO-006
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: NO-007
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: NO-008
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: NO-009
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: NO-010
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: NO-011
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: NO-012
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: NO-013
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: NO-014
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: NO-015
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: NO-016
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: NO-017
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: NO-018
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+calibration:
+  params:
+  - spectral convolution weights R
+  targets:
+  - x
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

@@ -1,0 +1,88 @@
+schema: kimem-profile-0.1
+model: cdsapi
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/_cdsapi_common.py
+  stage: null
+  function: forcing_prep
+- path: tools/async_retrieve.py
+  stage: null
+  function: forcing_prep
+- path: tools/batch_retrieve.py
+  stage: null
+  function: forcing_prep
+- path: tools/build_request.py
+  stage: null
+  function: forcing_prep
+- path: tools/cancel_result.py
+  stage: null
+  function: output_processing
+- path: tools/check_status.py
+  stage: null
+  function: output_processing
+- path: tools/configure_credentials.py
+  stage: null
+  function: forcing_prep
+- path: tools/inspect_result.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_output.py
+  stage: null
+  function: forcing_prep
+- path: tools/remote_download.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_retrieve.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_service.py
+  stage: null
+  function: output_processing
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: cdsapi_credentials_missing
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: cdsapi_request_required_key_missing
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: cdsapi_date_components_are_integers
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: cdsapi_area_order_reversed
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: cdsapi_download_format_unknown_or_empty
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: false
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

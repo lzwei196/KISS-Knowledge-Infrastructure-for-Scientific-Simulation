@@ -1,0 +1,61 @@
+schema: kimem-profile-0.1
+model: PERSIANN-CDR
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/persiann_cdr_processor.py
+  stage: null
+  function: forcing_prep
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: persiann_cdr_local_tls_proxy_trap
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: high
+- id: persiann_cdr_filename_creation_date_confusion
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: high
+- id: persiann_cdr_descending_latitude_axis
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: medium
+- id: persiann_cdr_lon_convention_0_360
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: medium
+- id: persiann_cdr_one_file_per_day_not_year
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: medium
+- id: persiann_cdr_coverage_band_60S_60N_only
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: medium
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

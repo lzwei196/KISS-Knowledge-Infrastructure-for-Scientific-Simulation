@@ -1,0 +1,609 @@
+schema: kimem-profile-0.1
+model: RZWQM2
+ki_dir: <server-root>
+stages:
+- s0_management_data
+- s1_site_config
+- s2_met_prep
+- s3_brk_generation
+- s4_soil_setup
+- s5_node_discretization
+- s6_initial_conditions
+- s7_scenario_assembly
+- s8_execution
+- s9_result_parsing
+operators:
+- path: tools/s0_global_data/crop_selector.py
+  stage: s0_management_data
+  function: parameter_estimation
+- path: tools/s0_global_data/elevation_source_adapter.py
+  stage: s0_management_data
+  function: spatial_processing
+- path: tools/s0_global_data/forcing_source_adapter.py
+  stage: s0_management_data
+  function: forcing_prep
+- path: tools/s0_global_data/hwsd_soil_adapter.py
+  stage: s0_management_data
+  function: parameter_estimation
+- path: tools/s0_global_data/site_csv_validator.py
+  stage: s0_management_data
+  function: forcing_prep
+- path: tools/s0_global_data/soil_source_adapter.py
+  stage: s0_management_data
+  function: parameter_estimation
+- path: tools/s0_management_data/crop_area_lookup.py
+  stage: s0_management_data
+  function: parameter_estimation
+- path: tools/s0_management_data/crop_calendar_lookup.py
+  stage: s0_management_data
+  function: spatial_processing
+- path: tools/s0_management_data/crop_name_harmonizer.py
+  stage: s0_management_data
+  function: spatial_processing
+- path: tools/s0_management_data/fertilizer_rate_lookup.py
+  stage: s0_management_data
+  function: parameter_estimation
+- path: tools/s0_management_data/irrigation_type_lookup.py
+  stage: s0_management_data
+  function: output_processing
+- path: tools/s10_calibration/modify_soil_params.py
+  stage: s10_calibration
+  function: parameter_estimation
+- path: tools/s10_calibration/parse_rzwqm2_output.py
+  stage: s10_calibration
+  function: output_processing
+- path: tools/s10_calibration/rzwqm2_calibrate.py
+  stage: s10_calibration
+  function: validation
+- path: tools/s10_mass_generation/mass_project_generator.py
+  stage: s10_mass_generation
+  function: parameter_estimation
+- path: tools/s1_site_config/write_site_properties.py
+  stage: s1_site_config
+  function: spatial_processing
+- path: tools/s2_met_prep/generate_met_file.py
+  stage: s2_met_prep
+  function: forcing_prep
+- path: tools/s2_met_prep/met_quality_check.py
+  stage: s2_met_prep
+  function: forcing_prep
+- path: tools/s2_met_prep/power_cache_to_rzwqm2.py
+  stage: s2_met_prep
+  function: unit_conversion
+- path: tools/s3_brk_generation/create_breakpoint_file.py
+  stage: s3_brk_generation
+  function: forcing_prep
+- path: tools/s4_soil_setup/pedotransfer_hydraulic.py
+  stage: s4_soil_setup
+  function: parameter_estimation
+- path: tools/s4_soil_setup/soil_texture_classification.py
+  stage: s4_soil_setup
+  function: output_processing
+- path: tools/s4_soil_setup/write_soil_properties.py
+  stage: s4_soil_setup
+  function: parameter_estimation
+- path: tools/s5_node_discretization/generate_nodes.py
+  stage: s5_node_discretization
+  function: spatial_processing
+- path: tools/s6_initial_conditions/write_initial_conditions.py
+  stage: s6_initial_conditions
+  function: forcing_prep
+- path: tools/s6_management_write/write_management_events.py
+  stage: s6_initial_conditions
+  function: spatial_processing
+- path: tools/s7_scenario_assembly/initialize_scenario.py
+  stage: s7_scenario_assembly
+  function: forcing_prep
+- path: tools/s7_scenario_assembly/update_crop_selection.py
+  stage: s7_scenario_assembly
+  function: validation
+- path: tools/s7_scenario_assembly/update_cultivar.py
+  stage: s7_scenario_assembly
+  function: parameter_estimation
+- path: tools/s7_scenario_assembly/update_ipnames_paths.py
+  stage: s7_scenario_assembly
+  function: forcing_prep
+- path: tools/s7_scenario_assembly/update_rzx_paths.py
+  stage: s7_scenario_assembly
+  function: output_processing
+- path: tools/s8_execution/run_rzwqm2.py
+  stage: s8_execution
+  function: output_processing
+- path: tools/s9_result_parsing/parse_ana_output.py
+  stage: s9_result_parsing
+  function: output_processing
+- path: tools/s9_result_parsing/parse_layer_output.py
+  stage: s9_result_parsing
+  function: output_processing
+tracked_vars:
+- name: PAR
+  aliases: []
+  label: daily meteorology
+  unit: Tmin/Tmax degC; wind km/day; SRAD MJ/m^2/day; RH %; rainfall mm; E-pan cm/day; PAR mol quanta/m^2/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: 'No missing-value handler: every day must carry a complete numeric row. Setting E-pan and PAR columns to
+    0 triggers the model''s internal Penman-Monteith/Shuttleworth-Wallace ET estimation; supplying non-zero values
+    overrides it. Wind is a daily run (km/day), solar radiation is MJ/m^2/day. When the PA'
+  source_kind: forcing
+- name: sub-daily
+  aliases: []
+  label: sub-daily
+  unit: inches (precipitation depth per breakpoint)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives the sub-daily infiltration intensity that the Green-Ampt/macropore routine consumes. The binary expects
+    breakpoint precipitation in INCHES (not mm); mm supplied without /25.4 inflates infiltration ~25x.
+  source_kind: forcing
+- name: ambient CO2 concentration
+  aliases: []
+  label: ambient CO2 concentration
+  unit: ppm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Atmospheric driver to the crop assimilation routines; specified as a site property rather than a per-day
+    column.
+  source_kind: forcing
+- name: latitude, longitude, elevation, slope, aspect, area
+  aliases: []
+  label: latitude, longitude, elevation, slope, aspect, area
+  unit: lat/lon RADIANS; elevation m; slope fraction 0-1; aspect deg from north; area m^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Latitude and longitude MUST be in radians; |lat|>pi/2 indicates a degrees error that silently corrupts solar
+    geometry and PET.
+  source_kind: user_provided
+- name: bulk density, particle density, sand/silt/clay, porosity
+  aliases: []
+  label: bulk density, particle density, sand/silt/clay, porosity
+  unit: g/cm^3; %; fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: bubbling pressure, pore-size index lambda, Ksat, residual/saturated water content, field-capacity points,
+    lateral Ksat
+  aliases: []
+  label: bubbling pressure, pore-size index lambda, Ksat, residual/saturated water content, field-capacity points,
+    lateral Ksat
+  unit: bubbling pressure cm H2O; Ksat cm/hr; water contents cm^3/cm^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Dominant water-flux controls; sensitivity order Ksat > effective porosity (ws-wr) > macroporosity > bubbling
+    pressure > pore-size index.
+  source_kind: calibrated
+- name: total macroporosity, radius, width, crack/aggregate geometry, dead-end fraction, microporosity by texture
+  aliases: []
+  label: total macroporosity, radius, width, crack/aggregate geometry, dead-end fraction, microporosity by texture
+  unit: fraction; cm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: method flag, thermal conductivity
+  aliases: []
+  label: method flag, thermal conductivity
+  unit: dimensionless flag; W/m/K
+  role: input
+  group: parameters
+  decision_category: PHYSICS_OPTIONS
+  source_kind: calibrated
+- name: DSSAT
+  aliases: []
+  label: DSSAT cultivar / ecotype / species coefficients
+  unit: crop-specific genetic coefficients
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Cultivar coefficients are fixed-width and crop-specific (maize, wheat, soybean differ in parameter count);
+    they parameterize the embedded DSSAT crop modules.
+  source_kind: dataset_lookup
+- name: Freundlich adsorption constant, dissociation/pKa, degradation rates
+  aliases: []
+  label: Freundlich adsorption constant, dissociation/pKa, degradation rates
+  unit: adsorption constant, rate constants, pH, cmol/kg
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: initial soil water tension/content and soil temperature per horizon
+  aliases: []
+  label: initial soil water tension/content and soil temperature per horizon
+  unit: cm tension or cm^3/cm^3; degC
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: A 1-3 year warm-up is recommended to equilibrate the profile before the analysis period.
+  source_kind: user_provided
+- name: NO3
+  aliases:
+  - NH4
+  label: initial nitrogen pools
+  unit: ug/g or kg/ha
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: CEC
+  aliases: []
+  label: initial soil chemistry
+  unit: pH; cmol/kg; %
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial surface residue / organic-matter pool state
+  aliases: []
+  label: initial surface residue / organic-matter pool state
+  unit: kg/ha
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial snow water / depth state
+  aliases: []
+  label: initial snow water / depth state
+  unit: cm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: start/end dates
+  aliases: []
+  label: start/end dates
+  unit: DD MM YYYY DD MM YYYY
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Dates must fall within the .met record range.
+  source_kind: user_provided
+- name: 1=free drainage, 2=water table, 3=constant flux/lysimeter
+  aliases: []
+  label: 1=free drainage, 2=water table, 3=constant flux/lysimeter
+  unit: integer switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Tile drainage requires the constant-flux option (BC=3) together with perched-water-table and lateral-Ksat
+    settings; otherwise drainage is zero.
+  source_kind: user_provided
+- name: drain flag, drain depth/spacing geometry, lateral Ksat threshold
+  aliases: []
+  label: drain flag, drain depth/spacing geometry, lateral Ksat threshold
+  unit: geometry in cm; lateral Ksat cm/hr
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: planting date/density/row spacing, fertilizer N/P rate and timing, manure, tillage, irrigation mode, residue,
+    harvest
+  aliases: []
+  label: planting date/density/row spacing, fertilizer N/P rate and timing, manure, tillage, irrigation mode, residue,
+    harvest
+  unit: dates; kg/ha; counts
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Fertilizer timing uses event codes (e.g., 1=preplant, 3=postemergence); irrigation is set as irrigated vs
+    rainfed mode.
+  source_kind: user_provided
+- name: crop / cultivar selection and planting plant-reference
+  aliases: []
+  label: crop / cultivar selection and planting plant-reference
+  unit: crop id + cultivar id
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects which embedded DSSAT crop module (CERES maize/wheat, CROPGRO soybean, etc.) runs; an incomplete/empty
+    cultivar id makes DSSAT fall back to its first .CUL entry.
+  source_kind: user_provided
+- name: soil_water_storage
+  aliases: []
+  label: soil_water_storage
+  unit: cm (profile) or cm^3/cm^3 (volumetric by layer)
+  role: output
+  file: .ana (profile total); Layer.plt (depth-resolved by node)
+  metric: r
+  rank: 3
+- name: tile_drainage
+  aliases: []
+  label: tile_drainage
+  unit: cm (.ana column; multiply by 10 for mm)
+  role: output
+  file: .ana (column index 10)
+  metric: nse
+  rank: 4
+- name: evapotranspiration
+  aliases: []
+  label: evapotranspiration
+  unit: mm/day (or cm)
+  role: output
+  file: .ana
+  metric: nse
+  rank: 2
+- name: no3_leaching
+  aliases: []
+  label: no3_leaching
+  unit: kg N/ha
+  role: output
+  file: .ana
+  metric: pbias
+  rank: 5
+- name: soil_nitrate
+  aliases: []
+  label: soil_nitrate
+  unit: kg N/ha (or ug/g by layer)
+  role: output
+  file: .ana (profile); Layer.plt (depth-resolved N species)
+  metric: pbias
+  rank: 6
+- name: crop_yield
+  aliases: []
+  label: crop_yield
+  unit: kg/ha
+  role: output
+  file: .ana (grain yield column); MANAGE.OUT; PLANTSUM.OUT (may be missing)
+  metric: pbias
+  rank: 1
+- name: soil_temperature
+  aliases: []
+  label: soil_temperature
+  unit: degC
+  role: output
+  file: .ana (column 4); Layer.plt (depth-resolved)
+  metric: nse
+  rank: 7
+- name: snow_depth
+  aliases: []
+  label: snow_depth
+  unit: cm
+  role: output
+  file: .ana (column index 91)
+  metric: nse
+  rank: 8
+- name: pesticide_loss
+  aliases: []
+  label: pesticide_loss
+  unit: mass and concentration units (runoff and leachate)
+  role: output
+  file: .ana / chemistry output files
+  metric: nse
+  rank: 9
+decision_handles:
+  UNIT_SYSTEM:
+  - PAR
+  - latitude, longitude, elevation, slope, aspect, area
+  FORCING_SOURCE:
+  - PAR
+  - ambient CO2 concentration
+  - sub-daily
+  PARAMETER_SELECTION:
+  - DSSAT
+  - Freundlich adsorption constant, dissociation/pKa, degradation rates
+  - bubbling pressure, pore-size index lambda, Ksat, residual/saturated water content, field-capacity points, lateral
+    Ksat
+  - bulk density, particle density, sand/silt/clay, porosity
+  - latitude, longitude, elevation, slope, aspect, area
+  - total macroporosity, radius, width, crack/aggregate geometry, dead-end fraction, microporosity by texture
+  PHYSICS_OPTIONS:
+  - method flag, thermal conductivity
+  BOUNDARY_CONDITIONS:
+  - 1=free drainage, 2=water table, 3=constant flux/lysimeter
+  - CEC
+  - NH4
+  - NO3
+  - crop / cultivar selection and planting plant-reference
+  - drain flag, drain depth/spacing geometry, lateral Ksat threshold
+  - initial snow water / depth state
+  - initial soil water tension/content and soil temperature per horizon
+  - initial surface residue / organic-matter pool state
+  TEMPORAL_CONFIG:
+  - planting date/density/row spacing, fertilizer N/P rate and timing, manure, tillage, irrigation mode, residue,
+    harvest
+  - start/end dates
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s7_scenario_assembly
+  failure_domain: path_resolution
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s8_execution
+  failure_domain: path_resolution
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s2_met_prep
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_004
+  stage: s3_brk_generation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_005
+  stage: s4_soil_setup
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_006
+  stage: s8_execution
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_007
+  stage: s8_execution
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_008
+  stage: s4_soil_setup
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s1_site_config
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s9_result_parsing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s5_node_discretization
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_012
+  stage: s8_execution
+  failure_domain: environment
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_013
+  stage: s7_scenario_assembly
+  failure_domain: path_resolution
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_014
+  stage: s2_met_prep
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_021
+  stage: s7_scenario_assembly
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_022
+  stage: s7_scenario_assembly
+  failure_domain: path_resolution
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_023
+  stage: s7_scenario_assembly
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_024
+  stage: s7_scenario_assembly
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_025
+  stage: s7_scenario_assembly
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_026
+  stage: s7_scenario_assembly
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_027
+  stage: s7_scenario_assembly
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_028
+  stage: s10_calibration
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_029
+  stage: s9_result_parsing
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_030
+  stage: s7_scenario_assembly
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: null
+  severity: fatal
+- id: dt_031
+  stage: s4_soil_setup
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: null
+  severity: degraded
+- id: dt_032
+  stage: s7_scenario_assembly
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: dt_033
+  stage: s7_scenario_assembly
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: critical
+- id: dt_034
+  stage: s7_scenario_assembly
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: minor
+- id: dt_035
+  stage: s9_result_parsing
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: info
+calibration:
+  params:
+  - bulk density, particle density, sand/silt/clay, porosity
+  - bubbling pressure, pore-size index lambda, Ksat, residual/saturated water content, field-capacity points, lateral
+    Ksat
+  - total macroporosity, radius, width, crack/aggregate geometry, dead-end fraction, microporosity by texture
+  - method flag, thermal conductivity
+  - Freundlich adsorption constant, dissociation/pKa, degradation rates
+  targets:
+  - crop_yield
+  case_id: null
+  dup_tol: 0.01
+open_choices:
+- DSSAT
+- crop / cultivar selection and planting plant-reference
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

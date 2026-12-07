@@ -1,0 +1,279 @@
+schema: kimem-profile-0.1
+model: hydrocraft-owslib-ogc-client
+ki_dir: <server-root>
+stages:
+- s0_service_connection
+- s1_capabilities_parsing
+- s2_content_interrogation
+- s3_metadata_records
+- s4_request_construction
+- s5_execution_and_output
+- s6_validation
+operators:
+- path: tools/build_fes_filter.py
+  stage: null
+  function: other
+- path: tools/build_wps_request.py
+  stage: null
+  function: forcing_prep
+- path: tools/make_validation_figure.py
+  stage: null
+  function: output_processing
+- path: tools/owslib_common.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_csw.py
+  stage: null
+  function: output_processing
+- path: tools/parse_metadata.py
+  stage: null
+  function: spatial_processing
+- path: tools/parse_owscontext.py
+  stage: null
+  function: other
+- path: tools/parse_service_output.py
+  stage: null
+  function: output_processing
+- path: tools/parse_sos.py
+  stage: null
+  function: output_processing
+- path: tools/parse_waterml.py
+  stage: null
+  function: unit_conversion
+- path: tools/parse_wcs.py
+  stage: null
+  function: spatial_processing
+- path: tools/parse_wfs.py
+  stage: null
+  function: config_generation
+- path: tools/parse_wms.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_wmts.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_wps.py
+  stage: null
+  function: config_generation
+- path: tools/run_doctests.py
+  stage: null
+  function: output_processing
+- path: tools/run_owslib.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: GetCapabilities XML
+  aliases: []
+  label: GetCapabilities XML
+  unit: null
+  role: input
+  group: documents
+  decision_category: PARAMETER_SELECTION
+  trap: version= attribute MUST match the OWSLib version= argument
+- name: Metadata record
+  aliases: []
+  label: Metadata record
+  unit: null
+  role: input
+  group: documents
+  decision_category: PARAMETER_SELECTION
+- name: WaterML observation document
+  aliases: []
+  label: WaterML observation document
+  unit: null
+  role: input
+  group: documents
+  decision_category: PARAMETER_SELECTION
+  trap: measurement values are STRINGS; no-data sentinel '-9999'
+- name: SOS
+  aliases:
+  - SWE
+  label: SensorML / SOS / SWE Common
+  unit: null
+  role: input
+  group: documents
+  decision_category: PARAMETER_SELECTION
+- name: OWS
+  aliases: []
+  label: OWS Context
+  unit: null
+  role: input
+  group: documents
+  decision_category: PARAMETER_SELECTION
+- name: service type
+  aliases: []
+  label: service type
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+- name: OGC
+  aliases: []
+  label: OGC version
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: per-service; must match the document
+- name: request parameters
+  aliases: []
+  label: request parameters
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: layer/feature/coverage/process id, bbox, CRS, filter conditions
+decision_handles:
+  PARAMETER_SELECTION:
+  - GetCapabilities XML
+  - Metadata record
+  - OGC
+  - OWS
+  - SOS
+  - SWE
+  - WaterML observation document
+  - request parameters
+  - service type
+dependencies: {}
+failure_patterns:
+- id: T01_version_mismatch
+  stage: s1_capabilities
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: T02_axis_order_lat_lon
+  stage: s2_content
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: T03_wmts_tilematrixsets_deprecated
+  stage: s1_capabilities
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+- id: T04_encoding_decode_error
+  stage: s1_capabilities
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: T05_network_unreachable
+  stage: s0_connection
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: T06_exception_report_parsed_as_caps
+  stage: s1_capabilities
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: T07_wps_wrong_process_id
+  stage: s3_request
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: T08_fes_binary_op_too_few_operands
+  stage: s3_request
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: T09_fes_propertyislike_default_wildcard
+  stage: s3_request
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: T10_fes_namespace_prefix_drift
+  stage: s3_request
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: T11_waterml_values_are_strings
+  stage: s4_output
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: T12_waterml_version_mismatch
+  stage: s4_output
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: T13_iso_identification_list_index
+  stage: s3_metadata
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: T14_fgdc_theme_is_dict_not_object
+  stage: s3_metadata
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: T15_owslib_import_fails
+  stage: s0_environment
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: T16_stray_stdout_corrupts_json
+  stage: s4_output
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: null
+  severity: degraded
+- id: T17_pyproj_optional_warning
+  stage: s0_environment
+  failure_domain: dependency_mismatch
+  root_cause: SPATIAL
+  regex: null
+  severity: silent
+- id: T18_csw_outputschema_record_type
+  stage: s3_metadata
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: T19_wps_async_response_no_outputs
+  stage: s4_output
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: T20_wms_layer_name_none
+  stage: s2_content
+  failure_domain: silent_error
+  root_cause: PARAMETER
+  regex: null
+  severity: degraded
+- id: T21_etree_lxml_vs_stdlib
+  stage: s3_request
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'inputs: from the manifest (no dag.yaml inputs)'
+- 'outputs: from the manifest (no dag.yaml outputs; no units)'
+- 'dependencies: no influence edges; stage order only'

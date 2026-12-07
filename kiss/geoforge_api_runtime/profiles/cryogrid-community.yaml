@@ -1,0 +1,534 @@
+schema: kimem-profile-0.1
+model: cryogrid-community
+ki_dir: <server-root>
+stages:
+- s1_configuration_preflight
+- s4_forcing_units
+- s7_output_and_alt
+operators:
+- path: tools/active_layer.py
+  stage: null
+  function: output_processing
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_cryogrid.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: Tair
+  aliases: []
+  label: Tair
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: MUST be degC, not K; wrong unit yields an all-frozen never-thawing domain
+  source_kind: forcing
+- name: Sin
+  aliases: []
+  label: Sin
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Incoming shortwave; W/m^2 not MJ/m^2/day
+  source_kind: forcing
+- name: Lin
+  aliases: []
+  label: Lin
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Incoming longwave
+  source_kind: forcing
+- name: wind
+  aliases: []
+  label: wind
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Wind speed at measurement height; drives Monin-Obukhov turbulent fluxes
+  source_kind: forcing
+- name: q
+  aliases: []
+  label: q
+  unit: kg/kg
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Specific humidity; alternatively RH+pressure converted via generateForcingAbsoluteHumidity
+  source_kind: forcing
+- name: rainfall
+  aliases: []
+  label: rainfall
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Liquid precip; mm/day not kg/m^2/s
+  source_kind: forcing
+- name: snowfall
+  aliases: []
+  label: snowfall
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Solid precip; drives snow accumulation
+  source_kind: forcing
+- name: p
+  aliases: []
+  label: p
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Surface pressure; barometric formula used if absent
+  source_kind: forcing
+- name: t_span
+  aliases: []
+  label: t_span
+  unit: MATLAB datenum
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Serial date (datenum), not unix epoch; simulation window must fall inside this range
+  source_kind: forcing
+- name: albedo
+  aliases: []
+  label: albedo
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Snow-free surface albedo, default 0.2
+  source_kind: calibrated
+- name: epsilon
+  aliases: []
+  label: epsilon
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Surface emissivity, default 0.97
+  source_kind: calibrated
+- name: z0
+  aliases: []
+  label: z0
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Roughness length, default 0.001
+  source_kind: calibrated
+- name: Qgeo
+  aliases: []
+  label: Qgeo
+  unit: W/m^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Geothermal lower-boundary heat flux, default 0.05; W/m^2 not mW/m^2
+  source_kind: calibrated
+- name: kh_bedrock
+  aliases: []
+  label: kh_bedrock
+  unit: W/m/K
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Bedrock/mineral thermal conductivity, default 3.0; aliased to k_m in loadConstants
+  source_kind: calibrated
+- name: max_albedo
+  aliases: []
+  label: max_albedo
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Fresh-snow albedo, default 0.85
+  source_kind: calibrated
+- name: min_albedo
+  aliases: []
+  label: min_albedo
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Aged-snow albedo, default 0.5
+  source_kind: calibrated
+- name: rho_snow
+  aliases: []
+  label: rho_snow
+  unit: kg/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Snow density, default 200
+  source_kind: calibrated
+- name: extinction
+  aliases: []
+  label: extinction
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Light extinction coefficient in snow, default 25
+  source_kind: calibrated
+- name: soil_layer_properties
+  aliases: []
+  label: soil_layer_properties
+  unit: mixed (m, m3/m3)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Stratigraphy; mineral+organic+water fractions must be <=1 per cell
+  source_kind: dataset_lookup
+- name: subsurfaceGrid
+  aliases: []
+  label: subsurfaceGrid
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Monotonic; top cell ideally 0.01-0.02 m; too-thin top cells violate the heat-conduction CFL
+  source_kind: user_provided
+- name: minTimestep
+  aliases: []
+  label: minTimestep
+  unit: s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Adaptive timestep lower bound, default 0.1
+  source_kind: default
+- name: maxTimestep
+  aliases: []
+  label: maxTimestep
+  unit: s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Adaptive timestep upper bound, default 300
+  source_kind: default
+- name: targetDeltaE
+  aliases: []
+  label: targetDeltaE
+  unit: J/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Per-cell energy budget per step (~0.025 K of water), default 1e5; J/m^3 not J/m^2
+  source_kind: default
+- name: Tinitial
+  aliases: []
+  label: Tinitial
+  unit: depth m / T degC
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial T profile MUST include a permafrost layer / 0 degC isotherm; depth in m not cm; realistic ALT needs
+    multi-year spinup
+  source_kind: user_provided
+- name: initial_soil_water_ice
+  aliases: []
+  label: initial_soil_water_ice
+  unit: m3/m3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Total water+ice content per layer at start
+  source_kind: user_provided
+- name: upper_boundary_SEB
+  aliases: []
+  label: upper_boundary_SEB
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Upper BC is the computed surface energy balance, not a prescribed surface temperature in this run path
+  source_kind: user_provided
+- name: lower_boundary_geothermal
+  aliases: []
+  label: lower_boundary_geothermal
+  unit: W/m^2
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Constant geothermal heat flux as the column's lower BC
+  source_kind: user_provided
+- name: starttime/endtime
+  aliases: []
+  label: starttime/endtime
+  unit: MATLAB datenum
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Must fall within FORCING.data.t_span or output columns are all-NaN
+  source_kind: user_provided
+- name: outputTimestep
+  aliases: []
+  label: outputTimestep
+  unit: days
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Output averaging cadence, default 0.125 d (3 h); days not hours
+  source_kind: user_provided
+- name: ground_temperature_profile
+  aliases: []
+  label: ground_temperature_profile
+  unit: degC
+  role: output
+  file: OUT.cryoGrid3
+  metric: nse
+  rank: 1
+- name: active_layer_thickness
+  aliases: []
+  label: active_layer_thickness
+  unit: m
+  role: output
+  file: derived from OUT.cryoGrid3
+  metric: pbias
+  rank: 2
+- name: thaw_front_depth
+  aliases: []
+  label: thaw_front_depth
+  unit: m
+  role: output
+  file: derived from OUT.cryoGrid3
+  metric: nse
+  rank: 3
+- name: soil_water_content
+  aliases: []
+  label: soil_water_content
+  unit: m3/m3
+  role: output
+  file: OUT.water
+  metric: r
+  rank: 4
+- name: liquid_water_fraction
+  aliases: []
+  label: liquid_water_fraction
+  unit: m3/m3
+  role: output
+  file: OUT.liquidWater
+  metric: nse
+  rank: 5
+- name: surface_energy_fluxes
+  aliases: []
+  label: surface_energy_fluxes
+  unit: W/m^2
+  role: output
+  file: OUT.SEB
+  metric: nse
+  rank: 6
+- name: snow_state
+  aliases: []
+  label: snow_state
+  unit: m / kg/m^3 / -
+  role: output
+  file: OUT.snow
+  metric: nse
+  rank: 7
+decision_handles:
+  UNIT_SYSTEM:
+  - Tair
+  - q
+  FORCING_SOURCE:
+  - Lin
+  - Sin
+  - Tair
+  - p
+  - q
+  - rainfall
+  - snowfall
+  - t_span
+  - wind
+  PARAMETER_SELECTION:
+  - Qgeo
+  - albedo
+  - epsilon
+  - extinction
+  - kh_bedrock
+  - maxTimestep
+  - max_albedo
+  - minTimestep
+  - min_albedo
+  - rho_snow
+  - soil_layer_properties
+  - subsurfaceGrid
+  - targetDeltaE
+  - z0
+  BOUNDARY_CONDITIONS:
+  - Tinitial
+  - initial_soil_water_ice
+  - lower_boundary_geothermal
+  - outputTimestep
+  - upper_boundary_SEB
+  TEMPORAL_CONFIG:
+  - starttime/endtime
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s1_configuration
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s6_execution
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s1_configuration
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_004
+  stage: s4_met_forcing
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_005
+  stage: s4_met_forcing
+  failure_domain: configuration
+  root_cause: INITIALIZATION
+  regex: null
+  severity: fatal
+- id: dt_006
+  stage: s4_met_forcing
+  failure_domain: configuration
+  root_cause: INITIALIZATION
+  regex: null
+  severity: fatal
+- id: dt_007
+  stage: s4_met_forcing
+  failure_domain: configuration
+  root_cause: NUMERICAL
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s4_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s4_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s4_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s4_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s4_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s5_initial_temperature_profile
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s2_domain_grid
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_015
+  stage: s6_execution
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: degraded
+- id: dt_016
+  stage: s2_domain_grid
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: s7_output_parsing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: s7_output_parsing
+  failure_domain: dependency
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_019
+  stage: s7_output_parsing
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_020
+  stage: s8_verification
+  failure_domain: validation
+  root_cause: PARAMETER
+  regex: null
+  severity: silent
+- id: dt_021
+  stage: s6_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: null
+  severity: fatal
+- id: dt_022
+  stage: s6_execution
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: null
+  severity: warning
+calibration:
+  params:
+  - albedo
+  - epsilon
+  - z0
+  - Qgeo
+  - kh_bedrock
+  - max_albedo
+  - min_albedo
+  - rho_snow
+  - extinction
+  targets:
+  - ground_temperature_profile
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

@@ -1,0 +1,196 @@
+schema: kimem-profile-0.1
+model: pyDOE
+ki_dir: <server-root>
+stages:
+- s1_design_selection
+- s2_factorial_rsm
+- s3_space_filling
+- s4_optimal_taguchi
+- s5_sensitivity_sparse
+- s8_output_parsing
+operators:
+- path: tools/_doekit.py
+  stage: null
+  function: forcing_prep
+- path: tools/factorial_designs.py
+  stage: null
+  function: config_generation
+- path: tools/low_discrepancy_sequences.py
+  stage: null
+  function: spatial_processing
+- path: tools/optimal_designs.py
+  stage: null
+  function: validation
+- path: tools/parse_design.py
+  stage: null
+  function: output_processing
+- path: tools/response_surface_designs.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_design.py
+  stage: null
+  function: parameter_estimation
+- path: tools/scale_design.py
+  stage: null
+  function: unit_conversion
+- path: tools/sensitivity_sampling.py
+  stage: null
+  function: parameter_estimation
+- path: tools/space_filling_designs.py
+  stage: null
+  function: parameter_estimation
+- path: tools/sparse_grid_designs.py
+  stage: null
+  function: parameter_estimation
+- path: tools/taguchi_designs.py
+  stage: null
+  function: parameter_estimation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: TRIPLET-001
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-002
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: TRIPLET-003
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-004
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-005
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-006
+  stage: null
+  failure_domain: null
+  root_cause: CONFIGURATION
+  regex: null
+  severity: null
+- id: TRIPLET-007
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-008
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: TRIPLET-009
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-010
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-011
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-012
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: TRIPLET-013
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-014
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-015
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-016
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: TRIPLET-017
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-018
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-019
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-020
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-021
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: TRIPLET-022
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

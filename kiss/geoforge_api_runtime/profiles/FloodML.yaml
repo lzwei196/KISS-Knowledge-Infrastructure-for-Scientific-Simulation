@@ -1,0 +1,410 @@
+schema: kimem-profile-0.1
+model: FloodML
+ki_dir: <server-root>
+stages:
+- s0_environment_setup
+- s1_data_acquisition
+- s2_training_database
+- s3_training
+- s4_inference
+- s5_validation
+operators:
+- path: tools/apply_compat_patches.py
+  stage: null
+  function: output_processing
+- path: tools/fetch_aux_data.py
+  stage: null
+  function: spatial_processing
+- path: tools/fetch_s2_product.py
+  stage: null
+  function: forcing_prep
+- path: tools/floodml_common.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_flood_map.py
+  stage: null
+  function: output_processing
+- path: tools/prepare_training_db.py
+  stage: null
+  function: spatial_processing
+- path: tools/rasterize_ems_reference.py
+  stage: null
+  function: spatial_processing
+- path: tools/run_inference.py
+  stage: null
+  function: spatial_processing
+- path: tools/train_model.py
+  stage: null
+  function: validation
+- path: tools/validate_flood_map.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: VV
+  aliases: []
+  label: Sentinel-1 C-band SAR backscatter
+  unit: linear sigma0 (dimensionless)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Backscatter >= 1 is truncated to 1.0 during training preparation (not at inference). SAR calibration and
+    orthorectification are prerequisites outside the model's scope.
+  source_kind: forcing
+- name: NIR
+  aliases:
+  - SWIR
+  label: Sentinel-2 L2A surface reflectance
+  unit: L2A digital numbers (int16)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: NDVI and MNDWI are computed internally as int16 scaled by 5000. The +1000 DN BOA offset of processing baseline
+    >= 04.00 is never subtracted, so training and inference must share the same offset convention.
+  source_kind: forcing
+- name: NIR
+  aliases:
+  - SWIR1
+  label: Landsat 8/9 Collection-2 Level-2 surface reflectance
+  unit: digital numbers (rescaled to reflectance as DN * 2.75e-5 - 0.2)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Scored with the Sentinel-2-trained 2-feature model. Cloud is flagged by a single blue-band reflectance >
+    0.2 test.
+  source_kind: forcing
+- name: TerraSAR-X SAR amplitude
+  aliases: []
+  label: TerraSAR-X SAR amplitude
+  unit: amplitude / 2500 (empirical calibration divisor)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: The divisor 2500 is a fixed empirical calibration constant. The Copernicus DEM is mandatory for the TerraSAR-X
+    slope feature; the MERIT DEM path is non-functional for this sensor.
+  source_kind: forcing
+- name: Copernicus GLO-30 or MERIT
+  aliases: []
+  label: Copernicus GLO-30 or MERIT
+  unit: m (elevation)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Terrain slope is derived at runtime and normalised by /90 as the SAR branch's third feature. DEM nodata
+    becomes slope 0.01 at inference (maximally water-plausible flat terrain).
+  source_kind: dataset_lookup
+- name: Pekel et al. 2016
+  aliases: []
+  label: Pekel et al. 2016
+  unit: '% occurrence (0-100)'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Provides the self-supervised training labels and the permanent-water overlay of the report; label quality
+    bounds classifier skill.
+  source_kind: dataset_lookup
+- name: ESA
+  aliases: []
+  label: ESA WorldCover 2021 v200 land-cover classification
+  unit: land-cover class codes
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Only tree cover (10) and built-up (50) classes are used, mapped to the flood-context classes of the OCS
+    product.
+  source_kind: dataset_lookup
+- name: Trained Random Forest classifier
+  aliases: []
+  label: Trained Random Forest classifier
+  unit: serialized classifier (dimensionless)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'One model per sensor family; the feature contract must match exactly: SAR = [VV, VH, slope/90] (3 features),
+    optical = [NDVI, MNDWI] (2 features, both /5000), TerraSAR-X = [amplitude/2500, slope] (2 features). Trained
+    models are not shipped; one must be trained before inference. For Sentinel-1 the m'
+  source_kind: calibrated
+- name: n_estimators = 100, holdout test_size = 0.33
+  aliases: []
+  label: n_estimators = 100, holdout test_size = 0.33
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: The only classifier hyperparameters; hard-coded. The holdout split and non-water sampling are unseeded,
+    so training is non-reproducible run to run.
+  source_kind: default
+- name: water > 90%, non-water == 0, 255 = nodata
+  aliases: []
+  label: water > 90%, non-water == 0, 255 = nodata
+  unit: '% occurrence'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Assumes occurrence == 0 pixels are dry at acquisition time; building training stacks from a flooded scene
+    violates this with no runtime error.
+  source_kind: default
+- name: Sentinel-1 | Sentinel-2 | Landsat 8 | Landsat 9 | TerraSAR-X
+  aliases: []
+  label: Sentinel-1 | Sentinel-2 | Landsat 8 | Landsat 9 | TerraSAR-X
+  unit: categorical switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Structural switch: selects the feature set (SAR backscatter+slope vs optical indices) and therefore which
+    trained model is compatible.'
+  source_kind: user_provided
+- name: Majority-filter radius
+  aliases: []
+  label: Majority-filter radius
+  unit: pixels (disk radius)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Recommended 2 for SAR, 1 for optical; controls despeckling and compactness of the flood mask. Must be supplied:
+    the inference chain fails after the full prediction loop if omitted.'
+  source_kind: user_provided
+- name: flood_water_extent_mask
+  aliases: []
+  label: flood_water_extent_mask
+  unit: class codes (0 ground, 1 water/flood, 6 cloud, 7 cloud shadow, 255 nodata)
+  role: output
+  file: FM_<tile>_<date>_<sat>_<orbit>_POST.tif
+  metric: CSI
+  rank: 1
+- name: flood_landcover_context_mask
+  aliases: []
+  label: flood_landcover_context_mask
+  unit: class codes (0 ground, 1 flood/water, 2 forest, 3 flooded forest, 4 urban, 5 flooded urban, 6 cloud, 7 shadow,
+    255 nodata)
+  role: output
+  file: FM_<tile>_<date>_<sat>_<orbit>_OCS.tif
+  metric: CSI
+  rank: 2
+- name: training_holdout_metrics
+  aliases: []
+  label: training_holdout_metrics
+  unit: dimensionless (accuracy, weighted F2)
+  role: output
+  file: training log
+  metric: null
+  rank: 3
+- name: rapid_mapping_report
+  aliases: []
+  label: rapid_mapping_report
+  unit: image (cartographic report)
+  role: output
+  file: FM_<tile>_<date>_<sat>_<orbit>_POST.png
+  metric: null
+  rank: 4
+decision_handles:
+  FORCING_SOURCE:
+  - NIR
+  - SWIR
+  - SWIR1
+  - TerraSAR-X SAR amplitude
+  - VV
+  PARAMETER_SELECTION:
+  - Copernicus GLO-30 or MERIT
+  - ESA
+  - Pekel et al. 2016
+  - Trained Random Forest classifier
+  - n_estimators = 100, holdout test_size = 0.33
+  - water > 90%, non-water == 0, 255 = nodata
+  BOUNDARY_CONDITIONS:
+  - Majority-filter radius
+  - Sentinel-1 | Sentinel-2 | Landsat 8 | Landsat 9 | TerraSAR-X
+dependencies:
+  MNDWI: []
+  NDVI: []
+failure_patterns:
+- id: dt_001
+  stage: s0_environment
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s3_training
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s0_environment
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_004
+  stage: s4_inference
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_005
+  stage: s4_inference
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_006
+  stage: s4_inference
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: s2_training_db
+  failure_domain: initial_conditions
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s2_training_db
+  failure_domain: grid_coupling
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_009
+  stage: s4_inference
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_010
+  stage: s4_inference
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_011
+  stage: s4_inference
+  failure_domain: validation
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s4_inference
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: null
+  severity: fatal
+- id: dt_013
+  stage: s4_inference
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_014
+  stage: s1_data
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_015
+  stage: s4_inference
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_016
+  stage: s1_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: s5_report
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+- id: dt_018
+  stage: s4_inference
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: silent
+- id: dt_019
+  stage: s2_training_db
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: warning
+- id: dt_020
+  stage: s4_inference
+  failure_domain: grid_coupling
+  root_cause: SPATIAL
+  regex: null
+  severity: degraded
+- id: dt_021
+  stage: s1_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_022
+  stage: s1_data
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_023
+  stage: s0_environment
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_024
+  stage: s4_inference
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: null
+  severity: degraded
+- id: dt_025
+  stage: s5_validation
+  failure_domain: validation
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: dt_026
+  stage: s5_validation
+  failure_domain: validation
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_027
+  stage: s1_data
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_010
+  stage: preflight
+  failure_domain: environment
+  root_cause: BUILD
+  regex: Traceback before PREFLIGHT_REPORT
+  severity: silent
+- id: dt_011
+  stage: inference
+  failure_domain: aux_data
+  root_cause: OTHER
+  regex: aux exists but wrong footprint|empty mask with aux present
+  severity: silent
+calibration:
+  params:
+  - Trained Random Forest classifier
+  targets:
+  - flood_water_extent_mask
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

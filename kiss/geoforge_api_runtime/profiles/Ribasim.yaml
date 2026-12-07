@@ -1,0 +1,455 @@
+schema: kimem-profile-0.1
+model: Ribasim
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_network_definition
+- s2_basin_parameters
+- s3_execution
+- s4_output_analysis
+- s5_control_and_allocation
+operators:
+- path: tools/build_network.py
+  stage: null
+  function: config_generation
+- path: tools/convert_basin_params.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_ribasim_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_ribasim.py
+  stage: null
+  function: spatial_processing
+tracked_vars:
+- name: precipitation
+  aliases: []
+  label: precipitation
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Per-area vertical flux in m/s; mm/day authoring is a silent ~86M-fold over-input.
+  source_kind: forcing
+- name: potential evaporation
+  aliases: []
+  label: potential evaporation
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Per-area flux in m/s; negative values are treated as condensation (adds water).
+  source_kind: forcing
+- name: drainage
+  aliases: []
+  label: drainage
+  unit: m³/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Prescribed lateral inflow to the basin (e.g. from an external runoff source).
+  source_kind: forcing
+- name: infiltration
+  aliases: []
+  label: infiltration
+  unit: m³/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Prescribed loss flux out of the basin.
+  source_kind: forcing
+- name: FlowBoundary flow_rate
+  aliases: []
+  label: FlowBoundary flow_rate
+  unit: m³/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: External prescribed inflow/outflow time series; block (step) interpolation by default. Gaps may interpolate
+    to zero (dry-spell artifact).
+  source_kind: forcing
+- name: LevelBoundary level
+  aliases: []
+  label: LevelBoundary level
+  unit: m
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: External prescribed water level at a system edge.
+  source_kind: forcing
+- name: UserDemand demand time series
+  aliases: []
+  label: UserDemand demand time series
+  unit: m³/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Time-varying demand per priority; consumes (1-return_factor) and returns the rest.
+  source_kind: forcing
+- name: area-level-storage curve
+  aliases: []
+  label: area-level-storage curve
+  unit: level m / area m² / storage m³
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Most critical input; storage derived by trapezoidal integration of area over level. Levels must be strictly
+    monotonically increasing.
+  source_kind: dataset_lookup
+- name: Pump flow_rate / min_upstream_level
+  aliases: []
+  label: Pump flow_rate / min_upstream_level
+  unit: m³/s / m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Outlet flow_rate / min_upstream_level
+  aliases: []
+  label: Outlet flow_rate / min_upstream_level
+  unit: m³/s / m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: h
+  aliases: []
+  label: h
+  unit: level m / flow_rate m³/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Stage-discharge lookup; one-directional upstream-head flow.
+  source_kind: calibrated
+- name: LinearResistance resistance / max_flow_rate
+  aliases: []
+  label: LinearResistance resistance / max_flow_rate
+  unit: s/m² / m³/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Q = Δh/R; natural channels typically 1e2-1e6 s/m². Too high silently disconnects basins.
+  source_kind: calibrated
+- name: ManningResistance length / manning_n / profile_width / profile_slope
+  aliases: []
+  label: ManningResistance length / manning_n / profile_width / profile_slope
+  unit: m / s·m^(-1/3) / m / -
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: manning_n typically 0.01-0.10.
+  source_kind: calibrated
+- name: proportional, integral, derivative
+  aliases: []
+  label: proportional, integral, derivative
+  unit: s⁻¹ / s⁻² / - / m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Gains must be NEGATIVE for outlet/pump-based level regulation; positive gains cause runaway oscillation.
+  source_kind: calibrated
+- name: thresholds, truth-state→control-state
+  aliases: []
+  label: thresholds, truth-state→control-state
+  unit: varies / -
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Hysteresis band (threshold_high/threshold_low); too-small gap causes per-timestep chatter.
+  source_kind: user_provided
+- name: UserDemand return_factor / min_level / demand_priority
+  aliases: []
+  label: UserDemand return_factor / min_level / demand_priority
+  unit: '- / m / integer'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: return_factor in [0,1]; >1 creates water from nothing. Lower priority number = higher priority.
+  source_kind: user_provided
+- name: Basin initial level
+  aliases: []
+  label: Basin initial level
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Must fall within the Basin profile level range; missing Basin/state table is FATAL. Storage initialized
+    from level via the profile. Final levels in basin_state.nc are reusable as restart.
+  source_kind: user_provided
+- name: PidControl integral term initial value
+  aliases: []
+  label: PidControl integral term initial value
+  unit: integral of error
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Accumulated integral-error state; not typically user-set.
+  source_kind: default
+- name: node_id, node_type, subnetwork_id, geometry
+  aliases: []
+  label: node_id, node_type, subnetwork_id, geometry
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: subnetwork_id=0 excludes a node from allocation. Geometry must match declared CRS (no auto-reproject).
+  source_kind: user_provided
+- name: from_node_id, to_node_id, link_type
+  aliases: []
+  label: from_node_id, to_node_id, link_type
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: link_type ∈ flow/control/listen. Strict allowed from→to connectivity; Basin→Basin direct links are fatal.
+    Control nodes must use 'control' links.
+  source_kind: user_provided
+- name: CRS
+  aliases: []
+  label: coordinate reference system
+  unit: EPSG code
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: All geometries must use this CRS; mismatch silently corrupts distances/areas/Manning flows.
+  source_kind: user_provided
+- name: Solver algorithm selection
+  aliases: []
+  label: Solver algorithm selection
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: FBDF preferred over QNDF for very stiff systems.
+  source_kind: user_provided
+- name: saveat
+  aliases: []
+  label: saveat
+  unit: seconds
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: In seconds; too large misses sub-daily peaks/control switching.
+  source_kind: user_provided
+- name: Allocation enable + allocation timestep
+  aliases: []
+  label: Allocation enable + allocation timestep
+  unit: '- / seconds'
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Timestep in seconds; days-vs-seconds confusion starves demands or crawls.
+  source_kind: user_provided
+- name: starttime / endtime
+  aliases: []
+  label: starttime / endtime
+  unit: ISO 8601 datetime
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Must cover all time-series data; non-ISO formats cause fatal TOML parse errors.
+  source_kind: user_provided
+- name: level
+  aliases: []
+  label: level
+  unit: m
+  role: output
+  file: basin.nc
+  metric: nse
+  rank: 4
+- name: storage
+  aliases: []
+  label: storage
+  unit: m³
+  role: output
+  file: basin.nc
+  metric: nse
+  rank: 5
+- name: flow_rate
+  aliases: []
+  label: flow_rate
+  unit: m³/s
+  role: output
+  file: flow.nc
+  metric: nse
+  rank: 1
+- name: balance_error / relative_error
+  aliases: []
+  label: balance_error / relative_error
+  unit: m³/s / dimensionless
+  role: output
+  file: basin.nc
+  metric: pbias
+  rank: 2
+- name: allocated / supplied / demand
+  aliases: []
+  label: allocated / supplied / demand
+  unit: m³/s
+  role: output
+  file: allocation.nc
+  metric: nse
+  rank: 3
+decision_handles:
+  FORCING_SOURCE:
+  - FlowBoundary flow_rate
+  - LevelBoundary level
+  - UserDemand demand time series
+  - drainage
+  - infiltration
+  - potential evaporation
+  - precipitation
+  PARAMETER_SELECTION:
+  - LinearResistance resistance / max_flow_rate
+  - ManningResistance length / manning_n / profile_width / profile_slope
+  - Outlet flow_rate / min_upstream_level
+  - Pump flow_rate / min_upstream_level
+  - UserDemand return_factor / min_level / demand_priority
+  - area-level-storage curve
+  - h
+  - proportional, integral, derivative
+  - thresholds, truth-state→control-state
+  SPATIAL_DOMAIN:
+  - Basin initial level
+  - CRS
+  BOUNDARY_CONDITIONS:
+  - PidControl integral term initial value
+  - Solver algorithm selection
+  - from_node_id, to_node_id, link_type
+  - node_id, node_type, subnetwork_id, geometry
+  - saveat
+  TEMPORAL_CONFIG:
+  - Allocation enable + allocation timestep
+  - starttime / endtime
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_002
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_003
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_005
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: null
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_007
+  stage: null
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_008
+  stage: null
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_009
+  stage: null
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: null
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: null
+  failure_domain: silent_error
+  root_cause: PARAMETER
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: null
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: null
+  failure_domain: runtime
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_014
+  stage: null
+  failure_domain: runtime
+  root_cause: OUTPUT
+  regex: null
+  severity: degraded
+- id: dt_015
+  stage: null
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_016
+  stage: null
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: null
+  failure_domain: path_resolution
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_018
+  stage: null
+  failure_domain: path_resolution
+  root_cause: RUNTIME
+  regex: null
+  severity: fatal
+calibration:
+  params:
+  - Pump flow_rate / min_upstream_level
+  - Outlet flow_rate / min_upstream_level
+  - h
+  - LinearResistance resistance / max_flow_rate
+  - ManningResistance length / manning_n / profile_width / profile_slope
+  - proportional, integral, derivative
+  targets:
+  - flow_rate
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

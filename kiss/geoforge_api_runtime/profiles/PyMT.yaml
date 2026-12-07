@@ -1,0 +1,140 @@
+schema: kimem-profile-0.1
+model: PyMT
+ki_dir: <server-root>
+stages:
+- s1_discovery
+- s2_configuration
+- s3_initialization
+- s4_execution
+- s5_output
+- s6_coupling
+- s7_analysis
+operators:
+- path: tools/configure_model.py
+  stage: null
+  function: config_generation
+- path: tools/couple_models.py
+  stage: null
+  function: unit_conversion
+- path: tools/discover_models.py
+  stage: null
+  function: output_processing
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_model.py
+  stage: null
+  function: config_generation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s2_configure
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: values orders of magnitude off
+  severity: silent
+- id: dt_002
+  stage: s6_coupling
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: direction rotated 90 degrees
+  severity: silent
+- id: dt_003
+  stage: s4_run
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: temperature offset by ~273
+  severity: silent
+- id: dt_004
+  stage: s2_configure
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: precipitation off by factor of 86400000
+  severity: silent
+- id: dt_005
+  stage: s2_configure
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: discharge off by factor ~28
+  severity: silent
+- id: dt_006
+  stage: s6_coupling
+  failure_domain: runtime
+  root_cause: COUPLING
+  regex: time mismatch between coupled models
+  severity: degraded
+- id: dt_007
+  stage: s6_coupling
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: NaN values after mapper.run()
+  severity: fatal
+- id: dt_008
+  stage: s2_configure
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: elevation sign inverted
+  severity: silent
+- id: dt_009
+  stage: s3_initialize
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: model ignores configuration
+  severity: silent
+- id: dt_010
+  stage: s6_coupling
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: target model output unchanged despite coupling
+  severity: silent
+- id: dt_011
+  stage: s1_discover
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: ImportError|ModuleNotFoundError|OSError.*shared object
+  severity: fatal
+- id: dt_012
+  stage: s4_run
+  failure_domain: runtime
+  root_cause: SPATIAL
+  regex: shape mismatch|unexpected array shape
+  severity: degraded
+- id: dt_013
+  stage: s3_initialize
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: Segmentation fault|dtype.*incompatible
+  severity: fatal
+- id: dt_014
+  stage: s4_run
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: disk full|memory growth|leftover temp dirs
+  severity: degraded
+- id: dt_015
+  stage: s2_configure
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: wind speed off by factor ~2
+  severity: silent
+- id: dt_016
+  stage: s1_discover
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: model_metadata.*version|KeyError.*parameters
+  severity: fatal
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

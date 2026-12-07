@@ -1,0 +1,445 @@
+schema: kimem-profile-0.1
+model: MOZART-4
+ki_dir: <server-root>
+stages:
+- s0_compset_choice
+- s1_namelist
+- s2_build
+- s3_run
+- s4_diagnostics
+operators:
+- path: tools/inspect_mozart4_namelist.py
+  stage: null
+  function: output_processing
+- path: tools/parse_mozart4_output.py
+  stage: null
+  function: output_processing
+- path: tools/select_mozart4_compset.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: CAM4
+  aliases: []
+  label: temperature, pressure, U/V/W winds, specific humidity
+  unit: K, Pa, m/s, kg/kg
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: thermal reaction-rate constants and gas/aerosol partitioning depend on host T/P/humidity each timestep
+  source_kind: forcing
+- name: PRAIN
+  aliases:
+  - CMFDQR
+  - NEVAPR
+  - CLDFRC
+  - CLDTOP
+  label: convective mass flux, cloud water and precipitation
+  unit: kg/m2/s, kg/kg
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: drive in-solver heterogeneous wet removal (sethet) and Neu-Prather wet deposition; cloud-top height drives
+    lightning NO
+  source_kind: forcing
+- name: O2
+  aliases: []
+  label: solar zenith angle and overhead O3/O2 column
+  unit: degrees, molec/cm2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: actinic-flux drivers for photolysis; photolysis rates collapse to ~0 at night
+  source_kind: derived
+- name: DMS
+  aliases: []
+  label: surface emission fluxes
+  unit: kg/m2/s (molec/cm2/s)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: lowest-layer source term; biogenic isoprene/monoterpene fluxes computed online by MEGAN
+  source_kind: user_provided
+- name: aircraft, elevated/volcanic, lightning NO
+  aliases: []
+  label: aircraft, elevated/volcanic, lightning NO
+  unit: molec/cm3/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: injected as a production term that bypasses the surface-flux emission pathway
+  source_kind: user_provided
+- name: prescribed BAM aerosol surface-area density
+  aliases: []
+  label: prescribed BAM aerosol surface-area density
+  unit: cm2/cm3
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: drives heterogeneous chemistry (N2O5 hydrolysis) and attenuates photolysis; aerosol is NOT interactive in
+    default mode
+  source_kind: dataset_lookup
+- name: prescribed J-value lookup table
+  aliases: []
+  label: prescribed J-value lookup table
+  unit: 1/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: default photolysis path; online TUV used only when xactive_prates=.true.
+  source_kind: dataset_lookup
+- name: MEGAN
+  aliases:
+  - PFT
+  label: MEGAN emission-factor maps and monthly LAI / PFT
+  unit: varies
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: drive online isoprene/monoterpene fluxes; isoprene is 50-100% sensitive to vegetation maps
+  source_kind: dataset_lookup
+- name: 172 thermal + 40 photolysis reactions, 103 species
+  aliases: []
+  label: 172 thermal + 40 photolysis reactions, 103 species
+  unit: cm3/molec/s, 1/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: frozen at build from chem_mech.in (JPL-based kinetics); dimensions gas_pcnst=103, rxntot=212, nzcnt=824
+  source_kind: default
+- name: rel_err 1e-3, high_rel_err 1e-4, itermax 11, cut_limit 5
+  aliases: []
+  label: rel_err 1e-3, high_rel_err 1e-4, itermax 11, cut_limit 5
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: not exposed in any namelist; tighter tolerance applied to the fast Ox/NOx/HOx family
+  source_kind: default
+- name: ca..ce
+  aliases: []
+  label: ca..ce
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: cloud-to-ground vs intracloud flash partitioning vs cold-cloud depth
+  source_kind: default
+- name: all prognostic species
+  aliases: []
+  label: all prognostic species
+  unit: mol/mol
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: must match the L26 vertical grid; CAM6 default L32 causes an nlev mismatch at init
+  source_kind: dataset_lookup
+- name: chemistry tracers
+  aliases: []
+  label: chemistry tracers
+  unit: mol/mol
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: inithist='YEARLY' + inithist_all=.true. must be set before first submit or chemistry tracers are silently
+    dropped on restart
+  source_kind: user_provided
+- name: CH4
+  aliases:
+  - N2O
+  - CO2
+  - H2
+  - CFC11
+  - OCS
+  label: lower-boundary GHG/halocarbon surface mixing ratios
+  unit: mol/mol
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: fixes long-lived species at the surface instead of emitting them
+  source_kind: dataset_lookup
+- name: prescribed ozone for radiation
+  aliases: []
+  label: prescribed ozone for radiation
+  unit: mol/mol
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: radiation reads this file rather than interactive O3 in the default use_case
+  source_kind: dataset_lookup
+- name: cam_chempkg = trop_mozart / trop_mozart_soa
+  aliases: []
+  label: cam_chempkg = trop_mozart / trop_mozart_soa
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: compile-time constituent table; user_nl_cam cannot switch the mechanism on an existing binary
+  source_kind: user_provided
+- name: chem_dt
+  aliases: []
+  label: chem_dt
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: must divide the host dynamics timestep dtime cleanly; too long produces NaN tracers
+  source_kind: user_provided
+- name: lght_no_prd_factor
+  aliases: []
+  label: lght_no_prd_factor
+  unit: dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: multiplies the hardcoded 0.1 base factor; 0.0 yields zero lightning NOx and low NOy/O3
+  source_kind: user_provided
+- name: xactive_prates
+  aliases: []
+  label: xactive_prates
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: .false. = prescribed J-table (default); .true. = online TUV (much slower)
+  source_kind: user_provided
+- name: prescribed_aero_type, prescribed_ozone_type, srf_emis_type, ext_frc_type
+  aliases: []
+  label: prescribed_aero_type, prescribed_ozone_type, srf_emis_type, ext_frc_type
+  unit: enum (CYCLICAL/OFF)
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: default prescribed regime; OFF enables interactive aerosol/emissions but requires longer spinup; mixing
+    prescribed-aerosol mode with srf_emis_specifier risks double counting
+  source_kind: user_provided
+- name: O3
+  aliases: []
+  label: O3
+  unit: mol/mol
+  role: output
+  file: CAM history tape (cam.h0)
+  metric: nse
+  rank: 1
+- name: CO
+  aliases: []
+  label: CO
+  unit: mol/mol
+  role: output
+  file: CAM history tape (cam.h0)
+  metric: nse
+  rank: 4
+- name: OH
+  aliases: []
+  label: OH
+  unit: mol/mol
+  role: output
+  file: CAM history tape (cam.h0)
+  metric: pbias
+  rank: 7
+- name: NO2_column
+  aliases: []
+  label: NO2_column
+  unit: molec/cm2
+  role: output
+  file: CAM history tape (cam.h0)
+  metric: csi
+  rank: 8
+- name: CH4_CHML
+  aliases: []
+  label: CH4_CHML
+  unit: mol/mol/s
+  role: output
+  file: CAM history tape (cam.h0)
+  metric: pbias
+  rank: 5
+- name: ISOP
+  aliases: []
+  label: ISOP
+  unit: mol/mol
+  role: output
+  file: CAM history tape (cam.h0)
+  metric: nse
+  rank: 6
+- name: AODVIS
+  aliases: []
+  label: AODVIS
+  unit: '1'
+  role: output
+  file: CAM history tape (cam.h0)
+  metric: csi
+  rank: 3
+- name: wet/dry deposition fluxes
+  aliases: []
+  label: wet/dry deposition fluxes
+  unit: kg/m2/s (WD), m/s (DV)
+  role: output
+  file: CAM history tape (cam.h0)
+  metric: nse
+  rank: 2
+decision_handles:
+  FORCING_SOURCE:
+  - CAM4
+  - CLDFRC
+  - CLDTOP
+  - CMFDQR
+  - DMS
+  - NEVAPR
+  - O2
+  - PRAIN
+  - aircraft, elevated/volcanic, lightning NO
+  - prescribed BAM aerosol surface-area density
+  PARAMETER_SELECTION:
+  - 172 thermal + 40 photolysis reactions, 103 species
+  - MEGAN
+  - PFT
+  - ca..ce
+  - prescribed J-value lookup table
+  - rel_err 1e-3, high_rel_err 1e-4, itermax 11, cut_limit 5
+  BOUNDARY_CONDITIONS:
+  - CFC11
+  - CH4
+  - CO2
+  - H2
+  - N2O
+  - OCS
+  - all prognostic species
+  - cam_chempkg = trop_mozart / trop_mozart_soa
+  - chem_dt
+  - chemistry tracers
+  - lght_no_prd_factor
+  - prescribed ozone for radiation
+  - xactive_prates
+  PHYSICS_OPTIONS:
+  - prescribed_aero_type, prescribed_ozone_type, srf_emis_type, ext_frc_type
+dependencies:
+  CO:
+  - CO
+  VOC:
+  - CO
+  - O3
+  - SOA
+  SOA:
+  - SOA
+  - AOD
+  MEGAN:
+  - O3
+  - CO
+failure_patterns:
+- id: dt_001
+  stage: s0_compset_choice
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s0_compset_choice
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s2_build
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_004
+  stage: s3_run
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_005
+  stage: s3_run
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: null
+  severity: fatal
+- id: dt_006
+  stage: s1_namelist
+  failure_domain: configuration
+  root_cause: COUPLING
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: s3_run
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s4_diagnostics
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s3_run
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s3_run
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s3_run
+  failure_domain: initial_conditions
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s4_diagnostics
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s4_diagnostics
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s4_diagnostics
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s1_namelist
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_016
+  stage: s4_diagnostics
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: s1_namelist
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: s4_diagnostics
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: warning
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks: []

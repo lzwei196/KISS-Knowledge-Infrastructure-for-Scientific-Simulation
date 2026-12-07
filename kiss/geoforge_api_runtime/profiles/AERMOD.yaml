@@ -1,0 +1,434 @@
+schema: kimem-profile-0.1
+model: AERMOD
+ki_dir: <server-root>
+stages:
+- s1_inventory
+- s2_met_aermet
+- s3_sources
+- s4_receptors
+- s5_runstream
+- s6_execute
+- s7_parse_output
+- s8_validate
+operators:
+- path: tools/analytic_plume.py
+  stage: null
+  function: validation
+- path: tools/build_runstream.py
+  stage: null
+  function: parameter_estimation
+- path: tools/compute_metrics.py
+  stage: null
+  function: validation
+- path: tools/convert_forcing_to_aermet.py
+  stage: null
+  function: parameter_estimation
+- path: tools/generate_synthetic_met.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_aermod_output.py
+  stage: null
+  function: output_processing
+- path: tools/parse_sfc_pfl.py
+  stage: null
+  function: other
+- path: tools/prepare_receptors.py
+  stage: null
+  function: spatial_processing
+- path: tools/prepare_sources.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_aermod.py
+  stage: null
+  function: output_processing
+- path: tools/run_validation.py
+  stage: null
+  function: validation
+- path: tools/validate_runstream.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: u*, w*, L, mixing heights, surface temperature, wind, etc.
+  aliases: []
+  label: u*, w*, L, mixing heights, surface temperature, wind, etc.
+  unit: mixed (m/s, m, K, deg)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: One record per hour; supplies the surface-layer scaling parameters AERMOD derives its dispersion from.
+  source_kind: forcing
+- name: sigma-v, sigma-w, temperature gradient
+  aliases: []
+  label: sigma-v, sigma-w, temperature gradient
+  unit: mixed (m/s, deg, K/m)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Profiles are gridded internally onto the model vertical grid for plume-height interpolation.
+  source_kind: forcing
+- name: HOUREMIS
+  aliases: []
+  label: hourly emission rate
+  unit: g/s (or user emission units)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional; used when emissions vary hour-to-hour. Otherwise emissions are constant or scaled by EMISFACT
+    factors.
+  source_kind: forcing
+- name: background ozone and NOX concentration
+  aliases: []
+  label: background ozone and NOX concentration
+  unit: ppb or ug/m3
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Required only for NO2 conversion options (PVMRM, OLM, TTRM/TTRM2, GRSM).
+  source_kind: forcing
+- name: background pollutant concentration
+  aliases: []
+  label: background pollutant concentration
+  unit: ug/m3
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Added to modeled values; sector-varying background has a minimum 30-degree sector width.
+  source_kind: forcing
+- name: stack height, diameter, exit velocity, exit temperature, location, base elevation
+  aliases: []
+  label: stack height, diameter, exit velocity, exit temperature, location, base elevation
+  unit: mixed (m, m/s, K)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Static per source for the run; drives plume rise and initial dispersion.
+  source_kind: user_provided
+- name: surface roughness length Z0, albedo, Bowen ratio
+  aliases: []
+  label: surface roughness length Z0, albedo, Bowen ratio
+  unit: m / dimensionless / dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Land-use surface characteristics governing boundary-layer scaling; Z0 in particular strongly influences
+    ground-level concentrations.
+  source_kind: dataset_lookup
+- name: receptor elevations and hill-height scales
+  aliases: []
+  label: receptor elevations and hill-height scales
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Required for elevated-terrain applications; defines the terrain-influence height used in the critical dividing-streamline
+    treatment.
+  source_kind: dataset_lookup
+- name: dispersion and plume-rise physical constants
+  aliases: []
+  label: dispersion and plume-rise physical constants
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Includes VONKAR=0.4, G=9.80616, GOVRCP=0.00977, BETA1=0.6 (direct plume rise), BETA2=0.4 (buoyancy-induced
+    dispersion), SZCOEF=2.15, ALPHAR=1.4, LAMDAY=2.3; Cunningham slip coefficients a1=1.257/a2=0.4/a3=0.55 for particle
+    dry deposition.
+  source_kind: default
+- name: DFAULT
+  aliases: []
+  label: regulatory default mode
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Invokes stack-tip downwash, elevated-terrain algorithms, and calm/missing-meteorology processing; required
+    for Appendix W regulatory applications.
+  source_kind: user_provided
+- name: POINT
+  aliases:
+  - POINTHOR
+  - POINTCAP
+  - VOLUME
+  - AREA
+  - AREAPOLY
+  - AREACIRC
+  - OPENPIT
+  - LINE
+  - BUOYLINE
+  - RLINE
+  - RLINEXT
+  - SWPOINT
+  label: source type selection
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects the dispersion kernel applied (PCALC/VCALC/ACALC/OCALC).
+  source_kind: user_provided
+- name: NO2
+  aliases: []
+  label: OLM / PVMRM / ARM2 / TTRM / TTRM2 / GRSM
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Non-default (ALPHA/BETA); requires ozone (and NOX for GRSM) background.
+  source_kind: user_provided
+- name: dry / wet, particle / gas
+  aliases: []
+  label: dry / wet, particle / gas
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Non-default; enables DDEP/WDEP/DEPOS output types and plume depletion.
+  source_kind: user_provided
+- name: PRIME
+  aliases:
+  - ORD
+  - AWMA
+  label: building downwash option
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Engages wake/cavity dispersion for sources near structures.
+  source_kind: user_provided
+- name: urban/rural dispersion option and urban population
+  aliases: []
+  label: urban/rural dispersion option and urban population
+  unit: categorical / persons
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Selects urban nighttime boundary-layer enhancement; reference urban population REFPOP=2.0e6 scales the urban
+    heat-island effect.
+  source_kind: user_provided
+- name: LOW_WIND
+  aliases:
+  - BETA
+  label: low-wind option
+  unit: switch + coefficients
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Non-default; adjusts minimum sigma-v (SVMIN default 0.2, raised to 0.5 under LOWWIND BETA), minimum wind
+    speed (WSMIN default 0.2828), and maximum meander factor (FRANMAX default 0.95 for LowWind2).
+  source_kind: user_provided
+- name: short-term averages, period/annual
+  aliases: []
+  label: short-term averages, period/annual
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects which short-term and period averages and high-value summaries are computed.
+  source_kind: user_provided
+- name: EMISFACT
+  aliases: []
+  label: emission-rate scaling factors
+  unit: dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Multiplicative factors applied to base emission rate when emissions vary by period.
+  source_kind: user_provided
+- name: CONC
+  aliases: []
+  label: CONC
+  unit: ug/m3 (user-specified emission/output units)
+  role: output
+  file: aermod.out (high-value tables) and optional PLOTFILE/POSTFILE outputs
+  metric: nse
+  rank: 1
+- name: DDEP
+  aliases: []
+  label: DDEP
+  unit: mass per area (deposition units)
+  role: output
+  file: aermod.out / PLOTFILE / POSTFILE (DDEP output type)
+  metric: nse
+  rank: 2
+- name: WDEP
+  aliases: []
+  label: WDEP
+  unit: mass per area (deposition units)
+  role: output
+  file: aermod.out / PLOTFILE / POSTFILE (WDEP output type)
+  metric: nse
+  rank: 3
+- name: DEPOS
+  aliases: []
+  label: DEPOS
+  unit: mass per area (deposition units)
+  role: output
+  file: aermod.out / PLOTFILE / POSTFILE (DEPOS output type)
+  metric: nse
+  rank: 4
+decision_handles:
+  FORCING_SOURCE:
+  - HOUREMIS
+  - background ozone and NOX concentration
+  - background pollutant concentration
+  - sigma-v, sigma-w, temperature gradient
+  - u*, w*, L, mixing heights, surface temperature, wind, etc.
+  UNIT_SYSTEM:
+  - background ozone and NOX concentration
+  PARAMETER_SELECTION:
+  - dispersion and plume-rise physical constants
+  - receptor elevations and hill-height scales
+  - stack height, diameter, exit velocity, exit temperature, location, base elevation
+  - surface roughness length Z0, albedo, Bowen ratio
+  BOUNDARY_CONDITIONS:
+  - AREA
+  - AREACIRC
+  - AREAPOLY
+  - BUOYLINE
+  - DFAULT
+  - EMISFACT
+  - LINE
+  - OPENPIT
+  - POINT
+  - POINTCAP
+  - POINTHOR
+  - RLINE
+  - RLINEXT
+  - SWPOINT
+  - VOLUME
+  - short-term averages, period/annual
+  PHYSICS_OPTIONS:
+  - AWMA
+  - BETA
+  - LOW_WIND
+  - NO2
+  - ORD
+  - PRIME
+  - dry / wet, particle / gas
+  - urban/rural dispersion option and urban population
+dependencies: {}
+failure_patterns:
+- id: E500
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: E501
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: E125
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: E140
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: E170
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: E518
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: E519
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: W512
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: W400
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: U100
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: U101
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: U102
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: P200
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: P201
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: P202
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: P203
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: P204
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: P205
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: U103
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'

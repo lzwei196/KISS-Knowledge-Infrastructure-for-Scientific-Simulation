@@ -1,0 +1,538 @@
+schema: kimem-profile-0.1
+model: PyPSA
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_components
+- s2_timeseries
+- s3_capacity
+- s4_optimization
+- s5_power_flow
+- s6_results
+- s7_plotting
+- s8_clustering
+operators:
+- path: tools/run_example.py
+  stage: null
+  function: spatial_processing
+- path: tools/s0_init_network.py
+  stage: s0_configuration
+  function: unit_conversion
+- path: tools/s1_import_components.py
+  stage: s1_components
+  function: unit_conversion
+- path: tools/s2_attach_timeseries.py
+  stage: s2_timeseries
+  function: output_processing
+- path: tools/s3_set_capacity_options.py
+  stage: s3_capacity
+  function: unit_conversion
+- path: tools/s4_optimize.py
+  stage: s4_optimization
+  function: unit_conversion
+- path: tools/s4b_optimize_mga.py
+  stage: null
+  function: output_processing
+- path: tools/s4c_optimize_rolling.py
+  stage: null
+  function: output_processing
+- path: tools/s4d_optimize_transmission.py
+  stage: null
+  function: output_processing
+- path: tools/s5_power_flow.py
+  stage: s5_power_flow
+  function: validation
+- path: tools/s6_extract_results.py
+  stage: s6_results
+  function: output_processing
+- path: tools/s7_plot.py
+  stage: s7_plotting
+  function: output_processing
+- path: tools/s8_cluster.py
+  stage: s8_clustering
+  function: spatial_processing
+tracked_vars:
+- name: p_set
+  aliases: []
+  label: p_set
+  unit: MW
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Inelastic demand that must be met at every snapshot unless load shedding is added.
+  source_kind: forcing
+- name: q_set
+  aliases: []
+  label: q_set
+  unit: MVar
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Used only by AC power flow, not by LOPF.
+  source_kind: forcing
+- name: p_max_pu
+  aliases: []
+  label: p_max_pu
+  unit: per-unit of p_nom (0..1)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Dimensionless fraction of nominal capacity; absolute MW here is an out-of-bounds error.
+  source_kind: forcing
+- name: p_min_pu
+  aliases: []
+  label: p_min_pu
+  unit: per-unit of p_nom
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: storage natural inflow
+  aliases: []
+  label: storage natural inflow
+  unit: MW
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Inflow is a fictitious power (MW); energy added = inflow × snapshot_weighting (MWh), NOT MWh directly.
+  source_kind: forcing
+- name: time-varying link/generator marginal cost
+  aliases: []
+  label: time-varying link/generator marginal cost
+  unit: currency/MWh
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: p_nom
+  aliases: []
+  label: p_nom
+  unit: MW
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Ignored when the corresponding *_extendable flag is True.
+  source_kind: user_provided
+- name: e_nom
+  aliases: []
+  label: e_nom
+  unit: MWh
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: marginal cost
+  aliases: []
+  label: marginal cost
+  unit: currency/MWh
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Energy cost; PyPSA multiplies by snapshot_weighting automatically — never pre-multiply.
+  source_kind: user_provided
+- name: capital / overnight / fom cost
+  aliases: []
+  label: capital / overnight / fom cost
+  unit: currency/MW/year (capital, fom); currency/MW upfront (overnight)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: capital_cost is annuitized per period; overnight_cost is upfront and PyPSA annuitizes it with discount_rate
+    + lifetime, winning over capital_cost if both set.
+  source_kind: user_provided
+- name: conversion / charge / discharge efficiency
+  aliases: []
+  label: conversion / charge / discharge efficiency
+  unit: per-unit (0..1)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: line resistance r, reactance x
+  aliases: []
+  label: line resistance r, reactance x
+  unit: Ohm (total per leg)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Total Ohm, not Ohm/km; DC networks need r>0, x=0, b=0.
+  source_kind: user_provided
+- name: max_hours
+  aliases: []
+  label: max_hours
+  unit: hours; per-unit/snapshot
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: max_hours defaults to 1 h, making storage trivially small unless set.
+  source_kind: user_provided
+- name: co2_emissions
+  aliases: []
+  label: co2_emissions
+  unit: t_CO2 / MWh primary energy
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Per MWh of fuel (primary energy), not per MWh electricity; PyPSA multiplies by g/efficiency.
+  source_kind: user_provided
+- name: v_nom
+  aliases: []
+  label: v_nom
+  unit: kV
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Defaults to 1 kV; if unset, per-unit impedance conversions silently use a 1 kV base.
+  source_kind: user_provided
+- name: state_of_charge_initial
+  aliases: []
+  label: state_of_charge_initial
+  unit: MWh
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Used when cyclic_state_of_charge=False (e.g. multi-year planning).
+  source_kind: user_provided
+- name: state_of_charge_set
+  aliases: []
+  label: state_of_charge_set
+  unit: MWh
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: v_mag_pu=1.0, v_ang=0
+  aliases: []
+  label: v_mag_pu=1.0, v_ang=0
+  unit: per-unit; radians
+  role: input
+  group: initial_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Newton-Raphson starts flat; seed with n.lpf() angles for ill-conditioned networks.
+  source_kind: default
+- name: snapshots
+  aliases: []
+  label: snapshots
+  unit: datetime index
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Pathway / multi-period / rolling-horizon require DatetimeIndex (or MultiIndex); RangeIndex breaks them.
+  source_kind: user_provided
+- name: snapshot_weightings
+  aliases: []
+  label: snapshot_weightings
+  unit: hours per snapshot
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: set_snapshots resets all three columns to 1.0 and must be reapplied; annual cost needs sum=8760.
+  source_kind: user_provided
+- name: '*_extendable'
+  aliases: []
+  label: '*_extendable'
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Turns dispatch into Capacity Expansion; p_nom is ignored, bound capacity with p_nom_min/p_nom_max.
+  source_kind: user_provided
+- name: committable
+  aliases: []
+  label: committable
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: cyclic_state_of_charge
+  aliases: []
+  label: cyclic_state_of_charge
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: True forces SOC_end==SOC_start (seasonal storage in one representative year); use False + initial SOC for
+    multi-year.
+  source_kind: user_provided
+- name: CO2
+  aliases: []
+  label: GlobalConstraint
+  unit: type / sense / constant
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: optimisation mode + solver selection + options
+  aliases: []
+  label: optimisation mode + solver selection + options
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: HiGHS uses mip_rel_gap/parallel/solver; Gurobi uses MIPGap/Method/Threads — keys are not interchangeable.
+  source_kind: user_provided
+- name: slack designation / distribute_slack
+  aliases: []
+  label: slack designation / distribute_slack
+  unit: categorical / boolean
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: If no slack designated, find_slack_bus promotes a generator to Slack.
+  source_kind: user_provided
+- name: generators_dispatch
+  aliases: []
+  label: generators_dispatch
+  unit: MW
+  role: output
+  file: n.generators_t.p
+  metric: nse
+  rank: 1
+- name: optimal_capacity
+  aliases: []
+  label: optimal_capacity
+  unit: MW (MWh for stores)
+  role: output
+  file: n.generators.p_nom_opt / n.lines.s_nom_opt / n.stores.e_nom_opt
+  metric: spearman
+  rank: 5
+- name: storage_state_of_charge
+  aliases: []
+  label: storage_state_of_charge
+  unit: MWh
+  role: output
+  file: n.storage_units_t.state_of_charge
+  metric: nse
+  rank: 6
+- name: line_flows
+  aliases: []
+  label: line_flows
+  unit: MW
+  role: output
+  file: n.lines_t.p0 / n.links_t.p0
+  metric: nse
+  rank: 2
+- name: bus_marginal_price
+  aliases: []
+  label: bus_marginal_price
+  unit: currency/MWh
+  role: output
+  file: n.buses_t.marginal_price
+  metric: pbias
+  rank: 7
+- name: objective_system_cost
+  aliases: []
+  label: objective_system_cost
+  unit: currency
+  role: output
+  file: n.objective
+  metric: pbias
+  rank: 8
+- name: power_flow_voltage
+  aliases: []
+  label: power_flow_voltage
+  unit: per-unit (magnitude); radians (angle)
+  role: output
+  file: n.buses_t.v_mag_pu / n.buses_t.v_ang
+  metric: pbias
+  rank: 3
+- name: energy_balance
+  aliases: []
+  label: energy_balance
+  unit: MWh per carrier per bus
+  role: output
+  file: n.statistics.energy_balance()
+  metric: spearman
+  rank: 4
+decision_handles:
+  FORCING_SOURCE:
+  - p_max_pu
+  - p_min_pu
+  - p_set
+  - q_set
+  - storage natural inflow
+  - time-varying link/generator marginal cost
+  PARAMETER_SELECTION:
+  - capital / overnight / fom cost
+  - co2_emissions
+  - conversion / charge / discharge efficiency
+  - e_nom
+  - line resistance r, reactance x
+  - marginal cost
+  - max_hours
+  - p_nom
+  - v_nom
+  UNIT_SYSTEM:
+  - v_nom
+  BOUNDARY_CONDITIONS:
+  - CO2
+  - cyclic_state_of_charge
+  - slack designation / distribute_slack
+  - snapshot_weightings
+  - snapshots
+  - state_of_charge_initial
+  - state_of_charge_set
+  TEMPORAL_CONFIG:
+  - v_mag_pu=1.0, v_ang=0
+  PHYSICS_OPTIONS:
+  - '*_extendable'
+  - committable
+  - optimisation mode + solver selection + options
+dependencies: {}
+failure_patterns:
+- id: t01_solver_unbounded
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t02_solver_infeasible
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t03_no_buses
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t04_pmaxpu_out_of_bounds
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t05_currency_mix
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t06_pf_no_convergence
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t07_set_snapshots_resets_weights
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t08_consistency_check_warning
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t09_p_nom_extendable_ignored
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t10_marginal_cost_currency_per_h
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t11_inflow_units
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: t12_co2_constraint_units
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t13_snapshots_not_datetime
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t14_solver_options_wrong_solver
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t15_load_shedding_missing
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t16_excel_engine_missing
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t17_cyclic_storage_drift
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t18_clustering_too_many_clusters
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t19_pyomo_solver_legacy
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t20_missing_carrier_dropped_silently
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: u01_kW_vs_MW
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: u02_efficiency_percent
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: u03_capital_cost_total_not_annuity
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: u04_line_x_per_km
+  stage: null
+  failure_domain: null
+  root_cause: CONFIGURATION
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'

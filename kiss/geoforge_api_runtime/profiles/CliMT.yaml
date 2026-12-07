@@ -1,0 +1,456 @@
+schema: kimem-profile-0.1
+model: CliMT
+ki_dir: <server-root>
+stages:
+- s1_grid_and_state
+- s3_radiation
+- s4_convection_and_condensation
+- s5_surface_and_ice
+- s6_initial_conditions_and_solar
+- s7_execution_and_postprocess
+operators:
+- path: tools/_climt_common.py
+  stage: null
+  function: unit_conversion
+- path: tools/build_dcmip_state.py
+  stage: null
+  function: forcing_prep
+- path: tools/build_state.py
+  stage: null
+  function: forcing_prep
+- path: tools/compute_solar_insolation.py
+  stage: null
+  function: forcing_prep
+- path: tools/compute_zenith_angle.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_climt_netcdf.py
+  stage: null
+  function: output_processing
+- path: tools/run_bucket_hydrology.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_climt_driver.py
+  stage: null
+  function: output_processing
+- path: tools/run_dry_convection.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_gray_radiative_equilibrium.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_grid_scale_condensation.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_held_suarez_gcm.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_ice_sheet.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_radiative_convective.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_rrtmg_radiative_equilibrium.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_simple_physics_column.py
+  stage: null
+  function: forcing_prep
+- path: tools/set_planetary_constants.py
+  stage: null
+  function: unit_conversion
+- path: tools/validate_gray_radiative_equilibrium.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: air_temperature
+  aliases: []
+  label: air_temperature
+  unit: degK
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Atmospheric air temperature initial profile; default is uniform 290 degK unless overridden.
+  source_kind: default
+- name: specific_humidity
+  aliases: []
+  label: specific_humidity
+  unit: kg/kg or g/g depending on component declaration
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Atmospheric water vapor field; RRTMG longwave declares g/g while most other components use kg/kg.
+  source_kind: default
+- name: eastward_wind and northward_wind
+  aliases: []
+  label: eastward_wind and northward_wind
+  unit: m s^-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Atmospheric wind components used by convection, SimplePhysics, and HeldSuarez.
+  source_kind: default
+- name: surface_temperature
+  aliases: []
+  label: surface_temperature
+  unit: degK
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Land, sea, ice, or generic surface skin temperature depending on area_type.
+  source_kind: default
+- name: mole_fraction_of_carbon_dioxide_in_air
+  aliases: []
+  label: mole_fraction_of_carbon_dioxide_in_air
+  unit: dimensionless
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Atmospheric CO2 volume mixing ratio used by RRTMG longwave and shortwave.
+  source_kind: user_provided
+- name: mole_fraction_of_ozone_in_air and other gas mole fractions
+  aliases: []
+  label: mole_fraction_of_ozone_in_air and other gas mole fractions
+  unit: dimensionless
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Atmospheric ozone, methane, nitrous oxide, oxygen, and CFC gas mole fractions for RRTMG.
+  source_kind: default
+- name: zenith_angle
+  aliases: []
+  label: zenith_angle
+  unit: radians
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Atmospheric solar zenith angle from Instellation/BergerSolarInsolation or user override; not degrees.
+  source_kind: derived
+- name: nx, ny, nz, n_ice_interface_levels
+  aliases: []
+  label: nx, ny, nz, n_ice_interface_levels
+  unit: count
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Grid dimensions; IceSheet requires n_ice_interface_levels > 0.
+  source_kind: user_provided
+- name: p_surf_in_Pa and p_toa_in_Pa
+  aliases: []
+  label: p_surf_in_Pa and p_toa_in_Pa
+  unit: Pa
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Atmospheric pressure bounds; default surface reference pressure is about 101300 Pa and top-of-model pressure
+    is 20 Pa.
+  source_kind: user_provided
+- name: stellar_irradiance, gravitational_acceleration, planetary_rotation_rate, reference_air_pressure, top_of_model_pressure
+  aliases: []
+  label: stellar_irradiance, gravitational_acceleration, planetary_rotation_rate, reference_air_pressure, top_of_model_pressure
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Set before component instantiation because some components cache constants.
+  source_kind: user_provided
+- name: tau_eq, tau_pol, linear_optical_depth_parameter
+  aliases: []
+  label: tau_eq, tau_pol, linear_optical_depth_parameter
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Gray atmosphere optical-depth controls for the KI's analytic radiative-equilibrium benchmark.
+  source_kind: user_provided
+- name: surface albedos, ocean_mixed_layer_thickness, surface_thermal_capacity, surface_material_density, depth_of_slab_surface
+  aliases: []
+  label: surface albedos, ocean_mixed_layer_thickness, surface_thermal_capacity, surface_material_density, depth_of_slab_surface
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Surface radiation and heat-capacity parameters used by RRTMG, SlabSurface, BucketHydrology, and IceSheet.
+  source_kind: default
+- name: state
+  aliases: []
+  label: state
+  unit: mixed
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: The component list controls which fields are seeded; for example RRTMGShortwave seeds four albedo fields
+    and RRTMGLongwave seeds 16-band emissivity.
+  source_kind: derived
+- name: condition_type, add_perturbation, moist
+  aliases: []
+  label: condition_type, add_perturbation, moist
+  unit: mixed
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: DCMIP tropical cyclone requires moist=True; baroclinic wave can be dry or moist.
+  source_kind: user_provided
+- name: lwe_thickness_of_soil_moisture_content
+  aliases: []
+  label: lwe_thickness_of_soil_moisture_content
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Land soil liquid-water-equivalent bucket moisture; evaporation remains zero if initialized at zero.
+  source_kind: default
+- name: components
+  aliases: []
+  label: components
+  unit: none
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: The selected list defines the simulated physics and the default state schema.
+  source_kind: user_provided
+- name: timestep
+  aliases: []
+  label: timestep
+  unit: seconds
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Recommended limits are 4 h for gray radiation, 1-3 h for RRTMG columns, 5 min for Emanuel radiative-convective
+    columns, and 600 s for GCM coupling.
+  source_kind: user_provided
+- name: area_type
+  aliases: []
+  label: area_type
+  unit: dimensionless string
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Surface category is sea, sea_ice, land, or land_ice.
+  source_kind: default
+- name: air_temperature
+  aliases: []
+  label: air_temperature
+  unit: degK
+  role: output
+  file: state.nc, gray_radeq.nc, rrtmg_radeq.nc, radconv.nc, simple_physics.nc, held_suarez_column.nc, dcmip_*.nc,
+    and run_summary.json
+  metric: rmse
+  rank: 1
+- name: surface_temperature
+  aliases: []
+  label: surface_temperature
+  unit: degK
+  role: output
+  file: state.nc, radconv.nc, simple_physics.nc, bucket_hydrology.nc, ice_sheet.nc, and run_summary.json
+  metric: rmse
+  rank: 2
+- name: specific_humidity
+  aliases: []
+  label: specific_humidity
+  unit: kg/kg
+  role: output
+  file: state.nc, simple_physics.nc, dcmip_*.nc, and selected run_summary.json snapshots
+  metric: rmse
+  rank: 3
+- name: upwelling_longwave_flux_in_air
+  aliases: []
+  label: upwelling_longwave_flux_in_air
+  unit: W m^-2
+  role: output
+  file: gray_radeq.nc, rrtmg_radeq.nc, and radiative-transfer run_summary.json
+  metric: rmse
+  rank: 4
+- name: downwelling_shortwave_flux_in_air
+  aliases: []
+  label: downwelling_shortwave_flux_in_air
+  unit: W m^-2
+  role: output
+  file: rrtmg_radeq.nc and radiative-transfer run_summary.json
+  metric: rmse
+  rank: 5
+- name: convective_precipitation_rate
+  aliases: []
+  label: convective_precipitation_rate
+  unit: mm day^-1
+  role: output
+  file: radconv.nc and run_summary.json
+  metric: kge
+  rank: 6
+- name: stratiform_precipitation_rate
+  aliases: []
+  label: stratiform_precipitation_rate
+  unit: m s^-1
+  role: output
+  file: simple_physics.nc and run_summary.json
+  metric: kge
+  rank: 7
+- name: lwe_thickness_of_soil_moisture_content
+  aliases: []
+  label: lwe_thickness_of_soil_moisture_content
+  unit: m
+  role: output
+  file: bucket_hydrology.nc and run_summary.json
+  metric: rmse
+  rank: 8
+- name: sea_ice_thickness
+  aliases: []
+  label: sea_ice_thickness
+  unit: m
+  role: output
+  file: ice_sheet.nc and run_summary.json
+  metric: rmse
+  rank: 9
+- name: solar_insolation
+  aliases: []
+  label: solar_insolation
+  unit: W m^-2
+  role: output
+  file: run_summary.json from tools/compute_solar_insolation.py
+  metric: rmse
+  rank: 10
+decision_handles:
+  FORCING_SOURCE:
+  - air_temperature
+  - eastward_wind and northward_wind
+  - mole_fraction_of_carbon_dioxide_in_air
+  - mole_fraction_of_ozone_in_air and other gas mole fractions
+  - specific_humidity
+  - surface_temperature
+  - zenith_angle
+  PARAMETER_SELECTION:
+  - nx, ny, nz, n_ice_interface_levels
+  - p_surf_in_Pa and p_toa_in_Pa
+  - stellar_irradiance, gravitational_acceleration, planetary_rotation_rate, reference_air_pressure, top_of_model_pressure
+  - surface albedos, ocean_mixed_layer_thickness, surface_thermal_capacity, surface_material_density, depth_of_slab_surface
+  - tau_eq, tau_pol, linear_optical_depth_parameter
+  BOUNDARY_CONDITIONS:
+  - area_type
+  - components
+  - condition_type, add_perturbation, moist
+  - lwe_thickness_of_soil_moisture_content
+  - state
+  TEMPORAL_CONFIG:
+  - timestep
+dependencies: {}
+failure_patterns:
+- id: TRIPLET-001
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: TRIPLET-002
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: TRIPLET-003
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: TRIPLET-004
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: TRIPLET-005
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: TRIPLET-006
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: TRIPLET-007
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-008
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-009
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: TRIPLET-010
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: TRIPLET-011
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: TRIPLET-012
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: TRIPLET-013
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: TRIPLET-014
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: TRIPLET-015
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: TRIPLET-016
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: TRIPLET-017
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: TRIPLET-018
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'

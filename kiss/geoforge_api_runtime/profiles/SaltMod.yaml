@@ -1,0 +1,505 @@
+schema: kimem-profile-0.1
+model: SaltMod
+ki_dir: <server-root>
+stages:
+- s1_environment
+- s2_input_preparation
+- s3_parameterization
+- s4_execution
+- s5_validation
+operators:
+- path: tools/diff_res.py
+  stage: null
+  function: validation
+- path: tools/run_saltmod.py
+  stage: null
+  function: parameter_estimation
+- path: tools/saltmod_debug_run.py
+  stage: null
+  function: output_processing
+- path: tools/saltmod_debug_run2.py
+  stage: null
+  function: parameter_estimation
+- path: tools/saltmod_geom_probe.py
+  stage: null
+  function: config_generation
+- path: tools/saltmod_geom_probe2.py
+  stage: null
+  function: spatial_processing
+tracked_vars:
+- name: precipitation + sprinkler irrigation reaching the soil surface
+  aliases: []
+  label: precipitation + sprinkler irrigation reaching the soil surface
+  unit: m/season (seasonal depth)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: meteorological seasonal driver.
+  source_kind: forcing
+- name: Ep, EpA, EpB — potential evapo-transpiration / atmospheric demand
+  aliases: []
+  label: Ep, EpA, EpB — potential evapo-transpiration / atmospheric demand
+  unit: m/season
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: meteorological seasonal driver, per land-use group.
+  source_kind: forcing
+- name: evaporation from open water in the surface reservoir
+  aliases: []
+  label: evaporation from open water in the surface reservoir
+  unit: m/season
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: meteorological seasonal driver.
+  source_kind: forcing
+- name: thickness of root zone
+  aliases: []
+  label: thickness of root zone
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: soil-geometry value supplied by the user.
+  source_kind: user_provided
+- name: thickness of transition zone, min 0.1 m if used
+  aliases: []
+  label: thickness of transition zone, min 0.1 m if used
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: soil-geometry value supplied by the user.
+  source_kind: user_provided
+- name: thickness of aquifer, min 0.1 m if used
+  aliases: []
+  label: thickness of aquifer, min 0.1 m if used
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: soil-geometry value supplied by the user.
+  source_kind: user_provided
+- name: Ptr, Pex, Peq, Pas
+  aliases: []
+  label: Ptr, Pex, Peq, Pas
+  unit: fraction (-)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: soil parameter supplied by the user.
+  source_kind: user_provided
+- name: critical water-table depth below which there is no capillary rise; Fc curve parameter
+  aliases: []
+  label: critical water-table depth below which there is no capillary rise; Fc curve parameter
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: soil parameter supplied by the user.
+  source_kind: user_provided
+- name: leaching-mixing efficiency, root zone / transition zone; surface-drainage leaching efficiency tentatively
+    fixed at 0.2
+  aliases: []
+  label: leaching-mixing efficiency, root zone / transition zone; surface-drainage leaching efficiency tentatively
+    fixed at 0.2
+  unit: fraction (-)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Calibrated parameter; critical control on simulated salinity, calibrated per site (e.g. Flr 0.4-0.85, Flx
+    0.65 in the literature).
+  source_kind: calibrated
+- name: seasonal-average salt concentration of inflowing canal/irrigation water
+  aliases: []
+  label: seasonal-average salt concentration of inflowing canal/irrigation water
+  unit: EC, dS/m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Water-quality parameter supplied by the user. Wrong values produce wrong steady-state salinity within 2-3
+    simulated years.
+  source_kind: user_provided
+- name: salt concentration of rain water; usually 0, positive in coastal areas
+  aliases: []
+  label: salt concentration of rain water; usually 0, positive in coastal areas
+  unit: EC, dS/m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Water-quality parameter supplied by the user.
+  source_kind: user_provided
+- name: initial depth of the water table
+  aliases: []
+  label: initial depth of the water table
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: state initialization supplied by the user.
+  source_kind: user_provided
+- name: initial root-zone soil-moisture salinity when saturated
+  aliases: []
+  label: initial root-zone soil-moisture salinity when saturated
+  unit: EC, dS/m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: state initialization supplied by the user (measured initial salinity).
+  source_kind: user_provided
+- name: Cxai, Cxbi — initial transition-zone salinity above/below drain level when saturated
+  aliases: []
+  label: Cxai, Cxbi — initial transition-zone salinity above/below drain level when saturated
+  unit: EC, dS/m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: state initialization supplied by the user.
+  source_kind: user_provided
+- name: initial aquifer salinity when saturated
+  aliases: []
+  label: initial aquifer salinity when saturated
+  unit: EC, dS/m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: state initialization supplied by the user.
+  source_kind: user_provided
+- name: lightly irrigated / heavily irrigated / non-irrigated, per season; A+B+U=1
+  aliases: []
+  label: lightly irrigated / heavily irrigated / non-irrigated, per season; A+B+U=1
+  unit: fraction (-)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: land-use choice made by the user.
+  source_kind: user_provided
+- name: cropping rotation key/index 0-4; 0=fixed land use, 4=full annual rotation pooled
+  aliases: []
+  label: cropping rotation key/index 0-4; 0=fixed land use, 4=full annual rotation pooled
+  unit: integer code
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: management choice (cropping-rotation key).
+  source_kind: user_provided
+- name: number of seasons per year 1-4; season durations in whole months summing to 12
+  aliases: []
+  label: number of seasons per year 1-4; season durations in whole months summing to 12
+  unit: Ns (-) / Ts months
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: temporal-discretization choice.
+  source_kind: user_provided
+- name: field irrigation application to group A / B areas
+  aliases: []
+  label: field irrigation application to group A / B areas
+  unit: m3/season per m2 (seasonal depth)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: management choice (irrigation application).
+  source_kind: user_provided
+- name: control
+  aliases: []
+  label: control
+  unit: m / factor (-)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: drainage-design choice.
+  source_kind: user_provided
+- name: well discharge pumped from aquifer
+  aliases: []
+  label: well discharge pumped from aquifer
+  unit: m3/season per m2 / fraction (-)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: management choice (well pumping / re-use fraction).
+  source_kind: user_provided
+- name: subsurface drainage water re-used for irrigation
+  aliases: []
+  label: subsurface drainage water re-used for irrigation
+  unit: m3/season per m2
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: management choice (drain-water re-use / canal loss).
+  source_kind: user_provided
+- name: horizontal ground-water inflow / outflow through the aquifer — user-supplied known
+  aliases: []
+  label: horizontal ground-water inflow / outflow through the aquifer — user-supplied known
+  unit: m3/season per m2
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: aquifer-boundary value supplied by the user (NOT computed; SAHYSMOD computes these).
+  source_kind: user_provided
+- name: annual-input-change flag; Ky=1 interactive year-by-year input edits, Ky=0 non-interactive
+  aliases: []
+  label: annual-input-change flag; Ky=1 interactive year-by-year input edits, Ky=0 non-interactive
+  unit: integer flag
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: run-control choice. Ky=1 requires human-in-the-loop year-by-year input; Ky=0 is the non-interactive reproducible
+    case.
+  source_kind: user_provided
+- name: Cr4f
+  aliases: []
+  label: Cr4f
+  unit: EC, dS/m
+  role: output
+  file: '*.RES seasonal block per (year, season), plus end-of-run cumulative frequency distribution of root-zone
+    salinity (*.FRQ).'
+  metric: nse
+  rank: 1
+- name: Cxa, Cxb
+  aliases: []
+  label: Cxa, Cxb
+  unit: EC, dS/m
+  role: output
+  file: '*.RES seasonal block per (year, season).'
+  metric: nse
+  rank: 5
+- name: Cq
+  aliases: []
+  label: Cq
+  unit: EC, dS/m
+  role: output
+  file: '*.RES seasonal block per (year, season).'
+  metric: nse
+  rank: 6
+- name: Cd
+  aliases: []
+  label: Cd
+  unit: EC, dS/m
+  role: output
+  file: '*.RES seasonal block per (year, season).'
+  metric: nse
+  rank: 7
+- name: Dw
+  aliases: []
+  label: Dw
+  unit: m
+  role: output
+  file: '*.RES seasonal block per (year, season).'
+  metric: nse
+  rank: 2
+- name: Gd
+  aliases: []
+  label: Gd
+  unit: m3/season per m2 (seasonal depth)
+  role: output
+  file: '*.RES seasonal block per (year, season).'
+  metric: nse
+  rank: 8
+- name: Ea
+  aliases: []
+  label: Ea
+  unit: m/season
+  role: output
+  file: '*.RES seasonal block per (year, season).'
+  metric: nse
+  rank: 3
+- name: Ff / Js / Je
+  aliases: []
+  label: Ff / Js / Je
+  unit: fraction (-)
+  role: output
+  file: '*.RES seasonal block per (year, season).'
+  metric: pbias
+  rank: 4
+decision_handles:
+  FORCING_SOURCE:
+  - Ep, EpA, EpB — potential evapo-transpiration / atmospheric demand
+  - evaporation from open water in the surface reservoir
+  - precipitation + sprinkler irrigation reaching the soil surface
+  PARAMETER_SELECTION:
+  - Ptr, Pex, Peq, Pas
+  - critical water-table depth below which there is no capillary rise; Fc curve parameter
+  - leaching-mixing efficiency, root zone / transition zone; surface-drainage leaching efficiency tentatively fixed
+    at 0.2
+  - salt concentration of rain water; usually 0, positive in coastal areas
+  - seasonal-average salt concentration of inflowing canal/irrigation water
+  - thickness of aquifer, min 0.1 m if used
+  - thickness of root zone
+  - thickness of transition zone, min 0.1 m if used
+  BOUNDARY_CONDITIONS:
+  - Cxai, Cxbi — initial transition-zone salinity above/below drain level when saturated
+  - control
+  - cropping rotation key/index 0-4; 0=fixed land use, 4=full annual rotation pooled
+  - field irrigation application to group A / B areas
+  - horizontal ground-water inflow / outflow through the aquifer — user-supplied known
+  - initial aquifer salinity when saturated
+  - initial depth of the water table
+  - initial root-zone soil-moisture salinity when saturated
+  - lightly irrigated / heavily irrigated / non-irrigated, per season; A+B+U=1
+  - subsurface drainage water re-used for irrigation
+  - well discharge pumped from aquifer
+  TEMPORAL_CONFIG:
+  - annual-input-change flag; Ky=1 interactive year-by-year input edits, Ky=0 non-interactive
+  - number of seasons per year 1-4; season durations in whole months summing to 12
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: OUTPUT
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s2_input_preparation
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_004
+  stage: s5_validation
+  failure_domain: validation
+  root_cause: RUNTIME
+  regex: null
+  severity: warning
+- id: dt_005
+  stage: s1_environment
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_006
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_007
+  stage: s2_input_preparation
+  failure_domain: configuration
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s2_input_preparation
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s2_input_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s2_input_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s2_input_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s2_input_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s2_input_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s2_input_preparation
+  failure_domain: grid_coupling
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s3_parameterization
+  failure_domain: grid_coupling
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_016
+  stage: s2_input_preparation
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: null
+  severity: degraded
+- id: dt_017
+  stage: s1_environment
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_018
+  stage: s5_validation
+  failure_domain: validation
+  root_cause: BUILD
+  regex: null
+  severity: warning
+- id: restored_213026_00
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: restored_213026_01
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: restored_213026_02
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: restored_213026_03
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: restored_213026_04
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+calibration:
+  params:
+  - leaching-mixing efficiency, root zone / transition zone; surface-drainage leaching efficiency tentatively fixed
+    at 0.2
+  targets:
+  - Cr4f
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

@@ -1,0 +1,219 @@
+schema: kimem-profile-0.1
+model: hydrocraft-geocube
+ki_dir: <server-root>
+stages:
+- s0_inspect_vector
+- s1_choose_grid
+- s2_rasterize
+- s3_validate
+- s4_export
+- s5_vectorize
+operators:
+- path: tools/export_cube.py
+  stage: null
+  function: spatial_processing
+- path: tools/plot_validation.py
+  stage: null
+  function: validation
+- path: tools/rasterize_points.py
+  stage: null
+  function: spatial_processing
+- path: tools/rasterize_vector.py
+  stage: null
+  function: spatial_processing
+- path: tools/run_geocube_cli.py
+  stage: null
+  function: spatial_processing
+- path: tools/run_validation.py
+  stage: null
+  function: validation
+- path: tools/vectorize_raster.py
+  stage: null
+  function: spatial_processing
+- path: tools/zonal_statistics.py
+  stage: null
+  function: spatial_processing
+tracked_vars:
+- name: GeoJSON
+  aliases: []
+  label: GeoJSON
+  unit: null
+  role: input
+  group: vector_formats
+  decision_category: PARAMETER_SELECTION
+- name: GeoPackage
+  aliases: []
+  label: GeoPackage
+  unit: null
+  role: input
+  group: vector_formats
+  decision_category: PARAMETER_SELECTION
+- name: Shapefile
+  aliases: []
+  label: Shapefile
+  unit: null
+  role: input
+  group: vector_formats
+  decision_category: PARAMETER_SELECTION
+- name: FlatGeobuf
+  aliases: []
+  label: FlatGeobuf
+  unit: null
+  role: input
+  group: vector_formats
+  decision_category: PARAMETER_SELECTION
+- name: CSV
+  aliases: []
+  label: CSV with WKT geometry
+  unit: null
+  role: input
+  group: vector_formats
+  decision_category: PARAMETER_SELECTION
+- name: NetCDF
+  aliases: []
+  label: NetCDF
+  unit: null
+  role: input
+  group: template_formats
+  decision_category: PARAMETER_SELECTION
+- name: via xarray
+  aliases: []
+  label: via xarray
+  unit: null
+  role: input
+  group: template_formats
+  decision_category: PARAMETER_SELECTION
+decision_handles:
+  PARAMETER_SELECTION:
+  - CSV
+  - FlatGeobuf
+  - GeoJSON
+  - GeoPackage
+  - NetCDF
+  - Shapefile
+  - via xarray
+dependencies: {}
+failure_patterns:
+- id: T01
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T02
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: T03
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: T04
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T05
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T06
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T07
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T08
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T09
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T10
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T11
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T12
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T13
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T14
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T15
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: T16
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T17
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: T18
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'inputs: from the manifest (no dag.yaml inputs)'
+- 'outputs: from the manifest (no dag.yaml outputs; no units)'
+- 'dependencies: no influence edges; stage order only'

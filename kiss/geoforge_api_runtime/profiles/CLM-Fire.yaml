@@ -1,0 +1,575 @@
+schema: kimem-profile-0.1
+model: CLM-Fire
+ki_dir: <server-root>
+stages:
+- s0_runtime_gate
+- s1_forcing_streams
+- s2_initial_conditions
+- s3_parameterization
+- s4_validation
+- s5_grid_coupling
+operators:
+- path: tools/inspect_fire_namelist.py
+  stage: null
+  function: config_generation
+- path: tools/list_fire_params.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_fire_output.py
+  stage: null
+  function: output_processing
+- path: tools/set_fire_method.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: lnfm / forc_lnfm
+  aliases: []
+  label: lnfm / forc_lnfm
+  unit: flashes km-2 day-1 (host expectation; stream stored counts/km2/hr internally)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Stream code interpolates verbatim with NO unit handling; wrong units silently mis-scale natural ignitions.
+    Climatology convention uses stream year 0001.
+  source_kind: forcing
+- name: hdm / forc_hdm
+  aliases: []
+  label: hdm / forc_hdm
+  unit: persons km-2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives both human ignition (lh) and density-based suppression; climatology if stream_year_first==stream_year_last,
+    transient otherwise.
+  source_kind: forcing
+- name: gdp
+  aliases: []
+  label: gdp
+  unit: k 1995 US$ capita-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Modulates fire occurrence/suppression (lgdp, lgdp1, occur_hi_gdp_tree); main driver of the long-term burned-area
+    trend in the Li lineage.
+  source_kind: dataset_lookup
+- name: forc_wind
+  aliases: []
+  label: forc_wind
+  unit: m s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Sets fire-spread ellipse length-to-breadth ratio and spread rate.
+  source_kind: forcing
+- name: real-time and 30-day mean, rh / rh30
+  aliases: []
+  label: real-time and 30-day mean, rh / rh30
+  unit: '%'
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: air/soil temperature
+  aliases: []
+  label: air/soil temperature
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: instantaneous, 10-day, 60-day means
+  aliases: []
+  label: instantaneous, 10-day, 60-day means
+  unit: mm s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Acts on combustibility largely via soil moisture / RH; tropical peat-fire climate factor uses precipitation
+    directly.
+  source_kind: forcing
+- name: rh_low / rh_hgh
+  aliases: []
+  label: rh_low / rh_hgh
+  unit: '%'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: RH bounds for fuel-combustibility ramp (fb 0->1).
+  source_kind: calibrated
+- name: bt_min / bt_max
+  aliases: []
+  label: bt_min / bt_max
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Root-zone soil-moisture-stress (btran) bounds for the fire_m moisture factor.
+  source_kind: calibrated
+- name: lfuel / ufuel
+  aliases: []
+  label: lfuel / ufuel
+  unit: gC m-2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Fuel-load thresholds: fb=0 below lfuel, fb=1 above ufuel. In-code type default and use-case/docs values
+    differ (see assumptions).'
+  source_kind: calibrated
+- name: cli_scale
+  aliases: []
+  label: cli_scale
+  unit: day-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Global constant scaling tropical-deforestation burned area from cleared-litter pool.
+  source_kind: calibrated
+- name: cropfire_a1
+  aliases: []
+  label: cropfire_a1
+  unit: hr-1 (per day in some namelist conventions)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Cropland-fire base burn-rate constant; supply-limited in Li2016 (no fb term).
+  source_kind: calibrated
+- name: boreal_peatfire_c
+  aliases: []
+  label: boreal_peatfire_c
+  unit: hr-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: non_boreal_peatfire_c
+  aliases: []
+  label: non_boreal_peatfire_c
+  unit: hr-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Much higher than boreal; over-high values inflate tropical peatland burned area vs the obs peat extent.
+  source_kind: calibrated
+- name: occur_hi_gdp_tree
+  aliases: []
+  label: occur_hi_gdp_tree
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Fire-occurrence factor for high-GDP (>20 k$/cap) tree-dominated areas.
+  source_kind: calibrated
+- name: pot_hmn_ign_counts_alpha
+  aliases: []
+  label: pot_hmn_ign_counts_alpha
+  unit: counts person-1 month-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Anthropogenic ignition rate scaling.
+  source_kind: calibrated
+- name: cmb_cmplt_fact
+  aliases: []
+  label: cmb_cmplt_fact
+  unit: unitless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: borealat
+  aliases: []
+  label: borealat
+  unit: deg
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Latitude threshold splitting boreal vs non-boreal peat-fire formulation.
+  source_kind: default
+- name: zero-wind spread factor
+  aliases: []
+  label: zero-wind spread factor
+  unit: unitless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: pftcon
+  aliases: []
+  label: pftcon
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: PFT combustion-completeness (cc_leaf/cc_lstem/cc_dstem/cc_other) and fire-mortality (fm_*) fractions; couples
+    fire emissions/mortality partitioning to the vegetation parameter file; fm_droot is deliberately reused for
+    live->litter/dead transfer (flagged CESM bug 2516, intentional).
+  source_kind: dataset_lookup
+- name: prh30, ignition_efficiency
+  aliases: []
+  label: prh30, ignition_efficiency
+  unit: unitless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: LFC
+  aliases: []
+  label: cleared-litter carbon
+  unit: gC m-2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Deforestation-fire fuel pool carried across restarts.
+  source_kind: user_provided
+- name: burndate_patch
+  aliases: []
+  label: burndate_patch
+  unit: day-of-year (sentinel init 10000)
+  role: input
+  group: initial_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: CWD
+  aliases: []
+  label: CNVegCarbonStateType / CNVegNitrogenStateType
+  unit: gC m-2 / gN m-2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: spinup_state==2 (accelerated-decomposition spinup) silently multiplies deadstem/coarse-root fuel and combustion
+    by 10.
+  source_kind: user_provided
+- name: fire_method
+  aliases: []
+  label: fire_method
+  unit: string
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: 'The only runtime gate selecting the scheme. Exact strings only {nofire, li2014qianfrc, li2016crufrc}; any
+    other value triggers endrun ''ERROR: unknown method''. Default in-code is li2014qianfrc; B/I compsets default
+    li2016crufrc.'
+  source_kind: user_provided
+- name: peatf_lf_col
+  aliases: []
+  label: peatf_lf_col
+  unit: fraction / integer month
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Define peat-fire mask and crop-fire timing window.
+  source_kind: dataset_lookup
+- name: transient land-cover-change / deforestation rate
+  aliases: []
+  label: transient land-cover-change / deforestation rate
+  unit: fraction yr-1
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Enables the deforestation-fire branch; without transient land cover the deforestation term is inactive.
+  source_kind: dataset_lookup
+- name: stream_year_first/last_lightng, _popdens; model_year_align_popdens
+  aliases: []
+  label: stream_year_first/last_lightng, _popdens; model_year_align_popdens
+  unit: year
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: first==last => climatology cycling; transient runs must span the simulation or fail 'stream year out of
+    range'.
+  source_kind: user_provided
+- name: FAREA_BURNED
+  aliases: []
+  label: FAREA_BURNED
+  unit: s-1
+  role: output
+  file: clm2.h0 (monthly)
+  metric: csi
+  rank: 1
+- name: NFIRE
+  aliases: []
+  label: NFIRE
+  unit: s-1 km-2
+  role: output
+  file: clm2.h0 (monthly)
+  metric: csi
+  rank: 4
+- name: COL_FIRE_CLOSS
+  aliases: []
+  label: COL_FIRE_CLOSS
+  unit: gC m-2 s-1
+  role: output
+  file: clm2.h0 (monthly)
+  metric: csi
+  rank: 5
+- name: COL_FIRE_NLOSS
+  aliases: []
+  label: COL_FIRE_NLOSS
+  unit: gN m-2 s-1
+  role: output
+  file: clm2.h0 (monthly)
+  metric: csi
+  rank: 6
+- name: SOMC_FIRE
+  aliases: []
+  label: SOMC_FIRE
+  unit: gC m-2 s-1
+  role: output
+  file: clm2.h0 (monthly)
+  metric: csi
+  rank: 7
+- name: BAF_CROP
+  aliases: []
+  label: BAF_CROP
+  unit: s-1
+  role: output
+  file: clm2.h0 (monthly)
+  metric: csi
+  rank: 3
+- name: BAF_PEATF
+  aliases: []
+  label: BAF_PEATF
+  unit: s-1
+  role: output
+  file: clm2.h0 (monthly)
+  metric: csi
+  rank: 2
+- name: FIRE_EMIS_CO2
+  aliases: []
+  label: FIRE_EMIS_CO2
+  unit: gC m-2 s-1
+  role: output
+  file: clm2.h0 (monthly); routed to atmosphere only under interactive chemistry
+  metric: csi
+  rank: 8
+- name: FIRE_EMIS_CO
+  aliases:
+  - CH4
+  - NMVOC
+  - NH3
+  - SO2
+  - BC
+  - OC
+  label: FIRE_EMIS_CO / CH4 / NMVOC / NOx / NH3 / SO2 / BC / OC
+  unit: gC|gN|gS|g m-2 s-1 (per species)
+  role: output
+  file: clm2.h0 (monthly); consumed by atmosphere only under interactive-chemistry compsets
+  metric: pbias
+  rank: 9
+decision_handles:
+  UNIT_SYSTEM:
+  - lnfm / forc_lnfm
+  FORCING_SOURCE:
+  - air/soil temperature
+  - forc_wind
+  - gdp
+  - hdm / forc_hdm
+  - instantaneous, 10-day, 60-day means
+  - lnfm / forc_lnfm
+  - real-time and 30-day mean, rh / rh30
+  PARAMETER_SELECTION:
+  - boreal_peatfire_c
+  - borealat
+  - bt_min / bt_max
+  - cli_scale
+  - cmb_cmplt_fact
+  - cropfire_a1
+  - lfuel / ufuel
+  - non_boreal_peatfire_c
+  - occur_hi_gdp_tree
+  - pftcon
+  - pot_hmn_ign_counts_alpha
+  - prh30, ignition_efficiency
+  - rh_low / rh_hgh
+  - zero-wind spread factor
+  BOUNDARY_CONDITIONS:
+  - CWD
+  - LFC
+  - peatf_lf_col
+  - transient land-cover-change / deforestation rate
+  TEMPORAL_CONFIG:
+  - burndate_patch
+  - stream_year_first/last_lightng, _popdens; model_year_align_popdens
+  PHYSICS_OPTIONS:
+  - fire_method
+dependencies:
+  GDP:
+  - FAREA_BURNED
+failure_patterns:
+- id: dt_001
+  stage: s0_runtime_gate
+  failure_domain: runtime
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_002
+  stage: s0_runtime_gate
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s1_forcing_streams
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s1_forcing_streams
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_005
+  stage: s1_forcing_streams
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: s1_forcing_streams
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: s4_validation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s4_validation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s1_forcing_streams
+  failure_domain: configuration
+  root_cause: INITIALIZATION
+  regex: null
+  severity: fatal
+- id: dt_010
+  stage: s4_validation
+  failure_domain: validation
+  root_cause: RUNTIME
+  regex: null
+  severity: warning
+- id: dt_011
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_012
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: CONFIGURATION
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_016
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: s2_initial_conditions
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: s4_validation
+  failure_domain: validation
+  root_cause: INITIALIZATION
+  regex: null
+  severity: warning
+- id: dt_019
+  stage: s5_grid_coupling
+  failure_domain: grid_coupling
+  root_cause: OUTPUT
+  regex: null
+  severity: degraded
+- id: dt_020
+  stage: s4_validation
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: warning
+- id: dt_021
+  stage: s4_validation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_022
+  stage: s1_forcing_streams
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_023
+  stage: s2_initial_conditions
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: silent
+- id: dt_024
+  stage: s4_validation
+  failure_domain: validation
+  root_cause: INITIALIZATION
+  regex: null
+  severity: warning
+- id: dt_025
+  stage: s5_grid_coupling
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+calibration:
+  params:
+  - rh_low / rh_hgh
+  - bt_min / bt_max
+  - lfuel / ufuel
+  - cli_scale
+  - cropfire_a1
+  - boreal_peatfire_c
+  - non_boreal_peatfire_c
+  - occur_hi_gdp_tree
+  - pot_hmn_ign_counts_alpha
+  - cmb_cmplt_fact
+  targets:
+  - FAREA_BURNED
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

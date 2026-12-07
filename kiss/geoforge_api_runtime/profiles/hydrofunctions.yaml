@@ -1,0 +1,160 @@
+schema: kimem-profile-0.1
+model: hydrofunctions
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/convert_units_to_SI.py
+  stage: null
+  function: unit_conversion
+- path: tools/discover_sites.py
+  stage: null
+  function: output_processing
+- path: tools/export_to_csv.py
+  stage: null
+  function: output_processing
+- path: tools/fetch_data_catalog.py
+  stage: null
+  function: parameter_estimation
+- path: tools/fetch_field_meas.py
+  stage: null
+  function: output_processing
+- path: tools/fetch_flood_stage.py
+  stage: null
+  function: output_processing
+- path: tools/fetch_nwis_timeseries.py
+  stage: null
+  function: output_processing
+- path: tools/fetch_peaks.py
+  stage: null
+  function: output_processing
+- path: tools/fetch_rating_curve.py
+  stage: null
+  function: output_processing
+- path: tools/fetch_site_metadata.py
+  stage: null
+  function: output_processing
+- path: tools/fetch_stats.py
+  stage: null
+  function: output_processing
+- path: tools/plot_cycleplot.py
+  stage: null
+  function: output_processing
+- path: tools/plot_flow_duration.py
+  stage: null
+  function: output_processing
+- path: tools/validate_observations.py
+  stage: null
+  function: output_processing
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: HF_001
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: critical
+- id: HF_002
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: critical
+- id: HF_003
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: HF_004
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: HF_005
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: HF_006
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: critical
+- id: HF_007
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: major
+- id: HF_008
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: major
+- id: HF_009
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: minor
+- id: HF_010
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: minor
+- id: HF_011
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: HF_012
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: minor
+- id: HF_013
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: major
+- id: HF_014
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: minor
+- id: HF_015
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: major
+- id: HF_016
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: minor
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

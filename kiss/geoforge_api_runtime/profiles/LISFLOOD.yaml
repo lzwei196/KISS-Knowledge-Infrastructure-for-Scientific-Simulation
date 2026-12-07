@@ -1,0 +1,572 @@
+schema: kimem-profile-0.1
+model: LISFLOOD
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/convert_forcing.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_soil_params.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_lisflood.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: pr / P
+  aliases: []
+  label: pr / P
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Total liquid+solid precipitation; PrScaling converts from input unit to mm/timestep; negative values clipped
+    to 0. Unit confusion (m/day, mm/3hr) is silent and shifts discharge ~1000x.
+  source_kind: forcing
+- name: ta / T_avg
+  aliases: []
+  label: ta / T_avg
+  unit: °C (or K when TemperatureInKelvin=1)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives rain/snow partitioning and frost index; the TemperatureInKelvin flag must match the input units or
+    snow thresholds shift by 273.15.
+  source_kind: forcing
+- name: potential
+  aliases: []
+  label: potential
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Must be POTENTIAL ET; LISFLOOD reduces it internally via soil-moisture stress. Supplying actual ET silently
+    double-reduces evaporation.
+  source_kind: forcing
+- name: EW0
+  aliases: []
+  label: Potential open-water evaporation
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Penman open-water rate (~1.05 × et0); a distinct required input.
+  source_kind: forcing
+- name: ES0
+  aliases: []
+  label: Potential bare-soil evaporation
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Potential evaporation from bare soil; reduced internally by soil-moisture availability.
+  source_kind: forcing
+- name: Ldd
+  aliases: []
+  label: Ldd
+  unit: PCRaster flow-direction code 1-9 (5=pit/outlet)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: MUST be PCRaster encoding, NOT ArcGIS D8 (1,2,4,…,128); wrong encoding crashes or misroutes flow.
+  source_kind: dataset_lookup
+- name: ChanBottomWidth, ChanGrad, ChanLength, ChanManMaps, side slope, bankfull depth
+  aliases: []
+  label: ChanBottomWidth, ChanGrad, ChanLength, ChanManMaps, side slope, bankfull depth
+  unit: m / m·m⁻¹ / m / s·m^(-1/3)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: ChanGrad in m/m (not %), ChanLength in m (not km), ChanManMaps is Manning's n modified by the CalChanMan
+    multiplier.
+  source_kind: dataset_lookup
+- name: Elevation, elvstd
+  aliases: []
+  label: Elevation, elvstd
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Elevation StD drives sub-pixel 3-zone snow partitioning (DeltaTSnow).
+  source_kind: dataset_lookup
+- name: MapKSat1/2/3 +Forest
+  aliases: []
+  label: MapKSat1/2/3 +Forest
+  unit: mm/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: mm/day, NOT cm/day (HWSD) or m/s (SoilGrids).
+  source_kind: dataset_lookup
+- name: MapGenuAlpha1/2/3 +Forest
+  aliases: []
+  label: MapGenuAlpha1/2/3 +Forest
+  unit: 1/cm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 1/cm, NOT 1/m; 100x error shifts the water-retention curve.
+  source_kind: dataset_lookup
+- name: MapLambda1/2/3 +Forest
+  aliases: []
+  label: MapLambda1/2/3 +Forest
+  unit: dimensionless (Lambda = N-1)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: MapThetaSat / MapThetaRes 1/2/3 +Forest
+  aliases: []
+  label: MapThetaSat / MapThetaRes 1/2/3 +Forest
+  unit: m³/m³
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: ThetaRes typically ~0.01; ThetaSat is porosity.
+  source_kind: dataset_lookup
+- name: SoilDepth1/2/3
+  aliases: []
+  label: SoilDepth1/2/3
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: mm, NOT m or cm; SoilDepth1 ~50-300 mm, SoilDepth2/3 ~300-1500 mm.
+  source_kind: dataset_lookup
+- name: Forest / Sealed-impervious / Water / Irrigation / Other
+  aliases: []
+  label: Forest / Sealed-impervious / Water / Irrigation / Other
+  unit: 0-1 fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Per-class ET and fluxes are area-weighted by these fractions.
+  source_kind: dataset_lookup
+- name: LAI
+  aliases: []
+  label: Leaf Area Index
+  unit: m²/m² (monthly)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Drives canopy interception and transpiration.
+  source_kind: dataset_lookup
+- name: TabLakeArea, TabTotStorage, outflow parameters
+  aliases: []
+  label: TabLakeArea, TabTotStorage, outflow parameters
+  unit: table
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Every lake/reservoir ID in the spatial map must have an entry in all Tab* tables or routing produces NaN.
+  source_kind: dataset_lookup
+- name: UpperZoneTimeConstant
+  aliases: []
+  label: UpperZoneTimeConstant
+  unit: days (range ~1-100)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Quick groundwater (upper-zone) residence time; HIGH-sensitivity calibration parameter.
+  source_kind: calibrated
+- name: LowerZoneTimeConstant
+  aliases: []
+  label: LowerZoneTimeConstant
+  unit: days (range ~10-5000)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Lower-zone baseflow recession time constant; HIGH-sensitivity calibration parameter.
+  source_kind: calibrated
+- name: b_Xinanjiang
+  aliases: []
+  label: b_Xinanjiang
+  unit: dimensionless (range ~0.01-1.0)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Saturation-excess runoff shape; HIGH-sensitivity. Near-0 gives a flashy, no-baseflow hydrograph.
+  source_kind: calibrated
+- name: PowerPrefFlow
+  aliases: []
+  label: PowerPrefFlow
+  unit: dimensionless (range ~1.0-4.0)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Preferential (bypass) flow nonlinearity.
+  source_kind: calibrated
+- name: CalChanMan
+  aliases: []
+  label: CalChanMan
+  unit: dimensionless multiplier (range ~0.1-10, default 1.0)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Multiplier on ChanManMaps Manning's n — NOT a raw n value; setting it to 0.03-0.05 gives near-zero effective
+    roughness.
+  source_kind: calibrated
+- name: SnowMeltCoef
+  aliases: []
+  label: SnowMeltCoef
+  unit: mm/°C/day (range ~1.0-10.0)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Degree-day snowmelt rate; matters in snow-influenced basins.
+  source_kind: calibrated
+- name: GwPercValue
+  aliases: []
+  label: GwPercValue
+  unit: mm/day (range ~0.1-10.0)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Maximum upper-zone → lower-zone percolation.
+  source_kind: calibrated
+- name: GwLoss
+  aliases: []
+  label: GwLoss
+  unit: mm/day (range ~0.0-5.0, default 0)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Groundwater loss to a deep aquifer; if it exceeds percolation, baseflow depletes.
+  source_kind: calibrated
+- name: LZThreshold
+  aliases: []
+  label: LZThreshold
+  unit: mm (range ~0-100)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Lower-zone no-outflow (baseflow cutoff) threshold.
+  source_kind: calibrated
+- name: LakeMultiplier
+  aliases: []
+  label: LakeMultiplier
+  unit: dimensionless (range ~0.1-10.0)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Lake outflow scaling; matters in lake basins.
+  source_kind: calibrated
+- name: ThetaInit1/2/3Value → theta1/2/3
+  aliases: []
+  label: ThetaInit1/2/3Value → theta1/2/3
+  unit: m³/m³ (expected ~0.1-0.5)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: UZInitValue → uz
+  aliases: []
+  label: UZInitValue → uz
+  unit: mm (expected ~0-100)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: LZInitValue → lz
+  aliases: []
+  label: LZInitValue → lz
+  unit: mm (expected ~0-500)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: LZInitValue == -9999 triggers steady-state lower-zone initialisation.
+  source_kind: user_provided
+- name: SWE
+  aliases: []
+  label: SnowCoverAInitValue +B,+C → snowcov
+  unit: mm (expected ~0-2000)
+  role: input
+  group: initial_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: split-routing
+  aliases: []
+  label: split-routing
+  unit: m³
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: active domain mask
+  aliases: []
+  label: active domain mask
+  unit: binary (1=active, 0=outside)
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Defines the gridded simulation domain; missing path is a fatal startup error.
+  source_kind: user_provided
+- name: Gauges / Outlets reporting points
+  aliases: []
+  label: Gauges / Outlets reporting points
+  unit: map
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Define discharge reporting locations for .tss time series.
+  source_kind: user_provided
+- name: CalendarDayStart, StepStart, StepEnd, DtSec, DtSecChannel
+  aliases: []
+  label: CalendarDayStart, StepStart, StepEnd, DtSec, DtSecChannel
+  unit: calendar dates / step numbers / seconds
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: StepStart/StepEnd must match CalendarDayStart convention; forcing time axis must align with DtSec or precip
+    is mis-scaled.
+  source_kind: user_provided
+- name: simulateLakes, simulateReservoirs, wateruse, SplitRouting, dynamicWave, openwaterevapo
+  aliases: []
+  label: simulateLakes, simulateReservoirs, wateruse, SplitRouting, dynamicWave, openwaterevapo
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Select optional physics; unset options fall back to hardcoded defaults (e.g. dynamicWave off → kinematic-only
+    routing).
+  source_kind: user_provided
+- name: IO
+  aliases: []
+  label: TemperatureInKelvin, readNetcdfStack, writeNetcdfStack, writeNetcdf, gridSizeUserDefined
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: TemperatureInKelvin must match the ta input units; writeNetcdfStack and writeNetcdf both off yields only
+    .tss output, no spatial maps.
+  source_kind: user_provided
+- name: InitLisflood
+  aliases: []
+  label: InitLisflood
+  unit: 0=warm start | 1=cold start (spin-up)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Cold start sets state from *InitValue and writes EndMaps to PathInit; warm start reads saved end-state maps.
+    Cold start forces channel sub-stepping NoRoutSteps=1.
+  source_kind: user_provided
+- name: dis
+  aliases: []
+  label: dis
+  unit: m³/s
+  role: output
+  file: dis.nc / *.tss
+  metric: nse
+  rank: 1
+- name: snowcov
+  aliases: []
+  label: snowcov
+  unit: mm
+  role: output
+  file: snowcov.nc
+  metric: csi
+  rank: 3
+- name: theta1/2/3
+  aliases: []
+  label: theta1/2/3
+  unit: m³/m³
+  role: output
+  file: theta1.nc / theta2.nc / theta3.nc
+  metric: nse
+  rank: 2
+- name: twb
+  aliases: []
+  label: twb
+  unit: mm
+  role: output
+  file: twb.nc
+  metric: null
+  rank: null
+decision_handles:
+  UNIT_SYSTEM:
+  - IO
+  - pr / P
+  - ta / T_avg
+  FORCING_SOURCE:
+  - ES0
+  - EW0
+  - potential
+  - pr / P
+  - ta / T_avg
+  PARAMETER_SELECTION:
+  - CalChanMan
+  - ChanBottomWidth, ChanGrad, ChanLength, ChanManMaps, side slope, bankfull depth
+  - Elevation, elvstd
+  - Forest / Sealed-impervious / Water / Irrigation / Other
+  - GwLoss
+  - GwPercValue
+  - LAI
+  - LZThreshold
+  - LakeMultiplier
+  - Ldd
+  - LowerZoneTimeConstant
+  - MapGenuAlpha1/2/3 +Forest
+  - MapKSat1/2/3 +Forest
+  - MapLambda1/2/3 +Forest
+  - MapThetaSat / MapThetaRes 1/2/3 +Forest
+  - PowerPrefFlow
+  - SnowMeltCoef
+  - SoilDepth1/2/3
+  - TabLakeArea, TabTotStorage, outflow parameters
+  - UpperZoneTimeConstant
+  - b_Xinanjiang
+  BOUNDARY_CONDITIONS:
+  - CalendarDayStart, StepStart, StepEnd, DtSec, DtSecChannel
+  - Gauges / Outlets reporting points
+  - InitLisflood
+  - LZInitValue → lz
+  - ThetaInit1/2/3Value → theta1/2/3
+  - UZInitValue → uz
+  - split-routing
+  SPATIAL_DOMAIN:
+  - SWE
+  - active domain mask
+  PHYSICS_OPTIONS:
+  - IO
+  - simulateLakes, simulateReservoirs, wateruse, SplitRouting, dynamicWave, openwaterevapo
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s1_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_002
+  stage: s1_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_003
+  stage: s1_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_004
+  stage: s1_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_005
+  stage: s2_soil_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_006
+  stage: s3_domain_configuration
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ldd
+  severity: fatal
+- id: dt_007
+  stage: s2_soil_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_008
+  stage: s2_soil_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_009
+  stage: s3_domain_configuration
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_010
+  stage: s3_domain_configuration
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: calendar
+  severity: fatal
+- id: dt_011
+  stage: s4_model_execution
+  failure_domain: path_resolution
+  root_cause: IO_FORMAT
+  regex: Could not find
+  severity: fatal
+- id: dt_012
+  stage: s4_model_execution
+  failure_domain: path_resolution
+  root_cause: IO_FORMAT
+  regex: Unable to open
+  severity: fatal
+- id: dt_013
+  stage: s4_model_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: NaN
+  severity: fatal
+- id: dt_014
+  stage: s5_output_analysis
+  failure_domain: silent_error
+  root_cause: PARAMETER
+  regex: ''
+  severity: silent
+- id: dt_015
+  stage: s5_output_analysis
+  failure_domain: silent_error
+  root_cause: PARAMETER
+  regex: ''
+  severity: silent
+- id: dt_016
+  stage: s5_output_analysis
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_017
+  stage: s4_model_execution
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: numba
+  severity: degraded
+- id: dt_018
+  stage: s5_output_analysis
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+calibration:
+  params:
+  - UpperZoneTimeConstant
+  - LowerZoneTimeConstant
+  - b_Xinanjiang
+  - PowerPrefFlow
+  - CalChanMan
+  - SnowMeltCoef
+  - GwPercValue
+  - GwLoss
+  - LZThreshold
+  - LakeMultiplier
+  targets:
+  - dis
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

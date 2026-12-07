@@ -1,0 +1,435 @@
+schema: kimem-profile-0.1
+model: terrainbento
+ki_dir: <server-root>
+stages:
+- s0_preflight
+- s1_initialization
+- s2_parameterization
+- s3_run
+- s4_validation
+operators:
+- path: tools/parse_outputs.py
+  stage: null
+  function: output_processing
+- path: tools/run_model.py
+  stage: null
+  function: config_generation
+- path: tools/s0_preflight.py
+  stage: s0_preflight
+  function: output_processing
+- path: tools/s1_initialization.py
+  stage: s1_initialization
+  function: parameter_estimation
+- path: tools/s2_parameterization.py
+  stage: s2_parameterization
+  function: config_generation
+- path: tools/s3_run.py
+  stage: s3_run
+  function: other
+- path: tools/s4_validation.py
+  stage: s4_validation
+  function: output_processing
+- path: tools/terrainbento_tool_common.py
+  stage: null
+  function: spatial_processing
+tracked_vars:
+- name: precipitator-supplied rain field
+  aliases: []
+  label: precipitator-supplied rain field
+  unit: L/T (length per model-time)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: With the default UniformPrecipitator flux=1 and SimpleRunoff runoff_proportion=1, surface_water__discharge
+    equals drainage_area, so the Basic model reduces to area-based stream power.
+  source_kind: forcing
+- name: K
+  aliases: []
+  label: K
+  unit: model units (unspecified in docs)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Fluvial erodibility coefficient in E = K Q^m S^n; can become a spatial field in two-lithology variants.
+  source_kind: calibrated
+- name: m
+  aliases: []
+  label: m
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Drainage-area / discharge exponent in the stream-power incision term.
+  source_kind: calibrated
+- name: n
+  aliases: []
+  label: n
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Slope exponent in the stream-power incision term; sets transient response and slope-area concavity.
+  source_kind: calibrated
+- name: D
+  aliases: []
+  label: D
+  unit: m^2/yr (model units)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Linear hillslope diffusivity (regolith transport efficiency); becomes nonlinear in Ch family.
+  source_kind: calibrated
+- name: water_erosion_rule__threshold
+  aliases: []
+  label: water_erosion_rule__threshold
+  unit: model units
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Threshold below which no fluvial incision occurs; used only in threshold (Th) and depth-dependent (Dd) families.
+  source_kind: calibrated
+- name: water_erodibility_lower / _upper
+  aliases: []
+  label: water_erodibility_lower / _upper
+  unit: model units
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Two-lithology (Rt) substrate erodibility contrast mapped about the lithology contact surface.
+  source_kind: calibrated
+- name: initial
+  aliases: []
+  label: initial
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Copied at init to initial_topographic__elevation for cumulative-change accounting.
+  source_kind: user_provided
+- name: initial
+  aliases: []
+  label: initial
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Required only by depth-dependent (Dd) and two-soil (Sa) families.
+  source_kind: user_provided
+- name: initial
+  aliases: []
+  label: initial
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Two-lithology (Rt) family input that, with contact width, sets the spatial erodibility field.
+  source_kind: user_provided
+- name: U
+  aliases: []
+  label: U
+  unit: m/yr (model units)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Uplift imposed as negative boundary lowering; relief and slope-area become steady while absolute core-node
+    elevation drifts.
+  source_kind: user_provided
+- name: RasterModelGrid shape, xy_spacing
+  aliases: []
+  label: RasterModelGrid shape, xy_spacing
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: start, stop, step
+  aliases: []
+  label: start, stop, step
+  unit: model time units
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: flow_director, depression_finder
+  aliases: []
+  label: flow_director, depression_finder
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Presence of a depression_finder silently flips _erode_flooded_nodes and forces D4 routing.
+  source_kind: user_provided
+- name: precipitator / runoff_generator selection
+  aliases: []
+  label: precipitator / runoff_generator selection
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Stochastic models constrain these to vanilla flux=1 / runoff_proportion=1.
+  source_kind: user_provided
+- name: topographic__elevation
+  aliases: []
+  label: topographic__elevation
+  unit: m
+  role: output
+  file: terrainbento netCDF (OWSimpleNetCDF) and xarray Dataset (dims x, y, time)
+  metric: csi
+  rank: 1
+- name: drainage_area
+  aliases: []
+  label: drainage_area
+  unit: m^2
+  role: output
+  file: Landlab at-node field (configurable in output fields)
+  metric: csi
+  rank: 2
+- name: slope-area concavity index
+  aliases: []
+  label: slope-area concavity index
+  unit: dimensionless
+  role: output
+  file: derived from drainage_area + topographic__steepest_slope fields
+  metric: pbias
+  rank: 3
+- name: channel steepness index
+  aliases: []
+  label: channel steepness index
+  unit: dimensionless
+  role: output
+  file: derived from drainage_area + topographic__steepest_slope fields
+  metric: spearman
+  rank: 4
+- name: erosion_rate
+  aliases: []
+  label: erosion_rate
+  unit: m/yr
+  role: output
+  file: diagnostic from the stream-power term
+  metric: pbias
+  rank: 5
+decision_handles:
+  FORCING_SOURCE:
+  - precipitator-supplied rain field
+  PARAMETER_SELECTION:
+  - D
+  - K
+  - m
+  - n
+  - water_erodibility_lower / _upper
+  - water_erosion_rule__threshold
+  BOUNDARY_CONDITIONS:
+  - U
+  - initial
+  - precipitator / runoff_generator selection
+  SPATIAL_DOMAIN:
+  - RasterModelGrid shape, xy_spacing
+  TEMPORAL_CONFIG:
+  - start, stop, step
+  PHYSICS_OPTIONS:
+  - flow_director, depression_finder
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s0_preflight
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s0_preflight
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s1_initialization
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: fatal
+- id: dt_004
+  stage: s1_initialization
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: fatal
+- id: dt_005
+  stage: s1_initialization
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: fatal
+- id: dt_006
+  stage: s1_initialization
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_007
+  stage: s1_initialization
+  failure_domain: grid_coupling
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_008
+  stage: s1_initialization
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_009
+  stage: s1_initialization
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_010
+  stage: s2_parameterization
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_011
+  stage: s2_parameterization
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_012
+  stage: s2_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s4_validation
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s2_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s2_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_016
+  stage: s2_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: s2_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: s1_initialization
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_019
+  stage: s1_initialization
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_020
+  stage: s1_initialization
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_021
+  stage: s1_initialization
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_022
+  stage: s2_parameterization
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: null
+  severity: fatal
+- id: dt_023
+  stage: s2_parameterization
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: null
+  severity: fatal
+- id: dt_024
+  stage: s2_parameterization
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: null
+  severity: fatal
+- id: dt_025
+  stage: s2_parameterization
+  failure_domain: grid_coupling
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_026
+  stage: s3_run
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: null
+  severity: silent
+- id: dt_027
+  stage: s2_parameterization
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_028
+  stage: s2_parameterization
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_029
+  stage: s2_parameterization
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_030
+  stage: s4_validation
+  failure_domain: validation
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+calibration:
+  params:
+  - K
+  - m
+  - n
+  - D
+  - water_erosion_rule__threshold
+  - water_erodibility_lower / _upper
+  targets:
+  - topographic__elevation
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

@@ -1,0 +1,722 @@
+schema: kimem-profile-0.1
+model: GEOtop
+ki_dir: <server-root>
+stages:
+- s1_domain_setup
+- s2_soil_parameters
+- s4_forcing_preparation
+- s6_model_execution
+- s7_output_parsing
+operators:
+- path: tools/build_domain.py
+  stage: null
+  function: spatial_processing
+- path: tools/convert_forcing.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_soil.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/read_modis_lst.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_geotop.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: AirT
+  aliases: []
+  label: AirT
+  unit: Celsius
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Required. Kelvin input drives energy-balance non-convergence / hanging.
+  source_kind: forcing
+- name: Iprec
+  aliases: []
+  label: Iprec
+  unit: mm/h
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Intensity in mm/h whatever the record spacing (depth per record / record hours); a depth written here is
+    3x too big at 3-hourly records and 24x at daily (dt_004).
+  source_kind: forcing
+- name: RelHum
+  aliases: []
+  label: RelHum
+  unit: '% (0-100)'
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Required. Fraction (0-1) is read as 0.x% (near-zero ET).
+  source_kind: forcing
+- name: WindSp
+  aliases: []
+  label: WindSp
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: WindDir
+  aliases: []
+  label: WindDir
+  unit: degrees (0-360)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Recommended; drives terrain wind redistribution and blowing snow.
+  source_kind: forcing
+- name: Swglobal
+  aliases: []
+  label: Swglobal
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Instantaneous incoming shortwave; accumulated J/m2 (e.g. ERA5) must be deaccumulated.
+  source_kind: forcing
+- name: LWin
+  aliases: []
+  label: LWin
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional incoming longwave; if absent, parameterized from cloudiness (Konzelmann/Angstrom).
+  source_kind: forcing
+- name: CloudTrans
+  aliases: []
+  label: CloudTrans
+  unit: 0-1 or -9999
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional cloud transmissivity; supplying both LWin and CloudTrans double-parameterizes longwave.
+  source_kind: forcing
+- name: DewT
+  aliases: []
+  label: DewT
+  unit: Celsius
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional dew-point temperature.
+  source_kind: forcing
+- name: AirPress
+  aliases: []
+  label: AirPress
+  unit: mbar
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional air pressure.
+  source_kind: forcing
+- name: Dz
+  aliases: []
+  label: Dz
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Soil layer thickness (range ~10-500 mm); m or cm input collapses sub-mm layers and diverges the Richards
+    solver.
+  source_kind: dataset_lookup
+- name: Kh
+  aliases: []
+  label: Kh
+  unit: mm/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Lateral saturated hydraulic conductivity in mm/s (about 1E-5 to 1 mm/s; source constants.h jKn/jKl [mm/s]).
+  source_kind: dataset_lookup
+- name: Kv
+  aliases: []
+  label: Kv
+  unit: mm/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Vertical (normal) saturated hydraulic conductivity in mm/s (about 1E-5 to 1 mm/s; source constants.h jKn/jKl
+    [mm/s]).
+  source_kind: dataset_lookup
+- name: vwc_r
+  aliases: []
+  label: vwc_r
+  unit: m3/m3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Residual water content; must satisfy vwc_r < vwc_w < vwc_fc < vwc_s.
+  source_kind: dataset_lookup
+- name: vwc_w
+  aliases: []
+  label: vwc_w
+  unit: m3/m3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Wilting point.
+  source_kind: dataset_lookup
+- name: vwc_fc
+  aliases: []
+  label: vwc_fc
+  unit: m3/m3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Field capacity.
+  source_kind: dataset_lookup
+- name: vwc_s
+  aliases: []
+  label: vwc_s
+  unit: m3/m3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Saturated water content.
+  source_kind: dataset_lookup
+- name: alpha
+  aliases: []
+  label: alpha
+  unit: 1/mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Van Genuchten alpha (0.0001-0.01 1/mm); 1/cm input distorts the retention curve by 10x.
+  source_kind: dataset_lookup
+- name: n
+  aliases: []
+  label: n
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Van Genuchten n (1.1-3.0); n<=1.0 makes m=1-1/n non-positive (FPE).
+  source_kind: dataset_lookup
+- name: stor
+  aliases: []
+  label: stor
+  unit: 1/m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Specific storativity (~5E-7).
+  source_kind: dataset_lookup
+- name: VegHeight
+  aliases: []
+  label: VegHeight
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Canopy height (meadow 300-600, shrub 1000-3000, forest 5000-30000 mm); m input treated as mm (effectively
+    bare ground).
+  source_kind: calibrated
+- name: LSAI
+  aliases: []
+  label: LSAI
+  unit: m2/m2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Leaf+stem area index (0.5-8.0); below LSAIthres (~0.1) canopy is treated as absent.
+  source_kind: calibrated
+- name: MinStomatalRes
+  aliases: []
+  label: MinStomatalRes
+  unit: s/m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Minimum stomatal resistance controlling transpiration demand.
+  source_kind: calibrated
+- name: dem.txt
+  aliases: []
+  label: dem.txt
+  unit: m (elevation)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Distributed mode only; all maps must share ncols/nrows/cellsize/origin/NODATA.
+  source_kind: dataset_lookup
+- name: slope.txt
+  aliases: []
+  label: slope.txt
+  unit: degrees (0-90)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Percent instead of degrees distorts runoff response.
+  source_kind: dataset_lookup
+- name: aspect.txt
+  aliases: []
+  label: aspect.txt
+  unit: degrees from N clockwise (0-360)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Radians instead of degrees flattens/reverses radiation pattern.
+  source_kind: dataset_lookup
+- name: sky.txt
+  aliases: []
+  label: sky.txt
+  unit: sky view factor (0-1)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: curvature.txt
+  aliases: []
+  label: curvature.txt
+  unit: plan/profile curvature
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: horizonXXXX.txt
+  aliases: []
+  label: horizonXXXX.txt
+  unit: azimuth (deg), horizon height (deg)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Required when FlagSkyViewFactor=1; missing file silently sets horizon angles to 0, over-predicting direct
+    beam.
+  source_kind: dataset_lookup
+- name: LapseRateTair
+  aliases: []
+  label: LapseRateTair
+  unit: C/km
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Hardcoded default 6.5 C/km applied silently in meteo_distr when no LapseRateFile supplied.
+  source_kind: default
+- name: LapseRateTdew
+  aliases: []
+  label: LapseRateTdew
+  unit: C/km
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Hardcoded default 2.5 C/km dew-point lapse-rate fallback.
+  source_kind: default
+- name: InitWaterTableDepth
+  aliases: []
+  label: InitWaterTableDepth
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Sets initial soil moisture profile (range 100-5000 mm); high calibration priority.
+  source_kind: user_provided
+- name: initial soil temperature
+  aliases: []
+  label: initial soil temperature
+  unit: Celsius
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial soil/rock temperature profile.
+  source_kind: user_provided
+- name: snow initial state
+  aliases: []
+  label: snow initial state
+  unit: depth mm / SWE
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial snowpack state; defaults to no snow.
+  source_kind: user_provided
+- name: glacier initial conditions
+  aliases: []
+  label: glacier initial conditions
+  unit: mass / depth
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Active only when glacier layers enabled.
+  source_kind: user_provided
+- name: PointSim
+  aliases: []
+  label: PointSim
+  unit: switch (0/1)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 1 = point/1D column; 0 = distributed/3D catchment. Selects whether DEM/maps are required.
+  source_kind: user_provided
+- name: InitDate / EndDate
+  aliases: []
+  label: InitDate / EndDate
+  unit: DD/MM/YYYY
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Simulation period; European day-first dates.
+  source_kind: user_provided
+- name: TimeStep
+  aliases: []
+  label: TimeStep
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Nominal step (default 900 s); solver sub-steps adaptively below this on non-convergence.
+  source_kind: user_provided
+- name: FlagSkyViewFactor
+  aliases: []
+  label: FlagSkyViewFactor
+  unit: switch (0/1)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Enables horizon-obstruction shading; requires horizon files.
+  source_kind: user_provided
+- name: BlowingSnow
+  aliases: []
+  label: BlowingSnow
+  unit: switch (0/1)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Enables PBSM blowing-snow redistribution (optional module).
+  source_kind: user_provided
+- name: LWinParameterization
+  aliases: []
+  label: LWinParameterization
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects incoming-longwave parameterization when LWin not measured.
+  source_kind: user_provided
+- name: bottom/lateral water balance BC
+  aliases: []
+  label: bottom/lateral water balance BC
+  unit: head / flux
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Subsurface bottom and lateral boundary specification for the Richards solver.
+  source_kind: user_provided
+- name: energy balance BC
+  aliases: []
+  label: energy balance BC
+  unit: flux
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Surface/bottom energy-balance boundary specification.
+  source_kind: user_provided
+- name: discharge
+  aliases: []
+  label: discharge
+  unit: m3/s
+  role: output
+  file: output-tabs/discharge*.txt
+  metric: nse
+  rank: 1
+- name: SWE
+  aliases: []
+  label: SWE
+  unit: kg/m2 (mm w.e.)
+  role: output
+  file: output-tabs/point*.txt, snowIce*.txt; spatial SWE maps
+  metric: nse
+  rank: 3
+- name: snowDepth
+  aliases: []
+  label: snowDepth
+  unit: mm
+  role: output
+  file: output-tabs/snowDepth*.txt
+  metric: nse
+  rank: 4
+- name: soilTz
+  aliases: []
+  label: soilTz
+  unit: Celsius
+  role: output
+  file: output-tabs/soilTz*.txt
+  metric: nse
+  rank: 5
+- name: thetaliq
+  aliases: []
+  label: thetaliq
+  unit: m3/m3
+  role: output
+  file: output-tabs/thetaliq*.txt
+  metric: nse
+  rank: 6
+- name: thetaice
+  aliases: []
+  label: thetaice
+  unit: m3/m3
+  role: output
+  file: output-tabs/thetaice*.txt
+  metric: nse
+  rank: 7
+- name: LE
+  aliases: []
+  label: LE
+  unit: W/m2
+  role: output
+  file: output-tabs/point*.txt, basin*.txt; spatial flux maps
+  metric: nse
+  rank: 2
+- name: H
+  aliases: []
+  label: H
+  unit: W/m2
+  role: output
+  file: output-tabs/point*.txt, basin*.txt; spatial flux maps
+  metric: nse
+  rank: 8
+- name: Tsurface
+  aliases: []
+  label: Tsurface
+  unit: Celsius
+  role: output
+  file: output-tabs/point*.txt, basin*.txt; spatial maps
+  metric: nse
+  rank: 9
+decision_handles:
+  FORCING_SOURCE:
+  - AirPress
+  - AirT
+  - CloudTrans
+  - DewT
+  - Iprec
+  - LWin
+  - RelHum
+  - Swglobal
+  - WindDir
+  - WindSp
+  PARAMETER_SELECTION:
+  - Dz
+  - Kh
+  - Kv
+  - LSAI
+  - LapseRateTair
+  - LapseRateTdew
+  - MinStomatalRes
+  - VegHeight
+  - alpha
+  - aspect.txt
+  - curvature.txt
+  - dem.txt
+  - horizonXXXX.txt
+  - n
+  - sky.txt
+  - slope.txt
+  - stor
+  - vwc_fc
+  - vwc_r
+  - vwc_s
+  - vwc_w
+  BOUNDARY_CONDITIONS:
+  - BlowingSnow
+  - FlagSkyViewFactor
+  - InitDate / EndDate
+  - InitWaterTableDepth
+  - LWinParameterization
+  - PointSim
+  - bottom/lateral water balance BC
+  - energy balance BC
+  - glacier initial conditions
+  - initial soil temperature
+  - snow initial state
+  TEMPORAL_CONFIG:
+  - TimeStep
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s2_soil
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: not converging|diverge|NaN
+  severity: fatal
+- id: dt_002
+  stage: s2_soil
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_003
+  stage: s2_soil
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_004
+  stage: s4_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_005
+  stage: s4_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_006
+  stage: s4_forcing
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_007
+  stage: s4_forcing
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_008
+  stage: s3_vegetation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_009
+  stage: s5_parameters
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: error reading|unknown keyword
+  severity: fatal
+- id: dt_010
+  stage: s1_domain
+  failure_domain: file_structure
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_011
+  stage: s1_domain
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_012
+  stage: s1_domain
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_013
+  stage: s1_domain
+  failure_domain: file_structure
+  root_cause: RUNTIME
+  regex: segfault|SIGSEGV|array bounds
+  severity: fatal
+- id: dt_014
+  stage: s2_soil
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: theta|water content
+  severity: fatal
+- id: dt_015
+  stage: s2_soil
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: FPE|floating point|division by zero
+  severity: fatal
+- id: dt_016
+  stage: s4_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_017
+  stage: s6_run
+  failure_domain: file_structure
+  root_cause: OTHER
+  regex: cannot open|file not found
+  severity: fatal
+- id: dt_018
+  stage: s6_run
+  failure_domain: runtime
+  root_cause: OUTPUT
+  regex: ''
+  severity: fatal
+- id: dt_019
+  stage: s7_postprocess
+  failure_domain: parameter_format
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_020
+  stage: s4_forcing
+  failure_domain: runtime
+  root_cause: OUTPUT
+  regex: ''
+  severity: degraded
+- id: dt_021
+  stage: s4_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_022
+  stage: s4_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_023
+  stage: s7_output
+  failure_domain: file_structure
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_024
+  stage: s8_validation
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_025
+  stage: s8_validation
+  failure_domain: initialization
+  root_cause: OTHER
+  regex: ''
+  severity: degraded
+- id: dt_026
+  stage: s4_forcing
+  failure_domain: temporal_alignment
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_027
+  stage: s8_validation
+  failure_domain: known_issue
+  root_cause: BUILD
+  regex: ''
+  severity: silent
+calibration:
+  params:
+  - VegHeight
+  - LSAI
+  - MinStomatalRes
+  targets:
+  - discharge
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

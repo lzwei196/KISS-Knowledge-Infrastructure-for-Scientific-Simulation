@@ -1,0 +1,418 @@
+schema: kimem-profile-0.1
+model: FREEWAT
+ki_dir: <server-root>
+stages:
+- s1_install
+- s2_module_mapping
+- s3_pilot_case_recipes
+- s4_geopackage_schema
+operators:
+- path: tools/s1_install/verify_freewat_install.py
+  stage: s1_install
+  function: output_processing
+- path: tools/s2_workflow/case_template_lookup.py
+  stage: s2_module_mapping
+  function: parameter_estimation
+- path: tools/s2_workflow/translate_freewat_workflow.py
+  stage: s2_module_mapping
+  function: spatial_processing
+- path: tools/s3_modflow_setup/freewat_to_flopy_recipe.py
+  stage: s3_pilot_case_recipes
+  function: forcing_prep
+- path: tools/s4_export_to_modflow/read_freewat_geopackage.py
+  stage: s4_geopackage_schema
+  function: output_processing
+tracked_vars:
+- name: RCH
+  aliases: []
+  label: recharge
+  unit: m/d (rate) or m3/d
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Precipitation infiltration; among the most sensitive drivers of simulated heads.
+  source_kind: forcing
+- name: WEL
+  aliases: []
+  label: well pumping / injection
+  unit: m3/d
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: EVT
+  aliases: []
+  label: evapotranspiration demand
+  unit: m/d
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: RIV
+  aliases:
+  - DRN
+  - GHB
+  - SFR
+  label: river / drain / general-head exchange
+  unit: m (stage/head), m2/d (conductance)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Head-dependent boundary fluxes; surface-water-body stage and riverbed/lakebed conductance are both sensitivity
+    controls (stage rank-1 for head, conductance secondary).
+  source_kind: forcing
+- name: time_series measurements
+  aliases: []
+  label: time_series measurements
+  unit: m (head), m3/d (q), mg/L (conc)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: user_provided
+- name: kx, ky, kz
+  aliases: []
+  label: kx, ky, kz
+  unit: m/d
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Highest-sensitivity parameter for simulated heads and flows.
+  source_kind: calibrated
+- name: Ss
+  aliases: []
+  label: Ss
+  unit: 1/m (Ss), dimensionless (Sy)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Active only in transient simulations.
+  source_kind: calibrated
+- name: 'ic_type: confined/convertible'
+  aliases: []
+  label: 'ic_type: confined/convertible'
+  unit: code
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: CRS
+  aliases: []
+  label: model grid geometry
+  unit: m (lengths), EPSG (CRS)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Defines the finite-difference discretization; idomain marks active/inactive/passthrough cells.
+  source_kind: user_provided
+- name: initial hydraulic head
+  aliases: []
+  label: initial hydraulic head
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial solute concentration
+  aliases: []
+  label: initial solute concentration
+  unit: mg/L
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: CHD
+  aliases: []
+  label: constant-head boundary
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: idomain=0
+  aliases: []
+  label: idomain=0
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: NWT
+  aliases:
+  - SOR
+  label: simulation_setup
+  unit: n/a (control)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Schema differs across FREEWAT v1.0 / v1.1 / v1.1.2; v1.0.x lacks this table.
+  source_kind: user_provided
+- name: obs_name, layer/row/col, x/y, obs_type head/drawdown/conc, screen_top/bot
+  aliases: []
+  label: obs_name, layer/row/col, x/y, obs_type head/drawdown/conc, screen_top/bot
+  unit: m (screen), code (obs_type)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: hydraulic_head
+  aliases: []
+  label: hydraulic_head
+  unit: m
+  role: output
+  file: .hds (MODFLOW head file); mirrored into the FREEWAT GeoPackage time_series / obs_data tables
+  metric: r
+  rank: 1
+- name: drawdown
+  aliases: []
+  label: drawdown
+  unit: m
+  role: output
+  file: .hds-derived (head difference); FREEWAT GeoPackage
+  metric: nse
+  rank: 2
+- name: solute_concentration
+  aliases: []
+  label: solute_concentration
+  unit: mg/L or g/L
+  role: output
+  file: MT3DMS UCN concentration file; FREEWAT GeoPackage time_series
+  metric: nse
+  rank: 3
+- name: water_budget
+  aliases: []
+  label: water_budget
+  unit: m3/d
+  role: output
+  file: .cbc (cell-by-cell budget file)
+  metric: nse
+  rank: 4
+- name: particle_tracks
+  aliases: []
+  label: particle_tracks
+  unit: path geometry / travel time (d or yr)
+  role: output
+  file: MODPATH pathline/endpoint files
+  metric: csi
+  rank: 5
+- name: calibrated_parameters
+  aliases: []
+  label: calibrated_parameters
+  unit: parameter-dependent (m/d for K, m/d for recharge, 1/m for Ss)
+  role: output
+  file: UCODE output files; FREEWAT calibration module
+  metric: pbias
+  rank: 6
+decision_handles:
+  FORCING_SOURCE:
+  - DRN
+  - EVT
+  - GHB
+  - RCH
+  - RIV
+  - SFR
+  - WEL
+  - time_series measurements
+  PARAMETER_SELECTION:
+  - CRS
+  - Ss
+  - 'ic_type: confined/convertible'
+  - kx, ky, kz
+  BOUNDARY_CONDITIONS:
+  - CHD
+  - NWT
+  - SOR
+  - idomain=0
+  - initial hydraulic head
+  - initial solute concentration
+  - obs_name, layer/row/col, x/y, obs_type head/drawdown/conc, screen_top/bot
+dependencies:
+  RCH: []
+  RIV: []
+  GHB: []
+failure_patterns:
+- id: dt_001
+  stage: s1_install_check
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s1_install_check
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s1_install_check
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_004
+  stage: s2_module_mapping
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: warning
+- id: dt_005
+  stage: s2_module_mapping
+  failure_domain: grid_coupling
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: s2_module_mapping
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: warning
+- id: dt_007
+  stage: s3_modflow_setup
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_008
+  stage: s3_pilot_case_selection
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: warning
+- id: dt_009
+  stage: s4_geopackage_ingest
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_010
+  stage: s4_geopackage_ingest
+  failure_domain: validation
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s4_geopackage_ingest
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s4_geopackage_ingest
+  failure_domain: grid_coupling
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s4_geopackage_ingest
+  failure_domain: grid_coupling
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s4_geopackage_ingest
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s3_modflow_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_016
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: s3_transport_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_019
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_020
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_021
+  stage: s3_transport_setup
+  failure_domain: validation
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_freewat_001
+  stage: s1_install_check
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_freewat_002
+  stage: s2_module_mapping
+  failure_domain: grid_coupling
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_freewat_003
+  stage: s4_geopackage_ingest
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: warning
+- id: dt_freewat_004
+  stage: s2_module_mapping
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: warning
+- id: dt_freewat_005
+  stage: s3_modflow_setup
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_freewat_006
+  stage: s3_pilot_case_selection
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: warning
+- id: dt_022
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+calibration:
+  params:
+  - kx, ky, kz
+  - Ss
+  targets:
+  - hydraulic_head
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

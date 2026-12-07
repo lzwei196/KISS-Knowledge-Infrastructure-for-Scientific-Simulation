@@ -1,0 +1,169 @@
+schema: kimem-profile-0.1
+model: dataretrieval
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/_common.py
+  stage: null
+  function: unit_conversion
+- path: tools/delineate_basin.py
+  stage: null
+  function: spatial_processing
+- path: tools/fetch_field_measurements.py
+  stage: null
+  function: unit_conversion
+- path: tools/fetch_groundwater.py
+  stage: null
+  function: unit_conversion
+- path: tools/fetch_nadp_deposition.py
+  stage: null
+  function: forcing_prep
+- path: tools/fetch_peaks.py
+  stage: null
+  function: unit_conversion
+- path: tools/fetch_site_info.py
+  stage: null
+  function: unit_conversion
+- path: tools/fetch_streamflow.py
+  stage: null
+  function: parameter_estimation
+- path: tools/fetch_streamstats.py
+  stage: null
+  function: forcing_prep
+- path: tools/fetch_water_quality.py
+  stage: null
+  function: validation
+- path: tools/parse_to_csv.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_offline_demo.py
+  stage: null
+  function: output_processing
+- path: tools/validate_against_fixtures.py
+  stage: null
+  function: output_processing
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: dr-001-ssl-eof
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: dr-002-leading-zero-loss
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dr-003-agency-prefix-mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dr-004-cfs-vs-cms
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dr-005-temp-fahrenheit
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dr-006-continuous-3year-limit
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dr-007-empty-not-error
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dr-008-wqp-characteristic-fuzz
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dr-009-mi2-to-km2
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dr-010-nldi-comid-version
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: dr-011-state-name-vs-code
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dr-012-api-rate-limit
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dr-013-deprecated-functions
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dr-014-mixed-statcd
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dr-015-deg-symbol-encoding
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dr-016-wqp-mixed-units
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dr-017-import-failure-system-python
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dr-018-nldi-basin-not-polygon
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

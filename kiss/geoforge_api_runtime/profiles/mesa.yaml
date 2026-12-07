@@ -1,0 +1,89 @@
+schema: kimem-profile-0.1
+model: mesa
+ki_dir: <server-root>
+stages:
+- s1_choose_example
+operators:
+- path: tools/__init__.py
+  stage: null
+  function: other
+- path: tools/add_property_layer.py
+  stage: null
+  function: spatial_processing
+- path: tools/batch_run.py
+  stage: null
+  function: parameter_estimation
+- path: tools/collect_data.py
+  stage: null
+  function: output_processing
+- path: tools/compute_metrics.py
+  stage: null
+  function: validation
+- path: tools/create_scenario.py
+  stage: null
+  function: parameter_estimation
+- path: tools/list_examples.py
+  stage: null
+  function: spatial_processing
+- path: tools/render_snapshot.py
+  stage: null
+  function: output_processing
+- path: tools/run_benchmark.py
+  stage: null
+  function: output_processing
+- path: tools/run_model.py
+  stage: null
+  function: output_processing
+- path: tools/schedule_events.py
+  stage: null
+  function: unit_conversion
+- path: tools/setup_space.py
+  stage: null
+  function: forcing_prep
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: mesa_seed_argument_removed
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: mesa_examples_networkx_missing
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: mesa_reserved_model_agents_attribute
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: mesa_rng_and_scenario_both_passed
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: mesa_event_scheduled_in_past
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: false
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

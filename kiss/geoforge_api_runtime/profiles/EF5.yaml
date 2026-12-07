@@ -1,0 +1,805 @@
+schema: kimem-profile-0.1
+model: EF5
+ki_dir: <server-root>
+stages:
+- s1_basic_grids
+- s2_forcing_preparation
+- s3_parameter_preparation
+- s5_execution
+- s6_output_analysis
+operators:
+- path: tools/convert_forcing_to_ef5.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_params_to_ef5.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_ef5_output.py
+  stage: null
+  function: validation
+- path: tools/prepare_basic_grids.py
+  stage: null
+  function: spatial_processing
+- path: tools/run_ef5.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: precipitation
+  aliases: []
+  label: precipitation
+  unit: mm/h (internal rate; depth per step = rate x step hours)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: 'Only the TIME part of the declared UNIT (e.g. mm/3h, mm/d) is used to rescale values to mm/h; a wrong UNIT
+    scales rain with no error. The LENGTH part is parsed (m, mm, cm accepted) but ignored, so values must already
+    be in mm: 0.001 declared as m/h is used as 0.001 mm/h, not 1 mm/h. An optional fore'
+  source_kind: forcing
+- name: potential evapotranspiration
+  aliases: []
+  label: potential evapotranspiration
+  unit: mm/h (internal rate)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: May be given as mm/h, mm/d or mm per month and is rescaled by the TIME part of the declared UNIT only; the
+    length part (m, cm) is ignored, so values must already be in mm. If the PET forcing is declared as temperature
+    (degC), EF5 computes Hamon PET per cell using latitude from the grid projection; T
+  source_kind: forcing
+- name: air temperature
+  aliases: []
+  label: air temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Read only when Snow-17 is on (never with HyMOD, which runs lumped without Snow-17). Precipitation is snow
+    below a fixed 1 degC threshold and rain above it. Kelvin input breaks melt. NoData temperature cells become
+    0 degC. When the temperature grid is not on the DEM grid and a temperature-grid DEM is
+  source_kind: forcing
+- name: DEM
+  aliases: []
+  label: elevation
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Gives cell slope as max(drop, 1 m)/horizontal length and Snow-17 air pressure. Feet input makes slopes
+    3.28x too steep. The raster origin is always read as a cell corner: the GeoTIFF tiepoint as the upper-left corner,
+    and the ESRI ASCII xll/yll values as the lower-left corner (the xllcorner/xllcente'
+  source_kind: dataset_lookup
+- name: DDM
+  aliases: []
+  label: D8 drainage direction
+  unit: direction code
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Defines the downstream link of every cell.
+  source_kind: dataset_lookup
+- name: FAM
+  aliases: []
+  label: flow accumulation
+  unit: cell count
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Used for gauge snapping against basin area and for the channel test FAM > TH.
+  source_kind: dataset_lookup
+- name: CREST
+  aliases: []
+  label: maximum soil water capacity
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical 50-500 mm. WM < 0 silently falls back to 100 mm.
+  source_kind: calibrated
+- name: CREST
+  aliases: []
+  label: variable infiltration curve exponent
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical 0.1-1.5, must be > 0. B < 0 silently becomes 1.0; NaN becomes 0.0.
+  source_kind: calibrated
+- name: CREST
+  aliases: []
+  label: impervious area fraction
+  unit: '% (0-100)'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Scalar only: IM/100. With a grid: IM x grid, no /100. Result clamped to 0-1. Grid zeros become 0.01, so
+    a true zero needs scalar IM = 0.'
+  source_kind: calibrated
+- name: CREST
+  aliases: []
+  label: PET to actual ET factor
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical 0.5-2.0.
+  source_kind: calibrated
+- name: CREST
+  aliases: []
+  label: saturated hydraulic conductivity
+  unit: mm/h
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical 0.1-120 mm/h. FC < 0 silently becomes 1.0.
+  source_kind: calibrated
+- name: UZTWM
+  aliases:
+  - UZFWM
+  - UZK
+  - PCTIM
+  - ADIMP
+  - RIVA
+  - ZPERC
+  - REXP
+  - LZTWM
+  - LZFSM
+  - LZFPM
+  - LZSK
+  - LZPK
+  - PFREE
+  - SIDE
+  - RSERV
+  label: SAC-SMA parameters
+  unit: mm (UZTWM, UZFWM, LZTWM, LZFSM, LZFPM); 1/day (UZK, LZSK, LZPK); - fractions (PCTIM, ADIMP, RIVA, PFREE,
+    SIDE, RSERV); - (ZPERC, REXP)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Used only when SAC-SMA is the water-balance model. In this source only the first six (UZTWM, UZFWM, UZK,
+    PCTIM, ADIMP, RIVA) take a grid multiplier.
+  source_kind: calibrated
+- name: HUZ
+  aliases:
+  - ALP
+  - NQ
+  - KQ
+  - KS
+  - XCUZ
+  - XQ
+  - XS
+  - PRECIP
+  label: HyMOD parameters
+  unit: HUZ mm; B -; ALP - (0-1 share to quick flow); NQ count of quick reservoirs; KQ, KS 1/day; XCUZ - (fraction
+    of store capacity); XQ, XS mm; PRECIP - (precipitation multiplier)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Used only when HyMOD is the water-balance model. HyMOD is LUMPED in EF5 (IsLumped() = true): it runs once
+    per gauge on gauge-averaged precipitation and PET, and the routing model, Snow-17, inundation, return period
+    and all grid outputs are skipped. KQ and KS are divided by 24 in code, so they are en'
+  source_kind: calibrated
+- name: HP
+  aliases: []
+  label: fast/slow split fraction
+  unit: '- (both clamped to 0-1)'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Used only when HP is the water-balance model; no soil store. PRECIP is read and clamped but the HP water
+    balance in this source never multiplies precipitation by it, so changing PRECIP has no effect.
+  source_kind: calibrated
+- name: KW
+  aliases: []
+  label: channel storage relation A = ALPHA x Q^BETA multiplier
+  unit: m^(2-3 BETA) s^BETA (so that A in m2 for Q in m3/s)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Typical 1-10. ALPHA = 0 does NOT give zero flow: it removes the channel storage term, so inflow passes
+    straight through with no attenuation. The code solves the channel step with the storage term ALPHA x Q^BETA
+    (A = ALPHA x Q^BETA); the manual''s text ''Q = alpha*A^beta'' is the inverse form and does n'
+  source_kind: calibrated
+- name: KW
+  aliases: []
+  label: channel exponent in A = ALPHA x Q^BETA
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical 0.5-1.0. Used for channel cells only; BETA < 0 silently becomes 0.6.
+  source_kind: calibrated
+- name: KW
+  aliases: []
+  label: overland / hillslope alpha in h = ALPHA0 x q^0.6
+  unit: m^-0.2 s^0.6 (so that storage depth in m for unit flow q in m2/s)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Hillslope kinematic wave always uses a fixed beta of 0.6 with ALPHA0, in the same storage form as the channel
+    (storage = ALPHA0 x q^0.6, q = unit-width flow). ALPHA0 < 0 silently becomes 1.0.
+  source_kind: calibrated
+- name: TH
+  aliases: []
+  label: channel threshold
+  unit: upstream cells
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: A cell is channel when FAM > TH. Shared by KW and LR routing and read by inundation.
+  source_kind: calibrated
+- name: UNDER
+  aliases: []
+  label: interflow speed multiplier
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical 0.5-5.
+  source_kind: calibrated
+- name: LEAKI
+  aliases: []
+  label: interflow reservoir leak fraction per step
+  unit: '- (0-1)'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Clamped to 0-1. Typical 0.01-0.1. A fraction of the interflow store released per step, with no time-step
+    scaling, so the same LEAKI drains faster in real time at shorter steps.
+  source_kind: calibrated
+- name: COEM
+  aliases:
+  - RIVER
+  - LEAKO
+  label: Linear-reservoir routing parameters
+  unit: COEM, RIVER - (speed multipliers; no unit given in manual or code); LEAKO - (0-1 fraction per step)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Used only with linear-reservoir routing; travel speed = depth^0.66 x sqrt(slope) x COEM (overland) or RIVER
+    (channel). LEAKO clamped to 0-1. The manual LR section is unfinished, so COEM and RIVER have no stated unit.
+  source_kind: calibrated
+- name: UADJ
+  aliases:
+  - MBASE
+  - MFMAX
+  - MFMIN
+  - TIPM
+  - NMF
+  - PLWHC
+  - SCF
+  label: Snow-17 parameters
+  unit: UADJ mm/mb per 6 h; MBASE degC; MFMAX, MFMIN mm/degC per 6 h; TIPM - (0-1); NMF mm/degC per 6 h; PLWHC -
+    (fraction of ice); SCF - (snowfall multiplier)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Used only when Snow-17 is on. The code scales MFMAX, MFMIN, NMF and UADJ by step hours / 6, so they are
+    per-6-hour values; the manual gives no units for these. Fixed constants in code: rain/snow threshold 1 degC,
+    rain-on-snow threshold 0.25 mm/h, heat deficit cap 0.33 x WI.'
+  source_kind: calibrated
+- name: BETA
+  aliases: []
+  label: rating relation
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Used only by simple inundation: stage = ALPHA x Q^BETA, depth = stage minus cell height above the channel.
+    VC inundation reads ALPHA and BETA but does not use them to compute depth. The manual text ''A = (Q/alpha)^(1/beta)''
+    (cross-section area) does not match the code, which computes a stage height.'
+  source_kind: calibrated
+- name: LP3
+  aliases: []
+  label: mean, std, skew of annual peak log10-Q
+  unit: log10(m3/s) for mean; log10 units for std; - for skew
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Made by an earlier return-period-mode run, which takes log10 of each year's peak Q per cell and writes the
+    mean, std and skew grids (avgq, stdq, sc). Needed to turn Q into a return period in a normal simulation run;
+    Q for each return period = 10^(mean + k x std).
+  source_kind: derived
+- name: CREST
+  aliases: []
+  label: initial soil water
+  unit: '% of WM'
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Values that give SM0 > WM trigger startup warnings.
+  source_kind: user_provided
+- name: UZTWC
+  aliases:
+  - UZFWC
+  - LZTWC
+  - LZFSC
+  - LZFPC
+  - ADIMC
+  label: SAC-SMA initial stores
+  unit: 'fraction of capacity (ADIMC: mm)'
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Set before the grid multiplier is applied, so they use the ungridded capacities. The manual gives these
+    in mm, but the code multiplies them by capacity, so mm values entered as the manual says give stores far above
+    capacity with no error.
+  source_kind: user_provided
+- name: ISU
+  aliases: []
+  label: initial interflow reservoir
+  unit: mm/s-scaled store (same units as KW_IR; not a mm depth)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Usually 0. Copied directly into the interflow store. Rate-scaled, not a depth: each step the code adds
+    the water-balance rate (mm/s) to this store and releases a LEAK fraction of it per step as a rate, with no time-step
+    conversion (KinematicRoute.cpp:246-250, 419; LinearRoute.cpp:78-99, 162-165). So'
+  source_kind: user_provided
+- name: ISO
+  aliases: []
+  label: initial overland reservoir, linear-reservoir routing
+  unit: mm/s-scaled store (same convention as ISU; not a mm depth)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Linear-reservoir states are never saved or restored; only ISO/ISU start values exist.
+  source_kind: user_provided
+- name: KW
+  aliases: []
+  label: saved model state grids
+  unit: same as the matching states.variables entry (mm for soil and snow stores; mm/s-scaled for the KW interflow
+    store IR; m3/s or m2/s for KW flow states; degC for Snow-17 ATI)
+  role: input
+  group: initial_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Read at the start time if present; otherwise scalar initial values are used. HyMOD and linear-reservoir
+    states have no saved grids.
+  source_kind: user_provided
+- name: CREST
+  aliases: []
+  label: water-balance model choice
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: kinematic wave | linear reservoir
+  aliases: []
+  label: kinematic wave | linear reservoir
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: With no routing model, discharge stays 0.
+  source_kind: user_provided
+- name: Snow-17
+  aliases: []
+  label: Snow-17
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: none | simple | VC
+  aliases: []
+  label: none | simple | VC
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: 'STYLE=SIMU_RP: track annual peaks and write LP3 statistic grids'
+  aliases: []
+  label: 'STYLE=SIMU_RP: track annual peaks and write LP3 statistic grids'
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: SIMU_RP writes the avgq/stdq/sc LP3 grids at the end of the run. Return-period values (gauge column, rp/maxrp
+    grids) are written only when RP_AVGGRID, RP_STDGRID and RP_CSGRID are set and all three load; this works with
+    any simulation style.
+  source_kind: user_provided
+- name: data assimilation of observed gauge discharge on/off
+  aliases: []
+  label: data assimilation of observed gauge discharge on/off
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Observed Q within 1 h of the step and > 0 overwrites KW routing states at the gauge cell. Has no effect
+    with linear-reservoir routing.
+  source_kind: user_provided
+- name: TIMESTEP
+  aliases: []
+  label: TIMESTEP
+  unit: time (y, m = month, d, h, u = minute, s)
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: '''m'' means month, not minute.'
+  source_kind: user_provided
+- name: begin, warm-up end, end, state save time
+  aliases: []
+  label: begin, warm-up end, end, state save time
+  unit: YYYYMMDDHHUU
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Outputs before warm-up end are spin-up.
+  source_kind: user_provided
+- name: geographic WGS84 | LAEA std parallel 45N, central meridian 100W
+  aliases: []
+  label: geographic WGS84 | LAEA std parallel 45N, central meridian 100W
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Also sets latitude used by Hamon PET.
+  source_kind: user_provided
+- name: DDM
+  aliases: []
+  label: ESRI vs TauDEM
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: gauge lon/lat or cell, optional basin area for snapping
+  aliases: []
+  label: gauge lon/lat or cell, optional basin area for snapping
+  unit: deg, km^2
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Parameters are set per independent gauge and copied to every cell draining to it; cells that drain to no
+    gauge get no parameters. A task can name a default parameter gauge (DEFAULTPARAMSGAUGE) whose parameter set
+    fills any gauge that has none, so a gauge without its own set is only skipped when no d
+  source_kind: user_provided
+- name: discharge
+  aliases: []
+  label: discharge
+  unit: m3/s
+  role: output
+  file: ts.<gauge>.<model>.csv (Discharge column)
+  metric: NSE
+  rank: null
+- name: discharge_grid
+  aliases: []
+  label: discharge_grid
+  unit: m3/s
+  role: output
+  file: q.<time>.<model>.tif, maxq.<time>.tif
+  metric: R
+  rank: null
+- name: unit_discharge_grid
+  aliases: []
+  label: unit_discharge_grid
+  unit: m3/s per km2
+  role: output
+  file: unitq.<time>.<model>.tif, maxunitq.<time>.tif
+  metric: R
+  rank: null
+- name: soil_moisture
+  aliases: []
+  label: soil_moisture
+  unit: '% (CREST: of WM; SAC-SMA: of upper-zone capacity)'
+  role: output
+  file: ts.<gauge>.<model>.csv (SM column); sm.<time>.<model>.tif
+  metric: R
+  rank: null
+- name: swe
+  aliases: []
+  label: swe
+  unit: mm
+  role: output
+  file: ts.<gauge>.<model>.csv (SWE column); swe.<time>.<model>.tif
+  metric: NSE
+  rank: null
+- name: inundation_depth
+  aliases: []
+  label: inundation_depth
+  unit: m
+  role: output
+  file: depth.<time>.simpleinundation.tif or depth.<time>.vcinundation.tif (suffix is the inundation module name,
+    not the water-balance model)
+  metric: CSI
+  rank: null
+- name: return_period
+  aliases: []
+  label: return_period
+  unit: years
+  role: output
+  file: ts.<gauge>.<model>.csv (Return Period column); rp.<time>.<model>.tif, maxrp.<time>.tif
+  metric: CSI
+  rank: null
+- name: fast_flow
+  aliases: []
+  label: fast_flow
+  unit: mm/s x 1000
+  role: output
+  file: ts.<gauge>.<model>.csv (Fast Flow column)
+  metric: PBIAS
+  rank: null
+- name: slow_flow
+  aliases: []
+  label: slow_flow
+  unit: mm/s x 1000
+  role: output
+  file: ts.<gauge>.<model>.csv (Slow Flow column)
+  metric: PBIAS
+  rank: null
+decision_handles:
+  UNIT_SYSTEM:
+  - ALP
+  - COEM
+  - HUZ
+  - ISU
+  - KQ
+  - KS
+  - KW
+  - LEAKO
+  - MBASE
+  - MFMAX
+  - MFMIN
+  - NMF
+  - NQ
+  - PLWHC
+  - PRECIP
+  - RIVER
+  - SCF
+  - TIPM
+  - UADJ
+  - XCUZ
+  - XQ
+  - XS
+  - potential evapotranspiration
+  - precipitation
+  FORCING_SOURCE:
+  - air temperature
+  - potential evapotranspiration
+  - precipitation
+  PARAMETER_SELECTION:
+  - ADIMP
+  - ALP
+  - BETA
+  - COEM
+  - CREST
+  - DDM
+  - DEM
+  - FAM
+  - HP
+  - HUZ
+  - KQ
+  - KS
+  - KW
+  - LEAKI
+  - LEAKO
+  - LP3
+  - LZFPM
+  - LZFSM
+  - LZPK
+  - LZSK
+  - LZTWM
+  - MBASE
+  - MFMAX
+  - MFMIN
+  - NMF
+  - NQ
+  - PCTIM
+  - PFREE
+  - PLWHC
+  - PRECIP
+  - REXP
+  - RIVA
+  - RIVER
+  - RSERV
+  - SCF
+  - SIDE
+  - TH
+  - TIPM
+  - UADJ
+  - UNDER
+  - UZFWM
+  - UZK
+  - UZTWM
+  - XCUZ
+  - XQ
+  - XS
+  - ZPERC
+  BOUNDARY_CONDITIONS:
+  - ADIMC
+  - CREST
+  - ISO
+  - ISU
+  - LZFPC
+  - LZFSC
+  - LZTWC
+  - UZFWC
+  - UZTWC
+  - begin, warm-up end, end, state save time
+  SPATIAL_DOMAIN:
+  - KW
+  - geographic WGS84 | LAEA std parallel 45N, central meridian 100W
+  PHYSICS_OPTIONS:
+  - CREST
+  - DDM
+  - 'STYLE=SIMU_RP: track annual peaks and write LP3 statistic grids'
+  - Snow-17
+  - data assimilation of observed gauge discharge on/off
+  - gauge lon/lat or cell, optional basin area for snapping
+  - kinematic wave | linear reservoir
+  - none | simple | VC
+  TEMPORAL_CONFIG:
+  - TIMESTEP
+dependencies:
+  CREST: []
+  IM: []
+  KW: []
+  BETA: []
+  ALPHA0: []
+  IWU: []
+failure_patterns:
+- id: dt_001
+  stage: s2_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_002
+  stage: s2_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_003
+  stage: s2_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_004
+  stage: s2_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_005
+  stage: s3_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_006
+  stage: s4_config
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: No execute section
+  severity: obvious
+- id: dt_007
+  stage: s4_config
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_008
+  stage: s4_config
+  failure_domain: configuration
+  root_cause: SPATIAL
+  regex: not found
+  severity: obvious
+- id: dt_009
+  stage: s4_config
+  failure_domain: configuration
+  root_cause: UNIT
+  regex: not found
+  severity: obvious
+- id: dt_010
+  stage: s1_basic
+  failure_domain: spatial
+  root_cause: BUILD
+  regex: area
+  severity: silent
+- id: dt_011
+  stage: s1_basic
+  failure_domain: spatial
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_012
+  stage: s3_parameters
+  failure_domain: parameters
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_013
+  stage: s3_parameters
+  failure_domain: parameters
+  root_cause: PARAMETER
+  regex: ''
+  severity: silent
+- id: dt_014
+  stage: s3_parameters
+  failure_domain: parameters
+  root_cause: IO_FORMAT
+  regex: nan
+  severity: obvious
+- id: dt_015
+  stage: s3_parameters
+  failure_domain: parameters
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_016
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: SPATIAL
+  regex: Segmentation fault
+  severity: obvious
+- id: dt_017
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: OUTPUT
+  regex: ''
+  severity: obvious
+- id: dt_018
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: OUTPUT
+  regex: ''
+  severity: performance
+- id: dt_019
+  stage: s6_output
+  failure_domain: validation
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_020
+  stage: s3_parameters
+  failure_domain: parameters
+  root_cause: PARAMETER
+  regex: Node Soil Moisture
+  severity: warning
+- id: dt_030_daily_forcing_name_hhuu_silent_zeros
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_029_spatial_flood_extent_out_of_contract
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration:
+  params:
+  - CREST
+  - CREST
+  - CREST
+  - CREST
+  - CREST
+  - UZTWM
+  - HUZ
+  - HP
+  - KW
+  - KW
+  - KW
+  - TH
+  - UNDER
+  - LEAKI
+  - COEM
+  - UADJ
+  - BETA
+  targets: []
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

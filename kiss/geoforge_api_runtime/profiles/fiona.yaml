@@ -1,0 +1,157 @@
+schema: kimem-profile-0.1
+model: hydrocraft-fiona-vector-io
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/_common.py
+  stage: null
+  function: other
+- path: tools/calc_property.py
+  stage: null
+  function: validation
+- path: tools/collect_distrib.py
+  stage: null
+  function: other
+- path: tools/convert_format.py
+  stage: null
+  function: unit_conversion
+- path: tools/env_info.py
+  stage: null
+  function: other
+- path: tools/filter_features.py
+  stage: null
+  function: unit_conversion
+- path: tools/geometry_pipeline.py
+  stage: null
+  function: other
+- path: tools/inspect_dataset.py
+  stage: null
+  function: spatial_processing
+- path: tools/list_layers.py
+  stage: null
+  function: spatial_processing
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/read_features.py
+  stage: null
+  function: spatial_processing
+- path: tools/run_fio.py
+  stage: null
+  function: spatial_processing
+- path: tools/validate_dataset.py
+  stage: null
+  function: spatial_processing
+- path: tools/vfs_open.py
+  stage: null
+  function: other
+- path: tools/write_features.py
+  stage: null
+  function: other
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: gdal_config_missing
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: stopiteration_on_second_pass
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: properties_not_a_dict
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: geometry_not_a_dict
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: shapefile_field_truncation
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: shapefile_string_width_truncation
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: mixed_geometry_in_shapefile
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: bbox_in_wrong_crs
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: where_field_name_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: snuggs_not_installed
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: snuggs_outer_parens_required
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: vsicurl_403_anonymous
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: gml_driver_missing
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: geojson_non_wgs84
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: gpkg_default_layer_silent
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

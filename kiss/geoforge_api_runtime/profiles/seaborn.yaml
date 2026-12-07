@@ -1,0 +1,235 @@
+schema: kimem-profile-0.1
+model: hydrocraft-seaborn-viz
+ki_dir: <server-root>
+stages:
+- s0_data_ingestion
+- s1_theming_palette
+- s2_figure_plots
+- s3_grids
+- s4_objects_interface
+- s5_execution
+- s6_statistics_extraction
+operators:
+- path: tools/build_objects_plot.py
+  stage: null
+  function: output_processing
+- path: tools/extract_stats.py
+  stage: null
+  function: output_processing
+- path: tools/load_data.py
+  stage: null
+  function: forcing_prep
+- path: tools/make_categorical_plot.py
+  stage: null
+  function: output_processing
+- path: tools/make_distribution_plot.py
+  stage: null
+  function: parameter_estimation
+- path: tools/make_grid_plot.py
+  stage: null
+  function: output_processing
+- path: tools/make_matrix_plot.py
+  stage: null
+  function: output_processing
+- path: tools/make_regression_plot.py
+  stage: null
+  function: validation
+- path: tools/make_relational_plot.py
+  stage: null
+  function: parameter_estimation
+- path: tools/render_figure.py
+  stage: null
+  function: output_processing
+- path: tools/set_theme_palette.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: kind
+  aliases: []
+  label: kind
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+- name: stat
+  aliases: []
+  label: stat
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+- name: bins
+  aliases: []
+  label: bins
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+- name: estimator
+  aliases: []
+  label: estimator
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+- name: errorbar
+  aliases: []
+  label: errorbar
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+- name: order
+  aliases: []
+  label: order
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+- name: palette
+  aliases: []
+  label: palette
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+decision_handles:
+  PARAMETER_SELECTION:
+  - bins
+  - errorbar
+  - estimator
+  - kind
+  - order
+  - palette
+  - stat
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s2_figure_plots
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_002
+  stage: s2_figure_plots
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_009
+  stage: s6_statistics_extraction
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_010
+  stage: s6_statistics_extraction
+  failure_domain: runtime
+  root_cause: PARAMETER
+  regex: ''
+  severity: degraded
+- id: dt_003
+  stage: s0_data_ingestion
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: not in DataFrame
+  severity: fatal
+- id: dt_004
+  stage: s2_figure_plots
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: degraded
+- id: dt_005
+  stage: s2_figure_plots
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: faceting needs
+  severity: fatal
+- id: dt_006
+  stage: s4_objects_interface
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: not in
+  severity: fatal
+- id: dt_007
+  stage: s2_figure_plots
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: must be numeric
+  severity: fatal
+- id: dt_008
+  stage: s2_figure_plots
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: requires scipy
+  severity: fatal
+- id: dt_011
+  stage: s2_figure_plots
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: requires statsmodels
+  severity: fatal
+- id: dt_012
+  stage: s2_figure_plots
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: requires scipy
+  severity: fatal
+- id: dt_013
+  stage: s2_figure_plots
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: finite values
+  severity: fatal
+- id: dt_014
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: no display|Invalid DISPLAY|backend
+  severity: fatal
+- id: dt_015
+  stage: s4_objects_interface
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_016
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: URLError|timed out|Name or service not known
+  severity: degraded
+- id: dt_017
+  stage: s0_data_ingestion
+  failure_domain: silent_error
+  root_cause: NUMERICAL
+  regex: ''
+  severity: silent
+- id: dt_018
+  stage: s2_figure_plots
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_019
+  stage: s1_theming_palette
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'inputs: from the manifest (no dag.yaml inputs)'
+- 'outputs: from the manifest (no dag.yaml outputs; no units)'
+- 'dependencies: no influence edges; stage order only'

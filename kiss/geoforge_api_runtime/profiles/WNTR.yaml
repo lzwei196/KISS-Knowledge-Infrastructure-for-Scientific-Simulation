@@ -1,0 +1,472 @@
+schema: kimem-profile-0.1
+model: WNTR
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/compute_resilience_metrics.py
+  stage: null
+  function: validation
+- path: tools/load_inp_to_wn.py
+  stage: null
+  function: validation
+- path: tools/run_hydraulic_sim.py
+  stage: null
+  function: output_processing
+- path: tools/run_scenario_sweep.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: demand multiplier pattern
+  aliases: []
+  label: demand multiplier pattern
+  unit: dimensionless
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Time-varying scaling of nodal water-use load at each pattern_timestep.
+  source_kind: user_provided
+- name: reservoir head pattern
+  aliases: []
+  label: reservoir head pattern
+  unit: dimensionless
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Time-varying fixed-grade source head multiplier.
+  source_kind: user_provided
+- name: water-quality source injection
+  aliases: []
+  label: water-quality source injection
+  unit: kg/m3 (concentration) or kg/s (mass)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Contaminant / tracer injection driving quality transport; honored by EpanetSimulator.
+  source_kind: user_provided
+- name: junction elevation
+  aliases: []
+  label: junction elevation
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: junction base_demand
+  aliases: []
+  label: junction base_demand
+  unit: m3/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Nominal nodal water-use load; under DDA delivered in full, under PDA scaled by available pressure.
+  source_kind: user_provided
+- name: pipe length
+  aliases: []
+  label: pipe length
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: pipe diameter
+  aliases: []
+  label: pipe diameter
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: Hazen-Williams C
+  aliases: []
+  label: Hazen-Williams C
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Primary calibration parameter; enters Hazen-Williams headloss as C^-1.852.
+  source_kind: calibrated
+- name: pipe minor_loss coefficient
+  aliases: []
+  label: pipe minor_loss coefficient
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: tank diameter / min_level / max_level / elevation / volume curve
+  aliases: []
+  label: tank diameter / min_level / max_level / elevation / volume curve
+  unit: m (levels), m2-derived (volume curve)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Diameter MUST be in metres; cylindrical geometry assumed when no volume curve supplied.
+  source_kind: dataset_lookup
+- name: reservoir base_head
+  aliases: []
+  label: reservoir base_head
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: head-flow
+  aliases: []
+  label: head-flow
+  unit: m head vs m3/s; speed dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: valve setting
+  aliases: []
+  label: valve setting
+  unit: valve-type dependent
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: bulk / wall / tank reaction coefficients and reaction order
+  aliases: []
+  label: bulk / wall / tank reaction coefficients and reaction order
+  unit: 1/s, m/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Decay/reaction coefficients dominate chlorine-concentration prediction.
+  source_kind: calibrated
+- name: tank init_level
+  aliases: []
+  label: tank init_level
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial nodal water-quality concentration
+  aliases: []
+  label: initial nodal water-quality concentration
+  unit: kg/m3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: open/closed
+  aliases: []
+  label: open/closed
+  unit: 0=closed, 1=open
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: headloss formula
+  aliases: []
+  label: headloss formula
+  unit: choice
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: WNTRSimulator supports H-W only; D-W / C-M raise NotImplementedError.
+  source_kind: user_provided
+- name: demand_model
+  aliases: []
+  label: demand_model
+  unit: choice
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Lowercase 'pda' is silently ignored and falls back to DDA.
+  source_kind: user_provided
+- name: minimum_pressure / required_pressure / pressure_exponent
+  aliases: []
+  label: minimum_pressure / required_pressure / pressure_exponent
+  unit: m head; exponent dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: required_pressure ~20 m residential, ~14 m fire flow; pressure_exponent typically 0.5 (Wagner).
+  source_kind: user_provided
+- name: duration / hydraulic_timestep / quality_timestep / pattern_timestep
+  aliases: []
+  label: duration / hydraulic_timestep / quality_timestep / pattern_timestep
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: accuracy / trials / unbalanced
+  aliases: []
+  label: accuracy / trials / unbalanced
+  unit: dimensionless / count / choice
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: controls and rules
+  aliases: []
+  label: controls and rules
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Time-, tank-level-, and condition-based open/close/setting logic mutating link state mid-run.
+  source_kind: user_provided
+- name: quality analysis mode and trace_node
+  aliases: []
+  label: quality analysis mode and trace_node
+  unit: choice
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: orifice area, discharge_coeff, start/end time
+  aliases: []
+  label: orifice area, discharge_coeff, start/end time
+  unit: m2, dimensionless, s
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: epicenter, magnitude, depth
+  aliases: []
+  label: epicenter, magnitude, depth
+  unit: m, Richter, km
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: pressure
+  aliases: []
+  label: pressure
+  unit: m head
+  role: output
+  file: res.node['pressure'] (DataFrame [time x node])
+  metric: nse
+  rank: 4
+- name: head
+  aliases: []
+  label: head
+  unit: m
+  role: output
+  file: res.node['head'] (DataFrame [time x node])
+  metric: r
+  rank: 5
+- name: demand
+  aliases: []
+  label: demand
+  unit: m3/s
+  role: output
+  file: res.node['demand'] (DataFrame [time x node])
+  metric: nse
+  rank: 1
+- name: flowrate
+  aliases: []
+  label: flowrate
+  unit: m3/s
+  role: output
+  file: res.link['flowrate'] (DataFrame [time x link])
+  metric: nse
+  rank: 2
+- name: velocity
+  aliases: []
+  label: velocity
+  unit: m/s
+  role: output
+  file: res.link['velocity'] (DataFrame [time x link])
+  metric: nse
+  rank: 6
+- name: quality
+  aliases: []
+  label: quality
+  unit: kg/m3 (chemical) | hours (age) | percent (trace)
+  role: output
+  file: res.node['quality'] (DataFrame [time x node]); EpanetSimulator only
+  metric: nse
+  rank: 7
+- name: leak_demand
+  aliases: []
+  label: leak_demand
+  unit: m3/s
+  role: output
+  file: res.node['leak_demand'] (DataFrame [time x node]); WNTRSimulator only
+  metric: nse
+  rank: 3
+- name: todini_index
+  aliases: []
+  label: todini_index
+  unit: dimensionless
+  role: output
+  file: wntr.metrics.todini_index(...) -> Series indexed by time
+  metric: nse
+  rank: 8
+- name: water_service_availability
+  aliases: []
+  label: water_service_availability
+  unit: ratio (actual/expected demand)
+  role: output
+  file: wntr.metrics.water_service_availability(expected, actual)
+  metric: csi
+  rank: 9
+decision_handles:
+  FORCING_SOURCE:
+  - demand multiplier pattern
+  - reservoir head pattern
+  - water-quality source injection
+  PARAMETER_SELECTION:
+  - Hazen-Williams C
+  - bulk / wall / tank reaction coefficients and reaction order
+  - head-flow
+  - junction base_demand
+  - junction elevation
+  - pipe diameter
+  - pipe length
+  - pipe minor_loss coefficient
+  - reservoir base_head
+  - tank diameter / min_level / max_level / elevation / volume curve
+  - valve setting
+  UNIT_SYSTEM:
+  - tank diameter / min_level / max_level / elevation / volume curve
+  BOUNDARY_CONDITIONS:
+  - accuracy / trials / unbalanced
+  - controls and rules
+  - demand_model
+  - duration / hydraulic_timestep / quality_timestep / pattern_timestep
+  - epicenter, magnitude, depth
+  - headloss formula
+  - initial nodal water-quality concentration
+  - minimum_pressure / required_pressure / pressure_exponent
+  - open/closed
+  - quality analysis mode and trace_node
+  - tank init_level
+  TEMPORAL_CONFIG:
+  - orifice area, discharge_coeff, start/end time
+dependencies:
+  PDA: []
+failure_patterns:
+- id: T01
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T02
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T03
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: T04
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T05
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T06
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T07
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T08
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T09
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T10
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T11
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: T12
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T13
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T14
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T15
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T16
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: T17
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T18
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+calibration:
+  params:
+  - Hazen-Williams C
+  - bulk / wall / tank reaction coefficients and reaction order
+  targets:
+  - demand
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

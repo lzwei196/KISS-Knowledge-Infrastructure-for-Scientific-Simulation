@@ -1,0 +1,506 @@
+schema: kimem-profile-0.1
+model: CICE
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_grid
+- s4_namelist
+- s5_run_outputs
+- s8_validation
+operators:
+- path: tools/analyze_ice_categories.py
+  stage: null
+  function: output_processing
+- path: tools/extract_seaice_extent.py
+  stage: null
+  function: output_processing
+- path: tools/plot_ice_thickness_evolution.py
+  stage: null
+  function: output_processing
+- path: tools/setup_cice_namelist.py
+  stage: null
+  function: config_generation
+- path: tools/validate_against_nsidc.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: air temperature, specific humidity, winds, pressure, reference height
+  aliases: []
+  label: air temperature, specific humidity, winds, pressure, reference height
+  unit: K, kg/kg, m/s, Pa, m
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: downwelling shortwave and longwave radiation, precipitation
+  aliases: []
+  label: downwelling shortwave and longwave radiation, precipitation
+  unit: W/m^2, kg/m^2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: SST
+  aliases:
+  - SSS
+  label: ocean surface state
+  unit: degC, ppt, m/s, m/m
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: frzmlt / Fioo_q
+  aliases: []
+  label: frzmlt / Fioo_q
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: gx1v7
+  aliases: []
+  label: gx1v7
+  unit: m, dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: KMT>0 = ocean (ice may form), KMT==0 = land. Must be identical to the POP2 ocean grid.
+  source_kind: dataset_lookup
+- name: snow thermal conductivity ksno, ice conductivity, snow grain radius rsnw, densities rhoi/rhos, max ice salinity
+    saltmax
+  aliases: []
+  label: snow thermal conductivity ksno, ice conductivity, snow grain radius rsnw, densities rhoi/rhos, max ice
+    salinity saltmax
+  unit: W/m/K, m, kg/m^3, ppt
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: snow/ice albedos, melt-pond drainage rfracmax/dpscale
+  aliases: []
+  label: snow/ice albedos, melt-pond drainage rfracmax/dpscale
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: EVP
+  aliases: []
+  label: rheology and ridging parameters
+  unit: dimensionless, N/m^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: CICE_NCAT=5, 7 ice + 1 snow layer
+  aliases: []
+  label: CICE_NCAT=5, 7 ice + 1 snow layer
+  unit: count
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: per-category area, ice/snow volume, surface temperature, enthalpy, salinity, age
+  aliases: []
+  label: per-category area, ice/snow volume, surface temperature, enthalpy, salinity, age
+  unit: dimensionless, m, degC, J/m^3, ppt, s
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: dataset_lookup
+- name: EVP
+  aliases: []
+  label: EVP stress state and ice velocity at restart
+  unit: N/m, m/s
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: dataset_lookup
+- name: ktherm
+  aliases: []
+  label: ktherm
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: kdyn=1 EVP, ndte=120
+  aliases: []
+  label: kdyn=1 EVP, ndte=120
+  unit: code, count
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: advection='remap' incremental remapping
+  aliases: []
+  label: advection='remap' incremental remapping
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: kstrength
+  aliases: []
+  label: kstrength
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: shortwave='dEdd' delta-Eddington
+  aliases: []
+  label: shortwave='dEdd' delta-Eddington
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: tr_pond_lvl with frzpnd='cesm'
+  aliases: []
+  label: tr_pond_lvl with frzpnd='cesm'
+  unit: flag
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: tr_iage, tr_fy, tr_lvl, tr_pond_lvl, tr_aero
+  aliases: []
+  label: tr_iage, tr_fy, tr_lvl, tr_pond_lvl, tr_aero
+  unit: flag
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: use_leap_years, days_per_year
+  aliases: []
+  label: use_leap_years, days_per_year
+  unit: flag, count
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: aice
+  aliases: []
+  label: aice
+  unit: 1 (0-1)
+  role: output
+  file: <case>.cice.h.YYYY-MM.nc
+  metric: csi
+  rank: 5
+- name: hi
+  aliases: []
+  label: hi
+  unit: m
+  role: output
+  file: <case>.cice.h.YYYY-MM.nc
+  metric: csi
+  rank: 3
+- name: hs
+  aliases: []
+  label: hs
+  unit: m
+  role: output
+  file: <case>.cice.h.YYYY-MM.nc
+  metric: csi
+  rank: 1
+- name: Tsfc
+  aliases: []
+  label: Tsfc
+  unit: degC
+  role: output
+  file: <case>.cice.h.YYYY-MM.nc
+  metric: csi
+  rank: 4
+- name: uvel/vvel
+  aliases: []
+  label: uvel/vvel
+  unit: m/s
+  role: output
+  file: <case>.cice.h.YYYY-MM.nc
+  metric: csi
+  rank: 6
+- name: congel/frazil/snoice
+  aliases: []
+  label: congel/frazil/snoice
+  unit: cm/day
+  role: output
+  file: <case>.cice.h.YYYY-MM.nc
+  metric: nse
+  rank: 7
+- name: meltt/meltb/meltl/melts
+  aliases: []
+  label: meltt/meltb/meltl/melts
+  unit: cm/day
+  role: output
+  file: <case>.cice.h.YYYY-MM.nc
+  metric: nse
+  rank: 8
+- name: fhocn
+  aliases: []
+  label: fhocn
+  unit: W/m^2
+  role: output
+  file: <case>.cice.h.YYYY-MM.nc
+  metric: csi
+  rank: 9
+- name: strength
+  aliases: []
+  label: strength
+  unit: N/m
+  role: output
+  file: <case>.cice.h.YYYY-MM.nc
+  metric: csi
+  rank: 10
+- name: sig1/sig2
+  aliases: []
+  label: sig1/sig2
+  unit: '1'
+  role: output
+  file: <case>.cice.h.YYYY-MM.nc
+  metric: csi
+  rank: 11
+- name: divu/shear
+  aliases: []
+  label: divu/shear
+  unit: '%/day'
+  role: output
+  file: <case>.cice.h.YYYY-MM.nc
+  metric: csi
+  rank: 2
+decision_handles:
+  FORCING_SOURCE:
+  - SSS
+  - SST
+  - air temperature, specific humidity, winds, pressure, reference height
+  - downwelling shortwave and longwave radiation, precipitation
+  - frzmlt / Fioo_q
+  PARAMETER_SELECTION:
+  - CICE_NCAT=5, 7 ice + 1 snow layer
+  - EVP
+  - gx1v7
+  - snow thermal conductivity ksno, ice conductivity, snow grain radius rsnw, densities rhoi/rhos, max ice salinity
+    saltmax
+  - snow/ice albedos, melt-pond drainage rfracmax/dpscale
+  BOUNDARY_CONDITIONS:
+  - EVP
+  - kdyn=1 EVP, ndte=120
+  - kstrength
+  - per-category area, ice/snow volume, surface temperature, enthalpy, salinity, age
+  PHYSICS_OPTIONS:
+  - advection='remap' incremental remapping
+  - ktherm
+  - shortwave='dEdd' delta-Eddington
+  - tr_iage, tr_fy, tr_lvl, tr_pond_lvl, tr_aero
+  - tr_pond_lvl with frzpnd='cesm'
+  TEMPORAL_CONFIG:
+  - use_leap_years, days_per_year
+dependencies: {}
+failure_patterns:
+- id: dt_020
+  stage: s8_validation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_021
+  stage: s7_diagnostics
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_022
+  stage: s7_diagnostics
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_023
+  stage: s7_diagnostics
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_024
+  stage: s7_diagnostics
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_025
+  stage: s7_diagnostics
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_026
+  stage: s8_validation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_027
+  stage: s8_validation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_028
+  stage: s6_extent
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_029
+  stage: s8_validation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_030
+  stage: s8_validation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_031
+  stage: s7_diagnostics
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_001
+  stage: s4_namelist
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: namelist read error
+  severity: fatal
+- id: dt_002
+  stage: s4_namelist
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: sqrt of negative in mushy thermo
+  severity: fatal
+- id: dt_003
+  stage: s5_run
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: NaN in stress tensor
+  severity: fatal
+- id: dt_004
+  stage: s5_run
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: medium
+- id: dt_005
+  stage: s8_validation
+  failure_domain: validation
+  root_cause: OTHER
+  regex: ''
+  severity: medium
+- id: dt_006
+  stage: s5_run
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: NaN in ice state
+  severity: fatal
+- id: dt_007
+  stage: s2_initial
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: shape mismatch reading aicen
+  severity: fatal
+- id: dt_008
+  stage: s2_initial
+  failure_domain: initial_conditions
+  root_cause: NUMERICAL
+  regex: NaN in T_ice
+  severity: fatal
+- id: dt_009
+  stage: s1_grid
+  failure_domain: grid_coupling
+  root_cause: RUNTIME
+  regex: mapping file dimension mismatch
+  severity: fatal
+- id: dt_010
+  stage: s1_grid
+  failure_domain: grid_coupling
+  root_cause: IO_FORMAT
+  regex: KMT shape does not match grid
+  severity: fatal
+- id: dt_011
+  stage: s4_namelist
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: level-ice pond requires level-ice tracer
+  severity: fatal
+- id: dt_012
+  stage: s4_namelist
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: abort at init
+  severity: fatal
+- id: dt_013
+  stage: s4_namelist
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: BGC requires brine tracer
+  severity: fatal
+- id: dt_014
+  stage: s5_run
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: 'PIO error: invalid file format'
+  severity: fatal
+- id: dt_015
+  stage: s5_run
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: ''
+  severity: medium
+- id: dt_016
+  stage: s3_forcing
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: ''
+  severity: medium
+- id: dt_017
+  stage: s0_config
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: ''
+  severity: medium
+- id: dt_018
+  stage: s0_config
+  failure_domain: configuration
+  root_cause: CONFIGURATION
+  regex: calendar mismatch
+  severity: fatal
+- id: dt_019
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+calibration:
+  params:
+  - snow thermal conductivity ksno, ice conductivity, snow grain radius rsnw, densities rhoi/rhos, max ice salinity
+    saltmax
+  - snow/ice albedos, melt-pond drainage rfracmax/dpscale
+  - EVP
+  targets:
+  - hs
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

@@ -1,0 +1,737 @@
+schema: kimem-profile-0.1
+model: SWAP
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_met_forcing
+- s2_soil_parameters
+- s4_execution
+- s5_output_parsing
+- s6_visualization
+operators:
+- path: tools/_ttutil_swp_reader.py
+  stage: null
+  function: config_generation
+- path: tools/assemble_swap_config.py
+  stage: null
+  function: config_generation
+- path: tools/convert_forcing_to_swap.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_soil_to_swap.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_swap_output.py
+  stage: null
+  function: output_processing
+- path: tools/plot_swap_results.py
+  stage: null
+  function: output_processing
+- path: tools/run_swap.py
+  stage: null
+  function: validation
+- path: tools/score_swap_point_obs.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: Rad
+  aliases: []
+  label: Rad
+  unit: kJ/m2/d
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Global solar radiation; SWAP expects kJ/m2/d (~2000-30000), NOT W/m2.
+  source_kind: forcing
+- name: Tmin
+  aliases: []
+  label: Tmin
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Minimum air temperature; Celsius, not Kelvin.
+  source_kind: forcing
+- name: Tmax
+  aliases: []
+  label: Tmax
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: Hum
+  aliases: []
+  label: Hum
+  unit: kPa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Actual vapour pressure, NOT relative humidity.
+  source_kind: forcing
+- name: Wind
+  aliases: []
+  label: Wind
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Wind speed at the ALTW measurement height.
+  source_kind: forcing
+- name: Rain
+  aliases: []
+  label: Rain
+  unit: mm/d
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Daily precipitation; optional sub-daily rainfall intensities for runoff/macropore studies.
+  source_kind: forcing
+- name: ETref
+  aliases: []
+  label: ETref
+  unit: mm/d
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Reference ET, used only when SWETR=1 (otherwise ET computed internally by Penman-Monteith).
+  source_kind: forcing
+- name: Wet
+  aliases: []
+  label: Wet
+  unit: fraction
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Wet duration fraction of day.
+  source_kind: forcing
+- name: ORES
+  aliases: []
+  label: theta_r
+  unit: cm3/cm3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Residual water content; must be strictly < OSAT.
+  source_kind: calibrated
+- name: OSAT
+  aliases: []
+  label: theta_s
+  unit: cm3/cm3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Saturated water content (typ 0.35-0.55).
+  source_kind: calibrated
+- name: ALFA
+  aliases: []
+  label: alpha
+  unit: 1/cm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: van Genuchten shape parameter; must be positive.
+  source_kind: calibrated
+- name: NPAR
+  aliases: []
+  label: n
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: van Genuchten n; must be > 1.001.
+  source_kind: calibrated
+- name: KSATFIT
+  aliases: []
+  label: KSATFIT
+  unit: cm/d
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Fitted saturated hydraulic conductivity (sand 100-1000, clay 0.1-10 cm/d).
+  source_kind: calibrated
+- name: LEXP
+  aliases: []
+  label: LEXP
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Exponent in Mualem K function.
+  source_kind: calibrated
+- name: ALFAW
+  aliases: []
+  label: ALFAW
+  unit: 1/cm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Wetting-curve alpha for hysteresis scaling.
+  source_kind: calibrated
+- name: H_ENPR
+  aliases: []
+  label: H_ENPR
+  unit: cm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Air-entry pressure head (near-saturation modification).
+  source_kind: calibrated
+- name: KSATEXM
+  aliases: []
+  label: KSATEXM
+  unit: cm/d
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Measured Ksat.
+  source_kind: calibrated
+- name: BDENS
+  aliases: []
+  label: BDENS
+  unit: mg/cm3 (=kg/m3)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Dry bulk density (typ 1000-1800); controls heat capacity. mg/cm3, not g/cm3.
+  source_kind: dataset_lookup
+- name: .crp
+  aliases: []
+  label: .crp
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Development/DVS, LAI tables, assimilation, partitioning, senescence, root growth, water/oxygen/salt stress,
+    interception.
+  source_kind: dataset_lookup
+- name: omega_c
+  aliases: []
+  label: omega_c
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Critical stress index for compensatory root water uptake (de Jong van Lier).
+  source_kind: calibrated
+- name: Solute transport parameters
+  aliases: []
+  label: Solute transport parameters
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Diffusion, dispersion, Freundlich adsorption, first-order decomposition, root solute uptake TSCF; salinity-stress
+    onset Pi and decline SSF.
+  source_kind: calibrated
+- name: Drainage formula parameters
+  aliases: []
+  label: Drainage formula parameters
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Hooghoudt/Ernst resistances, tabulated flux-vs-GWL, or multi-level resistances (DRAMET 1/2/3).
+  source_kind: user_provided
+- name: LAT
+  aliases:
+  - ALT
+  - ALTW
+  label: LAT / ALT / ALTW / Angstrom coefficients
+  unit: deg / m / m / -
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Latitude, altitude, wind-measurement height (default 10 m), Angstrom coefficients used when ET computed
+    from basic weather.
+  source_kind: user_provided
+- name: ISUBLAY
+  aliases:
+  - ISOILLAY
+  - HSUBLAY
+  - HCOMP
+  - NCOMP
+  label: ISUBLAY / ISOILLAY / HSUBLAY / HCOMP / NCOMP
+  unit: '- / - / cm / cm / -'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Profile/compartment discretization; NCOMP x HCOMP must equal HSUBLAY per sub-layer.
+  source_kind: user_provided
+- name: DTMIN
+  aliases:
+  - DTMAX
+  - MAXIT
+  - GWLCONV
+  - CRITDEVH1CP
+  label: DTMIN / DTMAX / MAXIT / GWLCONV / CRITDEVH1CP / CRITDEVMASBAL
+  unit: d / d / - / cm / - / -
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Adaptive-timestep bounds, max iterations, max GWL change per step (use 1-10 cm for shallow GWL), and water/mass-balance
+    deviation criteria.
+  source_kind: default
+- name: Initial pressure heads / soil moisture profile
+  aliases: []
+  label: Initial pressure heads / soil moisture profile
+  unit: cm / cm3/cm3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Negative pressure heads in the unsaturated zone.
+  source_kind: user_provided
+- name: Initial solute concentrations
+  aliases: []
+  label: Initial solute concentrations
+  unit: mg/cm3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Initial soil temperatures
+  aliases: []
+  label: Initial soil temperatures
+  unit: degC
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Initial snow and ponding layer storage
+  aliases: []
+  label: Initial snow and ponding layer storage
+  unit: cm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: TSTART
+  aliases:
+  - TEND
+  label: TSTART / TEND
+  unit: date
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Simulation period; TSTART must lie within forcing coverage and TSTART <= CROPSTART.
+  source_kind: user_provided
+- name: SWETR
+  aliases: []
+  label: SWETR
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 0 = compute Penman-Monteith ET from weather; 1 = use supplied ETref.
+  source_kind: user_provided
+- name: SWBOTB
+  aliases: []
+  label: bottom boundary type
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: One of 8 lower-boundary options controlled by head, flux, or head-flux relation (1 GWL, 2 flux, 3 aquifer
+    head, 4 GWL-flux, 5 pressure head, 6 zero flux, 7 free drainage, 8 free outflow).
+  source_kind: user_provided
+- name: DRAMET
+  aliases: []
+  label: drainage method
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: 1 flux-GWL table, 2 Hooghoudt/Ernst, 3 multi-level resistance.
+  source_kind: user_provided
+- name: SWCROP
+  aliases:
+  - CROPTYPE
+  - CROPSTART
+  - CROPEND
+  - CROPFIL
+  label: SWCROP / CROPTYPE / CROPSTART / CROPEND / CROPFIL
+  unit: switch / date / file
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Crop rotation schedule and crop-file binding; rotation periods must not overlap.
+  source_kind: user_provided
+- name: SWBLC
+  aliases:
+  - SWINC
+  - SWVAP
+  - SWCSV
+  - SWBAL
+  - SWWBA
+  - SWSBA
+  - SWATE
+  - SWMETDETAIL
+  label: Output switches
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Select which balance/profile/CSV output files are written; SWCSV=1 with INLIST_CSV selects custom variables.
+  source_kind: user_provided
+- name: Irrigation schedule
+  aliases: []
+  label: Irrigation schedule
+  unit: various
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Fixed date/depth/quality or scheduled/optimized (allowable stress/depletion, critical head/water content).
+  source_kind: user_provided
+- name: Surface-water / weir management
+  aliases: []
+  label: Surface-water / weir management
+  unit: various
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Imposed or simulated surface-water levels controlled by weir and soil-moisture criteria.
+  source_kind: user_provided
+- name: Solute top-boundary concentration
+  aliases: []
+  label: Solute top-boundary concentration
+  unit: mg/cm3
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: actual_transpiration
+  aliases: []
+  label: actual_transpiration
+  unit: cm
+  role: output
+  file: .inc / .wba / .csv
+  metric: nse
+  rank: 6
+- name: actual_soil_evaporation
+  aliases: []
+  label: actual_soil_evaporation
+  unit: cm
+  role: output
+  file: .inc / .wba
+  metric: nse
+  rank: 2
+- name: evapotranspiration
+  aliases: []
+  label: evapotranspiration
+  unit: cm/d
+  role: output
+  file: .inc / .wba
+  metric: nse
+  rank: 1
+- name: soil_water_content_profile
+  aliases: []
+  label: soil_water_content_profile
+  unit: cm3/cm3
+  role: output
+  file: .vap
+  metric: r
+  rank: 3
+- name: pressure_head_profile
+  aliases: []
+  label: pressure_head_profile
+  unit: cm
+  role: output
+  file: .vap
+  metric: r
+  rank: 4
+- name: groundwater_level
+  aliases: []
+  label: groundwater_level
+  unit: cm
+  role: output
+  file: .wba
+  metric: r
+  rank: 5
+- name: drainage_flux
+  aliases: []
+  label: drainage_flux
+  unit: cm
+  role: output
+  file: .inc / .wba / .blc
+  metric: nse
+  rank: 7
+- name: bottom_flux
+  aliases: []
+  label: bottom_flux
+  unit: cm
+  role: output
+  file: .inc / .wba
+  metric: nse
+  rank: 8
+- name: solute_concentration_output
+  aliases: []
+  label: solute_concentration_output
+  unit: mg/cm3
+  role: output
+  file: .sba / .vap
+  metric: nse
+  rank: 9
+- name: soil_temperature_profile
+  aliases: []
+  label: soil_temperature_profile
+  unit: degC
+  role: output
+  file: .tem / .vap
+  metric: nse
+  rank: 10
+- name: crop_yield
+  aliases: []
+  label: crop_yield
+  unit: kg/ha
+  role: output
+  file: .crp
+  metric: pbias
+  rank: 11
+- name: leaf_area_index
+  aliases: []
+  label: leaf_area_index
+  unit: m2/m2
+  role: output
+  file: .crp
+  metric: nse
+  rank: 12
+decision_handles:
+  FORCING_SOURCE:
+  - ETref
+  - Hum
+  - Rad
+  - Rain
+  - Tmax
+  - Tmin
+  - Wet
+  - Wind
+  PARAMETER_SELECTION:
+  - .crp
+  - ALFA
+  - ALFAW
+  - ALT
+  - ALTW
+  - BDENS
+  - CRITDEVH1CP
+  - DTMAX
+  - DTMIN
+  - Drainage formula parameters
+  - GWLCONV
+  - HCOMP
+  - HSUBLAY
+  - H_ENPR
+  - ISOILLAY
+  - ISUBLAY
+  - KSATEXM
+  - KSATFIT
+  - LAT
+  - LEXP
+  - MAXIT
+  - NCOMP
+  - NPAR
+  - ORES
+  - OSAT
+  - Solute transport parameters
+  - omega_c
+  BOUNDARY_CONDITIONS:
+  - CROPEND
+  - CROPFIL
+  - CROPSTART
+  - CROPTYPE
+  - Initial pressure heads / soil moisture profile
+  - Initial snow and ponding layer storage
+  - Initial soil temperatures
+  - Initial solute concentrations
+  - Irrigation schedule
+  - SWBOTB
+  - SWCROP
+  - SWETR
+  - Solute top-boundary concentration
+  - Surface-water / weir management
+  - TEND
+  - TSTART
+  PHYSICS_OPTIONS:
+  - DRAMET
+  - SWATE
+  - SWBAL
+  - SWBLC
+  - SWCSV
+  - SWINC
+  - SWMETDETAIL
+  - SWSBA
+  - SWVAP
+  - SWWBA
+dependencies:
+  ALFA: []
+  NPAR: []
+  SSF: []
+  ORES: []
+  OSAT: []
+  TSCF: []
+  EPIC: []
+failure_patterns:
+- id: dt_001
+  stage: s1_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_002
+  stage: s1_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_003
+  stage: s1_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: overflow
+  severity: silent
+- id: dt_004
+  stage: s1_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: fatal
+- id: dt_005
+  stage: s2_soil_parameters
+  failure_domain: parameter_format
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_006
+  stage: s2_soil_parameters
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: NaN
+  severity: fatal
+- id: dt_007
+  stage: s2_soil_parameters
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: BDENS
+  severity: silent
+- id: dt_008
+  stage: s4_execution
+  failure_domain: path_resolution
+  root_cause: PLATFORM
+  regex: 'forrtl: severe (29): file not found'
+  severity: fatal
+- id: dt_009
+  stage: s4_execution
+  failure_domain: path_resolution
+  root_cause: CONFIGURATION
+  regex: cannot open swap.swp
+  severity: fatal
+- id: dt_010
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: ''
+  severity: degraded
+- id: dt_011
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: ''
+  severity: degraded
+- id: dt_012
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: 'forrtl: severe (59)'
+  severity: fatal
+- id: dt_013
+  stage: s0_configuration
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: ''
+  severity: silent
+- id: dt_014
+  stage: s0_configuration
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: crop rotation
+  severity: degraded
+- id: dt_015
+  stage: s2_soil_parameters
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_016
+  stage: s1_met_forcing
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_017
+  stage: s2_soil_parameters
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_018
+  stage: s4_execution
+  failure_domain: tooling
+  root_cause: RUNTIME
+  regex: SWAP exited with code 100
+  severity: fatal
+- id: dt_019
+  stage: s5_output_parsing
+  failure_domain: file_format
+  root_cause: IO_FORMAT
+  regex: 'UnicodeDecodeError: ''utf-8'' codec can''t decode byte 0xba'
+  severity: silent
+- id: dt_020
+  stage: s1_met_forcing
+  failure_domain: silent_error
+  root_cause: NUMERICAL
+  regex: falling back to synthetic
+  severity: fatal
+- id: dt_021
+  stage: s2_soil_parameters
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: No texture data, defaulting to
+  severity: silent
+- id: dt_022
+  stage: s3_config_assembly
+  failure_domain: file_format
+  root_cause: IO_FORMAT
+  regex: Inconsistent variable type
+  severity: fatal
+- id: dt_023
+  stage: s3_config_assembly
+  failure_domain: parameterization
+  root_cause: OTHER
+  regex: ''
+  severity: calibration
+calibration:
+  params:
+  - ORES
+  - OSAT
+  - ALFA
+  - NPAR
+  - KSATFIT
+  - LEXP
+  - ALFAW
+  - H_ENPR
+  - KSATEXM
+  - omega_c
+  - Solute transport parameters
+  targets:
+  - evapotranspiration
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

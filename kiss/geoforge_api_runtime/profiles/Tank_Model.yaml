@@ -1,0 +1,702 @@
+schema: kimem-profile-0.1
+model: Tank-Model
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/arima_correct.py
+  stage: null
+  function: forcing_prep
+- path: tools/bias_correct.py
+  stage: null
+  function: forcing_prep
+- path: tools/build_basin.py
+  stage: null
+  function: spatial_processing
+- path: tools/build_project.py
+  stage: null
+  function: output_processing
+- path: tools/calibrate_tank.py
+  stage: null
+  function: validation
+- path: tools/convert_et_to_tank.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_forcing_to_tank.py
+  stage: null
+  function: forcing_prep
+- path: tools/delineate_basin_merit.py
+  stage: null
+  function: spatial_processing
+- path: tools/hms2tank.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_tank_output.py
+  stage: null
+  function: validation
+- path: tools/patch_tank_core_et.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_tank.py
+  stage: null
+  function: parameter_estimation
+- path: tools/snow_degree_day.py
+  stage: null
+  function: forcing_prep
+- path: tools/tank_ki_common.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: Pr
+  aliases: []
+  label: Pr
+  unit: mm per timestep
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Depth per timestep, NOT a rate (mm/hr or mm/day); must be aligned to del_t cadence. Pr >= 0 and len(Pr)
+    == len(ET) enforced.
+  source_kind: forcing
+- name: ET
+  aliases: []
+  label: evapotranspiration
+  unit: mm per timestep
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Differenced with Pr into net inflow (Pr-ET) applied to Tank 0 only. When not supplied externally, the bundled
+    Hargreaves-Samani helper computes reference ET from tmin/tmax/date/latitude.
+  source_kind: forcing
+- name: Tank 0 bottom outlet coefficient
+  aliases: []
+  label: Tank 0 bottom outlet coefficient
+  unit: 1/timestep
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Infiltration/percolation fraction from Tank 0 to Tank 1; bounds 0.10-0.50.
+  source_kind: calibrated
+- name: Tank 0 upper side outlet coefficient
+  aliases: []
+  label: Tank 0 upper side outlet coefficient
+  unit: 1/timestep
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Upper (storm) surface-runoff coefficient; bounds 0.10-0.50.
+  source_kind: calibrated
+- name: Tank 0 lower side outlet coefficient
+  aliases: []
+  label: Tank 0 lower side outlet coefficient
+  unit: 1/timestep
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Lower (quick-interflow) coefficient; bounds 0.10-0.50.
+  source_kind: calibrated
+- name: Tank 0 upper side outlet height
+  aliases: []
+  label: Tank 0 upper side outlet height
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Storage threshold for storm runoff; bounds 75-100; must exceed t0_soh_lo (geometry constraint).
+  source_kind: calibrated
+- name: Tank 0 lower side outlet height
+  aliases: []
+  label: Tank 0 lower side outlet height
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Storage threshold for quick interflow; bounds 0-50.
+  source_kind: calibrated
+- name: Tank 1 bottom outlet coefficient
+  aliases: []
+  label: Tank 1 bottom outlet coefficient
+  unit: 1/timestep
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Percolation to Tank 2; bounds 0.01-0.50.
+  source_kind: calibrated
+- name: Tank 1 side outlet coefficient
+  aliases: []
+  label: Tank 1 side outlet coefficient
+  unit: 1/timestep
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Intermediate-runoff coefficient; bounds 0.01-0.50.
+  source_kind: calibrated
+- name: Tank 1 side outlet height
+  aliases: []
+  label: Tank 1 side outlet height
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Intermediate-runoff threshold; bounds 0-100.
+  source_kind: calibrated
+- name: Tank 2 bottom outlet coefficient
+  aliases: []
+  label: Tank 2 bottom outlet coefficient
+  unit: 1/timestep
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Percolation to Tank 3; bounds 0.01-0.50.
+  source_kind: calibrated
+- name: Tank 2 side outlet coefficient
+  aliases: []
+  label: Tank 2 side outlet coefficient
+  unit: 1/timestep
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Sub-base-runoff coefficient; bounds 0.01-0.50.
+  source_kind: calibrated
+- name: Tank 2 side outlet height
+  aliases: []
+  label: Tank 2 side outlet height
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Sub-base-runoff threshold; bounds 0-100.
+  source_kind: calibrated
+- name: Tank 3 side outlet coefficient
+  aliases: []
+  label: Tank 3 side outlet coefficient
+  unit: 1/timestep
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Slowest baseflow coefficient; outlet height fixed at 0, no bottom outlet; bounds 0.01-0.50 (recommended
+    lower bound 0.005 to avoid ~1000-day relaxation).
+  source_kind: calibrated
+- name: channel storage/travel-time
+  aliases: []
+  label: channel storage/travel-time
+  unit: hours
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Applicable only to Reach nodes in multi-subbasin networks; bounds 0-5.
+  source_kind: calibrated
+- name: weighting factor
+  aliases: []
+  label: weighting factor
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Applicable only to Reach nodes; bounds 0-0.5; stability requires del_t/k + x <= 1.
+  source_kind: calibrated
+- name: Tank 0 initial storage
+  aliases: []
+  label: Tank 0 initial storage
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Clamped >= 0; bounds 0.01-100. First-step discharge is driven by initial storages because t=0 is never charged
+    by P/ET.
+  source_kind: user_provided
+- name: Tank 1 initial storage
+  aliases: []
+  label: Tank 1 initial storage
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Bounds 0.01-100.
+  source_kind: user_provided
+- name: Tank 2 initial storage
+  aliases: []
+  label: Tank 2 initial storage
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Bounds 0.01-100.
+  source_kind: user_provided
+- name: Tank 3 initial storage
+  aliases: []
+  label: Tank 3 initial storage
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Bounds 0.01-100; slow tank needs a long warm-up (~5*tau) to reach steady state.
+  source_kind: user_provided
+- name: basin area
+  aliases: []
+  label: basin area
+  unit: km^2
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Scales discharge linearly via UNIT_CONV_COEFF = (area*1000)/(del_t*3600).
+  source_kind: user_provided
+- name: timestep length
+  aliases: []
+  label: timestep length
+  unit: hours
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Must match the forcing CSV row cadence; enters only the mm->m^3/s conversion; allowed 0.25/0.5 h or integer
+    hours.
+  source_kind: user_provided
+- name: Subbasin / Reach / Junction / Sink graph
+  aliases: []
+  label: Subbasin / Reach / Junction / Sink graph
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Selects lumped single-basin vs semi-distributed multi-subbasin run; upstream nodes computed first.
+  source_kind: user_provided
+- name: external ET series vs internal Hargreaves
+  aliases: []
+  label: external ET series vs internal Hargreaves
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Structural switch: supplying an ET series bypasses the Hargreaves helper.'
+  source_kind: user_provided
+- name: discharge
+  aliases: []
+  label: discharge
+  unit: m^3/s
+  role: output
+  file: result CSV (computation_result)
+  metric: NSE
+  rank: 1
+- name: Tank 0 side outlets
+  aliases: []
+  label: Tank 0 side outlets
+  unit: mm/timestep
+  role: output
+  file: side_outlet_flow state array (per-tank column 0)
+  metric: NSE
+  rank: 2
+- name: Tank 3 side outlet
+  aliases: []
+  label: Tank 3 side outlet
+  unit: mm/timestep
+  role: output
+  file: side_outlet_flow state array (per-tank column 3)
+  metric: R
+  rank: 3
+decision_handles:
+  FORCING_SOURCE:
+  - ET
+  - Pr
+  PARAMETER_SELECTION:
+  - Tank 0 bottom outlet coefficient
+  - Tank 0 lower side outlet coefficient
+  - Tank 0 lower side outlet height
+  - Tank 0 upper side outlet coefficient
+  - Tank 0 upper side outlet height
+  - Tank 1 bottom outlet coefficient
+  - Tank 1 side outlet coefficient
+  - Tank 1 side outlet height
+  - Tank 2 bottom outlet coefficient
+  - Tank 2 side outlet coefficient
+  - Tank 2 side outlet height
+  - Tank 3 side outlet coefficient
+  - channel storage/travel-time
+  - weighting factor
+  BOUNDARY_CONDITIONS:
+  - Tank 0 initial storage
+  - Tank 1 initial storage
+  - Tank 2 initial storage
+  - Tank 3 initial storage
+  - external ET series vs internal Hargreaves
+  UNIT_SYSTEM:
+  - basin area
+  - timestep length
+  SPATIAL_DOMAIN:
+  - Subbasin / Reach / Junction / Sink graph
+  - basin area
+  TEMPORAL_CONFIG:
+  - timestep length
+dependencies: {}
+failure_patterns:
+- id: dt_hargreaves_zero_diurnal_range
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: dt_pbias_sign_inverted
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: dt_all_metrics_uppercase_keys
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: dt_cost_function_arg_order
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: dt_precip_mm_per_timestep
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_outlet_coefficients_per_timestep
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_area_km2_linear_rescale
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_storage_clamp_creates_water
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_warning_tank_02_blind_to_et_clamp
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_delta_storage_sign
+  stage: null
+  failure_domain: null
+  root_cause: COUPLING
+  regex: null
+  severity: null
+- id: dt_initial_storage_in_water_balance
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: dt_outlet_height_inversion
+  stage: null
+  failure_domain: null
+  root_cause: COUPLING
+  regex: null
+  severity: null
+- id: dt_muskingum_stability
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_time_column_and_format
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: dt_irregular_time_index
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: dt_invalid_interval
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: dt_interval_silently_overridden
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_check_project_missing_return
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: dt_obs_encoding_gbk
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_tank_core_not_importable
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_arima_statsmodels_removed
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_gqm_inf_nan
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: dt_pyscissor_missing
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_lbfgsb_stalls_on_plateau
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: dt_cold_start_validation_window
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: dt_root_node_column_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_hms2tank_always_crashes
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_hms_area_units
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_multiple_root_nodes
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_kdt_release_shadows_ki_tools_common
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: dt_single_pixel_forcing_large_basin
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: dt_oudin_pet_too_low_cold_plateau
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: dt_water_balance_fail_on_potential_et
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_no_snow_module_cold_basin
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_forcing_cache_wrong_basin
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_tank0_only_et_structural_wet_bias
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: dt_documented_tool_absent_from_tools_dir
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_tank_core_two_importable_copies
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: dt_cmfd3hr_cache_namespace_collision
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: tank-030-tank-source-in-scratch-space
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: tank-031-merit-tile-stride-gap
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: tank_dt_001
+  stage: install
+  failure_domain: missing_dependency
+  root_cause: BUILD
+  regex: 'ModuleNotFoundError: No module named ''tank_core'''
+  severity: blocker
+- id: tank_dt_002
+  stage: install
+  failure_domain: env_mismatch
+  root_cause: PLATFORM
+  regex: ModuleNotFoundError
+  severity: blocker
+- id: tank_dt_003
+  stage: s2_run
+  failure_domain: parameter_count
+  root_cause: OUTPUT
+  regex: missing.*required positional arguments
+  severity: blocker
+- id: tank_dt_004
+  stage: s1_forcing
+  failure_domain: shape_mismatch
+  root_cause: OTHER
+  regex: ERROR-TANK-01
+  severity: blocker
+- id: tank_dt_005
+  stage: s2_run
+  failure_domain: parameter_constraint
+  root_cause: OTHER
+  regex: WARNING-TANK-01
+  severity: low
+- id: tank_dt_006
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: tank_dt_007
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: tank_dt_008
+  stage: s2_run
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: tank_dt_009
+  stage: s2_run
+  failure_domain: numerical_stability
+  root_cause: OTHER
+  regex: WARNING-TANK-02
+  severity: low
+- id: tank_dt_010
+  stage: s2_run
+  failure_domain: silent_noop
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: tank_dt_011
+  stage: s4_calibrate
+  failure_domain: optimisation_failure
+  root_cause: OTHER
+  regex: ''
+  severity: blocker
+- id: tank_dt_012
+  stage: s4_calibrate
+  failure_domain: equifinality
+  root_cause: OTHER
+  regex: ''
+  severity: low
+- id: tank_dt_013
+  stage: s3_validate
+  failure_domain: date_alignment
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: tank_dt_014
+  stage: s3_validate
+  failure_domain: date_alignment
+  root_cause: NUMERICAL
+  regex: ''
+  severity: low
+- id: tank_dt_015
+  stage: s3_validate
+  failure_domain: water_balance
+  root_cause: OUTPUT
+  regex: ''
+  severity: low
+- id: tank_dt_016
+  stage: s2_run
+  failure_domain: physical_realism
+  root_cause: OUTPUT
+  regex: ''
+  severity: low
+calibration:
+  params:
+  - Tank 0 bottom outlet coefficient
+  - Tank 0 upper side outlet coefficient
+  - Tank 0 lower side outlet coefficient
+  - Tank 0 upper side outlet height
+  - Tank 0 lower side outlet height
+  - Tank 1 bottom outlet coefficient
+  - Tank 1 side outlet coefficient
+  - Tank 1 side outlet height
+  - Tank 2 bottom outlet coefficient
+  - Tank 2 side outlet coefficient
+  - Tank 2 side outlet height
+  - Tank 3 side outlet coefficient
+  - channel storage/travel-time
+  - weighting factor
+  targets:
+  - discharge
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

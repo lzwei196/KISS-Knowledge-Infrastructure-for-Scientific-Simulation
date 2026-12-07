@@ -1,0 +1,527 @@
+schema: kimem-profile-0.1
+model: CityDrain3
+ki_dir: <server-root>
+stages:
+- s0_overview
+- s1_rain_forcing
+- s2_node_reference
+- s3_simulation_loop
+- s5_validation
+operators:
+- path: tools/cd3_io.py
+  stage: null
+  function: output_processing
+- path: tools/cd3_python.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_cd3_python.py
+  stage: null
+  function: spatial_processing
+tracked_vars:
+- name: rainfall
+  aliases: []
+  label: rainfall
+  unit: mm depth per IXX record interval
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Depth accumulated over the record interval, NOT an intensity (mm/hr). Fed to CatchmentCSS without conversion.
+    Missing rows are silently filled with zero, which under-predicts runoff. Synthetic SCS-like storms are available
+    as a fallback driver.
+  source_kind: forcing
+- name: q_upstream
+  aliases: []
+  label: q_upstream
+  unit: m3 per dt
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional upstream wastewater stream routed through the catchment to the uppermost subreach.
+  source_kind: user_provided
+- name: parasite_in
+  aliases: []
+  label: parasite_in
+  unit: m3 per dt
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional infiltration / parasite water entering the catchment-sewer; mixed in before routing.
+  source_kind: user_provided
+- name: area_ha
+  aliases: []
+  label: area_ha
+  unit: ha
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Often known from GIS; converted to m2 (x1e4) internally.
+  source_kind: calibrated
+- name: run_off_coeff
+  aliases: []
+  label: run_off_coeff
+  unit: 0-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Fraction of effective rain becoming runoff; proxy for effective impervious-area ratio.
+  source_kind: calibrated
+- name: initial_loss
+  aliases: []
+  label: initial_loss
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Wetting/depression storage; runoff stays zero until basin storage exceeds this threshold.
+  source_kind: calibrated
+- name: permanent_loss
+  aliases: []
+  label: permanent_loss
+  unit: mm/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: catchment_N
+  aliases: []
+  label: catchment_N
+  unit: count
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: catchment_K
+  aliases: []
+  label: catchment_K
+  unit: s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Applies to ONE subreach; total reach delay ~ K*N.
+  source_kind: calibrated
+- name: catchment_X
+  aliases: []
+  label: catchment_X
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: sewer_K
+  aliases: []
+  label: sewer_K
+  unit: s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: sewer_X
+  aliases: []
+  label: sewer_X
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Stability requires X <= dt/(2K).
+  source_kind: calibrated
+- name: sewer_N
+  aliases: []
+  label: sewer_N
+  unit: count
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: V_Max
+  aliases: []
+  label: V_Max
+  unit: m3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: Q_Max
+  aliases: []
+  label: Q_Max
+  unit: m3/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: rain_concentration
+  aliases: []
+  label: rain_concentration
+  unit: g/m3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: n_concs
+  aliases: []
+  label: n_concs
+  unit: count
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: dwf_q_scale
+  aliases: []
+  label: dwf_q_scale
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: _basin
+  aliases: []
+  label: _basin
+  unit: mm-equivalent depth
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: MUST satisfy 0 <= _basin[0] <= initial_loss; initialising above initial_loss produces phantom runoff (mass-balance
+    violation).
+  source_kind: default
+- name: subreach_volumes
+  aliases: []
+  label: subreach_volumes
+  unit: m3 over dt
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: _stored
+  aliases: []
+  label: _stored
+  unit: m3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: dwf_segment
+  aliases: []
+  label: dwf_segment
+  unit: (index, remaining_s)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: dt
+  aliases: []
+  label: dt
+  unit: s (integer)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Changing dt at runtime silently re-derives Muskingum Cx,Cy coefficients without re-initialising state.
+  source_kind: user_provided
+- name: dwf_pattern
+  aliases: []
+  label: dwf_pattern
+  unit: (duration_s:int, [q_avg_m3s, c...])
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Derived from diurnal water-use surveys; loops over the simulation.
+  source_kind: user_provided
+- name: catch_q_m3
+  aliases: []
+  label: catch_q_m3
+  unit: m3 per dt
+  role: output
+  file: results CSV (catch_q_m3 column)
+  metric: nse
+  rank: 1
+- name: sewer_q_m3
+  aliases: []
+  label: sewer_q_m3
+  unit: m3 per dt
+  role: output
+  file: Sewer node out-port (in-memory Flow[0]); not written by the default run_cd3_python CSV presets
+  metric: nse
+  rank: 2
+- name: wwtp_q_m3
+  aliases: []
+  label: wwtp_q_m3
+  unit: m3 per dt
+  role: output
+  file: results CSV (wwtp_q_m3 column)
+  metric: nse
+  rank: 3
+- name: overflow_m3
+  aliases: []
+  label: overflow_m3
+  unit: m3 per dt
+  role: output
+  file: results CSV (overflow_m3 column)
+  metric: nse
+  rank: 5
+- name: mixer_q_m3
+  aliases: []
+  label: mixer_q_m3
+  unit: m3 per dt
+  role: output
+  file: results CSV (mixer_q_m3 column)
+  metric: nse
+  rank: 4
+- name: pollutant_concentration
+  aliases: []
+  label: pollutant_concentration
+  unit: g/m3 (caller convention)
+  role: output
+  file: in-memory Flow concentration vector (c1..cn); not serialized by the default run_cd3_python CSV writer
+  metric: nse
+  rank: 6
+decision_handles:
+  UNIT_SYSTEM:
+  - area_ha
+  - rainfall
+  FORCING_SOURCE:
+  - parasite_in
+  - q_upstream
+  - rainfall
+  PARAMETER_SELECTION:
+  - Q_Max
+  - V_Max
+  - area_ha
+  - catchment_K
+  - catchment_N
+  - catchment_X
+  - dwf_q_scale
+  - initial_loss
+  - n_concs
+  - permanent_loss
+  - rain_concentration
+  - run_off_coeff
+  - sewer_K
+  - sewer_N
+  - sewer_X
+  BOUNDARY_CONDITIONS:
+  - _basin
+  - _stored
+  - dt
+  - dwf_pattern
+  - dwf_segment
+  - subreach_volumes
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s0_configuration
+  failure_domain: configuration
+  root_cause: CONFIGURATION
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s1_rain_forcing
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s1_rain_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s1_rain_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_005
+  stage: s2_node_composition
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: s2_node_composition
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: s3_time_stepping
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s2_node_composition
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s2_node_composition
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s2_node_composition
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s2_node_composition
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s2_node_composition
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s3_time_stepping
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: warning
+- id: dt_014
+  stage: s3_time_stepping
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s2_node_composition
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_016
+  stage: s2_node_composition
+  failure_domain: configuration
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: s3_time_stepping
+  failure_domain: runtime
+  root_cause: UNIT
+  regex: null
+  severity: degraded
+- id: dt_018
+  stage: s3_time_stepping
+  failure_domain: configuration
+  root_cause: INITIALIZATION
+  regex: null
+  severity: silent
+- id: dt_019
+  stage: s4_output
+  failure_domain: validation
+  root_cause: NUMERICAL
+  regex: null
+  severity: warning
+- id: dt_020
+  stage: s2_node_composition
+  failure_domain: validation
+  root_cause: OUTPUT
+  regex: null
+  severity: warning
+- id: dt_021
+  stage: s2_node_composition
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_022
+  stage: s0_configuration
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_023
+  stage: s0_configuration
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: null
+  severity: fatal
+- id: dt_024
+  stage: s5_validation
+  failure_domain: validation
+  root_cause: NUMERICAL
+  regex: null
+  severity: degraded
+- id: CD3-T01
+  stage: s0_configuration
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: CD3-T02
+  stage: s3_time_stepping
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: warning
+- id: CD3-T03
+  stage: s3_time_stepping
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: silent
+- id: CD3-T04
+  stage: s2_node_composition
+  failure_domain: initial_conditions
+  root_cause: IO_FORMAT
+  regex: null
+  severity: warning
+- id: CD3-T05
+  stage: s3_time_stepping
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: CD3-T06
+  stage: s4_output
+  failure_domain: validation
+  root_cause: NUMERICAL
+  regex: null
+  severity: warning
+- id: CD3-T07
+  stage: s1_rain_forcing
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: CD3-T08
+  stage: s0_configuration
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+calibration:
+  params:
+  - area_ha
+  - run_off_coeff
+  - initial_loss
+  - permanent_loss
+  - catchment_N
+  - catchment_K
+  - catchment_X
+  - sewer_K
+  - sewer_X
+  - sewer_N
+  - dwf_q_scale
+  targets:
+  - catch_q_m3
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

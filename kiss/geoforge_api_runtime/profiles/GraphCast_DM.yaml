@@ -1,0 +1,354 @@
+schema: kimem-profile-0.1
+model: GraphCast_DM
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/_common.py
+  stage: null
+  function: forcing_prep
+- path: tools/compute_metrics.py
+  stage: null
+  function: validation
+- path: tools/compute_toa_radiation.py
+  stage: null
+  function: forcing_prep
+- path: tools/era5_to_graphcast.py
+  stage: null
+  function: forcing_prep
+- path: tools/extract_io.py
+  stage: null
+  function: forcing_prep
+- path: tools/fetch_checkpoint.py
+  stage: null
+  function: forcing_prep
+- path: tools/list_checkpoints.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/plot_forecast.py
+  stage: null
+  function: output_processing
+- path: tools/prepare_inputs.py
+  stage: null
+  function: forcing_prep
+- path: tools/random_weights_demo.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_gencast.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_graphcast.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_loss_and_grads.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: TISR
+  aliases: []
+  label: toa_incident_solar_radiation
+  unit: J/m^2 (accumulated)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Computed internally via the solar_radiation module rather than supplied; the deterministic GraphCast path
+    uses TISR plus time forcings.
+  source_kind: derived
+- name: sin & cos
+  aliases: []
+  label: sin & cos
+  unit: dimensionless
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: year_progress normalized by mean tropical-year length 365.24219 days.
+  source_kind: derived
+- name: trained GraphCast checkpoint parameters
+  aliases: []
+  label: trained GraphCast checkpoint parameters
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: The learned weights ARE the model's calibrated coefficients; they live in external checkpoint files, not
+    in source. Non-commercial weights license (CC BY-NC-SA 4.0), distinct from the Apache-2.0 code.
+  source_kind: calibrated
+- name: input/target normalization statistics
+  aliases: []
+  label: input/target normalization statistics
+  unit: per-variable mean / std / time-difference std
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Standardize inputs to ~unit variance; diffs_stddev rescales predicted residuals.
+  source_kind: dataset_lookup
+- name: land_sea_mask
+  aliases: []
+  label: land_sea_mask
+  unit: dimensionless [0,1]
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: orography
+  aliases: []
+  label: orography
+  unit: m^2/s^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: t and t-6h
+  aliases: []
+  label: t and t-6h
+  unit: per-variable (K, Pa, m/s, m, m^2/s^2, kg/kg)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: The full gridded state is simultaneously the initial condition and the prognostic output advanced autoregressively;
+    normalization turns the network into a residual predictor over the last (t) frame.
+  source_kind: user_provided
+- name: pressure-level set selector
+  aliases: []
+  label: pressure-level set selector
+  unit: count (13 WeatherBench | 25 HRES | 37 ERA5)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selectable only by count; a mismatch with checkpoint training config is unsafe.
+  source_kind: user_provided
+- name: GraphCast | GraphCast_small | GraphCast_operational
+  aliases: []
+  label: GraphCast | GraphCast_small | GraphCast_operational
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: forecast lead time / number of autoregressive steps
+  aliases: []
+  label: forecast lead time / number of autoregressive steps
+  unit: steps of 6 h
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: 2m_temperature
+  aliases: []
+  label: 2m_temperature
+  unit: K
+  role: output
+  file: forecast xarray.Dataset (rollout output)
+  metric: RMSE
+  rank: 3
+- name: 10m_wind_components
+  aliases: []
+  label: 10m_wind_components
+  unit: m/s
+  role: output
+  file: forecast xarray.Dataset (rollout output)
+  metric: RMSE
+  rank: 4
+- name: mean_sea_level_pressure
+  aliases: []
+  label: mean_sea_level_pressure
+  unit: Pa
+  role: output
+  file: forecast xarray.Dataset (rollout output)
+  metric: RMSE
+  rank: 6
+- name: total_precipitation_6hr
+  aliases: []
+  label: total_precipitation_6hr
+  unit: m
+  role: output
+  file: forecast xarray.Dataset (rollout output)
+  metric: RMSE
+  rank: 7
+- name: geopotential
+  aliases: []
+  label: geopotential
+  unit: m^2/s^2
+  role: output
+  file: forecast xarray.Dataset (rollout output)
+  metric: RMSE
+  rank: 1
+- name: temperature
+  aliases: []
+  label: temperature
+  unit: K
+  role: output
+  file: forecast xarray.Dataset (rollout output)
+  metric: RMSE
+  rank: 2
+- name: wind_components
+  aliases: []
+  label: wind_components
+  unit: m/s
+  role: output
+  file: forecast xarray.Dataset (rollout output)
+  metric: RMSE
+  rank: 5
+- name: specific_humidity
+  aliases: []
+  label: specific_humidity
+  unit: kg/kg
+  role: output
+  file: forecast xarray.Dataset (rollout output)
+  metric: RMSE
+  rank: 8
+- name: vertical_velocity
+  aliases: []
+  label: vertical_velocity
+  unit: Pa/s
+  role: output
+  file: forecast xarray.Dataset (rollout output)
+  metric: RMSE
+  rank: 9
+decision_handles:
+  FORCING_SOURCE:
+  - TISR
+  - sin & cos
+  PARAMETER_SELECTION:
+  - input/target normalization statistics
+  - land_sea_mask
+  - orography
+  - trained GraphCast checkpoint parameters
+  UNIT_SYSTEM:
+  - input/target normalization statistics
+  BOUNDARY_CONDITIONS:
+  - GraphCast | GraphCast_small | GraphCast_operational
+  - forecast lead time / number of autoregressive steps
+  - pressure-level set selector
+  - t and t-6h
+dependencies:
+  ERA5: []
+failure_patterns:
+- id: import_jax_missing
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: import_graphcast_circular
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: gcs_anonymous_denied
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: checkpoint_load_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: temperature_in_celsius
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pressure_in_hpa
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: precip_in_mm
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: precip_window_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: geopotential_height_confused
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: lat_axis_flipped
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: stats_variant_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: tisr_missing_for_target
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: jit_oom_on_high_res
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: jit_slow_first_call
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: ensemble_crps_nan
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: sst_nans_propagate
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: resolution_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: pretrained_unavailable
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration:
+  params:
+  - trained GraphCast checkpoint parameters
+  targets:
+  - geopotential
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

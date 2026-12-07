@@ -1,0 +1,183 @@
+schema: kimem-profile-0.1
+model: hydrocraft-emcee-mcmc
+ki_dir: <server-root>
+stages:
+- s0_problem_definition
+- s1_walker_initialization
+- s2_sampler_construction
+- s3_burn_in
+- s4_production_run
+- s5_convergence
+- s6_posterior_analysis
+- s7_persistence
+operators:
+- path: tools/analyze_posterior.py
+  stage: null
+  function: output_processing
+- path: tools/build_log_prob.py
+  stage: null
+  function: forcing_prep
+- path: tools/configure_moves.py
+  stage: null
+  function: config_generation
+- path: tools/diagnose_convergence.py
+  stage: null
+  function: parameter_estimation
+- path: tools/hdf_backend_io.py
+  stage: null
+  function: config_generation
+- path: tools/initialize_walkers.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parallel_pool.py
+  stage: null
+  function: other
+- path: tools/parse_chain.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_line_fit_example.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_sampler.py
+  stage: null
+  function: config_generation
+- path: tools/validate_run.py
+  stage: null
+  function: validation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s4_production_run
+  failure_domain: numerical
+  root_cause: NUMERICAL
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s1_walker_initialization
+  failure_domain: initialization
+  root_cause: INITIALIZATION
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s4_production_run
+  failure_domain: numerical
+  root_cause: NUMERICAL
+  regex: null
+  severity: fatal
+- id: dt_004
+  stage: s4_production_run
+  failure_domain: numerical
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_005
+  stage: s2_sampler_construction
+  failure_domain: api_misuse
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: s4_production_run
+  failure_domain: convergence
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_007
+  stage: s3_burn_in
+  failure_domain: convergence
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_008
+  stage: s5_convergence
+  failure_domain: convergence
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_009
+  stage: s5_convergence
+  failure_domain: convergence
+  root_cause: RUNTIME
+  regex: null
+  severity: degraded
+- id: dt_010
+  stage: s7_persistence
+  failure_domain: storage
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_011
+  stage: s7_persistence
+  failure_domain: storage
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_012
+  stage: s6_posterior_analysis
+  failure_domain: deprecation
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s2_sampler_construction
+  failure_domain: parallelism
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_014
+  stage: s2_sampler_construction
+  failure_domain: parallelism
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_015
+  stage: s6_posterior_analysis
+  failure_domain: api_misuse
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_016
+  stage: s6_posterior_analysis
+  failure_domain: unit_or_shape
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: s6_posterior_analysis
+  failure_domain: convergence
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: s0_problem_definition
+  failure_domain: api_misuse
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_019
+  stage: s0_problem_definition
+  failure_domain: api_misuse
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_020
+  stage: validation
+  failure_domain: convergence
+  root_cause: RUNTIME
+  regex: null
+  severity: degraded
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

@@ -1,0 +1,163 @@
+schema: kimem-profile-0.1
+model: optuna
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/build_pruner.py
+  stage: null
+  function: validation
+- path: tools/build_sampler.py
+  stage: null
+  function: forcing_prep
+- path: tools/build_storage.py
+  stage: null
+  function: parameter_estimation
+- path: tools/cli_manage.py
+  stage: null
+  function: forcing_prep
+- path: tools/define_search_space.py
+  stage: null
+  function: parameter_estimation
+- path: tools/example_objectives.py
+  stage: null
+  function: validation
+- path: tools/importance.py
+  stage: null
+  function: validation
+- path: tools/parse_results.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_ask_tell.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_study.py
+  stage: null
+  function: parameter_estimation
+- path: tools/visualize.py
+  stage: null
+  function: output_processing
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: install_import_error
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: cli_not_on_path
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: log_with_negative_low
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: int_log_with_step
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: best_value_multi_obj
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pruning_never_triggers
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: cmaes_with_categorical
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gp_sampler_too_slow
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: study_exists_error
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: nfs_journal_corruption
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: sqlite_concurrency_lock
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: trial_pruned_unhandled
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: visualize_intermediate_empty
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: kaleido_missing
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: minimize_maximize_swap
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: schema_outdated
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: enqueue_unknown_param
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: importance_fanova_categorical
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

@@ -1,0 +1,330 @@
+schema: kimem-profile-0.1
+model: CESM
+ki_dir: <server-root>
+stages:
+- s1_case_setup
+- s2_case_build
+- s2_parameterization
+- s3_case_run
+- s3_coupling
+- s4_outputs
+- s5_validation
+operators:
+- path: tools/inspect_case.py
+  stage: null
+  function: spatial_processing
+- path: tools/list_components.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: solar irradiance, orbital parameters, prescribed GHG/aerosol/ozone where not prognostic
+  aliases: []
+  label: solar irradiance, orbital parameters, prescribed GHG/aerosol/ozone where not prognostic
+  unit: various (W m-2, ppmv, dimensionless)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: For the B1850 compset the epoch is fixed-year 1850 (preindustrial control) and CO2 is diagnostic via BGC%BDRD.
+    Per-variable forcing tables are owned by the individual component KIs; the umbrella only stages and routes them.
+  source_kind: forcing
+- name: 'f09_g17: atm/lnd 0.9x1.25 L32, ocn/ice gx1v7 320x384'
+  aliases: []
+  label: 'f09_g17: atm/lnd 0.9x1.25 L32, ocn/ice gx1v7 320x384'
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Sets the discretization and the conservative remapping weights the coupler uses to map fields between component
+    grids.
+  source_kind: dataset_lookup
+- name: Large-Yeager Cd/Ch/Ce
+  aliases: []
+  label: Large-Yeager Cd/Ch/Ce
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Drag/heat/moisture exchange coefficients consumed by the driver-side bulk flux solver; they live in csm_share,
+    not the driver tree, so only driver-level flux controls (minwind, gust, scheme selector) are configurable here.
+  source_kind: default
+- name: per-component restart / initial-condition fileset
+  aliases: []
+  label: per-component restart / initial-condition fileset
+  unit: various
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: The coupled-system initial state is the union of all component IC/restart fields; a coupled run can resume
+    from cpl.r*.nc plus the per-component restarts.
+  source_kind: dataset_lookup
+- name: active/data/stub component selection + physics options
+  aliases: []
+  label: active/data/stub component selection + physics options
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Selects which components are prognostic vs data vs stub and which feedbacks are active; SIAC/SESP are stub
+    coupler/ESP components.
+  source_kind: user_provided
+- name: atm_cpl_dt and lnd/ocn/ice/rof/glc_cpl_dt
+  aliases: []
+  label: atm_cpl_dt and lnd/ocn/ice/rof/glc_cpl_dt
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: If a component cpl_dt is left at 0 the driver silently substitutes atm_cpl_dt (seq_timemgr_mod ~L563-567).
+  source_kind: user_provided
+- name: UA
+  aliases: []
+  label: atm-ocn flux scheme selection
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: flux_diurnal is incompatible with the UA scheme (ocn_surface_flux_scheme==2) and aborts at runtime (seq_flux_mct
+    ~L1505-1507).
+  source_kind: user_provided
+- name: user_nl_<comp> per-component namelist overrides
+  aliases: []
+  label: user_nl_<comp> per-component namelist overrides
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Applied at preview_namelists / case.submit; only overridden fields change, the rest use namelist defaults.
+  source_kind: user_provided
+- name: STOP_OPTION
+  aliases:
+  - STOP_N
+  label: run-length control
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Reference B1850 smoke case is 5 simulated days (STOP_OPTION=ndays).
+  source_kind: user_provided
+- name: merged
+  aliases: []
+  label: merged
+  unit: component-dependent (W/m2, kg/m2/s, K, m/s, ...)
+  role: output
+  file: cpl.h*.nc
+  metric: nse
+  rank: 1
+- name: water / heat / momentum imbalance
+  aliases: []
+  label: water / heat / momentum imbalance
+  unit: W/m2, kg/m2/s, N/m2
+  role: output
+  file: cpl log (seq_diag_mct budget table)
+  metric: pbias
+  rank: 2
+- name: coupled-system restart state
+  aliases: []
+  label: coupled-system restart state
+  unit: various
+  role: output
+  file: cpl.r*.nc plus per-component restart NetCDF (cam/cice/pop/clm5/mosart/cism2/ww3)
+  metric: null
+  rank: null
+- name: per-component history output
+  aliases: []
+  label: per-component history output
+  unit: component-dependent
+  role: output
+  file: <comp> history NetCDF in the short-term archive (DOUT_S_ROOT)
+  metric: null
+  rank: null
+decision_handles:
+  FORCING_SOURCE:
+  - solar irradiance, orbital parameters, prescribed GHG/aerosol/ozone where not prognostic
+  PARAMETER_SELECTION:
+  - Large-Yeager Cd/Ch/Ce
+  - 'f09_g17: atm/lnd 0.9x1.25 L32, ocn/ice gx1v7 320x384'
+  BOUNDARY_CONDITIONS:
+  - STOP_N
+  - STOP_OPTION
+  - atm_cpl_dt and lnd/ocn/ice/rof/glc_cpl_dt
+  - per-component restart / initial-condition fileset
+  - user_nl_<comp> per-component namelist overrides
+  PHYSICS_OPTIONS:
+  - UA
+  - active/data/stub component selection + physics options
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s1_case_setup
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s2_case_build
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s2_case_build
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_004
+  stage: s2_case_build
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_005
+  stage: s2_case_build
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_006
+  stage: s3_case_run
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_007
+  stage: s1_case_setup
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+- id: dt_008
+  stage: s2_parameterization
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s5_validation
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s3_coupling
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s3_coupling
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s3_case_run
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: degraded
+- id: dt_013
+  stage: s3_coupling
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s4_outputs
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s3_coupling
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_016
+  stage: s1_case_setup
+  failure_domain: grid_coupling
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_017
+  stage: s4_outputs
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: warning
+- id: dt_018
+  stage: s4_outputs
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: warning
+- id: cesm_um_001
+  stage: s1_case_setup
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: cesm_um_002
+  stage: s2_case_build
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: cesm_um_003
+  stage: s2_case_build
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: cesm_um_004
+  stage: s2_case_build
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: cesm_um_005
+  stage: s2_case_build
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: cesm_um_006
+  stage: s3_case_run
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: null
+  severity: fatal
+- id: cesm_um_007
+  stage: s1_case_setup
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+- id: cesm_um_008
+  stage: s2_parameterization
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: cesm_um_009
+  stage: s5_validation
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: silent
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'dependencies: no influence edges; stage order only'

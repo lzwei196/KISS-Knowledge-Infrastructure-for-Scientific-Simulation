@@ -1,0 +1,194 @@
+schema: kimem-profile-0.1
+model: hydrocraft-xarray
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/cf_decode_check.py
+  stage: null
+  function: forcing_prep
+- path: tools/combine_merge.py
+  stage: null
+  function: other
+- path: tools/compute_statistics.py
+  stage: null
+  function: spatial_processing
+- path: tools/convert_to_csv.py
+  stage: null
+  function: spatial_processing
+- path: tools/groupby_operations.py
+  stage: null
+  function: other
+- path: tools/inspect_dataset.py
+  stage: null
+  function: forcing_prep
+- path: tools/load_tutorial_data.py
+  stage: null
+  function: forcing_prep
+- path: tools/open_dataset.py
+  stage: null
+  function: forcing_prep
+- path: tools/plot_dataset.py
+  stage: null
+  function: spatial_processing
+- path: tools/regrid_resample.py
+  stage: null
+  function: spatial_processing
+- path: tools/show_versions.py
+  stage: null
+  function: other
+- path: tools/subset_dataset.py
+  stage: null
+  function: other
+- path: tools/write_dataset.py
+  stage: null
+  function: output_processing
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: xr-001
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: xr-002
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: xr-003
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: xr-004
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: xr-005
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: xr-006
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: xr-007
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: xr-008
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: xr-009
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: xr-010
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: xr-011
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: xr-012
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: xr-013
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: xr-014
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: xr-015
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: xr-016
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: xr-017
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: xr-018
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: xr-019
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: xr-020
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: xr-021
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: xr-022
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'inputs: from the manifest (no dag.yaml inputs)'
+- 'dependencies: no influence edges; stage order only'

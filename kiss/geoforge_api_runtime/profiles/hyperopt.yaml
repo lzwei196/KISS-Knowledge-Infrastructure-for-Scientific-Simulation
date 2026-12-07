@@ -1,0 +1,170 @@
+schema: kimem-profile-0.1
+model: hyperopt
+ki_dir: <server-root>
+stages:
+- s1_define_search_space
+- s2_define_objective
+- s3_select_algorithm
+- s4_run_fmin
+- s5_parse_and_plot
+- s6_parallel_backends
+- s7_persistence_and_early_stop
+operators:
+- path: tools/_make_validation_figure.py
+  stage: null
+  function: validation
+- path: tools/define_objective.py
+  stage: null
+  function: other
+- path: tools/define_search_space.py
+  stage: null
+  function: parameter_estimation
+- path: tools/early_stop.py
+  stage: null
+  function: other
+- path: tools/parse_trials.py
+  stage: null
+  function: parameter_estimation
+- path: tools/plot_trials.py
+  stage: null
+  function: output_processing
+- path: tools/run_benchmarks.py
+  stage: null
+  function: validation
+- path: tools/run_fmin.py
+  stage: null
+  function: validation
+- path: tools/run_mix.py
+  stage: null
+  function: other
+- path: tools/run_mongo.py
+  stage: null
+  function: validation
+- path: tools/run_spark.py
+  stage: null
+  function: validation
+- path: tools/save_load_trials.py
+  stage: null
+  function: other
+- path: tools/select_algorithm.py
+  stage: null
+  function: other
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: numpy_2_pyll_typeerror
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: choice_returns_index
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: loguniform_unlogged_bounds
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: duplicate_label
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: stochastic_loss_no_variance
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: lambda_pickle_fail_mongo
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: atpe_missing_lightgbm
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: fmin_no_algo_default_warning
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: resume_max_evals_off_by_already
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: randint_used_for_smooth_int
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: missing_loss_for_status_ok
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: normal_unbounded_blowup
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: trials_save_file_load_silent_resume
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: spark_async_returns_early
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: progressbar_breaks_jupyter
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pchoice_probs_dont_sum_to_one
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: early_stop_state_threading
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

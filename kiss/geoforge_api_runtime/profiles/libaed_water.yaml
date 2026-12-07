@@ -1,0 +1,447 @@
+schema: kimem-profile-0.1
+model: libaed_water
+ki_dir: <server-root>
+stages:
+- s1_namelist_generation
+- s2_module_selection
+- s3_parameter_databases
+- s4_driver_linking
+- s5_output_parsing
+- s6_host_integration
+operators:
+- path: tools/_nml_utils.py
+  stage: null
+  function: config_generation
+- path: tools/assemble_aed_nml.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_biota_blocks.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_carbon_block.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_core_bgc_blocks.py
+  stage: null
+  function: config_generation
+- path: tools/build_driver.py
+  stage: null
+  function: forcing_prep
+- path: tools/build_organic_matter_block.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_pat_pst_geo_blocks.py
+  stage: null
+  function: config_generation
+- path: tools/build_sediment_tracer_blocks.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_totals_habitat_block.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_aed_outputs.py
+  stage: null
+  function: output_processing
+- path: tools/run_driver.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: assumed U10
+  aliases: []
+  label: assumed U10
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: windHt hardcoded to 10.0 m in aed_oxygen; host wind is treated as U10 regardless of actual sensor height.
+  source_kind: forcing
+- name: temperature
+  aliases: []
+  label: temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives all Arrhenius rate multipliers (theta_*); 20 degC is the hardcoded reference temperature.
+  source_kind: forcing
+- name: salinity
+  aliases: []
+  label: salinity
+  unit: PSU
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Affects gas solubility, geochemistry, pathogen inactivation.
+  source_kind: forcing
+- name: PAR
+  aliases: []
+  label: and optional nir/uva/uvb
+  unit: W/m2 or umol/m2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives phytoplankton growth limitation and UV pathogen/pesticide inactivation.
+  source_kind: forcing
+- name: layer geometry + bottom shear
+  aliases: []
+  label: layer geometry + bottom shear
+  unit: layer_ht (m), layer_area (m2), depth (m), taub (N/m2)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: taub drives noncohesive sediment resuspension; cell_vel required only for higher oxy_piston_model numbers.
+  source_kind: forcing
+- name: CO2
+  aliases: []
+  label: CO2 / atmospheric exchange drivers
+  unit: ppm / kPa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Used in CO2/O2 air-water exchange and altitude pressure correction (active only when altitude > 1 m).
+  source_kind: forcing
+- name: oxy_piston_model / schmidt_model
+  aliases: []
+  label: oxy_piston_model / schmidt_model
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: schmidt_model hardcoded to 2 (not namelist-exposed); oxy_piston_model default 1; >3 demands a host cell_vel
+    global.
+  source_kind: default
+- name: Fsed_oxy / Fsed_amm and Arrhenius theta_* multipliers
+  aliases: []
+  label: Fsed_oxy / Fsed_amm and Arrhenius theta_* multipliers
+  unit: mmol/m2/d ; - (theta)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Shipped theta_* default = 1.0 (temperature-independent); an un-tuned run has NO temperature dependence on
+    sediment fluxes despite documented ranges (~1.04-1.12).
+  source_kind: calibrated
+- name: Rnitrif / Rdenit / Knitrif / Kdenit
+  aliases: []
+  label: Rnitrif / Rdenit / Knitrif / Kdenit
+  unit: 1/d ; mmol/m3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Defaults Rnitrif=Rdenit=0.01/d (low — a config omitting these barely cycles N); Knitrif=Kdenit=150 mmol/m3
+    oxygen half-sat / inhibition.
+  source_kind: calibrated
+- name: growth, light/temp/nutrient limitation, settling, stoichiometry
+  aliases: []
+  label: growth, light/temp/nutrient limitation, settling, stoichiometry
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Group count and internal N/P/Chla/Si store activation set at runtime; coefficients application-specific.
+  source_kind: calibrated
+- name: grazing, respiration, mortality
+  aliases: []
+  label: grazing, respiration, mortality
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: OM
+  aliases: []
+  label: OM breakdown / mineralisation / flocculation / settling rates
+  unit: 1/d, m/d
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: P sorption isotherm coefficients
+  aliases: []
+  label: P sorption isotherm coefficients
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: FRP adsorption (frp_ads) depends on suspended-sediment substrate from the noncohesive module.
+  source_kind: calibrated
+- name: geochemical component set + equilibrium constants
+  aliases: []
+  label: geochemical component set + equilibrium constants
+  unit: mol/m3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: initial concentrations of activated state variables
+  aliases: []
+  label: initial concentrations of activated state variables
+  unit: mmol/m3 (per species)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Variable min/max/initial default to NaN (no clipping) when not set — 'no bound' is represented by NaN, not
+    a finite limit.
+  source_kind: user_provided
+- name: modname:flags tokens
+  aliases: []
+  label: modname:flags tokens
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Which modules run, and cross-module link strings (e.g. Fsed_oxy_variable), determine the reactive coupling
+    graph — coupling is configuration-dependent, not statically guaranteed.
+  source_kind: user_provided
+- name: diag_level
+  aliases: []
+  label: diag_level
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: diag_level=0 suppresses all diagnostics; >9 enables extra volumetric/debug diagnostics. Per-module, not
+    a single global switch — changes the emitted output-variable set.
+  source_kind: user_provided
+- name: use_sed_model branch
+  aliases: []
+  label: use_sed_model branch
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Setting Fsed_oxy_variable switches aed_oxygen from a temperature/DO-modulated constant path to a sheet-diagnostic
+    pass-through path — same variable, two physics paths chosen at runtime.
+  source_kind: user_provided
+- name: atmospheric deposition + boundary inflow concentrations
+  aliases: []
+  label: atmospheric deposition + boundary inflow concentrations
+  unit: mmol/m2/d ; mmol/m3
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: oxy
+  aliases: []
+  label: oxy
+  unit: mmol O2/m3
+  role: output
+  file: host output (per registered state variable)
+  metric: nse
+  rank: 3
+- name: sat
+  aliases: []
+  label: sat
+  unit: '%'
+  role: output
+  file: host output (aed_oxygen diagnostic, gated by diag_level)
+  metric: nse
+  rank: 4
+- name: amm
+  aliases: []
+  label: amm
+  unit: mmol N/m3
+  role: output
+  file: host output (per registered state variable)
+  metric: nse
+  rank: 6
+- name: nit
+  aliases: []
+  label: nit
+  unit: mmol N/m3
+  role: output
+  file: host output (per registered state variable)
+  metric: nse
+  rank: 1
+- name: frp
+  aliases: []
+  label: frp
+  unit: mmol P/m3
+  role: output
+  file: host output (per registered state variable)
+  metric: nse
+  rank: 2
+- name: phytoplankton biomass / Chl
+  aliases: []
+  label: phytoplankton biomass / Chl
+  unit: mmol C/m3 ; mg Chl/m3
+  role: output
+  file: host output (per registered group state variable + Chl diagnostic)
+  metric: pbias
+  rank: 7
+- name: dic / pH
+  aliases: []
+  label: dic / pH
+  unit: mmol C/m3 ; -
+  role: output
+  file: host output (aed_carbon state + geochemistry equilibrate)
+  metric: nse
+  rank: 8
+- name: nitrif / denit
+  aliases: []
+  label: nitrif / denit
+  unit: mmol N/m3/d
+  role: output
+  file: host output (aed_nitrogen diagnostic, gated by diag_level)
+  metric: nse
+  rank: 9
+- name: oxy_dsf / oxy_atm
+  aliases: []
+  label: oxy_dsf / oxy_atm
+  unit: mmol O2/m2/d
+  role: output
+  file: host output (aed_oxygen sheet diagnostics, gated by diag_level)
+  metric: nse
+  rank: 5
+- name: bod5
+  aliases: []
+  label: bod5
+  unit: mg O2/L
+  role: output
+  file: host output (aed_totals diagnostic)
+  metric: pbias
+  rank: 10
+decision_handles:
+  FORCING_SOURCE:
+  - CO2
+  - PAR
+  - assumed U10
+  - layer geometry + bottom shear
+  - salinity
+  - temperature
+  PARAMETER_SELECTION:
+  - Fsed_oxy / Fsed_amm and Arrhenius theta_* multipliers
+  - OM
+  - P sorption isotherm coefficients
+  - Rnitrif / Rdenit / Knitrif / Kdenit
+  - geochemical component set + equilibrium constants
+  - grazing, respiration, mortality
+  - growth, light/temp/nutrient limitation, settling, stoichiometry
+  - oxy_piston_model / schmidt_model
+  BOUNDARY_CONDITIONS:
+  - atmospheric deposition + boundary inflow concentrations
+  - diag_level
+  - initial concentrations of activated state variables
+  - modname:flags tokens
+  - use_sed_model branch
+dependencies: {}
+failure_patterns:
+- id: build_make_parallel_race
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: build_missing_libaed_water_parent_dir
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: link_real_kind_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: link_missing_mod_dir
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: link_order_archive_before_source
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: namelist_unknown_key
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: unit_trap_atm_co2_ppm
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: unit_trap_Fsed_oxy_sign
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: unit_trap_oxy_initial_mg_L
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: phyto_dbase_csv_layout
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: phyto_no_silica_when_diatoms_active
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: piston_model_4_needs_cell_vel
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: aggregator_missing_variable
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: geochem_missing_file
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: phyto_abm_no_glm_support
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: gfortran_not_installed
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+calibration:
+  params:
+  - Fsed_oxy / Fsed_amm and Arrhenius theta_* multipliers
+  - Rnitrif / Rdenit / Knitrif / Kdenit
+  - growth, light/temp/nutrient limitation, settling, stoichiometry
+  - grazing, respiration, mortality
+  - OM
+  - P sorption isotherm coefficients
+  - geochemical component set + equilibrium constants
+  targets:
+  - nit
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

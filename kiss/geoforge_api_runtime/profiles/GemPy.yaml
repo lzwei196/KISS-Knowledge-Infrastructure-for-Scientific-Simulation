@@ -1,0 +1,371 @@
+schema: kimem-profile-0.1
+model: GemPy
+ki_dir: <server-root>
+stages:
+- s1_input_data_preparation
+- s2_model_initialization
+- s3_structural_organization
+- s4_grid_configuration
+- s5_fault_configuration
+- s6_computation
+- s7_output_analysis
+operators:
+- path: tools/build_structural_params.py
+  stage: null
+  function: parameter_estimation
+- path: tools/convert_geological_data.py
+  stage: null
+  function: unit_conversion
+- path: tools/parse_gempy_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_gempy_model.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: interface contact points
+  aliases: []
+  label: interface contact points
+  unit: meters (project CRS)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Primary kriging value constraints; min 1 surface point per surface, faults need >=2 per side of the fault
+    trace. CSV formation column must be named 'formation' or all points collapse to a single Default surface.
+  source_kind: user geological observation data
+- name: dip/polarity gradient constraints
+  aliases: []
+  label: dip/polarity gradient constraints
+  unit: gradient components dimensionless (-1..1); or azimuth/dip in degrees + polarity
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Derivative constraints on the scalar field; each structural group needs >=1 orientation. Gradient must be
+    unit length (|G|=1) or cokriging is biased.
+  source_kind: user geological observation data
+- name: nugget_surface_points
+  aliases: []
+  label: nugget_surface_points
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: model default / user override
+- name: nugget_orientations
+  aliases: []
+  label: nugget_orientations
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: model default / user override
+- name: kriging_range
+  aliases: []
+  label: kriging_range
+  unit: dimensionless (rescaled unit-cube space)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: hardcoded model default
+- name: c_o
+  aliases: []
+  label: c_o
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: hardcoded model default
+- name: covariance/kernel function
+  aliases: []
+  label: covariance/kernel function
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default differs by construction path (cubic vs exponential) — a documented ambiguity, see safety.hazards.
+  source_kind: model default (construction-path dependent)
+- name: uni_degree
+  aliases: []
+  label: uni_degree
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: hardcoded model default
+- name: sigmoid_slope
+  aliases: []
+  label: sigmoid_slope
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: hardcoded model default
+- name: per-unit densities / magnetic susceptibilities
+  aliases: []
+  label: per-unit densities / magnetic susceptibilities
+  unit: kg/m^3 ; SI susceptibility
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user geophysical assignment (optional)
+- name: model extent
+  aliases: []
+  label: model extent
+  unit: meters (project CRS)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user run configuration
+- name: grid type
+  aliases: []
+  label: grid type
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user run configuration (structural switch)
+- name: octree refinement level
+  aliases: []
+  label: octree refinement level
+  unit: dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user run configuration
+- name: dense grid resolution
+  aliases: []
+  label: dense grid resolution
+  unit: cells
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user run configuration
+- name: map_stack_to_surfaces / stack order
+  aliases: []
+  label: map_stack_to_surfaces / stack order
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user run configuration (structural switch)
+- name: structural relation type per group
+  aliases: []
+  label: structural relation type per group
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user run configuration (structural switch)
+- name: fault_relations matrix
+  aliases: []
+  label: fault_relations matrix
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user run configuration
+- name: compute backend
+  aliases: []
+  label: compute backend
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user run configuration (structural switch)
+- name: optional
+  aliases: []
+  label: optional
+  unit: meters elevation
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user run configuration
+- name: lith_block
+  aliases: []
+  label: lith_block
+  unit: categorical / dimensionless (lithology id)
+  role: output
+  file: Solutions.raw_arrays.lith_block
+  metric: csi
+  rank: 1
+- name: scalar_field
+  aliases: []
+  label: scalar_field
+  unit: dimensionless (potential)
+  role: output
+  file: Solutions.octrees_output / ExportedFields.scalar_field
+  metric: csi
+  rank: 2
+- name: surfaces_and_sections
+  aliases: []
+  label: surfaces_and_sections
+  unit: meters (mesh geometry); categorical (map/section lithology)
+  role: output
+  file: Solutions.dc_meshes (vertices/edges); gempy_viewer matplotlib/PyVista renderers
+  metric: csi
+  rank: 3
+- name: uncertainty_distribution
+  aliases: []
+  label: uncertainty_distribution
+  unit: dimensionless (Shannon information entropy / probability)
+  role: output
+  file: ensemble of Solutions (PyTorch backend stochastic runs)
+  metric: csi
+  rank: 4
+- name: geophysics_forward
+  aliases: []
+  label: geophysics_forward
+  unit: mGal (gravity) / nT (total magnetic intensity)
+  role: output
+  file: Solutions.fw_gravity / Solutions.fw_magnetic
+  metric: csi
+  rank: 5
+- name: topology
+  aliases: []
+  label: topology
+  unit: categorical (adjacency graph)
+  role: output
+  file: Solutions topology_edges / topology_count (gempy_plugins)
+  metric: csi
+  rank: 6
+decision_handles:
+  PARAMETER_SELECTION:
+  - c_o
+  - covariance/kernel function
+  - dip/polarity gradient constraints
+  - interface contact points
+  - kriging_range
+  - nugget_orientations
+  - nugget_surface_points
+  - per-unit densities / magnetic susceptibilities
+  - sigmoid_slope
+  - uni_degree
+  UNIT_SYSTEM:
+  - dip/polarity gradient constraints
+  BOUNDARY_CONDITIONS:
+  - compute backend
+  - fault_relations matrix
+  - map_stack_to_surfaces / stack order
+  - model extent
+  - octree refinement level
+  - structural relation type per group
+  SPATIAL_DOMAIN:
+  - dense grid resolution
+  - grid type
+  PHYSICS_OPTIONS:
+  - optional
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s1_input_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: layer thickness near zero
+  severity: silent
+- id: dt_002
+  stage: s1_input_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: orientation mismatch
+  severity: silent
+- id: dt_003
+  stage: s1_input_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: surfaces inverted
+  severity: silent
+- id: dt_004
+  stage: s1_input_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: reversed stratigraphy
+  severity: silent
+- id: dt_005
+  stage: s2_model_init
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: extent error|empty grid|zero points
+  severity: fatal
+- id: dt_006
+  stage: s1_input_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: asymmetric interpolation
+  severity: degraded
+- id: dt_007
+  stage: s6_computation
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: surfaces don't honor data
+  severity: degraded
+- id: dt_008
+  stage: s6_computation
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: LinAlgError|singular|NaN|Inf
+  severity: fatal
+- id: dt_009
+  stage: s1_input_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: distorted geometry
+  severity: silent
+- id: dt_010
+  stage: s4_grid_config
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: topography clipping
+  severity: silent
+- id: dt_011
+  stage: s3_structural_org
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: impossible erosion
+  severity: silent
+- id: dt_012
+  stage: s5_fault_config
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: fault no offset
+  severity: silent
+- id: dt_013
+  stage: s6_computation
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: missing thin layers
+  severity: degraded
+- id: dt_014
+  stage: s6_computation
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: MemoryError|OOM|killed
+  severity: fatal
+- id: dt_015
+  stage: s7_output
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: mesh artifacts
+  severity: degraded
+- id: dt_016
+  stage: s6_computation
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: ImportError|AttributeError|gempy_engine
+  severity: fatal
+- id: dt_017
+  stage: s2_model_init
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: all points in Default surface
+  severity: silent
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'

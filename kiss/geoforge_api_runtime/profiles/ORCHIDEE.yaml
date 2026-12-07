@@ -1,0 +1,548 @@
+schema: kimem-profile-0.1
+model: ORCHIDEE
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s2_forcing
+- s4_namelists
+- s6_execution
+- s7_output_analysis
+operators:
+- path: tools/check_source.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_forcing_to_orchidee.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_orchidee_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_orchidee.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: Tair
+  aliases: []
+  label: Tair
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Air temperature; MUST be Kelvin. Celsius collapses photosynthesis and freezes the soil thermal solver.
+  source_kind: forcing
+- name: Qair
+  aliases: []
+  label: Qair
+  unit: kg/kg
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Specific (not relative) humidity; convert RH via Tetens using PSurf and Tair if only RH available.
+  source_kind: forcing
+- name: Wind_E
+  aliases: []
+  label: Wind_E
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Eastward wind component; a scalar Wind may substitute the E/N pair.
+  source_kind: forcing
+- name: Wind_N
+  aliases: []
+  label: Wind_N
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Northward wind component (optional when scalar Wind supplied).
+  source_kind: forcing
+- name: Rainf
+  aliases: []
+  label: Rainf
+  unit: kg/m2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Liquid rainfall rate; supplied separately from Snowf because ORCHIDEE does NOT partition precipitation internally
+    by temperature (unlike JULES).
+  source_kind: forcing
+- name: Snowf
+  aliases: []
+  label: Snowf
+  unit: kg/m2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Solid snowfall rate; placing total precip in Rainf with Snowf=0 yields zero snowpack and catastrophic spring
+    melt errors.
+  source_kind: forcing
+- name: PSurf
+  aliases: []
+  label: PSurf
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Surface pressure in Pa, not hPa/kPa.
+  source_kind: forcing
+- name: SWdown
+  aliases: []
+  label: SWdown
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Downward shortwave radiation, positive down.
+  source_kind: forcing
+- name: LWdown
+  aliases: []
+  label: LWdown
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Downward longwave radiation; must be present and positive (200-450 W/m2). Not derived internally; do not
+    feed net or upward LW. Estimate via Brutsaert-1975 or Idso-1981 if absent.
+  source_kind: forcing
+- name: CO2air
+  aliases: []
+  label: CO2air
+  unit: ppm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Atmospheric CO2 mole fraction (ppm, NOT mass mixing ratio). If supplied in forcing it overrides the ATM_CO2
+    namelist scalar.
+  source_kind: forcing
+- name: VCMAX25
+  aliases: []
+  label: VCMAX25
+  unit: umolCO2/m2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Maximum Rubisco carboxylation capacity at 25C, per PFT. Single biggest GPP control; tropical default ~65
+    often over-predicts.
+  source_kind: calibrated
+- name: HUMCSTE
+  aliases: []
+  label: HUMCSTE
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Humidity stress constant on stomatal conductance, per PFT.
+  source_kind: calibrated
+- name: SLA
+  aliases: []
+  label: SLA
+  unit: m2/gC
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Specific leaf area, per PFT.
+  source_kind: calibrated
+- name: LAI_MAX
+  aliases: []
+  label: LAI_MAX
+  unit: m2/m2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Maximum (ceiling) LAI, per PFT.
+  source_kind: calibrated
+- name: MAINT_RESP_SLOPE
+  aliases: []
+  label: MAINT_RESP_SLOPE
+  unit: gC/gC/yr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Maintenance respiration coefficient.
+  source_kind: calibrated
+- name: K_LITTERFRAC_DECOMP
+  aliases: []
+  label: K_LITTERFRAC_DECOMP
+  unit: 1/yr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Litter/soil decomposition turnover rate; controls heterotrophic respiration.
+  source_kind: calibrated
+- name: KSAT
+  aliases:
+  - MCS
+  label: KSAT / MCS soil hydraulic parameters
+  unit: m/s ; m3/m3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Saturated hydraulic conductivity and saturated water content per soil-texture class; drive CWRR runoff/drainage
+    partition.
+  source_kind: dataset_lookup
+- name: PFT-specific biophysical/biogeochemical coefficient set
+  aliases: []
+  label: PFT-specific biophysical/biogeochemical coefficient set
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Includes Z0_OVER_HEIGHT (roughness), LEAFAGECRIT (leaf turnover), PHENO_CRIT_TEMP (budburst), FRAC_GROWTHRESP,
+    etc. Trunk extends the default 13 PFTs to 15 in some configurations.
+  source_kind: calibrated
+- name: energy/water/snow state
+  aliases: []
+  label: energy/water/snow state
+  unit: various
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Per-layer soil moisture/temperature (11-layer CWRR) and per-tile snow; restart physics config must match
+    run.def or restart-read aborts.
+  source_kind: user_provided
+- name: vegetation and soil carbon pools / phenology state
+  aliases: []
+  label: vegetation and soil carbon pools / phenology state
+  unit: gC/m2 ; states
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Soil C pools require analytic spinup to equilibrate (5,000-30,000 yr at default decomposition rates) before
+    a meaningful transient run.
+  source_kind: user_provided
+- name: PFT
+  aliases: []
+  label: PFT_MAP
+  unit: fraction
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: e.g. ESA-CCI mapped to 13 ORCHIDEE PFTs; per-gridcell fractions must sum <= 1.0 (tolerance 1e-6); bare soil
+    (PFT 1) absorbs the residual. PFT ordering must match the 1-indexed ORCHIDEE convention.
+  source_kind: dataset_lookup
+- name: HYDROL_CWRR
+  aliases: []
+  label: soil hydrology scheme switch
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: y = 11-layer CWRR Richards scheme (trunk default); n = 2-bucket Choisnel.
+  source_kind: user_provided
+- name: snow scheme switch
+  aliases: []
+  label: snow scheme switch
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: y = 3-layer explicit (Bonan-style ES) snow; n = implicit Choisnel snow (underinsulates, warm-biases high-latitude
+    soil temperature).
+  source_kind: user_provided
+- name: STOMATE_OK_STOMATE / vegetation-mode switches
+  aliases: []
+  label: STOMATE_OK_STOMATE / vegetation-mode switches
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Select prognostic biogeochemistry, prescribed vs dynamic vegetation, DGVM competition, and CN nitrogen (CN
+    branch only).
+  source_kind: user_provided
+- name: routing switch + routing.nc
+  aliases: []
+  label: routing switch + routing.nc
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: y enables runoff-to-streamflow routing; routing.nc must match the simulation grid or routing is silently
+    disabled in some versions.
+  source_kind: dataset_lookup
+- name: Calendar and run timing
+  aliases: []
+  label: Calendar and run timing
+  unit: switch/date
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Calendar mismatch against the forcing (e.g. 360d vs Gregorian) causes silent seasonal drift.
+  source_kind: user_provided
+- name: ATM_CO2
+  aliases: []
+  label: ATM_CO2 scalar
+  unit: ppm
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Baseline atmospheric CO2 (ppm) when no time-varying CO2_FILE/CO2air forcing is provided. Setting it as a
+    mass mixing ratio (e.g. 6e-4) starves photosynthesis.
+  source_kind: user_provided
+- name: Spinup control
+  aliases: []
+  label: Spinup control
+  unit: switch/period
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Analytic spinup acceleration for STOMATE soil C; skipping it leaves an artefactual C source/sink for ~first
+    100 yr.
+  source_kind: user_provided
+- name: gpp
+  aliases: []
+  label: gpp
+  unit: gC/m2/d
+  role: output
+  file: stomate_history.nc
+  metric: nse
+  rank: 1
+- name: nee
+  aliases: []
+  label: nee
+  unit: gC/m2/d
+  role: output
+  file: stomate_history.nc
+  metric: nse
+  rank: 5
+- name: npp
+  aliases: []
+  label: npp
+  unit: gC/m2/d
+  role: output
+  file: stomate_history.nc
+  metric: csi
+  rank: 2
+- name: csoil_carbon
+  aliases: []
+  label: csoil_carbon
+  unit: gC/m2
+  role: output
+  file: stomate_history.nc
+  metric: pbias
+  rank: 3
+- name: fluxlat
+  aliases: []
+  label: fluxlat
+  unit: W/m2
+  role: output
+  file: sechiba_history.nc
+  metric: nse
+  rank: 6
+- name: fluxsens
+  aliases: []
+  label: fluxsens
+  unit: W/m2
+  role: output
+  file: sechiba_history.nc
+  metric: nse
+  rank: 7
+- name: evap
+  aliases: []
+  label: evap
+  unit: mm/d
+  role: output
+  file: sechiba_history.nc
+  metric: nse
+  rank: 4
+- name: riverflow
+  aliases: []
+  label: riverflow
+  unit: m3/s
+  role: output
+  file: sechiba_history.nc
+  metric: nse
+  rank: 8
+- name: mrsos
+  aliases: []
+  label: mrsos
+  unit: kg/m2
+  role: output
+  file: sechiba_history.nc
+  metric: nse
+  rank: 9
+- name: lai
+  aliases: []
+  label: lai
+  unit: m2/m2
+  role: output
+  file: stomate_history.nc
+  metric: nse
+  rank: 10
+- name: snow
+  aliases: []
+  label: snow
+  unit: kg/m2
+  role: output
+  file: sechiba_history.nc
+  metric: nse
+  rank: 11
+decision_handles:
+  FORCING_SOURCE:
+  - CO2air
+  - LWdown
+  - PSurf
+  - Qair
+  - Rainf
+  - SWdown
+  - Snowf
+  - Tair
+  - Wind_E
+  - Wind_N
+  UNIT_SYSTEM:
+  - Qair
+  PARAMETER_SELECTION:
+  - HUMCSTE
+  - KSAT
+  - K_LITTERFRAC_DECOMP
+  - LAI_MAX
+  - MAINT_RESP_SLOPE
+  - MCS
+  - PFT-specific biophysical/biogeochemical coefficient set
+  - SLA
+  - VCMAX25
+  BOUNDARY_CONDITIONS:
+  - ATM_CO2
+  - Calendar and run timing
+  - PFT
+  - energy/water/snow state
+  - vegetation and soil carbon pools / phenology state
+  PHYSICS_OPTIONS:
+  - HYDROL_CWRR
+  - STOMATE_OK_STOMATE / vegetation-mode switches
+  - routing switch + routing.nc
+  - snow scheme switch
+  TEMPORAL_CONFIG:
+  - Spinup control
+dependencies:
+  VCMAX25: []
+  Q10: []
+  KSAT: []
+  MCS: []
+  NPP: []
+failure_patterns:
+- id: T-001
+  stage: s1_source
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-002
+  stage: s2_forcing
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-003
+  stage: s2_forcing
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: T-004
+  stage: s2_forcing
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: T-005
+  stage: s4_paramfiles
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: T-006
+  stage: s5_build
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T-007
+  stage: s5_build
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T-008
+  stage: s5_build
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T-009
+  stage: s6_run
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: T-010
+  stage: s6_run
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-011
+  stage: s6_run
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: T-012
+  stage: s6_run
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: T-013
+  stage: s6_run
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-014
+  stage: s6_run
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: T-015
+  stage: s7_output
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: T-016
+  stage: s4_paramfiles
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T-017
+  stage: s8_validation
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+calibration:
+  params:
+  - VCMAX25
+  - HUMCSTE
+  - SLA
+  - LAI_MAX
+  - MAINT_RESP_SLOPE
+  - K_LITTERFRAC_DECOMP
+  - PFT-specific biophysical/biogeochemical coefficient set
+  targets:
+  - gpp
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

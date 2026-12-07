@@ -1,0 +1,629 @@
+schema: kimem-profile-0.1
+model: tRIBS
+ki_dir: <server-root>
+stages:
+- s1_mesh_preparation
+- s2_soil_landuse
+- s3_met_forcing
+- s4_execution
+- s5_output_analysis
+operators:
+- path: tools/build_tribs_mesh.py
+  stage: null
+  function: spatial_processing
+- path: tools/build_tribs_spatial_maps.py
+  stage: null
+  function: spatial_processing
+- path: tools/convert_met_forcing.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_soil_params.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_tribs_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_tribs.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: Rainfall
+  aliases: []
+  label: Rainfall
+  unit: mm/hr
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Rate units are mm/hr; the model applies no unit auto-detection (see safety hazards).
+  source_kind: forcing
+- name: TA
+  aliases: []
+  label: Air temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: TD
+  aliases: []
+  label: Dew point temperature
+  unit: degC / fraction (0-1)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: US
+  aliases: []
+  label: Wind speed
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: PA
+  aliases: []
+  label: Atmospheric pressure
+  unit: mb (hPa)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: NR
+  aliases: []
+  label: Incoming shortwave / net radiation
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: NR column may carry net radiation or individual SW/LW components depending on configuration.
+  source_kind: forcing
+- name: XC
+  aliases: []
+  label: Sky cover
+  unit: tenths (0-10)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: TS
+  aliases: []
+  label: Surface temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: Ks / K0n
+  aliases: []
+  label: Ks / K0n
+  unit: mm/hr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: ThetaS
+  aliases: []
+  label: ThetaS
+  unit: dimensionless (0-1)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: ThetaR
+  aliases: []
+  label: ThetaR
+  unit: dimensionless (0-1)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: PsiB
+  aliases: []
+  label: PsiB
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: lambda_o
+  aliases: []
+  label: lambda_o
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: f
+  aliases: []
+  label: f
+  unit: 1/mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: ar
+  aliases: []
+  label: ar
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: DEPTHTOBEDROCK
+  aliases: []
+  label: DEPTHTOBEDROCK
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Surface soil depth / root-zone depth
+  aliases: []
+  label: Surface soil depth / root-zone depth
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: a, b1
+  aliases: []
+  label: a, b1
+  unit: varies
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: bv / v
+  aliases: []
+  label: bv / v
+  unit: dimensionless (0-1)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: LAI
+  aliases: []
+  label: Leaf area index
+  unit: m^2/m^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: rs
+  aliases: []
+  label: rs
+  unit: s/m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Kt
+  aliases: []
+  label: Kt
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: cv, r
+  aliases: []
+  label: cv, r
+  unit: m/s, dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: STREAM_KSE
+  aliases: []
+  label: Channel/stream velocity coefficient
+  unit: m/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: ne
+  aliases: []
+  label: ne
+  unit: s/m^(1/3)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: TIN
+  aliases: []
+  label: nodes, edges, triangles, elevation
+  unit: UTM meters / m MSL
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: Terrain sheltering horizon angles
+  aliases: []
+  label: Terrain sheltering horizon angles
+  unit: radians
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: derived
+- name: Nwt
+  aliases: []
+  label: Nwt
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Mu
+  aliases: []
+  label: Mu
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: liqWEq / iceWEq
+  aliases: []
+  label: liqWEq / iceWEq
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Reservoir initial water-surface elevation
+  aliases: []
+  label: Reservoir initial water-surface elevation
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: Full model state for warm start
+  aliases: []
+  label: Full model state for warm start
+  unit: mixed
+  role: input
+  group: initial_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: Node boundary code
+  aliases: []
+  label: Node boundary code
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: STARTDATE
+  aliases:
+  - ENDDATE
+  - METSTEP
+  - RAINFALL
+  label: Simulation start/end and time stepping
+  unit: date / hours
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: OPTEVAP
+  aliases: []
+  label: Evapotranspiration method switch
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: OPTINTERC
+  aliases: []
+  label: Interception scheme switch
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: OPTSNOW
+  aliases: []
+  label: Snow module toggle
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: GFLUXOPTION
+  aliases: []
+  label: Groundwater module toggle
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: OPTMESHINPUT
+  aliases: []
+  label: Mesh input mode
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: RESTARTMODE
+  aliases: []
+  label: Restart mode
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Reservoir operations rule set
+  aliases: []
+  label: Reservoir operations rule set
+  unit: elevation-discharge-storage
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Qstrm
+  aliases: []
+  label: Qstrm
+  unit: m^3/s
+  role: output
+  file: .qout (Outlet hydrograph)
+  metric: nse
+  rank: 1
+- name: HLevel
+  aliases: []
+  label: HLevel
+  unit: m
+  role: output
+  file: .qout
+  metric: nse
+  rank: 3
+- name: EvpTtrs / EvapoTranspiration
+  aliases: []
+  label: EvpTtrs / EvapoTranspiration
+  unit: mm/hr
+  role: output
+  file: .pixel (per-node) and .mrf (basin-mean MET)
+  metric: nse
+  rank: 4
+- name: Nwt
+  aliases: []
+  label: Nwt
+  unit: mm
+  role: output
+  file: .pixel and .mrf (mean MGW) and spatial snapshots
+  metric: nse
+  rank: 5
+- name: top 10 cm / root zone
+  aliases: []
+  label: top 10 cm / root zone
+  unit: m^3/m^3 (dimensionless)
+  role: output
+  file: .pixel and .mrf (MSM100 / MSMRt) and spatial snapshots
+  metric: nse
+  rank: 6
+- name: SnWE; liqWEq/iceWEq
+  aliases: []
+  label: SnWE; liqWEq/iceWEq
+  unit: cm (output) / mm (internal)
+  role: output
+  file: .pixel and .mrf (AvSWE, SCA) and spatial snapshots
+  metric: nse
+  rank: 7
+- name: Hsrf, Sbsrf, Psrf, Satsrf
+  aliases: []
+  label: Hsrf, Sbsrf, Psrf, Satsrf
+  unit: m^3/s
+  role: output
+  file: .rft (runoff-type file)
+  metric: nse
+  rank: 2
+- name: Mean areal precipitation and basin-averaged water-balance terms
+  aliases: []
+  label: Mean areal precipitation and basin-averaged water-balance terms
+  unit: mm/hr and m^3/s
+  role: output
+  file: .mrf (mean response file)
+  metric: nse
+  rank: 8
+decision_handles:
+  UNIT_SYSTEM:
+  - Rainfall
+  FORCING_SOURCE:
+  - NR
+  - PA
+  - Rainfall
+  - TA
+  - TD
+  - TS
+  - US
+  - XC
+  PARAMETER_SELECTION:
+  - DEPTHTOBEDROCK
+  - Ks / K0n
+  - Kt
+  - LAI
+  - PsiB
+  - STREAM_KSE
+  - Surface soil depth / root-zone depth
+  - TIN
+  - Terrain sheltering horizon angles
+  - ThetaR
+  - ThetaS
+  - a, b1
+  - ar
+  - bv / v
+  - cv, r
+  - f
+  - lambda_o
+  - ne
+  - rs
+  BOUNDARY_CONDITIONS:
+  - Mu
+  - Node boundary code
+  - Nwt
+  - OPTMESHINPUT
+  - RESTARTMODE
+  - Reservoir operations rule set
+  - liqWEq / iceWEq
+  SPATIAL_DOMAIN:
+  - Reservoir initial water-surface elevation
+  TEMPORAL_CONFIG:
+  - ENDDATE
+  - Full model state for warm start
+  - METSTEP
+  - RAINFALL
+  - STARTDATE
+  PHYSICS_OPTIONS:
+  - GFLUXOPTION
+  - OPTEVAP
+  - OPTINTERC
+  - OPTSNOW
+dependencies:
+  TIN: []
+failure_patterns:
+- id: dt_001
+  stage: s3_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Peak Q >> observed OR Peak Q << observed by orders of magnitude
+  severity: silent
+- id: dt_002
+  stage: s3_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ET >> P or ET = 0; no snow accumulation at high elevations
+  severity: silent
+- id: dt_003
+  stage: s3_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ActEvap >> PotEvap theoretical maximum; storage becomes negative
+  severity: silent
+- id: dt_004
+  stage: s3_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Unusual latent heat values; VPD calculation errors
+  severity: degraded
+- id: dt_005
+  stage: s2_soil_landuse
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: satsrf >> 0 from timestep 1; Nwt ~ 0
+  severity: silent
+- id: dt_006
+  stage: s2_soil_landuse
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: srf ≈ Rain for all timesteps; zero baseflow
+  severity: silent
+- id: dt_007
+  stage: s2_soil_landuse
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: MuNew < 0; storage violations
+  severity: silent
+- id: dt_008
+  stage: s1_mesh_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Voronoi areas are tiny; total basin area << expected
+  severity: silent
+- id: dt_009
+  stage: s1_mesh_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Hillslope gradients << expected for terrain
+  severity: degraded
+- id: dt_010
+  stage: s3_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Met data appears to have 60-hour gaps; stepwise artifacts
+  severity: silent
+- id: dt_011
+  stage: s3_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: Dew point appears 10× too low
+  severity: degraded
+- id: dt_012
+  stage: s3_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: SWE values are ~0.001 when they should be ~1–100 mm
+  severity: silent
+- id: dt_013
+  stage: s4_execution
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: Segmentation fault|Cannot open|No such file
+  severity: fatal
+- id: dt_014
+  stage: s4_execution
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: Temperature/pressure values don't match basin climate
+  severity: silent
+- id: dt_015
+  stage: s4_execution
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: Warning about missing data; unexpected zero rainfall
+  severity: degraded
+- id: dt_016
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: nan|NaN|inf in output files or stderr
+  severity: fatal
+- id: dt_017
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: Killed|Out of memory|Cannot allocate
+  severity: fatal
+- id: dt_018
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: No progress after Part 8 begins; CPU at 100% indefinitely
+  severity: fatal
+- id: dt_019
+  stage: s5_output_analysis
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: NSE < 0.3 with timing mismatch
+  severity: degraded
+- id: dt_020
+  stage: s5_output_analysis
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: P - ET - Q - ΔS > 1% of P
+  severity: degraded
+calibration:
+  params:
+  - Ks / K0n
+  - lambda_o
+  - f
+  - ar
+  - DEPTHTOBEDROCK
+  - bv / v
+  - rs
+  - Kt
+  - cv, r
+  - STREAM_KSE
+  - ne
+  targets:
+  - Qstrm
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

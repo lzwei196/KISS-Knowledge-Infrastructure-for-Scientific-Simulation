@@ -1,0 +1,553 @@
+schema: kimem-profile-0.1
+model: USEPA_WASP
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/build_dynhyd_deck.py
+  stage: null
+  function: forcing_prep
+- path: tools/build_eutro_deck.py
+  stage: null
+  function: unit_conversion
+- path: tools/convert_forcing_to_wasp.py
+  stage: null
+  function: forcing_prep
+- path: tools/deckspec.py
+  stage: null
+  function: forcing_prep
+- path: tools/load_wq_obs.py
+  stage: null
+  function: validation
+- path: tools/parse_edf.py
+  stage: null
+  function: output_processing
+- path: tools/run_dynhyd.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_wasp.py
+  stage: null
+  function: config_generation
+- path: tools/set_boundaries.py
+  stage: null
+  function: forcing_prep
+- path: tools/set_initial_conditions.py
+  stage: null
+  function: validation
+- path: tools/set_kinetic_constants.py
+  stage: null
+  function: unit_conversion
+- path: tools/set_loads.py
+  stage: null
+  function: forcing_prep
+- path: tools/set_segments.py
+  stage: null
+  function: forcing_prep
+- path: tools/set_transport.py
+  stage: null
+  function: forcing_prep
+- path: tools/validate_streeter_phelps.py
+  stage: null
+  function: validation
+- path: tools/wasp_deck.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: water_temperature
+  aliases: []
+  label: water_temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: All reaction rates scale theta^(T-20); the base kinetic constant is realised only at T=20 C.
+  source_kind: forcing
+- name: wind_speed
+  aliases: []
+  label: wind_speed
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Only consumed when reaeration K2=0 (computed path); silent default 0.3 m/s applied if the time function
+    is absent.
+  source_kind: forcing
+- name: solar_radiation_light
+  aliases: []
+  label: solar_radiation_light
+  unit: langley/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives phytoplankton growth via the DITORO or SMITH light-limitation formulation.
+  source_kind: forcing
+- name: salinity
+  aliases: []
+  label: salinity
+  unit: ppt
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Affects DO saturation Cs through the APHA temperature/salinity fit.
+  source_kind: user_provided
+- name: advective_flow
+  aliases: []
+  label: advective_flow
+  unit: m3/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: WASP multiplies by 86400 internally to m3/day; at least one flow field (NFIELD>=1) must be declared even
+    for no-flow runs or segment depth is never set.
+  source_kind: forcing
+- name: dispersion
+  aliases: []
+  label: dispersion
+  unit: m2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: segment_volume
+  aliases: []
+  label: segment_volume
+  unit: m3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: segment_depth
+  aliases: []
+  label: segment_depth
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: MUST be > 0; a non-positive depth makes EUTROINT call WEXIT and STOP silently under MFLAG=2.
+  source_kind: user_provided
+- name: KDC_CBOD_deoxygenation
+  aliases: []
+  label: KDC_CBOD_deoxygenation
+  unit: 1/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: KDT_CBOD_theta
+  aliases: []
+  label: KDT_CBOD_theta
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typ 1.04-1.05; silently reset to 1.0 (no T dependence) if entered 0.
+  source_kind: calibrated
+- name: KBOD_O2_halfsat_CBOD
+  aliases: []
+  label: KBOD_O2_halfsat_CBOD
+  unit: mg O2/L
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: ~0 gives first-order decay; floored to 1e-20 in EUTROINT.
+  source_kind: calibrated
+- name: OCRB_oxygen_carbon_ratio
+  aliases: []
+  label: OCRB_oxygen_carbon_ratio
+  unit: mg O2/mg C
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Defaults to 32/12 = 2.667 if 0; multiplies all algal/CBOD DO terms.
+  source_kind: default
+- name: K2_reaeration
+  aliases: []
+  label: K2_reaeration
+  unit: 1/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: '0 triggers the computed path: O''Connor-Dobbins (KAHYDRA, depth/velocity) or wind-driven (KAWIND).'
+  source_kind: calibrated
+- name: K1320C_nitrification_rate
+  aliases: []
+  label: K1320C_nitrification_rate
+  unit: 1/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 0 turns nitrification off; flux forced to 0 when segment temperature < 7 C.
+  source_kind: calibrated
+- name: KNIT_O2_halfsat_nitrification
+  aliases: []
+  label: KNIT_O2_halfsat_nitrification
+  unit: mg O2/L
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: KNO3_denitrification_halfsat
+  aliases: []
+  label: KNO3_denitrification_halfsat
+  unit: mg O2/L
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: K1C_phytoplankton_max_growth
+  aliases: []
+  label: K1C_phytoplankton_max_growth
+  unit: 1/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: CCHL_carbon_chlorophyll
+  aliases: []
+  label: CCHL_carbon_chlorophyll
+  unit: mg C/mg chla
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default 30; governs the ug-chla/L -> mgC/L initial-condition conversion.
+  source_kind: default
+- name: K1RC_phytoplankton_respiration
+  aliases: []
+  label: K1RC_phytoplankton_respiration
+  unit: 1/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: K1D_phytoplankton_death
+  aliases: []
+  label: K1D_phytoplankton_death
+  unit: 1/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: sediment_oxygen_demand_SOD
+  aliases: []
+  label: sediment_oxygen_demand_SOD
+  unit: g O2/m2/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Acts as a depth-normalised DO sink (SOD/H) in the DISSOXYG balance.
+  source_kind: calibrated
+- name: initial_concentrations
+  aliases: []
+  label: initial_concentrations
+  unit: mg/L (PHYT entered as ug-chla/L)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: PHYT initial condition entered as ug-chla/L is converted internally to mg C/L via *CCHL/1000 in EUTROINT.
+  source_kind: user_provided
+- name: boundary_concentrations
+  aliases: []
+  label: boundary_concentrations
+  unit: mg/L
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: waste_loads
+  aliases: []
+  label: waste_loads
+  unit: kg/day
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Expects kg/day; a g/s rate is 86.4x off.
+  source_kind: user_provided
+- name: system_activation_SYSBY
+  aliases: []
+  label: system_activation_SYSBY
+  unit: —
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: SYSBY(i)=1 freezes system i at its initial value; all systems bypassed means nothing evolves.
+  source_kind: user_provided
+- name: light_formulation_switch_LGHTSW
+  aliases: []
+  label: light_formulation_switch_LGHTSW
+  unit: —
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects DITORO (<=1, fixed C:Chl) vs SMITH (>=2, variable C:Chl) light limitation.
+  source_kind: user_provided
+- name: integration_control
+  aliases: []
+  label: integration_control
+  unit: —
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: MFLAG=2 = silent batch; NEGSLN=1 permits negative solutions (else floored at 1e-25); PRINT sets the .EDF
+    dump interval.
+  source_kind: user_provided
+- name: hydrodynamic_linkage_option_IQOPT
+  aliases: []
+  label: hydrodynamic_linkage_option_IQOPT
+  unit: —
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: IQOPT>=3 reads DYNHYD .HYD flow/volume linkage; this hydrodynamic path is not numerically validated in this
+    implementation.
+  source_kind: user_provided
+- name: DO
+  aliases: []
+  label: DO
+  unit: mg/L
+  role: output
+  file: .EDF
+  metric: nse
+  rank: 3
+- name: CBOD
+  aliases: []
+  label: CBOD
+  unit: mg O2/L
+  role: output
+  file: .EDF
+  metric: nse
+  rank: 4
+- name: NH3
+  aliases: []
+  label: NH3
+  unit: mg N/L
+  role: output
+  file: .EDF
+  metric: nse
+  rank: 5
+- name: NO3
+  aliases: []
+  label: NO3
+  unit: mg N/L
+  role: output
+  file: .EDF
+  metric: pbias
+  rank: 1
+- name: OPO4
+  aliases: []
+  label: OPO4
+  unit: mg P/L
+  role: output
+  file: .EDF
+  metric: nse
+  rank: 2
+- name: chla
+  aliases: []
+  label: chla
+  unit: ug/L
+  role: output
+  file: .EDF
+  metric: nse
+  rank: 6
+decision_handles:
+  FORCING_SOURCE:
+  - advective_flow
+  - dispersion
+  - salinity
+  - solar_radiation_light
+  - water_temperature
+  - wind_speed
+  PARAMETER_SELECTION:
+  - CCHL_carbon_chlorophyll
+  - K1320C_nitrification_rate
+  - K1C_phytoplankton_max_growth
+  - K1D_phytoplankton_death
+  - K1RC_phytoplankton_respiration
+  - K2_reaeration
+  - KBOD_O2_halfsat_CBOD
+  - KDC_CBOD_deoxygenation
+  - KDT_CBOD_theta
+  - KNIT_O2_halfsat_nitrification
+  - KNO3_denitrification_halfsat
+  - OCRB_oxygen_carbon_ratio
+  - sediment_oxygen_demand_SOD
+  - segment_depth
+  - segment_volume
+  UNIT_SYSTEM:
+  - CCHL_carbon_chlorophyll
+  - initial_concentrations
+  BOUNDARY_CONDITIONS:
+  - boundary_concentrations
+  - hydrodynamic_linkage_option_IQOPT
+  - initial_concentrations
+  - integration_control
+  - light_formulation_switch_LGHTSW
+  - system_activation_SYSBY
+  - waste_loads
+dependencies: {}
+failure_patterns:
+- id: dt_depth0
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_ctl_case
+  stage: null
+  failure_domain: null
+  root_cause: PLATFORM
+  regex: null
+  severity: null
+- id: dt_messfile
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_wsperror_crash
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_common_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_const_index
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_temp_scaling
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_unit_flow_86400
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_unit_load_kgday
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_do_saturation
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: dt_kbod_oxygen_limit
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_all_bypassed
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: dt_print_interval
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_edf_precision
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_euler_dt
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_dynhyd_nooutput
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: dt_negative_solution
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_do_sink_missing_sod
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_adfac_downwind
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_tmpfn_orphan
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: dt_bc_missing_at_boundary_link
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: loud
+- id: dt_flow_constant_only
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: dt_velocity_zero_kahydra_dead
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+calibration:
+  params:
+  - KDC_CBOD_deoxygenation
+  - KDT_CBOD_theta
+  - KBOD_O2_halfsat_CBOD
+  - K2_reaeration
+  - K1320C_nitrification_rate
+  - KNIT_O2_halfsat_nitrification
+  - KNO3_denitrification_halfsat
+  - K1C_phytoplankton_max_growth
+  - K1RC_phytoplankton_respiration
+  - K1D_phytoplankton_death
+  - sediment_oxygen_demand_SOD
+  targets:
+  - NO3
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

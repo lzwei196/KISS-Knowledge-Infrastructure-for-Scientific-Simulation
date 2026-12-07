@@ -1,0 +1,359 @@
+schema: kimem-profile-0.1
+model: MPAS
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/build_sw_namelist.py
+  stage: null
+  function: config_generation
+- path: tools/build_sw_streams.py
+  stage: null
+  function: output_processing
+- path: tools/fetch_or_generate_mesh.py
+  stage: null
+  function: spatial_processing
+- path: tools/list_capabilities.py
+  stage: null
+  function: config_generation
+- path: tools/parse_sw_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_sw.py
+  stage: null
+  function: spatial_processing
+- path: tools/williamson_metrics.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: latCell / lonCell / latEdge / lonEdge / latVertex / lonVertex
+  aliases: []
+  label: latCell / lonCell / latEdge / lonEdge / latVertex / lonVertex
+  unit: radians
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Geographic coordinates of cell centers, edge midpoints, vertices. MUST be radians; degrees input silently
+    yields NaN h.
+  source_kind: dataset_lookup
+- name: xCell / yCell / zCell
+  aliases: []
+  label: xCell / yCell / zCell
+  unit: m (scaled in place by Earth radius a=6371229.0)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Test-case setup scales unit-sphere positions by a in place; reusing a post-run mesh as unit-sphere double-scales.
+  source_kind: dataset_lookup
+- name: dvEdge / dcEdge / areaCell / areaTriangle
+  aliases: []
+  label: dvEdge / dcEdge / areaCell / areaTriangle
+  unit: m / m / m^2 / m^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: dcEdge_min sets the CFL-limiting length scale for config_dt selection.
+  source_kind: dataset_lookup
+- name: cellsOnEdge / verticesOnEdge / edgesOnCell / nEdgesOnCell / weightsOnEdge / kiteAreasOnVertex
+  aliases: []
+  label: cellsOnEdge / verticesOnEdge / edgesOnCell / nEdgesOnCell / weightsOnEdge / kiteAreasOnVertex
+  unit: index / count / unitless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: weightsOnEdge are the TRiSK reconstruction weights; nEdgesOnCell is 5-7 for an SCVT mesh.
+  source_kind: dataset_lookup
+- name: config_h_mom_eddy_visc2 / config_h_mom_eddy_visc4
+  aliases: []
+  label: config_h_mom_eddy_visc2 / config_h_mom_eddy_visc4
+  unit: m^2/s / m^4/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: del2/del4 momentum hyperviscosity coefficients; enabling visc4 also triggers extra divergence/vorticity
+    halo exchanges.
+  source_kind: user_provided
+- name: config_apvm_upwinding
+  aliases: []
+  label: config_apvm_upwinding
+  unit: unitless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Anticipated-PV-method upwinding strength; >0 introduces dissipation that breaks exact energy conservation.
+  source_kind: default
+- name: layer thickness
+  aliases: []
+  label: layer thickness
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Honored as-read only when config_test_case=0; otherwise overwritten by the Williamson IC generator.
+  source_kind: dataset_lookup
+- name: normal-component edge velocity
+  aliases: []
+  label: normal-component edge velocity
+  unit: m/s
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Edge-normal projection of the analytic zonal flow; case 1 holds u fixed throughout the run.
+  source_kind: dataset_lookup
+- name: tracers
+  aliases: []
+  label: tracers
+  unit: tracer-specific
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Passive; thickness-coupled (T*h) inside the RK loop.
+  source_kind: dataset_lookup
+- name: bottom topography
+  aliases: []
+  label: bottom topography
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: dataset_lookup
+- name: Coriolis parameter
+  aliases: []
+  label: Coriolis parameter
+  unit: s^-1
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Honored as-read only for config_test_case=0; rotated cases set fEdge = 2*Omega*(sin lat cos alpha - cos
+    lon cos lat sin alpha).
+  source_kind: dataset_lookup
+- name: config_test_case
+  aliases: []
+  label: config_test_case
+  unit: enum {0,1,2,5,6}
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 0 = read IC from grid.nc as-is; 1/2/5/6 = self-initializing Williamson 1992 cases that overwrite the supplied
+    IC.
+  source_kind: user_provided
+- name: config_time_integration
+  aliases: []
+  label: config_time_integration
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: '''RK4'' is the only supported integrator; any other value is rejected (MPAS_LOG_CRIT).'
+  source_kind: user_provided
+- name: config_dt
+  aliases: []
+  label: config_dt
+  unit: seconds
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Choose by CFL on min(dcEdge); 172.8 s for x1.2562, 86.4 s for x1.10242, 43.2 s for x1.40962.
+  source_kind: user_provided
+- name: config_run_duration / config_stop_time
+  aliases: []
+  label: config_run_duration / config_stop_time
+  unit: '''D_HH:MM:SS'' / ''YYYY-MM-DD_HH:MM:SS'' or ''none'''
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: At least one must be set; both 'none' aborts at init (MPI_ABORT exit 6).
+  source_kind: user_provided
+- name: config_thickness_adv_order / config_tracer_adv_order / config_num_halos
+  aliases: []
+  label: config_thickness_adv_order / config_tracer_adv_order / config_num_halos
+  unit: enum {2,3,4} / count
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Advection order >=3 requires config_num_halos>=3; otherwise insufficient-halo warning and degraded accuracy.
+  source_kind: user_provided
+- name: config_stats_interval
+  aliases: []
+  label: config_stats_interval
+  unit: steps
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Steps between global conservation-diagnostic dumps to the log.
+  source_kind: user_provided
+- name: streams.sw output_interval / variable list
+  aliases: []
+  label: streams.sw output_interval / variable list
+  unit: '''HH:MM:SS'' | ''DD_HH:MM:SS'' | none | initial_only'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Requested variable names must exist in Registry.xml or they are silently dropped; output_interval > run_duration
+    yields an initial-dump-only file.
+  source_kind: user_provided
+- name: h
+  aliases: []
+  label: h
+  unit: m
+  role: output
+  file: output.nc
+  metric: csi
+  rank: 1
+- name: u
+  aliases: []
+  label: u
+  unit: m/s
+  role: output
+  file: output.nc
+  metric: csi
+  rank: 2
+- name: vorticity
+  aliases: []
+  label: vorticity
+  unit: s^-1
+  role: output
+  file: output.nc
+  metric: csi
+  rank: 3
+- name: mass / energy / potential enstrophy
+  aliases: []
+  label: mass / energy / potential enstrophy
+  unit: m^3 / J / s^-2
+  role: output
+  file: log.sw.0000.out
+  metric: nse
+  rank: 4
+decision_handles:
+  PARAMETER_SELECTION:
+  - cellsOnEdge / verticesOnEdge / edgesOnCell / nEdgesOnCell / weightsOnEdge / kiteAreasOnVertex
+  - config_apvm_upwinding
+  - config_h_mom_eddy_visc2 / config_h_mom_eddy_visc4
+  - dvEdge / dcEdge / areaCell / areaTriangle
+  - latCell / lonCell / latEdge / lonEdge / latVertex / lonVertex
+  - xCell / yCell / zCell
+  UNIT_SYSTEM:
+  - config_dt
+  - xCell / yCell / zCell
+  BOUNDARY_CONDITIONS:
+  - Coriolis parameter
+  - bottom topography
+  - config_dt
+  - config_run_duration / config_stop_time
+  - config_stats_interval
+  - config_test_case
+  - config_thickness_adv_order / config_tracer_adv_order / config_num_halos
+  - config_time_integration
+  - layer thickness
+  - normal-component edge velocity
+  - streams.sw output_interval / variable list
+  - tracers
+dependencies:
+  APVM: []
+failure_patterns:
+- id: dt_001
+  stage: s2_namelist
+  failure_domain: clock_setup
+  root_cause: RUNTIME
+  regex: MPI_ABORT.*startup|empty log file
+  severity: fatal
+- id: dt_002
+  stage: s4_run
+  failure_domain: io_libs
+  root_cause: IO_FORMAT
+  regex: libpnetcdf.so.*cannot open shared object
+  severity: fatal
+- id: dt_003
+  stage: s1_mesh
+  failure_domain: units
+  root_cause: NUMERICAL
+  regex: SIGSEGV.*input|h.*NaN
+  severity: silent
+- id: dt_004
+  stage: s2_namelist
+  failure_domain: namelist
+  root_cause: OTHER
+  regex: h(t=0) != supplied initial condition
+  severity: silent
+- id: dt_005
+  stage: s4_run
+  failure_domain: solver
+  root_cause: NUMERICAL
+  regex: ke increasing.*per step
+  severity: fatal
+- id: dt_006
+  stage: s3_streams
+  failure_domain: streams
+  root_cause: OTHER
+  regex: Time dimension == 0|var .* missing from output
+  severity: silent
+- id: dt_007
+  stage: s4_run
+  failure_domain: mpi
+  root_cause: OTHER
+  regex: Could not open .*graph.info.part
+  severity: fatal
+- id: dt_008
+  stage: s4_run
+  failure_domain: build
+  root_cause: BUILD
+  regex: 'ld: cannot find -l(p)?netcdf'
+  severity: fatal
+- id: dt_009
+  stage: s2_namelist
+  failure_domain: solver
+  root_cause: OTHER
+  regex: insufficient halo|halo width
+  severity: warning
+- id: dt_010
+  stage: s4_run
+  failure_domain: io_libs
+  root_cause: OTHER
+  regex: output.nc.*size 0
+  severity: silent
+- id: dt_011
+  stage: s1_mesh
+  failure_domain: mesh
+  root_cause: RUNTIME
+  regex: dimension.*missing|nCells.*0
+  severity: fatal
+- id: dt_012
+  stage: s4_run
+  failure_domain: clock_setup
+  root_cause: OTHER
+  regex: before calendar epoch|invalid start time
+  severity: warning
+- id: dt_013
+  stage: s6_postprocess
+  failure_domain: units
+  root_cause: RUNTIME
+  regex: L2.*1e3|reference and simulation differ by a constant
+  severity: silent
+- id: dt_014
+  stage: s4_run
+  failure_domain: mpi
+  root_cause: BUILD
+  regex: ORTE.*lost communication|daemon exited
+  severity: fatal
+- id: dt_015
+  stage: s4_run
+  failure_domain: solver
+  root_cause: OTHER
+  regex: energy drift.*1e-6
+  severity: warning
+- id: dt_016
+  stage: s2_namelist
+  failure_domain: namelist
+  root_cause: CONFIGURATION
+  regex: NAMELIST.*ERROR.*sw_model
+  severity: fatal
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'

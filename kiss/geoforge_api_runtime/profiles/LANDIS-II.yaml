@@ -1,0 +1,369 @@
+schema: kimem-profile-0.1
+model: LANDIS_II
+ki_dir: <server-root>
+stages:
+- s0_preflight
+- s1_configuration
+- s2_inputs
+- s3_parameterization
+- s4_validation
+- s5_outputs
+- s6_audit
+operators:
+- path: tools/landis_preflight.py
+  stage: null
+  function: other
+tracked_vars:
+- name: temperature, precipitation, radiation, etc.
+  aliases: []
+  label: temperature, precipitation, radiation, etc.
+  unit: monthly or daily series
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Only ingested when a climate-aware succession extension and the Climate Library are loaded; the Core does
+    not consume climate directly.
+  source_kind: forcing
+- name: atmospheric CO2 concentration
+  aliases: []
+  label: atmospheric CO2 concentration
+  unit: ppm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: PnET-Succession only; drives photosynthesis and water-use efficiency.
+  source_kind: forcing
+- name: species life-history attributes
+  aliases: []
+  label: species life-history attributes
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Longevity, shade/fire tolerance, seed-dispersal and reproduction traits used by succession extensions.
+  source_kind: calibrated
+- name: maximum annual net primary productivity
+  aliases: []
+  label: maximum annual net primary productivity
+  unit: g m-2 yr-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Caps growth rate; in Scheller 2004 derived via static link to PnET-II.
+  source_kind: calibrated
+- name: maximum allowable biomass
+  aliases: []
+  label: maximum allowable biomass
+  unit: g m-2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Asymptotic growth ceiling for cohort biomass.
+  source_kind: calibrated
+- name: SEP
+  aliases: []
+  label: species establishment probability
+  unit: dimensionless (0-1)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: foliar nitrogen concentration
+  aliases: []
+  label: foliar nitrogen concentration
+  unit: '%'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: PnET-Succession; controls light-saturated photosynthesis (Amax).
+  source_kind: calibrated
+- name: AmaxA/AmaxB, HalfSat, PsnTOpt
+  aliases: []
+  label: AmaxA/AmaxB, HalfSat, PsnTOpt
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: PnET-II light/temperature response; HalfSat = half-saturation light, PsnTOpt = optimum photosynthesis temperature.
+  source_kind: calibrated
+- name: maintenance respiration parameters
+  aliases: []
+  label: maintenance respiration parameters
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: PnET-Succession; sets net carbon balance available for biomass.
+  source_kind: calibrated
+- name: initial communities
+  aliases: []
+  label: initial communities
+  unit: species + cohort age (years)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Defines the starting species-age cohort composition per cell; used for spin-up.
+  source_kind: user_provided
+- name: scenario / main parameter file
+  aliases: []
+  label: scenario / main parameter file
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Top-level run configuration; its detailed grammar is defined by the loaded extensions, not the Core.
+  source_kind: user_provided
+- name: ecoregions map + parameters
+  aliases: []
+  label: ecoregions map + parameters
+  unit: categorical raster + ASCII parameters
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Ecoregion assignment per cell selects which per-species ANPP / establishment-probability values apply.
+  source_kind: user_provided
+- name: extension selection + per-process timestep
+  aliases: []
+  label: extension selection + per-process timestep
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Which succession/disturbance/output extensions are loaded, and each extension's timestep, are user choices
+    that determine the simulated science.
+  source_kind: user_provided
+- name: cohort_biomass
+  aliases: []
+  label: cohort_biomass
+  unit: g m-2
+  role: output
+  file: output-extension rasters (e.g. Biomass-by-Age, Leaf Biomass)
+  metric: pbias
+  rank: 2
+- name: dead_biomass_pools
+  aliases: []
+  label: dead_biomass_pools
+  unit: g m-2
+  role: output
+  file: output-extension rasters
+  metric: pbias
+  rank: 3
+- name: NPP
+  aliases: []
+  label: NPP
+  unit: g m-2 yr-1
+  role: output
+  file: output-extension rasters/tables
+  metric: csi
+  rank: 1
+- name: species_age_cohort_maps
+  aliases: []
+  label: species_age_cohort_maps
+  unit: categorical / years
+  role: output
+  file: output-extension rasters
+  metric: csi
+  rank: 4
+- name: disturbance_maps
+  aliases: []
+  label: disturbance_maps
+  unit: varies by extension
+  role: output
+  file: disturbance/output-extension rasters
+  metric: csi
+  rank: 5
+decision_handles:
+  FORCING_SOURCE:
+  - atmospheric CO2 concentration
+  - temperature, precipitation, radiation, etc.
+  PARAMETER_SELECTION:
+  - AmaxA/AmaxB, HalfSat, PsnTOpt
+  - SEP
+  - foliar nitrogen concentration
+  - maintenance respiration parameters
+  - maximum allowable biomass
+  - maximum annual net primary productivity
+  - species life-history attributes
+  BOUNDARY_CONDITIONS:
+  - ecoregions map + parameters
+  - initial communities
+  - scenario / main parameter file
+  TEMPORAL_CONFIG:
+  - extension selection + per-process timestep
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s0_preflight
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s0_preflight
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s0_preflight
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_004
+  stage: s0_preflight
+  failure_domain: dependency
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_005
+  stage: s1_configuration
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: s1_configuration
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_007
+  stage: s0_preflight
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_008
+  stage: s1_configuration
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s4_validation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s2_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s2_initial_conditions
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_016
+  stage: s1_configuration
+  failure_domain: grid_coupling
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: s2_initial_conditions
+  failure_domain: grid_coupling
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: s5_outputs
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_019
+  stage: s1_configuration
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_020
+  stage: s4_validation
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: warning
+- id: dt_021
+  stage: s4_validation
+  failure_domain: validation
+  root_cause: IO_FORMAT
+  regex: null
+  severity: warning
+- id: dt_022
+  stage: s4_validation
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: warning
+- id: dt_023
+  stage: s0_preflight
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_024
+  stage: s6_audit
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+- id: dt_00
+  stage: s0_preflight
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+calibration:
+  params:
+  - species life-history attributes
+  - maximum annual net primary productivity
+  - maximum allowable biomass
+  - SEP
+  - foliar nitrogen concentration
+  - AmaxA/AmaxB, HalfSat, PsnTOpt
+  - maintenance respiration parameters
+  targets:
+  - NPP
+  case_id: null
+  dup_tol: 0.01
+open_choices:
+- scenario / main parameter file
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

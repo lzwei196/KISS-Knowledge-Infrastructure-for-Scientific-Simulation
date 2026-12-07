@@ -1,0 +1,462 @@
+schema: kimem-profile-0.1
+model: SPARROW
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/build_control_script.py
+  stage: null
+  function: config_generation
+- path: tools/build_data1.py
+  stage: null
+  function: unit_conversion
+- path: tools/build_data_dictionary.py
+  stage: null
+  function: forcing_prep
+- path: tools/build_design_matrix.py
+  stage: null
+  function: config_generation
+- path: tools/build_parameters.py
+  stage: null
+  function: parameter_estimation
+- path: tools/compare_to_reference.py
+  stage: null
+  function: validation
+- path: tools/compute_delivery_fractions.py
+  stage: null
+  function: output_processing
+- path: tools/compute_network_attrs.py
+  stage: null
+  function: forcing_prep
+- path: tools/compute_sensitivity.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_sparrow_outputs.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_rsparrow.py
+  stage: null
+  function: config_generation
+- path: tools/run_scenario.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_sparrow_fortran.py
+  stage: null
+  function: validation
+- path: tools/validate_water_quality.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: meanq
+  aliases: []
+  label: meanq
+  unit: ft^3/s or m^3/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Mean annual streamflow per reach; its unit system MUST match ConcFactor (3.170979e-05 for m^3/s, 0.001143648
+    for ft^3/s) or concentration is silently ~35x wrong. Floored to 0.1 to avoid divide-by-zero in concentration.
+  source_kind: dataset_lookup
+- name: atmospheric N deposition
+  aliases: []
+  label: atmospheric N deposition
+  unit: kg/km^2/yr
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Area-based SOURCE variable; SPARROW expects kg/km^2/yr, not kg/ha/yr. NLLS silently compensates a wrong-magnitude
+    column with a ~1000x-off coefficient.
+  source_kind: dataset_lookup
+- name: PPT30MEAN
+  aliases: []
+  label: mean annual precipitation
+  unit: mm/yr
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Land-to-water delivery factor; significant precipitation/runoff control on delivered fraction.
+  source_kind: dataset_lookup
+- name: air temperature
+  aliases: []
+  label: air temperature
+  unit: degrees C
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Must be Celsius, not Kelvin; only used when reservoir decay is Arrhenius-temperature-augmented.
+  source_kind: dataset_lookup
+- name: SOURCE
+  aliases: []
+  label: SOURCE coefficients
+  unit: various (per parameters.csv parmUnits)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Contaminant-input multipliers (area-based kg/km^2/yr for diffuse, total mass for point). Estimated by NLLS
+    iff parmMin != parmMax, else fixed at parmInit.
+  source_kind: calibrated
+- name: DELIVF
+  aliases: []
+  label: DELIVF coefficients
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Land-to-water delivery modifiers; enter multiplicatively as exp(ddliv1 %*% t(dlvdsgn)).
+  source_kind: calibrated
+- name: in-stream decay
+  aliases: []
+  label: in-stream decay
+  unit: 1/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: First-order in-stream loss rate; decay = exp(-rchtot*beta_strm). Estimated by NLLS (not a fixed constant).
+  source_kind: calibrated
+- name: reservoir decay
+  aliases: []
+  label: reservoir decay
+  unit: 1/(m/yr)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Reservoir settling rate; decay = 1/(1+hload*beta_resv). Estimated by NLLS.
+  source_kind: calibrated
+- name: soil permeability / soil clay fraction
+  aliases: []
+  label: soil permeability / soil clay fraction
+  unit: fraction 0-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Land-transport delivery attribute; region-specific sensitivity exceeds that of aquatic decay.
+  source_kind: dataset_lookup
+- name: reach time of travel
+  aliases: []
+  label: reach time of travel
+  unit: days
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Drives in-stream decay scale; wrong unit shifts exp(-rchtot*beta) off scale.
+  source_kind: dataset_lookup
+- name: reservoir areal hydraulic load
+  aliases: []
+  label: reservoir areal hydraulic load
+  unit: m/yr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Drives reservoir decay scale.
+  source_kind: dataset_lookup
+- name: incremental / total drainage area
+  aliases: []
+  label: incremental / total drainage area
+  unit: km^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Must be km^2; ha or m^2 shifts yields by 100x or 1e6x. demtarea may be supplied OR recomputed by hydseqR
+    depending on control flags.
+  source_kind: dataset_lookup
+- name: length
+  aliases: []
+  label: length
+  unit: meters
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: fnode, tnode, frac, iftran
+  aliases: []
+  label: fnode, tnode, frac, iftran
+  unit: integer / fraction / flag
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Defines the routing graph. Each tnode must appear as the fnode of exactly one downstream reach unless termflag=1;
+    waterid must be a compact unique integer (used directly as a Fortran array subscript).
+  source_kind: user_provided
+- name: dlvdsgn
+  aliases: []
+  label: dlvdsgn
+  unit: 0/1 indicators
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 1 = source modulated by that DELIVF covariate; point sources typically all zeros.
+  source_kind: user_provided
+- name: calsites
+  aliases: []
+  label: calsites
+  unit: 0/1/NA
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects which monitoring stations enter the NLLS fit. If 0/NA everywhere, monitoring-adjusted mpload silently
+    reduces to pload. >=30 sites recommended.
+  source_kind: user_provided
+- name: observed mean load
+  aliases: []
+  label: observed mean load
+  unit: kg/yr
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Observed long-term mean load at calibration sites; the NLLS dependent variable. depvar_se supplies optional
+    observation weights.
+  source_kind: user_provided
+- name: reservoir_decay_specification
+  aliases: []
+  label: reservoir_decay_specification
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: 'Selects reservoir loss form: 1/(1+hload*beta) areal-hydraulic-load (default), exponential, or Arrhenius
+    temperature-augmented.'
+  source_kind: user_provided
+- name: if_boot_estimate / if_boot_predict / biters
+  aliases: []
+  label: if_boot_estimate / if_boot_predict / biters
+  unit: yes-no / integer
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Bootstrap uncertainty requires BOTH if_boot_estimate=yes AND if_boot_predict=yes; biters=0 yields deterministic
+    predictions with zero CI.
+  source_kind: user_provided
+- name: ConcFactor
+  aliases: []
+  label: ConcFactor
+  unit: kg/yr -> mg/L factor
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Must match meanq unit system; loads unaffected but concentration silently wrong if mismatched.
+  source_kind: user_provided
+- name: yieldFactor
+  aliases: []
+  label: yieldFactor
+  unit: kg/km^2/yr -> output yield factor
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 1/100 for kg/ha/yr, 1e-6 for kg/m^2/yr; wrong factor silently scales yields by 100x or 1e4x.
+  source_kind: user_provided
+- name: S_*
+  aliases: []
+  label: S_*
+  unit: multiplier
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Management source reductions/conversions for scenario predictions.
+  source_kind: user_provided
+- name: pload_total
+  aliases: []
+  label: pload_total
+  unit: kg/yr
+  role: output
+  file: (run_id)_predicts_load.csv
+  metric: pbias
+  rank: 1
+- name: source
+  aliases: []
+  label: source
+  unit: kg/yr
+  role: output
+  file: (run_id)_predicts_load.csv
+  metric: spearman
+  rank: 2
+- name: mpload_total
+  aliases: []
+  label: mpload_total
+  unit: kg/yr
+  role: output
+  file: (run_id)_predicts_load.csv
+  metric: pbias
+  rank: 3
+- name: yield_total
+  aliases: []
+  label: yield_total
+  unit: kg/ha/yr
+  role: output
+  file: (run_id)_predicts_yield.csv
+  metric: pbias
+  rank: 4
+- name: concentration
+  aliases: []
+  label: concentration
+  unit: mg/L
+  role: output
+  file: (run_id)_predicts_yield.csv
+  metric: pbias
+  rank: 5
+- name: deliv_frac
+  aliases: []
+  label: deliv_frac
+  unit: fraction
+  role: output
+  file: (run_id)_predicts_load.csv
+  metric: csi
+  rank: 6
+- name: se_pload_total / ci_pload_total
+  aliases: []
+  label: se_pload_total / ci_pload_total
+  unit: kg/yr (SE; 90% CI half-width)
+  role: output
+  file: (run_id)_predicts_load.csv (bootstrap mode)
+  metric: pbias
+  rank: 7
+decision_handles:
+  UNIT_SYSTEM:
+  - ConcFactor
+  - S_*
+  - meanq
+  - reach time of travel
+  FORCING_SOURCE:
+  - PPT30MEAN
+  - air temperature
+  - atmospheric N deposition
+  - meanq
+  PARAMETER_SELECTION:
+  - DELIVF
+  - SOURCE
+  - in-stream decay
+  - incremental / total drainage area
+  - length
+  - reach time of travel
+  - reservoir areal hydraulic load
+  - reservoir decay
+  - soil permeability / soil clay fraction
+  BOUNDARY_CONDITIONS:
+  - ConcFactor
+  - S_*
+  - calsites
+  - dlvdsgn
+  - fnode, tnode, frac, iftran
+  - observed mean load
+  - yieldFactor
+  PHYSICS_OPTIONS:
+  - if_boot_estimate / if_boot_predict / biters
+  - reservoir_decay_specification
+dependencies: {}
+failure_patterns:
+- id: SPARROW_001
+  stage: null
+  failure_domain: build_error
+  root_cause: BUILD
+  regex: null
+  severity: critical
+- id: SPARROW_002
+  stage: null
+  failure_domain: build_error
+  root_cause: BUILD
+  regex: null
+  severity: critical
+- id: SPARROW_003
+  stage: null
+  failure_domain: runtime_error
+  root_cause: OTHER
+  regex: null
+  severity: critical
+- id: SPARROW_004
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: SPARROW_005
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: SPARROW_006
+  stage: null
+  failure_domain: data_error
+  root_cause: OTHER
+  regex: null
+  severity: critical
+- id: SPARROW_007
+  stage: null
+  failure_domain: config_error
+  root_cause: NUMERICAL
+  regex: null
+  severity: major
+- id: SPARROW_008
+  stage: null
+  failure_domain: data_error
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: SPARROW_009
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: major
+- id: SPARROW_010
+  stage: null
+  failure_domain: build_error
+  root_cause: BUILD
+  regex: null
+  severity: major
+- id: SPARROW_011
+  stage: null
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: SPARROW_012
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: minor
+- id: SPARROW_013
+  stage: null
+  failure_domain: data_error
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: SPARROW_014
+  stage: null
+  failure_domain: format_error
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: SPARROW_015
+  stage: null
+  failure_domain: config_error
+  root_cause: PARAMETER
+  regex: null
+  severity: major
+- id: SPARROW_016
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+calibration:
+  params:
+  - SOURCE
+  - DELIVF
+  - in-stream decay
+  - reservoir decay
+  targets:
+  - pload_total
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

@@ -1,0 +1,551 @@
+schema: kimem-profile-0.1
+model: MOM6
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/forcing_converter.py
+  stage: null
+  function: forcing_prep
+- path: tools/output_parser.py
+  stage: null
+  function: output_processing
+- path: tools/run_mom6.py
+  stage: null
+  function: config_generation
+- path: tools/topography_converter.py
+  stage: null
+  function: spatial_processing
+tracked_vars:
+- name: taux
+  aliases: []
+  label: taux
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: + eastward; CGS dyn/cm^2 inputs must be scaled by 0.1
+  source_kind: forcing
+- name: tauy
+  aliases: []
+  label: tauy
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: + northward
+  source_kind: forcing
+- name: SW
+  aliases: []
+  label: shortwave radiation
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: + into ocean (downward)
+  source_kind: forcing
+- name: LW
+  aliases: []
+  label: longwave radiation
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: model expects NET LW into ocean; downwelling-only inputs add ~350 W/m^2 spurious heating
+  source_kind: forcing
+- name: laten
+  aliases: []
+  label: laten
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: + into ocean; sign-reversed inputs drive opposite SST trend
+  source_kind: forcing
+- name: sens
+  aliases: []
+  label: sens
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: + into ocean
+  source_kind: forcing
+- name: evap
+  aliases: []
+  label: evap
+  unit: kg/m^2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: negative (water leaves ocean)
+  source_kind: forcing
+- name: precip
+  aliases: []
+  label: precip
+  unit: kg/m^2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: positive (enters ocean); mm/day inputs must be divided by 86400
+  source_kind: forcing
+- name: t_air
+  aliases: []
+  label: t_air
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: degC not Kelvin
+  source_kind: forcing
+- name: q_air
+  aliases: []
+  label: q_air
+  unit: kg/kg
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: slp
+  aliases: []
+  label: slp
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: ocean_hgrid
+  aliases: []
+  label: ocean_hgrid
+  unit: deg, m, m^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: ocean bottom depth / bathymetry
+  aliases: []
+  label: ocean bottom depth / bathymetry
+  unit: m (positive down)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: elevation (positive-up) inputs must be negated; depth>0 ocean, <=0 land
+  source_kind: dataset_lookup
+- name: vertical coordinate definition
+  aliases: []
+  label: vertical coordinate definition
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: RHO_0
+  aliases: []
+  label: Boussinesq reference density
+  unit: kg/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: sets H<->m conversion in Boussinesq mode
+  source_kind: default
+- name: G_EARTH
+  aliases: []
+  label: gravitational acceleration
+  unit: m/s^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: C_P
+  aliases: []
+  label: seawater heat capacity
+  unit: J/kg/K
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: ANGSTROM
+  aliases: []
+  label: minimum layer thickness floor
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: KH
+  aliases: []
+  label: lateral mixing coefficients
+  unit: m^2/s (Laplacian), nondim (Smagorinsky)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: KD
+  aliases:
+  - KV
+  label: vertical mixing coefficients
+  unit: m^2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: CDRAG
+  aliases: []
+  label: bottom drag coefficient
+  unit: nondim
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: temp
+  aliases: []
+  label: temp
+  unit: degC
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: potential vs conservative must match EQUATION_OF_STATE
+  source_kind: dataset_lookup
+- name: salt
+  aliases: []
+  label: salt
+  unit: PSU or g/kg
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: practical vs absolute must match EQUATION_OF_STATE
+  source_kind: dataset_lookup
+- name: h
+  aliases: []
+  label: h
+  unit: m (Boussinesq) or kg/m^2 (non-Boussinesq)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: must be in meters under default Boussinesq; sum of thicknesses equals bottom depth
+  source_kind: dataset_lookup
+- name: u, v
+  aliases: []
+  label: u, v
+  unit: m/s
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: dataset_lookup
+- name: regional only
+  aliases: []
+  label: regional only
+  unit: degC, PSU, m/s, m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: required for regional domains; prescribed externally
+  source_kind: user_provided
+- name: EQUATION_OF_STATE
+  aliases: []
+  label: EQUATION_OF_STATE
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: dictates required T/S type; mismatch causes accumulating density bias
+  source_kind: user_provided
+- name: REGRIDDING_COORDINATE_MODE
+  aliases: []
+  label: REGRIDDING_COORDINATE_MODE
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: DT
+  aliases: []
+  label: baroclinic timestep
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: must be seconds; CFL-limited by grid resolution
+  source_kind: user_provided
+- name: DT_THERM
+  aliases: []
+  label: thermodynamic timestep
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: DTBT
+  aliases: []
+  label: barotropic timestep
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: barotropic CFL requires DTBT < dx/sqrt(g*H_max)
+  source_kind: user_provided
+- name: USE_KPP
+  aliases: []
+  label: boundary-layer scheme selection
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: MPI
+  aliases: []
+  label: LAYOUT / MASKTABLE
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: global dims must be divisible by PE count or set LAYOUT explicitly
+  source_kind: user_provided
+- name: REENTRANT_X
+  aliases:
+  - REENTRANT_Y
+  label: domain periodicity
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: ORLANSKI
+  aliases: []
+  label: open-boundary scheme
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: diag_table
+  aliases: []
+  label: diag_table
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: SSH
+  aliases: []
+  label: SSH
+  unit: m
+  role: output
+  file: diag_table NetCDF (e.g. ocean_month.nc)
+  metric: csi
+  rank: 1
+- name: SST
+  aliases: []
+  label: SST
+  unit: degC
+  role: output
+  file: diag_table NetCDF (tos / ocean_month.nc)
+  metric: csi
+  rank: 2
+- name: thetao
+  aliases: []
+  label: thetao
+  unit: degC
+  role: output
+  file: diag_table NetCDF (thetao)
+  metric: csi
+  rank: 3
+- name: SSS
+  aliases: []
+  label: SSS
+  unit: PSU
+  role: output
+  file: diag_table NetCDF (sos / ocean_month.nc)
+  metric: csi
+  rank: 4
+- name: MLD_003
+  aliases: []
+  label: MLD_003
+  unit: m
+  role: output
+  file: diag_table NetCDF
+  metric: csi
+  rank: 5
+- name: u
+  aliases: []
+  label: u
+  unit: m/s
+  role: output
+  file: diag_table NetCDF
+  metric: nse
+  rank: 6
+- name: ocean_heat_content
+  aliases: []
+  label: ocean_heat_content
+  unit: J/m^2
+  role: output
+  file: diag_table NetCDF / derived from thetao + h
+  metric: pbias
+  rank: 7
+decision_handles:
+  FORCING_SOURCE:
+  - LW
+  - SW
+  - evap
+  - laten
+  - precip
+  - q_air
+  - sens
+  - slp
+  - t_air
+  - taux
+  - tauy
+  PARAMETER_SELECTION:
+  - ANGSTROM
+  - CDRAG
+  - C_P
+  - G_EARTH
+  - KD
+  - KH
+  - KV
+  - RHO_0
+  - ocean bottom depth / bathymetry
+  - ocean_hgrid
+  - vertical coordinate definition
+  UNIT_SYSTEM:
+  - RHO_0
+  - h
+  BOUNDARY_CONDITIONS:
+  - EQUATION_OF_STATE
+  - REGRIDDING_COORDINATE_MODE
+  - diag_table
+  - h
+  - regional only
+  - salt
+  - temp
+  - u, v
+  TEMPORAL_CONFIG:
+  - DT
+  - DTBT
+  - DT_THERM
+  PHYSICS_OPTIONS:
+  - ORLANSKI
+  - USE_KPP
+  SPATIAL_DOMAIN:
+  - MPI
+  - REENTRANT_X
+  - REENTRANT_Y
+dependencies:
+  MEKE:
+  - SST
+failure_patterns:
+- id: dt_001
+  stage: s2_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: dt_002
+  stage: s3_initial_conditions
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: high
+- id: dt_003
+  stage: s3_initial_conditions
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: medium
+- id: dt_005
+  stage: s1_topography
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: dt_007
+  stage: s2_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: medium
+- id: dt_008
+  stage: s2_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: dt_009
+  stage: s2_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: high
+- id: dt_010
+  stage: s3_initial_conditions
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: medium
+- id: dt_011
+  stage: s2_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: high
+- id: dt_014
+  stage: s5_parameters
+  failure_domain: configuration
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: dt_015
+  stage: s5_parameters
+  failure_domain: configuration
+  root_cause: NUMERICAL
+  regex: null
+  severity: high
+- id: dt_016
+  stage: s1_topography
+  failure_domain: configuration
+  root_cause: SPATIAL
+  regex: null
+  severity: medium
+- id: dt_017
+  stage: s5_parameters
+  failure_domain: silent_error
+  root_cause: INITIALIZATION
+  regex: null
+  severity: high
+- id: dt_018
+  stage: s7_output
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: null
+  severity: medium
+- id: dt_019
+  stage: s2_forcing
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: null
+  severity: high
+- id: dt_020
+  stage: s3_initial_conditions
+  failure_domain: silent_error
+  root_cause: INITIALIZATION
+  regex: null
+  severity: medium
+calibration:
+  params:
+  - KH
+  - KD
+  - CDRAG
+  targets:
+  - SSH
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

@@ -1,0 +1,163 @@
+schema: kimem-profile-0.1
+model: emukit
+ki_dir: <server-root>
+stages:
+- s1_domain_definition
+- s2_initial_design
+- s3_surrogate_model
+operators:
+- path: tools/build_parameter_space.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_simple_gp.py
+  stage: null
+  function: output_processing
+- path: tools/get_test_function.py
+  stage: null
+  function: parameter_estimation
+- path: tools/initial_design.py
+  stage: null
+  function: parameter_estimation
+- path: tools/multi_fidelity_dataset.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_results.py
+  stage: null
+  function: output_processing
+- path: tools/run_bayesian_optimization.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_bayesian_quadrature.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_experimental_design.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_sensitivity_analysis.py
+  stage: null
+  function: parameter_estimation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: y-shape-wrong
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: parameter-bounds-inverted
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: total-variance-zero
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gpy-missing-for-bq
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: cholesky-not-positive-definite
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: acquisition-opt-slow
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: sobol-indices-negative
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: sobol-indices-above-one
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: multi-fidelity-column-order
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: categorical-not-encoded
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: numpy2-syntax-warnings
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: float-into-integer
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: bo-best-not-decreasing
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: forrester-y-shape
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: branin-wrong-bounds
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gpy-acquisition-needs-gpy
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: validator-rejects-1-fidelity
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: parser-state-shapes
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

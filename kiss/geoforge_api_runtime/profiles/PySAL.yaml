@@ -1,0 +1,209 @@
+schema: kimem-profile-0.1
+model: hydrocraft-pysal-spatial
+ki_dir: <server-root>
+stages:
+- s1_spatial_weights
+- s2_esda_global
+- s3_esda_local
+- s4_spreg
+- s5_mgwr
+- s6_regionalization
+operators:
+- path: tools/build_spatial_weights.py
+  stage: null
+  function: spatial_processing
+- path: tools/parse_results.py
+  stage: null
+  function: output_processing
+- path: tools/run_esda_global.py
+  stage: null
+  function: output_processing
+- path: tools/run_esda_local.py
+  stage: null
+  function: output_processing
+- path: tools/run_mapclassify.py
+  stage: null
+  function: output_processing
+- path: tools/run_mgwr.py
+  stage: null
+  function: spatial_processing
+- path: tools/run_spopt.py
+  stage: null
+  function: output_processing
+- path: tools/run_spreg.py
+  stage: null
+  function: spatial_processing
+tracked_vars:
+- name: polygon_layer
+  aliases: []
+  label: polygon_layer
+  unit: null
+  role: input
+  group: geospatial
+  decision_category: PARAMETER_SELECTION
+- name: point_layer
+  aliases: []
+  label: point_layer
+  unit: null
+  role: input
+  group: geospatial
+  decision_category: PARAMETER_SELECTION
+- name: columbus.shp
+  aliases: []
+  label: columbus.shp
+  unit: null
+  role: input
+  group: bundled_examples
+  decision_category: PARAMETER_SELECTION
+- name: NAT.shp
+  aliases: []
+  label: NAT.shp
+  unit: null
+  role: input
+  group: bundled_examples
+  decision_category: PARAMETER_SELECTION
+- name: baltim.shp
+  aliases: []
+  label: baltim.shp
+  unit: null
+  role: input
+  group: bundled_examples
+  decision_category: PARAMETER_SELECTION
+decision_handles:
+  PARAMETER_SELECTION:
+  - NAT.shp
+  - baltim.shp
+  - columbus.shp
+  - point_layer
+  - polygon_layer
+dependencies: {}
+failure_patterns:
+- id: T01
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T02
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T03
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T04
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T05
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T06
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T07
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T08
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T09
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: T10
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T11
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T12
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T13
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: T14
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T15
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T16
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T17
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T18
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T19
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'inputs: from the manifest (no dag.yaml inputs)'
+- 'outputs: from the manifest (no dag.yaml outputs; no units)'
+- 'dependencies: no influence edges; stage order only'

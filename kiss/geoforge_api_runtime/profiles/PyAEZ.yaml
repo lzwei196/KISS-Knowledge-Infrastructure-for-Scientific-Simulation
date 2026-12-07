@@ -1,0 +1,424 @@
+schema: kimem-profile-0.1
+model: PyAEZ
+ki_dir: <server-root>
+stages:
+- s0_data_preparation
+- s1_climate_regime
+- s2_crop_simulation
+- s3_climatic_constraints
+- s4_soil_constraints
+- s5_terrain_economic
+operators:
+- path: tools/convert_forcing.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_soil.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_pyaez.py
+  stage: null
+  function: spatial_processing
+tracked_vars:
+- name: minimum air temperature
+  aliases: []
+  label: minimum air temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Celsius required; Kelvin causes vapor-pressure overflow. Internally drives thermal regime, LGP and ETo.
+  source_kind: forcing
+- name: maximum air temperature
+  aliases: []
+  label: maximum air temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Celsius required.
+  source_kind: forcing
+- name: precipitation
+  aliases: []
+  label: precipitation
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Daily rate, not monthly total and not m/day; drives the LGP soil water balance.
+  source_kind: forcing
+- name: shortwave downward radiation
+  aliases: []
+  label: shortwave downward radiation
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Internally converted to cal/cm^2/day for the GAEZ biomass routine; drives potential biomass.
+  source_kind: forcing
+- name: wind speed
+  aliases: []
+  label: wind speed
+  unit: m/s at 2 m reference height
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Penman-Monteith assumes 2 m reference height; 10 m wind inflates ETo ~20%.
+  source_kind: forcing
+- name: relative humidity
+  aliases: []
+  label: relative humidity
+  unit: 0-1 fraction
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Fraction (0-1), not percent; used directly in Penman-Monteith saturation deficit.
+  source_kind: forcing
+- name: DEM
+  aliases: []
+  label: elevation
+  unit: meters
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Affects atmospheric pressure and ETo.
+  source_kind: dataset_lookup
+- name: slope
+  aliases: []
+  label: slope
+  unit: percent (%)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Percent, not degrees/radians; feeds Fournier-index terrain constraint (fc5).
+  source_kind: dataset_lookup
+- name: SMU
+  aliases: []
+  label: soil mapping unit
+  unit: integer HWSD SMU codes
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Keys the SQ1-SQ7 soil-quality lookup for fc4.
+  source_kind: dataset_lookup
+- name: Sa
+  aliases: []
+  label: Sa
+  unit: mm/m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: With rooting depth D sets the LGP water-storage buffer; default strongly affects fc2.
+  source_kind: default
+- name: D
+  aliases: []
+  label: D
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Sa x D = available water buffer in the LGP soil water balance.
+  source_kind: default
+- name: pc
+  aliases: []
+  label: pc
+  unit: 0-1 fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: LAI
+  aliases:
+  - HI
+  label: crop biophysical parameters
+  unit: mixed (LAI unitless, HI 0-1, kc unitless, est_yield kg/ha, cycle days)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Drive the GAEZ biomass/yield response and crop-water demand; est_yield is kg/ha (model-internal).
+  source_kind: calibrated
+- name: fc3
+  aliases: []
+  label: fc3
+  unit: 0-1 reduction factors
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: SQ1-SQ7
+  aliases: []
+  label: SQ1-SQ7
+  unit: 0-100 ratings / 0-1 reductions
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: terrain reduction factors
+  aliases: []
+  label: terrain reduction factors
+  unit: 0-1 reduction factors
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: economic cost / price / yield reference points
+  aliases: []
+  label: economic cost / price / yield reference points
+  unit: currency/ha, currency/ton, ton/ha
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Module VI expects yield in ton/ha (kg/ha must be divided by 1000 by the caller).
+  source_kind: user_provided
+- name: study-area mask
+  aliases: []
+  label: study-area mask
+  unit: binary 0/1
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Shape must match climate array (H, W); selects which pixels are computed.
+  source_kind: user_provided
+- name: lat_min, lat_max
+  aliases: []
+  label: lat_min, lat_max
+  unit: decimal degrees
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Controls solar declination and day length for ETo and biomass.
+  source_kind: user_provided
+- name: water-supply mode
+  aliases: []
+  label: water-supply mode
+  unit: categorical (rainfed | irrigated)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Irrigated path removes the moisture limitation; irrigated yield >= rainfed yield.
+  source_kind: user_provided
+- name: climate temporal mode
+  aliases: []
+  label: climate temporal mode
+  unit: categorical (monthly=12 | daily=365)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Monthly mode triggers internal cubic-spline interpolation that can overshoot negative.
+  source_kind: user_provided
+- name: lgp
+  aliases: []
+  label: lgp
+  unit: days
+  role: output
+  file: GeoTIFF raster (Module I)
+  metric: csi
+  rank: 5
+- name: thermal_zone
+  aliases: []
+  label: thermal_zone
+  unit: class 1-12
+  role: output
+  file: GeoTIFF raster (Module I)
+  metric: csi
+  rank: 6
+- name: pet_daily
+  aliases: []
+  label: pet_daily
+  unit: mm/day
+  role: output
+  file: GeoTIFF raster (Module I)
+  metric: csi
+  rank: 4
+- name: yield_rain
+  aliases: []
+  label: yield_rain
+  unit: kg/ha
+  role: output
+  file: GeoTIFF raster (Module II)
+  metric: pbias
+  rank: 1
+- name: yield_irr
+  aliases: []
+  label: yield_irr
+  unit: kg/ha
+  role: output
+  file: GeoTIFF raster (Module II)
+  metric: pbias
+  rank: 2
+- name: terrain_yield
+  aliases: []
+  label: terrain_yield
+  unit: kg/ha
+  role: output
+  file: GeoTIFF raster (Module V)
+  metric: pbias
+  rank: 3
+- name: suitability_class
+  aliases: []
+  label: suitability_class
+  unit: class
+  role: output
+  file: GeoTIFF raster (Modules III-V)
+  metric: csi
+  rank: 7
+- name: net_revenue
+  aliases: []
+  label: net_revenue
+  unit: currency/ha
+  role: output
+  file: GeoTIFF raster (Module VI)
+  metric: csi
+  rank: 8
+decision_handles:
+  FORCING_SOURCE:
+  - maximum air temperature
+  - minimum air temperature
+  - precipitation
+  - relative humidity
+  - shortwave downward radiation
+  - wind speed
+  UNIT_SYSTEM:
+  - shortwave downward radiation
+  PARAMETER_SELECTION:
+  - D
+  - DEM
+  - HI
+  - LAI
+  - SMU
+  - SQ1-SQ7
+  - Sa
+  - economic cost / price / yield reference points
+  - fc3
+  - pc
+  - slope
+  - terrain reduction factors
+  BOUNDARY_CONDITIONS:
+  - climate temporal mode
+  - lat_min, lat_max
+  - study-area mask
+  - water-supply mode
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s0_data_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: dt_002
+  stage: s0_data_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: dt_003
+  stage: s0_data_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: dt_004
+  stage: s0_data_preparation
+  failure_domain: data_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: critical
+- id: dt_005
+  stage: s1_climate_regime
+  failure_domain: parameter
+  root_cause: SPATIAL
+  regex: null
+  severity: high
+- id: dt_006
+  stage: s0_data_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: medium
+- id: dt_007
+  stage: s1_climate_regime
+  failure_domain: interpolation
+  root_cause: OTHER
+  regex: null
+  severity: medium
+- id: dt_008
+  stage: s2_crop_simulation
+  failure_domain: parameter
+  root_cause: OTHER
+  regex: null
+  severity: medium
+- id: dt_009
+  stage: s2_crop_simulation
+  failure_domain: performance
+  root_cause: BUILD
+  regex: null
+  severity: medium
+- id: dt_010
+  stage: s1_climate_regime
+  failure_domain: data_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: high
+- id: dt_011
+  stage: s2_crop_simulation
+  failure_domain: file_io
+  root_cause: UNIT
+  regex: null
+  severity: high
+- id: dt_012
+  stage: s0_data_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: medium
+- id: dt_013
+  stage: s4_soil_constraints
+  failure_domain: data_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: critical
+- id: dt_014
+  stage: s5_terrain_economic
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: medium
+- id: dt_015
+  stage: s5_terrain_economic
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: low
+- id: dt_016
+  stage: s2_crop_simulation
+  failure_domain: parameter
+  root_cause: OTHER
+  regex: null
+  severity: high
+- id: dt_017
+  stage: s1_climate_regime
+  failure_domain: parameter
+  root_cause: PARAMETER
+  regex: null
+  severity: medium
+calibration:
+  params:
+  - LAI
+  targets:
+  - yield_rain
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

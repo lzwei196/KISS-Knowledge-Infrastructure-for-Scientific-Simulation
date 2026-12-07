@@ -1,0 +1,185 @@
+schema: kimem-profile-0.1
+model: swmmio
+ki_dir: <server-root>
+stages:
+- s1_read_inp
+- s2_read_rpt
+- s3_edit_and_build
+- s4_run_swmm
+- s5_network_analysis
+- s6_geospatial_visualization
+- s7_version_control_qa
+operators:
+- path: tools/_swmmio_env.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_variations.py
+  stage: null
+  function: spatial_processing
+- path: tools/composite_elements.py
+  stage: null
+  function: spatial_processing
+- path: tools/edit_inp.py
+  stage: null
+  function: output_processing
+- path: tools/geospatial.py
+  stage: null
+  function: spatial_processing
+- path: tools/network_trace.py
+  stage: null
+  function: output_processing
+- path: tools/read_inp.py
+  stage: null
+  function: spatial_processing
+- path: tools/read_rpt.py
+  stage: null
+  function: output_processing
+- path: tools/run_swmm.py
+  stage: null
+  function: config_generation
+- path: tools/summarize_model.py
+  stage: null
+  function: unit_conversion
+- path: tools/version_control.py
+  stage: null
+  function: config_generation
+- path: tools/visualize.py
+  stage: null
+  function: output_processing
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: install
+  failure_domain: environment
+  root_cause: OTHER
+  regex: TypeError
+  severity: silent
+- id: dt_002
+  stage: install
+  failure_domain: environment
+  root_cause: OTHER
+  regex: ModuleNotFoundError.*swmmio
+  severity: fatal
+- id: dt_003
+  stage: s6_run_swmm
+  failure_domain: environment
+  root_cause: PARAMETER
+  regex: pyswmm
+  severity: fatal
+- id: dt_004
+  stage: s2_read_rpt
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_005
+  stage: s2_read_rpt
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_006
+  stage: s1_read_inp
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_007
+  stage: s1_read_inp
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_008
+  stage: s1_read_inp
+  failure_domain: schema
+  root_cause: UNIT
+  regex: KeyError
+  severity: fatal
+- id: dt_009
+  stage: s11_summarize
+  failure_domain: model_structure
+  root_cause: OTHER
+  regex: has no attribute 'InletNode'
+  severity: degraded
+- id: dt_010
+  stage: s9_visualize
+  failure_domain: model_structure
+  root_cause: BUILD
+  regex: has no attribute 'Type'
+  severity: fatal
+- id: dt_011
+  stage: s10_version_control
+  failure_domain: model_structure
+  root_cause: BUILD
+  regex: has no attribute 'inp'
+  severity: fatal
+- id: dt_012
+  stage: s1_read_inp
+  failure_domain: model_structure
+  root_cause: OTHER
+  regex: AttributeError
+  severity: fatal
+- id: dt_013
+  stage: s6_run_swmm
+  failure_domain: input_data
+  root_cause: IO_FORMAT
+  regex: ERROR 200
+  severity: fatal
+- id: dt_014
+  stage: s6_run_swmm
+  failure_domain: numerical
+  root_cause: NUMERICAL
+  regex: ''
+  severity: fatal
+- id: dt_015
+  stage: s8_geospatial
+  failure_domain: crs
+  root_cause: SPATIAL
+  regex: CRS of model object not set
+  severity: fatal
+- id: dt_016
+  stage: s9_visualize
+  failure_domain: environment
+  root_cause: BUILD
+  regex: No module named 'matplotlib'
+  severity: degraded
+- id: dt_017
+  stage: s3_composite
+  failure_domain: model_structure
+  root_cause: BUILD
+  regex: ''
+  severity: degraded
+- id: dt_018
+  stage: s4_edit_inp
+  failure_domain: usage
+  root_cause: OTHER
+  regex: KeyError
+  severity: fatal
+- id: dt_019
+  stage: s4_edit_inp
+  failure_domain: usage
+  root_cause: OTHER
+  regex: refusing to overwrite
+  severity: fatal
+- id: dt_020
+  stage: s1_read_inp
+  failure_domain: schema
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

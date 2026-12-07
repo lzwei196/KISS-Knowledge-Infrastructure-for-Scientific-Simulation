@@ -1,0 +1,463 @@
+schema: kimem-profile-0.1
+model: OpenFAST
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_turbine_model
+- s2_wind_inflow
+- s3_controller
+- s4_offshore
+- s6_execution
+- s7_output_analysis
+- s8_linearization
+operators:
+- path: tools/compare_outputs.py
+  stage: null
+  function: output_processing
+- path: tools/compute_loads.py
+  stage: null
+  function: output_processing
+- path: tools/configure_elastodyn.py
+  stage: null
+  function: config_generation
+- path: tools/configure_offshore.py
+  stage: null
+  function: config_generation
+- path: tools/configure_servodyn.py
+  stage: null
+  function: config_generation
+- path: tools/configure_simulation.py
+  stage: null
+  function: config_generation
+- path: tools/generate_turbsim_wind.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_linearization.py
+  stage: null
+  function: output_processing
+- path: tools/parse_outputs.py
+  stage: null
+  function: output_processing
+- path: tools/prepare_turbine_model.py
+  stage: null
+  function: config_generation
+- path: tools/prepare_wind_inflow.py
+  stage: null
+  function: config_generation
+- path: tools/run_openfast.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: wind inflow velocity field
+  aliases: []
+  label: wind inflow velocity field
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Primary aerodynamic driver; IEC loads use a TurbSim .bts box (WindType=3). For MHK turbines the inflow fluid
+    is water.
+  source_kind: forcing
+- name: wave kinematics / sea state
+  aliases: []
+  label: wave kinematics / sea state
+  unit: m, s, deg
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Offshore only (CompSeaSt=1); WaveSeed(1)/WaveSeed(2) fix the random-phase realization for reproducibility.
+  source_kind: forcing
+- name: sub-surface current velocity
+  aliases: []
+  label: sub-surface current velocity
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional offshore current; secondary driver of mooring/global loads.
+  source_kind: forcing
+- name: turbine structural and inertial properties
+  aliases: []
+  label: turbine structural and inertial properties
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Shipped reference turbines (NREL 5-MW, IEA-15-240 RWT) are copied as templates, not generated from scratch.
+  source_kind: dataset_lookup
+- name: geometrically-exact beam blade properties
+  aliases: []
+  label: geometrically-exact beam blade properties
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Read only when CompElast=2.
+  source_kind: dataset_lookup
+- name: airfoil polars and blade aerodynamic shape
+  aliases: []
+  label: airfoil polars and blade aerodynamic shape
+  unit: Cl/Cd/Cm (-), m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: member geometry and hydrodynamic coefficients
+  aliases: []
+  label: member geometry and hydrodynamic coefficients
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Offshore (CompHydro=1).
+  source_kind: dataset_lookup
+- name: fixed-bottom substructure finite-element mesh
+  aliases: []
+  label: fixed-bottom substructure finite-element mesh
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Fixed-bottom offshore (CompSub=1); ExtPtfm MCKF superelement at CompSub=2.
+  source_kind: dataset_lookup
+- name: mooring line properties and connections
+  aliases: []
+  label: mooring line properties and connections
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Floating (CompMooring>=1); MAP++/FEAMooring/OrcaFlex are alternative engines.
+  source_kind: dataset_lookup
+- name: physical environment constants
+  aliases: []
+  label: physical environment constants
+  unit: Gravity m/s², AirDens kg/m³, WtrDens kg/m³, KinVisc m²/s, WtrDpth m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Unit-critical: WtrDens=1025 sea / 1000 fresh; AirDens=1.225 air, ~1025 for MHK (water). Wrong density silently
+    scales loads by ~1000x (hydro) or ~1.6x (aero).'
+  source_kind: default
+- name: initial rotor speed
+  aliases: []
+  label: initial rotor speed
+  unit: rpm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial blade pitch
+  aliases: []
+  label: initial blade pitch
+  unit: deg
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial nacelle yaw
+  aliases: []
+  label: initial nacelle yaw
+  unit: deg
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial platform DOF offsets
+  aliases: []
+  label: initial platform DOF offsets
+  unit: m, deg
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Floating cases.
+  source_kind: user_provided
+- name: physics module activation switches
+  aliases: []
+  label: physics module activation switches
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Select which modules participate, defining the scenario (onshore / fixed-bottom / floating / MHK).
+  source_kind: user_provided
+- name: blade structural-model selector
+  aliases: []
+  label: blade structural-model selector
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: aerodynamic-model selector
+  aliases: []
+  label: aerodynamic-model selector
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: wind inflow type selector
+  aliases: []
+  label: wind inflow type selector
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Must match the referenced FileName_* slot extension.
+  source_kind: user_provided
+- name: controller mode
+  aliases: []
+  label: controller mode
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: time-integration and output control
+  aliases: []
+  label: time-integration and output control
+  unit: s, -
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: DT must satisfy solver stability (BeamDyn/DBEMT need DT <= ~0.005 s); OutFileFmt must be in {1..5} or no
+    output is written.
+  source_kind: user_provided
+- name: linearization request
+  aliases: []
+  label: linearization request
+  unit: -, s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Requires LinTimes <= TMax; UA aerodynamic models disabled during linearization.
+  source_kind: user_provided
+- name: marine-hydrokinetic flag
+  aliases: []
+  label: marine-hydrokinetic flag
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Switches the working fluid to water; AirDens/KinVisc must be set to water values.
+  source_kind: user_provided
+- name: GenPwr
+  aliases: []
+  label: GenPwr
+  unit: kW
+  role: output
+  file: <RootName>.outb / .out
+  metric: nse
+  rank: 1
+- name: RotSpeed
+  aliases: []
+  label: RotSpeed
+  unit: rpm
+  role: output
+  file: <RootName>.outb / .out
+  metric: nse
+  rank: 2
+- name: BldPitch1
+  aliases: []
+  label: BldPitch1
+  unit: deg
+  role: output
+  file: <RootName>.outb / .out
+  metric: nse
+  rank: 3
+- name: RootMyc1
+  aliases: []
+  label: RootMyc1
+  unit: kN·m
+  role: output
+  file: <RootName>.outb / .out
+  metric: nse
+  rank: 4
+- name: TwrBsMyt
+  aliases: []
+  label: TwrBsMyt
+  unit: kN·m
+  role: output
+  file: <RootName>.outb / .out
+  metric: nse
+  rank: 5
+- name: PtfmPitch
+  aliases: []
+  label: PtfmPitch
+  unit: deg
+  role: output
+  file: <RootName>.outb / .out
+  metric: nse
+  rank: 6
+- name: Wave1Elev
+  aliases: []
+  label: Wave1Elev
+  unit: m
+  role: output
+  file: <RootName>.outb / .out
+  metric: nse
+  rank: 7
+decision_handles:
+  FORCING_SOURCE:
+  - sub-surface current velocity
+  - wave kinematics / sea state
+  - wind inflow velocity field
+  PARAMETER_SELECTION:
+  - airfoil polars and blade aerodynamic shape
+  - fixed-bottom substructure finite-element mesh
+  - geometrically-exact beam blade properties
+  - member geometry and hydrodynamic coefficients
+  - mooring line properties and connections
+  - physical environment constants
+  - turbine structural and inertial properties
+  UNIT_SYSTEM:
+  - physical environment constants
+  - time-integration and output control
+  BOUNDARY_CONDITIONS:
+  - aerodynamic-model selector
+  - blade structural-model selector
+  - controller mode
+  - initial blade pitch
+  - initial nacelle yaw
+  - initial platform DOF offsets
+  - initial rotor speed
+  - linearization request
+  - marine-hydrokinetic flag
+  - time-integration and output control
+  - wind inflow type selector
+  PHYSICS_OPTIONS:
+  - physics module activation switches
+dependencies: {}
+failure_patterns:
+- id: openfast_001
+  stage: null
+  failure_domain: build_error
+  root_cause: BUILD
+  regex: null
+  severity: critical
+- id: openfast_002
+  stage: null
+  failure_domain: path_error
+  root_cause: BUILD
+  regex: null
+  severity: critical
+- id: openfast_003
+  stage: null
+  failure_domain: build_error
+  root_cause: BUILD
+  regex: null
+  severity: critical
+- id: openfast_004
+  stage: null
+  failure_domain: format_error
+  root_cause: INITIALIZATION
+  regex: null
+  severity: critical
+- id: openfast_005
+  stage: null
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: openfast_006
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: openfast_007
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: openfast_008
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: critical
+- id: openfast_009
+  stage: null
+  failure_domain: runtime_error
+  root_cause: RUNTIME
+  regex: null
+  severity: critical
+- id: openfast_010
+  stage: null
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: major
+- id: openfast_011
+  stage: null
+  failure_domain: data_error
+  root_cause: OTHER
+  regex: null
+  severity: critical
+- id: openfast_012
+  stage: null
+  failure_domain: runtime_error
+  root_cause: NUMERICAL
+  regex: null
+  severity: critical
+- id: openfast_013
+  stage: null
+  failure_domain: format_error
+  root_cause: OTHER
+  regex: null
+  severity: critical
+- id: openfast_014
+  stage: null
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: openfast_015
+  stage: null
+  failure_domain: format_error
+  root_cause: OTHER
+  regex: null
+  severity: critical
+- id: openfast_016
+  stage: null
+  failure_domain: coupling_error
+  root_cause: COUPLING
+  regex: null
+  severity: major
+- id: openfast_017
+  stage: null
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: openfast_018
+  stage: null
+  failure_domain: runtime_error
+  root_cause: OTHER
+  regex: null
+  severity: critical
+- id: openfast_019
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: major
+- id: openfast_020
+  stage: null
+  failure_domain: format_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: critical
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'

@@ -1,0 +1,73 @@
+schema: kimem-profile-0.1
+model: ESDA
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/bivariate_multivariate.py
+  stage: null
+  function: unit_conversion
+- path: tools/build_weights.py
+  stage: null
+  function: spatial_processing
+- path: tools/global_autocorrelation.py
+  stage: null
+  function: unit_conversion
+- path: tools/join_counts.py
+  stage: null
+  function: unit_conversion
+- path: tools/local_autocorrelation.py
+  stage: null
+  function: unit_conversion
+- path: tools/losh_gamma.py
+  stage: null
+  function: parameter_estimation
+- path: tools/prepare_inputs.py
+  stage: null
+  function: forcing_prep
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: esda_variable_contains_nan
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: esda_spatial_weights_have_islands
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: esda_distance_weights_in_geographic_crs
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: esda_weight_and_data_order_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: esda_non_reproducible_permutation_pvalue
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: false
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

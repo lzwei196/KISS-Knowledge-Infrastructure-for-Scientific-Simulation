@@ -1,0 +1,658 @@
+schema: kimem-profile-0.1
+model: AquaCrop
+ki_dir: <server-root>
+stages:
+- s1_crop_selection
+- s2_soil_profile
+- s3_weather_prep
+- s4_initial_conditions
+- s5_irrigation
+- s6_field_management
+- s7_model_assembly
+- s8_execution
+- s9_output_analysis
+- s10_water_productivity
+operators:
+- path: tools/s10_water_productivity/compare_irrigation_scenarios.py
+  stage: s10_water_productivity
+  function: output_processing
+- path: tools/s10_water_productivity/compute_water_productivity.py
+  stage: s10_water_productivity
+  function: validation
+- path: tools/s1_crop_selection/select_crop.py
+  stage: s1_crop_selection
+  function: parameter_estimation
+- path: tools/s1_crop_selection/validate_crop_params.py
+  stage: s1_crop_selection
+  function: forcing_prep
+- path: tools/s2_soil_profile/create_soil_profile.py
+  stage: s2_soil_profile
+  function: config_generation
+- path: tools/s2_soil_profile/validate_soil_hydraulics.py
+  stage: s2_soil_profile
+  function: parameter_estimation
+- path: tools/s3_weather_prep/compute_eto_penman_monteith.py
+  stage: s3_weather_prep
+  function: forcing_prep
+- path: tools/s3_weather_prep/prepare_weather_df.py
+  stage: s3_weather_prep
+  function: forcing_prep
+- path: tools/s3_weather_prep/validate_weather_df.py
+  stage: s3_weather_prep
+  function: forcing_prep
+- path: tools/s4_initial_conditions/create_initial_water_content.py
+  stage: s4_initial_conditions
+  function: config_generation
+- path: tools/s5_irrigation/create_irrigation_management.py
+  stage: s5_irrigation
+  function: parameter_estimation
+- path: tools/s5_irrigation/optimize_deficit_irrigation.py
+  stage: s5_irrigation
+  function: config_generation
+- path: tools/s6_field_management/apply_cama_flood.py
+  stage: s6_field_management
+  function: output_processing
+- path: tools/s6_field_management/create_field_management.py
+  stage: s6_field_management
+  function: unit_conversion
+- path: tools/s7_model_assembly/assemble_model.py
+  stage: s7_model_assembly
+  function: config_generation
+- path: tools/s7_model_assembly/validate_model_config.py
+  stage: s7_model_assembly
+  function: config_generation
+- path: tools/s8_execution/run_aquacrop.py
+  stage: s8_execution
+  function: config_generation
+- path: tools/s9_output_analysis/compare_sim_obs.py
+  stage: s9_output_analysis
+  function: validation
+- path: tools/s9_output_analysis/extract_results.py
+  stage: s9_output_analysis
+  function: output_processing
+- path: tools/s9_output_analysis/validate_national_yield_series.py
+  stage: s9_output_analysis
+  function: validation
+tracked_vars:
+- name: MinTemp
+  aliases: []
+  label: MinTemp
+  unit: deg C
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: MaxTemp
+  aliases: []
+  label: MaxTemp
+  unit: deg C
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Engine requires MaxTemp >= MinTemp on every day.
+  source_kind: forcing
+- name: Daily precipitation
+  aliases: []
+  label: Daily precipitation
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: ET0
+  aliases: []
+  label: Reference evapotranspiration
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: AquaCrop does NOT compute ET internally; ET0 must be pre-computed (FAO-56 Penman-Monteith preferred, Hargreaves-Samani
+    if only T available). Values must be > 0.
+  source_kind: forcing
+- name: Atmospheric CO2 concentration
+  aliases: []
+  label: Atmospheric CO2 concentration
+  unit: ppm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: GDD
+  aliases: []
+  label: Tbase
+  unit: deg C
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: GDD
+  aliases: []
+  label: Tupp
+  unit: deg C
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: normalized water productivity
+  aliases: []
+  label: normalized water productivity
+  unit: g/m^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: HI0
+  aliases: []
+  label: reference harvest index
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: maximum canopy cover
+  aliases: []
+  label: maximum canopy cover
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: CGC
+  aliases: []
+  label: canopy growth coefficient
+  unit: 1/day or 1/GDD
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: CDC
+  aliases: []
+  label: canopy decline coefficient
+  unit: 1/day or 1/GDD
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: basal crop transpiration coefficient at full canopy
+  aliases: []
+  label: basal crop transpiration coefficient at full canopy
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: p_up1..p_up4 for canopy expansion, stomatal closure, senescence, harvest index
+  aliases: []
+  label: p_up1..p_up4 for canopy expansion, stomatal closure, senescence, harvest index
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: maximum and minimum effective rooting depth
+  aliases: []
+  label: maximum and minimum effective rooting depth
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: PlantPop
+  aliases: []
+  label: PlantPop
+  unit: plants/ha
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: heat / cold
+  aliases: []
+  label: heat / cold
+  unit: deg C
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: thWP
+  aliases: []
+  label: thWP
+  unit: m^3/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: thFC
+  aliases: []
+  label: thFC
+  unit: m^3/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: thS
+  aliases: []
+  label: thS
+  unit: m^3/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: Ksat
+  aliases: []
+  label: Ksat
+  unit: mm/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: SCS
+  aliases: []
+  label: CN
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: REW
+  aliases: []
+  label: Readily Evaporable Water
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: Initial soil water content per layer
+  aliases: []
+  label: Initial soil water content per layer
+  unit: m^3/m^3 or % TAW or proportion of FC/WP/SAT
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: If specified-layer count != soil.nLayer, all layers silently default to FC.
+  source_kind: user_provided
+- name: CCo
+  aliases: []
+  label: CCo
+  unit: fraction
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: calibrated
+- name: Zn
+  aliases: []
+  label: Zn
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: calibrated
+- name: Simulation start / end dates
+  aliases: []
+  label: Simulation start / end dates
+  unit: date
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: Off-season flag
+  aliases: []
+  label: Off-season flag
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Planting date
+  aliases: []
+  label: Planting date
+  unit: MM/DD
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: Irrigation method
+  aliases: []
+  label: Irrigation method
+  unit: enum {Rainfed, SMT, Interval, Schedule, Net, Constant}
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: Irrigation system efficiency / wetted surface fraction
+  aliases: []
+  label: Irrigation system efficiency / wetted surface fraction
+  unit: '% / %'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: mulches, bunds, curve-number adjustment, runoff inhibition
+  aliases: []
+  label: mulches, bunds, curve-number adjustment, runoff inhibition
+  unit: mixed
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: optional
+  aliases: []
+  label: optional
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: DryYield
+  aliases: []
+  label: DryYield
+  unit: t/ha
+  role: output
+  file: final_stats DataFrame (column 'Dry yield')
+  metric: pbias
+  rank: 1
+- name: FreshYield
+  aliases: []
+  label: FreshYield
+  unit: t/ha
+  role: output
+  file: final_stats DataFrame (column 'Fresh yield')
+  metric: pbias
+  rank: 2
+- name: biomass
+  aliases: []
+  label: biomass
+  unit: t/ha
+  role: output
+  file: crop_growth DataFrame (daily; final value also in final_stats)
+  metric: pbias
+  rank: 3
+- name: canopy_cover
+  aliases: []
+  label: canopy_cover
+  unit: fraction
+  role: output
+  file: crop_growth DataFrame (column 'canopy_cover')
+  metric: nse
+  rank: 5
+- name: Tr
+  aliases: []
+  label: Tr
+  unit: mm/day
+  role: output
+  file: water_flux DataFrame (column 'Tr')
+  metric: nse
+  rank: 6
+- name: Es
+  aliases: []
+  label: Es
+  unit: mm/day
+  role: output
+  file: water_flux DataFrame (column 'Es')
+  metric: nse
+  rank: 7
+- name: ET_actual
+  aliases: []
+  label: ET_actual
+  unit: mm/day
+  role: output
+  file: water_flux DataFrame (Es + Tr columns)
+  metric: nse
+  rank: 4
+- name: Wr
+  aliases: []
+  label: Wr
+  unit: mm
+  role: output
+  file: water_flux DataFrame (column 'Wr')
+  metric: nse
+  rank: 8
+- name: th_per_compartment
+  aliases: []
+  label: th_per_compartment
+  unit: m^3/m^3
+  role: output
+  file: water_storage DataFrame (columns th1..thN)
+  metric: nse
+  rank: 9
+- name: Runoff
+  aliases: []
+  label: Runoff
+  unit: mm/day
+  role: output
+  file: water_flux DataFrame (column 'Runoff')
+  metric: csi
+  rank: 10
+- name: DeepPerc
+  aliases: []
+  label: DeepPerc
+  unit: mm/day
+  role: output
+  file: water_flux DataFrame (column 'DeepPerc')
+  metric: pbias
+  rank: 11
+- name: z_root
+  aliases: []
+  label: z_root
+  unit: m
+  role: output
+  file: crop_growth DataFrame (column 'z_root')
+  metric: pbias
+  rank: 12
+- name: harvest_index
+  aliases: []
+  label: harvest_index
+  unit: fraction
+  role: output
+  file: crop_growth DataFrame (column 'harvest_index')
+  metric: pbias
+  rank: 13
+- name: harvest_index_adj
+  aliases: []
+  label: harvest_index_adj
+  unit: fraction
+  role: output
+  file: crop_growth DataFrame (column 'harvest_index_adj')
+  metric: pbias
+  rank: 14
+- name: gdd_cum
+  aliases: []
+  label: gdd_cum
+  unit: deg C-day
+  role: output
+  file: crop_growth DataFrame (column 'gdd_cum')
+  metric: pbias
+  rank: 15
+decision_handles:
+  FORCING_SOURCE:
+  - Atmospheric CO2 concentration
+  - Daily precipitation
+  - ET0
+  - MaxTemp
+  - MinTemp
+  PARAMETER_SELECTION:
+  - CDC
+  - CGC
+  - GDD
+  - HI0
+  - Ksat
+  - PlantPop
+  - REW
+  - SCS
+  - basal crop transpiration coefficient at full canopy
+  - heat / cold
+  - maximum and minimum effective rooting depth
+  - maximum canopy cover
+  - normalized water productivity
+  - p_up1..p_up4 for canopy expansion, stomatal closure, senescence, harvest index
+  - thFC
+  - thS
+  - thWP
+  BOUNDARY_CONDITIONS:
+  - CCo
+  - Initial soil water content per layer
+  - Irrigation system efficiency / wetted surface fraction
+  - Off-season flag
+  - Zn
+  TEMPORAL_CONFIG:
+  - Planting date
+  - Simulation start / end dates
+  PHYSICS_OPTIONS:
+  - Irrigation method
+  - mulches, bunds, curve-number adjustment, runoff inhibition
+  - optional
+dependencies:
+  CGC: []
+  HI0: []
+  GDD: []
+  CDC: []
+failure_patterns:
+- id: dt_001
+  stage: s3_weather_prep
+  failure_domain: column_mismatch
+  root_cause: IO_FORMAT
+  regex: Check if all the following columns exist.*ReferenceET
+  severity: fatal
+- id: dt_002
+  stage: s1_crop_selection
+  failure_domain: silent_error
+  root_cause: PARAMETER
+  regex: ''
+  severity: silent
+- id: dt_003
+  stage: s2_soil_profile
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: wrong soil type|assert 1 == 2|AssertionError
+  severity: fatal
+- id: dt_004
+  stage: s4_initial_conditions
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_005
+  stage: s1_crop_selection
+  failure_domain: silent_error
+  root_cause: PARAMETER
+  regex: ''
+  severity: silent
+- id: dt_006
+  stage: s9_output_analysis
+  failure_domain: environment
+  root_cause: BUILD
+  regex: KeyError.*|column not found
+  severity: fatal
+- id: dt_007
+  stage: s3_weather_prep
+  failure_domain: column_mismatch
+  root_cause: UNIT
+  regex: Error in weather_df format.*columns exist
+  severity: fatal
+- id: dt_008
+  stage: s8_execution
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_009
+  stage: s7_model_assembly
+  failure_domain: date_format
+  root_cause: IO_FORMAT
+  regex: sim_start_time format must be.*YYYY/MM/DD|sim_end_time format must be
+  severity: fatal
+- id: dt_010
+  stage: s7_model_assembly
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: ''
+  severity: degraded
+- id: dt_011
+  stage: s2_soil_profile
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: NaN|KeyError|IndexError
+  severity: fatal
+- id: dt_012
+  stage: s4_initial_conditions
+  failure_domain: silent_error
+  root_cause: INITIALIZATION
+  regex: ''
+  severity: silent
+- id: dt_013
+  stage: s5_irrigation
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: KeyError.*Date|KeyError.*Depth|TypeError.*Schedule
+  severity: fatal
+- id: dt_014
+  stage: s9_output_analysis
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_015
+  stage: s6_field_management
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_v001
+  stage: s3_weather_prep
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: '''<'' not supported between instances of ''float'' and ''Timestamp'''
+  severity: fatal
+- id: dt_aq_018
+  stage: c4_cama_flood_coupling
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: ''
+  severity: degraded
+- id: dt_016_multiyear_faostat_validation
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_faostat_multiyear_forcing_hang
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: dt_017_aggregate_detrended_r_expected_zero
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration:
+  params:
+  - GDD
+  - GDD
+  - normalized water productivity
+  - HI0
+  - maximum canopy cover
+  - CGC
+  - CDC
+  - basal crop transpiration coefficient at full canopy
+  - p_up1..p_up4 for canopy expansion, stomatal closure, senescence, harvest index
+  - maximum and minimum effective rooting depth
+  - PlantPop
+  - heat / cold
+  - CCo
+  - Zn
+  targets:
+  - DryYield
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

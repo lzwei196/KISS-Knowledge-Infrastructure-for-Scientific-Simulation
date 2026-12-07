@@ -1,0 +1,375 @@
+schema: kimem-profile-0.1
+model: RHEM
+ki_dir: <server-root>
+stages:
+- s1_build_par
+- s2_build_pre
+- s3_build_kinfil
+- s4_run_rhem
+- s5_parse_output
+operators:
+- path: tools/build_par.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_pre.py
+  stage: null
+  function: other
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_rhem.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: depth, duration, time-to-peak, peak-intensity
+  aliases: []
+  label: depth, duration, time-to-peak, peak-intensity
+  unit: mm depth; h duration; Tp normalized 0..1; Ip multiplier
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: CLIGEN-generated ensemble of N storm events; >=30 events spanning >=5 years recommended so the return-frequency
+    spline does not degenerate. ibrkpt must be 0 for the single-storm aggregate format.
+  source_kind: forcing
+- name: Air / water temperature
+  aliases: []
+  label: Air / water temperature
+  unit: C
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Sets kinematic viscosity xnu via an empirical temperature fit; influences kinematic-wave hydraulics.
+  source_kind: forcing
+- name: KE
+  aliases: []
+  label: Effective hydraulic conductivity
+  unit: mm/hr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Dominant soil control on infiltration/runoff; estimated from soil texture and cover via RHEM parameter-estimation
+    equations. Legacy KS keyword deprecated and may not be parsed.
+  source_kind: calibrated
+- name: G
+  aliases: []
+  label: G
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: PLANE
+  aliases: []
+  label: Brooks-Corey pore-size distribution index lambda, upper layer
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Block-scoped keyword: in the PLANE block DI is the single Brooks-Corey lambda (typically 0.15-0.5); in
+    the GLOBAL block the same DI keyword means the 5 particle diameters. Missing PLANE DI is the most common first-run
+    abort.'
+  source_kind: calibrated
+- name: PO
+  aliases: []
+  label: Porosity
+  unit: '- (fractions); CV dimensionless'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: THI
+  aliases: []
+  label: Soil layer thickness
+  unit: mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: THI > 1 cm enables the two-layer branch with index-2 KE/G/DI/PO; THI=0 disables the lower layer (single-layer
+    plot-scale run).
+  source_kind: calibrated
+- name: 'Plane geometry: length L, width W, slope SL; characteristic length CLEN'
+  aliases: []
+  label: 'Plane geometry: length L, width W, slope SL; characteristic length CLEN'
+  unit: m; m; m/m; m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: MA
+  aliases: []
+  label: Manning n sheet flow
+  unit: '- ; - ; mm ; - ; mm ; m'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: interrill
+  aliases: []
+  label: interrill
+  unit: s2/m4
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Primary calibrated erosion parameter; estimated by dominant plant form via RHEM parameter-estimation equations.
+    Code reads the KINEROS2 'KI' slot from the 'KSS' label.
+  source_kind: calibrated
+- name: KOM
+  aliases: []
+  label: 'Concentrated-flow erodibility: undisturbed'
+  unit: s/m ; s/m ; -
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Detachment capacity uses ((1-pro)*KCU + pro*KCM*exp(-ADF*sumq)); concentrated-flow erodibility decays during
+    an event as sediment availability declines. KOM is read into the KINEROS2 'KCU' slot.
+  source_kind: calibrated
+- name: RSP
+  aliases: []
+  label: Rill spacing
+  unit: m ; - ; - (must sum to 1.0)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: FR must have exactly 5 classes aligned with GLOBAL DI and sum to ~1.0 (within 0.05 source tolerance); mismatch
+    silently zeros sediment yield.
+  source_kind: calibrated
+- name: GLOBAL
+  aliases: []
+  label: Particle diameters
+  unit: mm ; g/cc
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default 5-class diameters 0.002, 0.010, 0.030, 0.300, 0.200 mm; FR fractions must align with these classes.
+  source_kind: calibrated
+- name: SA
+  aliases: []
+  label: Initial saturation / soil water content
+  unit: '- (fraction)'
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Event-based engine: SA sets the initial soil-moisture state at the start of each storm; no state is persisted
+    between independent runs.'
+  source_kind: user_provided
+- name: GLOBAL
+  aliases: []
+  label: Unit system flag
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Required; missing U raises 'units not specified or not recognized'. Sets module-global unit constants (grav,
+    wt, conv, bdep) consumed by every downstream solver.
+  source_kind: user_provided
+- name: GLOBAL
+  aliases: []
+  label: Channel-rain flag
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: tfin
+  aliases: []
+  label: tfin
+  unit: tfin/delt in minutes; flags Y/N
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Binary must be invoked as 'rhem -b kin.fil' from the working directory. The summary (field 11) flag toggles
+    the per-event <outfile>.out; the cumulative <outfile>.dat is always written.
+  source_kind: user_provided
+- name: ibrkpt
+  aliases: []
+  label: ibrkpt
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: ibrkpt=0 selects the CLIGEN single-storm aggregate column layout; nonzero selects breakpoint format and
+    mis-reads columns (runoff=0).
+  source_kind: user_provided
+- name: runoff
+  aliases: []
+  label: runoff
+  unit: mm (depth); mm/hr (peak rate)
+  role: output
+  file: <outfile>.dat (annual + return-frequency, always written); <outfile>.out (per-event, when kin.fil summary
+    flag == Y)
+  metric: nse
+  rank: 1
+- name: soil_loss
+  aliases: []
+  label: soil_loss
+  unit: t/ha (Mg/ha; internal kg/m2, 1 Mg/ha = 0.1 kg/m2)
+  role: output
+  file: <outfile>.dat (annual + return-frequency, always written); <outfile>.out (per-event, when summary flag ==
+    Y)
+  metric: nse
+  rank: 2
+- name: sediment_yield
+  aliases: []
+  label: sediment_yield
+  unit: t/ha (Mg/ha)
+  role: output
+  file: <outfile>.dat (annual + return-frequency, always written); <outfile>.out (per-event, when summary flag ==
+    Y)
+  metric: pbias
+  rank: 3
+- name: return_frequency_levels
+  aliases: []
+  label: return_frequency_levels
+  unit: mm rain/runoff; t/ha soil loss & sediment yield, by 2/5/10/25/50/100-yr return period
+  role: output
+  file: <outfile>.dat (RETURN-FREQUENCY-RESULTS sections, always written)
+  metric: pbias
+  rank: 4
+decision_handles:
+  FORCING_SOURCE:
+  - Air / water temperature
+  - depth, duration, time-to-peak, peak-intensity
+  PARAMETER_SELECTION:
+  - G
+  - GLOBAL
+  - KE
+  - KOM
+  - MA
+  - PLANE
+  - PO
+  - 'Plane geometry: length L, width W, slope SL; characteristic length CLEN'
+  - RSP
+  - THI
+  - interrill
+  BOUNDARY_CONDITIONS:
+  - GLOBAL
+  - SA
+  - ibrkpt
+  UNIT_SYSTEM:
+  - GLOBAL
+  PHYSICS_OPTIONS:
+  - tfin
+dependencies:
+  SL: []
+  KSS: []
+  KOM: []
+  KE: []
+  MA: []
+failure_patterns:
+- id: T01-no-args
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: T02-DI-not-found-plane
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T03-DI-too-large
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T04-splint-bad-xa
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T05-FR-not-summing-1
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T06-build-eq-true
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T07-units-flag
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T08-precip-format
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T09-empty-stdout-suma
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T10-KE-vs-KS
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T11-rhem-wd-cwd
+  stage: null
+  failure_domain: null
+  root_cause: CONFIGURATION
+  regex: null
+  severity: null
+- id: T12-thi-zero
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T13-ibrkpt-wrong
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T14-cli-bad-arg-segfault
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T15-fr-particle-class
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+calibration:
+  params:
+  - KE
+  - G
+  - PLANE
+  - PO
+  - THI
+  - MA
+  - interrill
+  - KOM
+  - RSP
+  - GLOBAL
+  targets:
+  - runoff
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

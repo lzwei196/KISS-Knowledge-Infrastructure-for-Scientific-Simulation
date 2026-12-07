@@ -1,0 +1,711 @@
+schema: kimem-profile-0.1
+model: CE_QUAL_W2
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_bathymetry
+- s3_met_forcing
+- s9_control_file
+- s10_execution
+- s11_output_analysis
+operators:
+- path: tools/s10_execution/run_w2.py
+  stage: s10_execution
+  function: config_generation
+- path: tools/s11_output_analysis/parse_w2_output.py
+  stage: s11_output_analysis
+  function: output_processing
+- path: tools/s11_output_analysis/plot_w2_curtain.py
+  stage: s11_output_analysis
+  function: output_processing
+- path: tools/s11_output_analysis/plot_w2_timeseries.py
+  stage: s11_output_analysis
+  function: output_processing
+- path: tools/s12_calibration/calibrate_w2.py
+  stage: s12_calibration
+  function: parameter_estimation
+- path: tools/s13_coupling/w2_to_cama_coupling.py
+  stage: s13_coupling
+  function: output_processing
+- path: tools/s1_bathymetry/build_reservoir_grid.py
+  stage: s1_bathymetry
+  function: spatial_processing
+- path: tools/s2_branch_topology/build_branch_topology.py
+  stage: s2_branch_topology
+  function: spatial_processing
+- path: tools/s3_met_forcing/convert_met_to_w2.py
+  stage: s3_met_forcing
+  function: forcing_prep
+- path: tools/s4_inflow/convert_inflow_to_w2.py
+  stage: s4_inflow
+  function: output_processing
+- path: tools/s4_inflow/generate_distributed_inflow.py
+  stage: s4_inflow
+  function: spatial_processing
+- path: tools/s5_outflow/configure_w2_outflow.py
+  stage: s5_outflow
+  function: unit_conversion
+- path: tools/s6_init_conditions/build_init_conditions.py
+  stage: s6_init_conditions
+  function: validation
+- path: tools/s7_hydraulic_params/set_hydraulic_params.py
+  stage: s7_hydraulic_params
+  function: parameter_estimation
+- path: tools/s8_wq_config/configure_wq.py
+  stage: s8_wq_config
+  function: forcing_prep
+- path: tools/s9_control_file/generate_w2_control.py
+  stage: s9_control_file
+  function: spatial_processing
+tracked_vars:
+- name: TAIR
+  aliases: []
+  label: air temperature
+  unit: deg C
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: TDEW
+  aliases: []
+  label: dew point temperature
+  unit: deg C
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: dew point, not relative humidity or vapor pressure; should be <= TAIR; drives evaporative/latent heat flux
+  source_kind: forcing
+- name: WIND
+  aliases: []
+  label: wind speed
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: PHI
+  aliases:
+  - WDIR
+  label: wind direction
+  unit: radians (0-2*pi) for the v5 binary on this server
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: 'the v5 binary on this server reads PHI in radians (0-2*pi; the shipped DeGray met file runs 0-6.29); v4.x
+    documents say degrees: check the version'
+  source_kind: forcing
+- name: CLOUD
+  aliases: []
+  label: cloud cover
+  unit: tenths (0-10)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: cloud cover in tenths, not fraction (0-1) or percent; modulates longwave/shortwave when solar not supplied
+    directly
+  source_kind: forcing
+- name: SRO
+  aliases: []
+  label: shortwave solar radiation
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: WSC
+  aliases: []
+  label: wind sheltering coefficient
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: scales wind shear / surface mixing and thermal stratification
+  source_kind: calibrated
+- name: EXH2O
+  aliases: []
+  label: light extinction for pure water
+  unit: m^-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: sets light attenuation and thermocline depth; EXINOR/EXORG add ISS/organic attenuation
+  source_kind: calibrated
+- name: BETA
+  aliases: []
+  label: surface solar absorption fraction
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: fraction of shortwave absorbed at the surface layer
+  source_kind: calibrated
+- name: AX
+  aliases: []
+  label: longitudinal momentum dispersion
+  unit: m^2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: DX
+  aliases: []
+  label: longitudinal temperature/constituent dispersion
+  unit: m^2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: sediment
+  aliases: []
+  label: sediment
+  unit: W/m^2/C
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: TSED
+  aliases: []
+  label: sediment temperature
+  unit: deg C
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Chezy / Manning n
+  aliases: []
+  label: Chezy / Manning n
+  unit: Chezy or Manning n (n ~0.02-0.05)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: AG
+  aliases:
+  - AR
+  - AM
+  - AT1
+  - ASAT
+  - SOD
+  - LDOMDK
+  label: water-quality kinetic coefficients
+  unit: various (1/day, gO2/m^2/day, deg C, etc.)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: only active when the corresponding constituents are turned on
+  source_kind: calibrated
+- name: T2I
+  aliases:
+  - IT2
+  label: initial temperature field
+  unit: deg C
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: IC2
+  aliases:
+  - C2
+  label: initial constituent concentrations
+  unit: g/m^3 (mg/L)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: ELWS
+  aliases: []
+  label: initial water surface elevation
+  unit: m ASL
+  role: input
+  group: initial_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: ICETHI
+  aliases:
+  - ICE
+  label: initial ice thickness
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: RSIC
+  aliases: []
+  label: restart state
+  unit: state snapshot
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: segment widths per layer
+  aliases: []
+  label: segment widths per layer
+  unit: m (width), m (elevation)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: dataset_lookup
+- name: US
+  aliases:
+  - DS
+  - UHS
+  - DHS
+  - SLOPE
+  label: branch topology
+  unit: segment indices / slope
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: QIN
+  aliases: []
+  label: branch inflow discharge
+  unit: m^3/s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: forcing
+- name: TIN
+  aliases: []
+  label: branch inflow temperature
+  unit: deg C
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: forcing
+- name: CIN
+  aliases: []
+  label: branch inflow constituents
+  unit: g/m^3 (mg/L), constituent-dependent
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: forcing
+- name: QTR
+  aliases:
+  - QDTR
+  - TTR
+  - TDTR
+  label: distributed / tributary inflow
+  unit: m^3/s; deg C
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: forcing
+- name: QOUT
+  aliases:
+  - QWD
+  label: outflow / withdrawal discharge
+  unit: m^3/s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: forcing
+- name: outlet / withdrawal elevation
+  aliases: []
+  label: outlet / withdrawal elevation
+  unit: m ASL
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: EUH
+  aliases:
+  - EDH
+  - TUH
+  - TDH
+  - CUH
+  - CDH
+  label: external head boundaries
+  unit: m ASL; deg C; g/m^3
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: forcing
+- name: TMSTRT
+  aliases:
+  - TMEND
+  - YEAR
+  label: simulation period
+  unit: decimal JDAY / year
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: WTYPE
+  aliases: []
+  label: waterbody type
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: HEATC
+  aliases:
+  - SLHTC
+  - FRICC
+  - 'OFF'
+  label: method / option switches
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: water temperature
+  aliases: []
+  label: water temperature
+  unit: deg C
+  role: output
+  file: snp*.opt (2-D snapshot), tsr*.opt (cell time series), prf*.opt (vertical profile)
+  metric: nse
+  rank: 2
+- name: dam release temperature
+  aliases: []
+  label: dam release temperature
+  unit: deg C
+  role: output
+  file: tsr*.opt (withdrawal cell), withdrawal/structure outflow output
+  metric: nse
+  rank: 3
+- name: dissolved oxygen
+  aliases: []
+  label: dissolved oxygen
+  unit: g/m^3 (mg/L)
+  role: output
+  file: snp*.opt, tsr*.opt, prf*.opt
+  metric: nse
+  rank: 4
+- name: water surface elevation
+  aliases: []
+  label: water surface elevation
+  unit: m ASL
+  role: output
+  file: tsr*.opt, spr*.opt
+  metric: nse
+  rank: 5
+- name: outflow discharge
+  aliases: []
+  label: outflow discharge
+  unit: m^3/s
+  role: output
+  file: tsr*.opt, withdrawal/structure output
+  metric: nse
+  rank: 1
+- name: chlorophyll-a / algal biomass
+  aliases: []
+  label: chlorophyll-a / algal biomass
+  unit: ug/L (chl-a) or g/m^3 (algal biomass)
+  role: output
+  file: snp*.opt, tsr*.opt
+  metric: pbias
+  rank: 6
+- name: ice thickness
+  aliases: []
+  label: ice thickness
+  unit: m
+  role: output
+  file: snp*.opt, tsr*.opt
+  metric: pbias
+  rank: 7
+decision_handles:
+  FORCING_SOURCE:
+  - CLOUD
+  - PHI
+  - SRO
+  - TAIR
+  - TDEW
+  - WDIR
+  - WIND
+  PARAMETER_SELECTION:
+  - AG
+  - AM
+  - AR
+  - ASAT
+  - AT1
+  - AX
+  - BETA
+  - Chezy / Manning n
+  - DX
+  - EXH2O
+  - LDOMDK
+  - SOD
+  - TSED
+  - WSC
+  - sediment
+  BOUNDARY_CONDITIONS:
+  - C2
+  - CDH
+  - CIN
+  - CUH
+  - DHS
+  - DS
+  - EDH
+  - EUH
+  - IC2
+  - ICE
+  - ICETHI
+  - IT2
+  - QDTR
+  - QIN
+  - QOUT
+  - QTR
+  - QWD
+  - RSIC
+  - SLOPE
+  - T2I
+  - TDH
+  - TDTR
+  - TIN
+  - TTR
+  - TUH
+  - UHS
+  - US
+  - WTYPE
+  - segment widths per layer
+  SPATIAL_DOMAIN:
+  - ELWS
+  - outlet / withdrawal elevation
+  TEMPORAL_CONFIG:
+  - TMEND
+  - TMSTRT
+  - YEAR
+  PHYSICS_OPTIONS:
+  - FRICC
+  - HEATC
+  - 'OFF'
+  - SLHTC
+dependencies:
+  EXH2O: []
+  BETA: []
+  WSC: []
+  AFW: []
+  BFW: []
+  CFW: []
+  CBHE: []
+  AG: []
+  AT1: []
+  AP: []
+  AM: []
+  ASAT: []
+  AR: []
+  SOD: []
+  LDOMDK: []
+  SDOMDK: []
+failure_patterns:
+- id: dt_001
+  stage: s3_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_002
+  stage: s3_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_003
+  stage: s4_inflow
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_004
+  stage: s3_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_005
+  stage: s3_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_006
+  stage: s9_control_file
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_007
+  stage: s1_bathymetry
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: READ.*ERROR|FORMAT
+  severity: fatal
+- id: dt_008
+  stage: s9_control_file
+  failure_domain: path_resolution
+  root_cause: IO_FORMAT
+  regex: OPEN.*ERROR|file not found
+  severity: fatal
+- id: dt_009
+  stage: s9_control_file
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: END.OF.FILE|EOF|JDAY.*exceed
+  severity: fatal
+- id: dt_010
+  stage: s1_bathymetry
+  failure_domain: grid_geometry
+  root_cause: RUNTIME
+  regex: LAYER.*ERROR|ZERO.*THICK|NEGATIVE.*THICK
+  severity: fatal
+- id: dt_011
+  stage: s1_bathymetry
+  failure_domain: grid_geometry
+  root_cause: NUMERICAL
+  regex: NaN|Infinity|INSTAB
+  severity: fatal
+- id: dt_012
+  stage: s2_branch_topology
+  failure_domain: grid_geometry
+  root_cause: RUNTIME
+  regex: BRANCH.*ERROR|SEGMENT.*RANGE|DHS.*INVALID
+  severity: fatal
+- id: dt_013
+  stage: s1_bathymetry
+  failure_domain: grid_geometry
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_014
+  stage: s6_init_conditions
+  failure_domain: grid_geometry
+  root_cause: OUTPUT
+  regex: ELWS.*ELBOT|WATER.*SURFACE.*BELOW
+  severity: fatal
+- id: dt_015
+  stage: s8_wq_config
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: ''
+  severity: silent
+- id: dt_016
+  stage: s8_wq_config
+  failure_domain: silent_error
+  root_cause: PARAMETER
+  regex: ''
+  severity: silent
+- id: dt_017
+  stage: s8_wq_config
+  failure_domain: silent_error
+  root_cause: RUNTIME
+  regex: ''
+  severity: silent
+- id: dt_018
+  stage: s5_outflow
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_019
+  stage: s5_outflow
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_020
+  stage: s13_coupling
+  failure_domain: coupling
+  root_cause: SPATIAL
+  regex: ''
+  severity: silent
+- id: dt_021
+  stage: s13_coupling
+  failure_domain: coupling
+  root_cause: COUPLING
+  regex: ''
+  severity: silent
+- id: dt_022
+  stage: s10_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: DLT.*minimum|timestep.*0\.0
+  severity: degraded
+- id: dt_023
+  stage: s10_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: NaN|Infinity|INSTAB|NEGATIVE.*THICK
+  severity: fatal
+- id: dt_024
+  stage: s10_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: NEGATIVE.*THICK|LAYER.*THICKNESS.*NEGATIVE
+  severity: fatal
+- id: dt_025
+  stage: s10_execution
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_026
+  stage: s3_met_forcing
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: 'unrecognized arguments: --vic_forcing_dir'
+  severity: fatal
+- id: dt_027
+  stage: s3_met_forcing
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: No forcing data found in
+  severity: silent
+- id: dt_028
+  stage: s3_met_forcing
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: ''
+  severity: fatal
+- id: dt_029
+  stage: s3_met_forcing
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: sys.path.insert(0, "<workspace>")
+  severity: silent
+- id: dt_030
+  stage: s3_met_forcing
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: ''
+  severity: degraded
+- id: dt_031
+  stage: s3_met_forcing
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_032
+  stage: s10_execution
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: w2_con.npt not found in run directory
+  severity: fatal
+calibration:
+  params:
+  - WSC
+  - EXH2O
+  - BETA
+  - AX
+  - DX
+  - sediment
+  - TSED
+  - Chezy / Manning n
+  - AG
+  targets:
+  - outflow discharge
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

@@ -1,0 +1,287 @@
+schema: kimem-profile-0.1
+model: hydrocraft-icepyx-icesat2-access
+ki_dir: <server-root>
+stages:
+- s0_query_construction
+- s1_product_reference
+- s2_granule_search_order
+- s3_data_reading
+- s4_quest_multidataset
+- s5_validation
+operators:
+- path: tools/build_query.py
+  stage: null
+  function: spatial_processing
+- path: tools/build_spatial_extent.py
+  stage: null
+  function: spatial_processing
+- path: tools/build_temporal_range.py
+  stage: null
+  function: output_processing
+- path: tools/icepyx_common.py
+  stage: null
+  function: config_generation
+- path: tools/inspect_granule_file.py
+  stage: null
+  function: forcing_prep
+- path: tools/manage_variables.py
+  stage: null
+  function: validation
+- path: tools/order_download_granules.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_icepyx_output.py
+  stage: null
+  function: output_processing
+- path: tools/product_reference.py
+  stage: null
+  function: spatial_processing
+- path: tools/quest_workflow.py
+  stage: null
+  function: forcing_prep
+- path: tools/read_granules.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_icepyx.py
+  stage: null
+  function: spatial_processing
+- path: tools/run_tests.py
+  stage: null
+  function: validation
+- path: tools/search_granules.py
+  stage: null
+  function: spatial_processing
+- path: tools/visualize_extent.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: spatial_extent
+  aliases: []
+  label: spatial_extent
+  unit: decimal degrees, longitude -180..180
+  role: input
+  group: search_constraints
+  decision_category: PARAMETER_SELECTION
+- name: date_range
+  aliases: []
+  label: date_range
+  unit: null
+  role: input
+  group: search_constraints
+  decision_category: TEMPORAL_CONFIG
+- name: start_time / end_time
+  aliases: []
+  label: start_time / end_time
+  unit: UTC/Zulu
+  role: input
+  group: search_constraints
+  decision_category: TEMPORAL_CONFIG
+- name: product
+  aliases: []
+  label: product
+  unit: null
+  role: input
+  group: search_constraints
+  decision_category: PARAMETER_SELECTION
+- name: version
+  aliases: []
+  label: version
+  unit: null
+  role: input
+  group: search_constraints
+  decision_category: PARAMETER_SELECTION
+- name: cycles / tracks
+  aliases: []
+  label: cycles / tracks
+  unit: null
+  role: input
+  group: search_constraints
+  decision_category: PARAMETER_SELECTION
+- name: granule file
+  aliases: []
+  label: granule file
+  unit: null
+  role: input
+  group: files
+  decision_category: PARAMETER_SELECTION
+  trap: delta_time = seconds since ATLAS SDP GPS epoch 2018-01-01; heights = m above WGS84 ellipsoid
+- name: NASA
+  aliases: []
+  label: NASA Earthdata Login
+  unit: null
+  role: input
+  group: credentials
+  decision_category: PARAMETER_SELECTION
+  trap: required for ordering/downloading; not for searching
+- name: wanted-variable list
+  aliases: []
+  label: wanted-variable list
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: built from var_list / beam_list / keyword_list via Variables.append()
+- name: QUEST
+  aliases: []
+  label: QUEST Argo params / presRange
+  unit: null
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Argo measurement names; presRange is a 'shallow,deep' decibar string
+decision_handles:
+  PARAMETER_SELECTION:
+  - NASA
+  - QUEST
+  - cycles / tracks
+  - granule file
+  - product
+  - spatial_extent
+  - version
+  - wanted-variable list
+  TEMPORAL_CONFIG:
+  - date_range
+  - start_time / end_time
+dependencies: {}
+failure_patterns:
+- id: T01_spatial_extent_rejected
+  stage: s0_query
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: T02_dateline_crossing
+  stage: s0_query
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: T03_temporal_range_bad
+  stage: s0_query
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: T04_zero_granules
+  stage: s2_search
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: T05_query_needs_network
+  stage: s0_query
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: T06_search_ssl_error
+  stage: s2_search
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: T07_harmony_preview_or_errors
+  stage: s3_order
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: null
+  severity: degraded
+- id: T08_extract_product_fails
+  stage: s4_read
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: T09_variables_avail_needs_network
+  stage: s1_reference
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: T10_invalid_variable_name
+  stage: s1_reference
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: T11_gt2spot_old_icepyx
+  stage: s1_reference
+  failure_domain: silent_error
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+- id: T12_credentials_required
+  stage: s3_order
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: T13_import_icepyx_fails
+  stage: s0_query
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: T14_read_no_files
+  stage: s4_read
+  failure_domain: path_resolution
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: T15_read_mixed_or_multiproduct
+  stage: s4_read
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: T16_read_load_returns_list
+  stage: s4_read
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: T17_argo_needs_bbox
+  stage: s5_quest
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: T18_invalid_product
+  stage: s1_reference
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: T19_version_type
+  stage: s0_query
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: T20_stray_stdout_corrupts_json
+  stage: s4_read
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: T21_pytest_cov_addopt
+  stage: s6_validation
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'inputs: from the manifest (no dag.yaml inputs)'
+- 'outputs: from the manifest (no dag.yaml outputs; no units)'
+- 'dependencies: no influence edges; stage order only'

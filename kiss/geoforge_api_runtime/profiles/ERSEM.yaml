@@ -1,0 +1,544 @@
+schema: kimem-profile-0.1
+model: ERSEM
+ki_dir: <server-root>
+stages:
+- s0_workspace_prep
+- s1_forcing
+- s2_fabm_yaml
+- s3_modules
+- s4_output
+- s5_run_and_parse
+- s6_validation
+operators:
+- path: tools/_common.py
+  stage: null
+  function: config_generation
+- path: tools/configure_benthic.py
+  stage: null
+  function: config_generation
+- path: tools/configure_carbonate.py
+  stage: null
+  function: parameter_estimation
+- path: tools/configure_dvm.py
+  stage: null
+  function: config_generation
+- path: tools/configure_light.py
+  stage: null
+  function: parameter_estimation
+- path: tools/configure_output.py
+  stage: null
+  function: config_generation
+- path: tools/configure_phytoplankton.py
+  stage: null
+  function: config_generation
+- path: tools/configure_zooplankton.py
+  stage: null
+  function: config_generation
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/prepare_forcing.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_ersem.py
+  stage: null
+  function: config_generation
+- path: tools/set_initial_conditions.py
+  stage: null
+  function: other
+- path: tools/validate_against_reference.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: PAR
+  aliases: []
+  label: Photosynthetically active radiation
+  unit: W m^-2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: If total shortwave is supplied instead of PAR, set the PAR fraction (pEIR_eow ~0.43) once; applying the
+    fraction twice silently halves in-water light and mistimes blooms.
+  source_kind: forcing
+- name: Sea-water temperature
+  aliases: []
+  label: Sea-water temperature
+  unit: deg C
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Must be Celsius; Kelvin input silently offsets temperature ~273 K, collapsing the Q10 response and inflating
+    oxygen saturation.
+  source_kind: forcing
+- name: Sea-water salinity
+  aliases: []
+  label: Sea-water salinity
+  unit: PSU
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: Wind speed at 10 m
+  aliases: []
+  label: Wind speed at 10 m
+  unit: m s^-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional; required for air-sea CO2/O2 gas exchange (flux scales with U10^2). Combine u,v vectors as sqrt(u^2+v^2).
+  source_kind: forcing
+- name: Atmospheric pCO2
+  aliases: []
+  label: Atmospheric pCO2
+  unit: uatm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional; sets the atmospheric end-member for air-sea CO2 flux when iswCO2=1.
+  source_kind: forcing
+- name: Bottom shear stress
+  aliases: []
+  label: Bottom shear stress
+  unit: N m^-2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Benthic configurations only; gates deposition vs resuspension against the critical velocity.
+  source_kind: forcing
+- name: Silt absorption
+  aliases: []
+  label: Silt absorption
+  unit: m^-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Benthic / turbidity configurations only.
+  source_kind: forcing
+- name: a0w
+  aliases: []
+  label: a0w
+  unit: m^-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: b0w
+  aliases: []
+  label: b0w
+  unit: m^-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: PAR
+  aliases: []
+  label: pEIR_eow
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: Phytoplankton / zooplankton / bacteria physiological rate parameters
+  aliases: []
+  label: Phytoplankton / zooplankton / bacteria physiological rate parameters
+  unit: various (mostly d^-1, half-saturation, quota fractions)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Includes maximum production rate, photoinhibition/P-I parameters, grazing rates, excretion fractions, bacterial
+    efficiency and capsular-carbon release.
+  source_kind: calibrated
+- name: C:N:P:Si:Fe reference and min/max quotas
+  aliases: []
+  label: C:N:P:Si:Fe reference and min/max quotas
+  unit: mmol element / mg C
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: c0, s0, ...
+  aliases: []
+  label: c0, s0, ...
+  unit: mg C m^-3 / mmol m^-3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Added to every rate calculation; setting to zero risks divide-by-zero in Michaelis-Menten kinetics.
+  source_kind: default
+- name: CMass=12.011, Redfield-like qnRPIcX/qpRPIcX/qsRPIcX
+  aliases: []
+  label: CMass=12.011, Redfield-like qnRPIcX/qpRPIcX/qsRPIcX
+  unit: g mol^-1 / mmol mg^-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: N1_p
+  aliases: []
+  label: N1_p
+  unit: mmol P m^-3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: N3_n
+  aliases: []
+  label: N3_n
+  unit: mmol N m^-3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Unrealistically high initial nitrate with repair_state=.false. can be drained below zero by a bloom, then
+    diverge to NaN.
+  source_kind: user_provided
+- name: N4_n
+  aliases: []
+  label: N4_n
+  unit: mmol N m^-3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: N5_s
+  aliases: []
+  label: N5_s
+  unit: mmol Si m^-3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: N7_f
+  aliases: []
+  label: N7_f
+  unit: umol Fe m^-3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: All state variables require an initialization entry
+  aliases: []
+  label: All state variables require an initialization entry
+  unit: '-'
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: iswCO2
+  aliases: []
+  label: iswCO2
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: iswASFLUX
+  aliases: []
+  label: iswASFLUX
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: iswtalk
+  aliases: []
+  label: iswtalk
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: pHscale
+  aliases: []
+  label: pHscale
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: iswO2
+  aliases: []
+  label: iswO2
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: ODE
+  aliases: []
+  label: ode_method
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: repair_state
+  aliases: []
+  label: repair_state
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: repair_state=.true. clamps negatives every step (trades small mass-conservation drift for stability) and
+    can produce flat 'stuck' trajectories.
+  source_kind: user_provided
+- name: dt
+  aliases: []
+  label: dt
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: Site latitude / longitude
+  aliases: []
+  label: Site latitude / longitude
+  unit: decimal degrees (+N/+E)
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: swr_method / par_fraction
+  aliases: []
+  label: swr_method / par_fraction
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: DVM
+  aliases: []
+  label: ratioMig, tstep
+  unit: '- / s'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Diel-vertical-migration build only; mismatched tstep silently desyncs migration.
+  source_kind: user_provided
+- name: use_iron, legacy_ersem_compatibility
+  aliases: []
+  label: use_iron, legacy_ersem_compatibility
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: use_iron toggles the entire iron constituent and state-vector size; legacy_ersem_compatibility silently
+    alters silicate limitation, oxygen-saturation/Schmidt formulas, and disables O2 removal by nitrification.
+  source_kind: user_provided
+- name: N3_n
+  aliases: []
+  label: N3_n
+  unit: mmol N m^-3
+  role: output
+  file: output.nc
+  metric: nse
+  rank: 3
+- name: P_Chl
+  aliases: []
+  label: P_Chl
+  unit: mg Chl m^-3
+  role: output
+  file: output.nc
+  metric: nse
+  rank: 1
+- name: O2_o
+  aliases: []
+  label: O2_o
+  unit: mmol O2 m^-3
+  role: output
+  file: output.nc
+  metric: nse
+  rank: 4
+- name: O3_pH
+  aliases: []
+  label: O3_pH
+  unit: '-'
+  role: output
+  file: output.nc
+  metric: nse
+  rank: 5
+- name: O3_pCO2
+  aliases: []
+  label: O3_pCO2
+  unit: uatm
+  role: output
+  file: output.nc
+  metric: nse
+  rank: 6
+- name: net_primary_production
+  aliases: []
+  label: net_primary_production
+  unit: mg C m^-3 d^-1
+  role: output
+  file: output.nc
+  metric: nse
+  rank: 2
+- name: air_sea_CO2_flux
+  aliases: []
+  label: air_sea_CO2_flux
+  unit: mmol m^-2 d^-1
+  role: output
+  file: output.nc
+  metric: nse
+  rank: 7
+decision_handles:
+  FORCING_SOURCE:
+  - Atmospheric pCO2
+  - Bottom shear stress
+  - PAR
+  - Sea-water salinity
+  - Sea-water temperature
+  - Silt absorption
+  - Wind speed at 10 m
+  PARAMETER_SELECTION:
+  - C:N:P:Si:Fe reference and min/max quotas
+  - CMass=12.011, Redfield-like qnRPIcX/qpRPIcX/qsRPIcX
+  - PAR
+  - Phytoplankton / zooplankton / bacteria physiological rate parameters
+  - a0w
+  - b0w
+  - c0, s0, ...
+  BOUNDARY_CONDITIONS:
+  - All state variables require an initialization entry
+  - DVM
+  - N1_p
+  - N3_n
+  - N4_n
+  - N5_s
+  - N7_f
+  - iswASFLUX
+  - iswO2
+  - iswtalk
+  - pHscale
+  - repair_state
+  - swr_method / par_fraction
+  PHYSICS_OPTIONS:
+  - ODE
+  - iswCO2
+  - use_iron, legacy_ersem_compatibility
+  TEMPORAL_CONFIG:
+  - dt
+  SPATIAL_DOMAIN:
+  - Site latitude / longitude
+dependencies:
+  SMP: []
+failure_patterns:
+- id: ERSEM_001
+  stage: null
+  failure_domain: build_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: critical
+- id: ERSEM_002
+  stage: null
+  failure_domain: runtime_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: critical
+- id: ERSEM_003
+  stage: null
+  failure_domain: runtime_error
+  root_cause: RUNTIME
+  regex: null
+  severity: critical
+- id: ERSEM_004
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: ERSEM_005
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: ERSEM_006
+  stage: null
+  failure_domain: format_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: major
+- id: ERSEM_007
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: major
+- id: ERSEM_008
+  stage: null
+  failure_domain: silent_error
+  root_cause: BUILD
+  regex: null
+  severity: minor
+- id: ERSEM_009
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: major
+- id: ERSEM_010
+  stage: null
+  failure_domain: coupling_error
+  root_cause: COUPLING
+  regex: null
+  severity: critical
+- id: ERSEM_011
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: major
+- id: ERSEM_012
+  stage: null
+  failure_domain: data_error
+  root_cause: NUMERICAL
+  regex: null
+  severity: major
+- id: ERSEM_013
+  stage: null
+  failure_domain: format_error
+  root_cause: OUTPUT
+  regex: null
+  severity: major
+- id: ERSEM_014
+  stage: null
+  failure_domain: build_error
+  root_cause: BUILD
+  regex: null
+  severity: major
+- id: ERSEM_015
+  stage: null
+  failure_domain: silent_error
+  root_cause: INITIALIZATION
+  regex: null
+  severity: minor
+- id: ERSEM_016
+  stage: null
+  failure_domain: path_error
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: ERSEM_017
+  stage: null
+  failure_domain: format_error
+  root_cause: RUNTIME
+  regex: null
+  severity: minor
+calibration:
+  params:
+  - Phytoplankton / zooplankton / bacteria physiological rate parameters
+  - C:N:P:Si:Fe reference and min/max quotas
+  targets:
+  - P_Chl
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

@@ -1,0 +1,82 @@
+schema: kimem-profile-0.1
+model: xrviz
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/_common.py
+  stage: null
+  function: output_processing
+- path: tools/build_dashboard.py
+  stage: null
+  function: parameter_estimation
+- path: tools/cli_show.py
+  stage: null
+  function: other
+- path: tools/describe_variable.py
+  stage: null
+  function: config_generation
+- path: tools/export_html.py
+  stage: null
+  function: parameter_estimation
+- path: tools/ingest_dataset.py
+  stage: null
+  function: config_generation
+- path: tools/list_widget_options.py
+  stage: null
+  function: spatial_processing
+- path: tools/render_snapshot.py
+  stage: null
+  function: output_processing
+- path: tools/run_benchmark.py
+  stage: null
+  function: spatial_processing
+- path: tools/serve_dashboard.py
+  stage: null
+  function: config_generation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: xrviz_input_not_xarray
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: xrviz_dask_array_attribute_missing
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: xrviz_geographic_projection_dependencies_missing
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: xrviz_panel_widgetbox_background_removed
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: xrviz_bokeh_numpy_bool8_missing
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: false
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

@@ -1,0 +1,526 @@
+schema: kimem-profile-0.1
+model: PCR_GLOBWB_2
+ki_dir: <server-root>
+stages:
+- s1_configuration
+- s2_forcing_preparation
+- s3_soil_parameters
+- s4_water_demand
+- s5_execution
+- s7_output_analysis
+operators:
+- path: tools/convert_forcing_to_pcrglobwb.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_soil_params.py
+  stage: null
+  function: parameter_estimation
+- path: tools/fetch_pcrglobwb_inputs.py
+  stage: null
+  function: forcing_prep
+- path: tools/make_clone_map.py
+  stage: null
+  function: spatial_processing
+- path: tools/parse_pcrglobwb_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_pcrglobwb.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: precipitation
+  aliases: []
+  label: precipitation
+  unit: m/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Model expects m/day; most global datasets ship mm/day (1000x trap, dt_001).
+  source_kind: forcing
+- name: air temperature
+  aliases: []
+  label: air temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Celsius required; Kelvin forcing (ERA5/W5E5) silently kills snow and inflates ET (dt_002).
+  source_kind: forcing
+- name: reference potential evapotranspiration
+  aliases: []
+  label: reference potential evapotranspiration
+  unit: m/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Required unless referenceETPotMethod=Hamon, which derives refET internally from temperature; m/day expected
+    (mm/day is a 1000x trap, dt_003).
+  source_kind: forcing
+- name: forest, grassland, irrPaddy, irrNonPaddy
+  aliases: []
+  label: forest, grassland, irrPaddy, irrNonPaddy
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: KSat1/KSat2
+  aliases: []
+  label: KSat1/KSat2
+  unit: m/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: satVolWC, resVolWC
+  aliases: []
+  label: satVolWC, resVolWC
+  unit: m3/m3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: airEntryValue, poreSizeBeta
+  aliases: []
+  label: airEntryValue, poreSizeBeta
+  unit: m, -
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: soil storage capacity / depth per layer
+  aliases: []
+  label: soil storage capacity / depth per layer
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: tanslope, slopeLength, orographyBeta
+  aliases: []
+  label: tanslope, slopeLength, orographyBeta
+  unit: -, m, -
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: kSatAquifer, specificYield, recessionCoeff
+  aliases: []
+  label: kSatAquifer, specificYield, recessionCoeff
+  unit: m/day, fraction 0-1, day-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: manningsN
+  aliases: []
+  label: manningsN
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: GRanD
+  aliases: []
+  label: GRanD
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: snow water equivalent and interception storage
+  aliases: []
+  label: snow water equivalent and interception storage
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: storUpp, storLow
+  aliases: []
+  label: storUpp, storLow
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: storGroundwater
+  aliases: []
+  label: storGroundwater
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: channel and water-body storage
+  aliases: []
+  label: channel and water-body storage
+  unit: m3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: resolution and spatial extent
+  aliases: []
+  label: resolution and spatial extent
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: area of interest restriction
+  aliases: []
+  label: area of interest restriction
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: LDD
+  aliases: []
+  label: local drainage direction network
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: dataset_lookup
+- name: includeIrrigation / includeDomestic / includeIndustry / includeLivestock WaterDemand
+  aliases: []
+  label: includeIrrigation / includeDomestic / includeIndustry / includeLivestock WaterDemand
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: 'numberOfUpperSoilLayers: 2 vs 3'
+  aliases: []
+  label: 'numberOfUpperSoilLayers: 2 vs 3'
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: 'referenceETPotMethod: input vs Hamon'
+  aliases: []
+  label: 'referenceETPotMethod: input vs Hamon'
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: domestic, industry, livestock
+  aliases: []
+  label: domestic, industry, livestock
+  unit: m/day depth
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: irrigation area, irrigation efficiency, desalination supply, pumping capacity
+  aliases: []
+  label: irrigation area, irrigation efficiency, desalination supply, pumping capacity
+  unit: ha, fraction 0-1, m/day, billion m3/year
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: discharge
+  aliases: []
+  label: discharge
+  unit: m3/s
+  role: output
+  file: discharge_dailyTot_output.nc
+  metric: nse
+  rank: 1
+- name: totalRunoff
+  aliases: []
+  label: totalRunoff
+  unit: m/day
+  role: output
+  file: totalRunoff_dailyTot_output.nc
+  metric: csi
+  rank: 2
+- name: actualET
+  aliases: []
+  label: actualET
+  unit: m/day
+  role: output
+  file: actualET_monthTot_output.nc
+  metric: csi
+  rank: 3
+- name: gwRecharge
+  aliases: []
+  label: gwRecharge
+  unit: m/day
+  role: output
+  file: gwRecharge_dailyTot_output.nc
+  metric: csi
+  rank: 4
+- name: storGroundwater
+  aliases: []
+  label: storGroundwater
+  unit: m
+  role: output
+  file: storGroundwater_monthAvg_output.nc
+  metric: nse
+  rank: 5
+- name: totalWaterStorageThickness
+  aliases: []
+  label: totalWaterStorageThickness
+  unit: m
+  role: output
+  file: totalWaterStorageThickness_monthAvg_output.nc
+  metric: nse
+  rank: 6
+- name: snowCoverSWE
+  aliases: []
+  label: snowCoverSWE
+  unit: m
+  role: output
+  file: snowCoverSWE_dailyTot_output.nc
+  metric: csi
+  rank: 7
+decision_handles:
+  FORCING_SOURCE:
+  - air temperature
+  - precipitation
+  - reference potential evapotranspiration
+  PARAMETER_SELECTION:
+  - GRanD
+  - KSat1/KSat2
+  - airEntryValue, poreSizeBeta
+  - forest, grassland, irrPaddy, irrNonPaddy
+  - kSatAquifer, specificYield, recessionCoeff
+  - manningsN
+  - satVolWC, resVolWC
+  - soil storage capacity / depth per layer
+  - tanslope, slopeLength, orographyBeta
+  BOUNDARY_CONDITIONS:
+  - LDD
+  - channel and water-body storage
+  - domestic, industry, livestock
+  - irrigation area, irrigation efficiency, desalination supply, pumping capacity
+  - snow water equivalent and interception storage
+  - storGroundwater
+  - storUpp, storLow
+  SPATIAL_DOMAIN:
+  - area of interest restriction
+  - resolution and spatial extent
+  PHYSICS_OPTIONS:
+  - includeIrrigation / includeDomestic / includeIndustry / includeLivestock WaterDemand
+  - 'numberOfUpperSoilLayers: 2 vs 3'
+  - 'referenceETPotMethod: input vs Hamon'
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s2_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_002
+  stage: s2_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_003
+  stage: s2_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_004
+  stage: s3_soil_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_005
+  stage: s4_water_demand
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_006
+  stage: s4_water_demand
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_007
+  stage: s3_soil_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_008
+  stage: s3_soil_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_009
+  stage: s2_forcing_preparation
+  failure_domain: input_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_010
+  stage: s1_configuration
+  failure_domain: input_format
+  root_cause: IO_FORMAT
+  regex: Error
+  severity: crash
+- id: dt_011
+  stage: s1_configuration
+  failure_domain: input_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_012
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: CONFIGURATION
+  regex: daily time step
+  severity: crash
+- id: dt_013
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: INITIALIZATION
+  regex: Spin-Up
+  severity: runtime
+- id: dt_014
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: ''
+  severity: performance
+- id: dt_015
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: SPATIAL
+  regex: MemoryError
+  severity: crash
+- id: dt_016
+  stage: s1_configuration
+  failure_domain: model_physics
+  root_cause: BUILD
+  regex: ''
+  severity: silent
+- id: dt_017
+  stage: s5_execution
+  failure_domain: model_physics
+  root_cause: CONFIGURATION
+  regex: ''
+  severity: silent
+- id: dt_018
+  stage: s5_execution
+  failure_domain: model_physics
+  root_cause: PARAMETER
+  regex: ''
+  severity: silent
+- id: dt_019
+  stage: s1_configuration
+  failure_domain: model_physics
+  root_cause: SPATIAL
+  regex: ''
+  severity: silent
+- id: dt_020
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: small differences
+  severity: cosmetic
+- id: dt_021
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: 'IndexError: list index out of range'
+  severity: crash
+- id: dt_022
+  stage: s1_configuration
+  failure_domain: input_format
+  root_cause: IO_FORMAT
+  regex: 'KeyError: ''refETPotFileNC'''
+  severity: crash
+- id: dt_023
+  stage: s6_transient_run
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: 'RuntimeError: NetCDF: DAP failure'
+  severity: crash
+- id: dt_024
+  stage: s1_configuration
+  failure_domain: input_format
+  root_cause: UNIT
+  regex: dzRel0200
+  severity: crash
+- id: dt_025
+  stage: s2_forcing_preparation
+  failure_domain: performance
+  root_cause: RUNTIME
+  regex: ''
+  severity: performance
+- id: dt_026
+  stage: s2_forcing_preparation
+  failure_domain: input_format
+  root_cause: IO_FORMAT
+  regex: cannot reshape array
+  severity: crash
+- id: dt_030
+  stage: s1b_input_acquisition
+  failure_domain: input_format
+  root_cause: IO_FORMAT
+  regex: 'NetCDF: String match to name in use'
+  severity: crash
+- id: dt_027
+  stage: s7_output_analysis
+  failure_domain: silent_wrong_result
+  root_cause: IO_FORMAT
+  regex: Output CSV has only 1 line(s)
+  severity: silent_wrong_result
+- id: dt_028
+  stage: s2_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent_wrong_result
+- id: dt_029
+  stage: s1b_input_acquisition
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: 'NetCDF: file not found'
+  severity: crash
+- id: dt_031
+  stage: s2_forcing_preparation
+  failure_domain: parameterization
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent_wrong_result
+- id: dt_032
+  stage: s1
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: ''
+  severity: silent_wrong_result
+calibration:
+  params:
+  - KSat1/KSat2
+  - kSatAquifer, specificYield, recessionCoeff
+  - manningsN
+  targets:
+  - discharge
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

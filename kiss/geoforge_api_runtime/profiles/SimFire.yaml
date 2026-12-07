@@ -1,0 +1,455 @@
+schema: kimem-profile-0.1
+model: SimFire
+ki_dir: <server-root>
+stages:
+- s1_configuration
+- s2_terrain_setup
+- s3_wind_setup
+- s4_execution
+- s5_output_analysis
+operators:
+- path: tools/convert_landfire_to_simfire.py
+  stage: null
+  function: unit_conversion
+- path: tools/convert_wind_to_simfire.py
+  stage: null
+  function: forcing_prep
+- path: tools/derive_fire_environment.py
+  stage: null
+  function: forcing_prep
+- path: tools/mtbs_perimeter_to_grid.py
+  stage: null
+  function: spatial_processing
+- path: tools/parse_simfire_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_simfire.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: wind speed
+  aliases: []
+  label: wind speed
+  unit: mph (config); converted internally to ft/min via mph_to_ftpm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Authored in mph in YAML and converted by mph_to_ftpm; a pre-converted ft/min value is multiplied by ~88
+    again (catastrophic over-spread). m/s authored as mph under-spreads by ~2.24x. CFD path takes m/s.
+  source_kind: forcing
+- name: wind direction
+  aliases: []
+  label: wind direction
+  unit: degrees clockwise from North (TO-direction convention)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: 'TO-direction: 90 means wind blows toward East, the OPPOSITE of meteorological ''from'' convention. rothermel.py
+    uses radians(90 - U_dir); fire spreads toward U_dir.'
+  source_kind: forcing
+- name: dead fuel moisture
+  aliases: []
+  label: dead fuel moisture
+  unit: fraction
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Fraction not percent (0.03 = 3%). If M_f >= fuel moisture of extinction M_x, the moisture damping eta_M
+    floors to ~0 and fire silently never spreads.
+  source_kind: forcing
+- name: w_0
+  aliases: []
+  label: w_0
+  unit: lb/ft2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: FBFM-13 presets already in lb/ft2; only custom fuels risk kg/m2 confusion (x0.2048).
+  source_kind: dataset_lookup
+- name: delta
+  aliases: []
+  label: delta
+  unit: ft
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: M_x
+  aliases: []
+  label: M_x
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: sigma
+  aliases: []
+  label: sigma
+  unit: ft2/ft3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: h
+  aliases: []
+  label: h
+  unit: BTU/lb
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: S_T
+  aliases: []
+  label: total mineral content
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: S_e
+  aliases: []
+  label: S_e
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: rho_p
+  aliases: []
+  label: rho_p
+  unit: lb/ft3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: elevation
+  aliases: []
+  label: elevation
+  unit: ft
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Internal slope uses feet; custom DEM in meters makes the slope factor ~10.8x too small (x3.28084 to convert).
+  source_kind: dataset_lookup
+- name: RoS attenuation magnitudes
+  aliases: []
+  label: RoS attenuation magnitudes
+  unit: ft/min subtracted from RoS
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: ignition position
+  aliases: []
+  label: ignition position
+  unit: pixels (row, col)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: screen_size
+  aliases: []
+  label: screen_size
+  unit: pixels
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: pixel_scale
+  aliases: []
+  label: pixel_scale
+  unit: ft/pixel
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: 'Couples to ignition timing, not only resolution: a pixel ignites when burn_amounts > pixel_scale, so pixel_scale
+    silently sets spread timing. Should equal resolution_meters x 3.28084.'
+  source_kind: user_provided
+- name: update_rate
+  aliases: []
+  label: update_rate
+  unit: min/step
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: RoS is multiplied by update_rate before accruing into burn_amounts, so temporal discretization directly
+    scales effective spread.
+  source_kind: user_provided
+- name: runtime
+  aliases: []
+  label: runtime
+  unit: time string ('Xd Xh Xm')
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: diagonal_spread
+  aliases: []
+  label: diagonal_spread
+  unit: bool
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: False halves effective spread and yields a cross/diamond shape instead of an ellipse.
+  source_kind: user_provided
+- name: max_fire_duration
+  aliases: []
+  label: max_fire_duration
+  unit: frames (update steps)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Too low (1-2) prunes sprites before they ignite neighbors and the fire dies out.
+  source_kind: user_provided
+- name: ros_attenuation
+  aliases: []
+  label: ros_attenuation
+  unit: bool
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: terrain/fuel layer mode
+  aliases: []
+  label: terrain/fuel layer mode
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: structural
+- name: operational geolocation and extent
+  aliases: []
+  label: operational geolocation and extent
+  unit: lat/lon decimal degrees; height/width meters; resolution 30 m; year
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: fire_map
+  aliases: []
+  label: fire_map
+  unit: BurnStatus enum grid (0-5), shape (H, W)
+  role: output
+  file: in-memory FireSimulation.fire_map; persisted as .npy / .h5 / .jsonl when save_data=true
+  metric: csi
+  rank: 3
+- name: burned_area
+  aliases: []
+  label: burned_area
+  unit: acres / ha (derived as burned_pixels x pixel_scale^2, /43560 for acres)
+  role: output
+  file: derived from fire_map (burned-pixel count x pixel_scale^2)
+  metric: pbias
+  rank: 1
+- name: fire_perimeter_length
+  aliases: []
+  label: fire_perimeter_length
+  unit: ft / miles (edge-pixel count x pixel_scale)
+  role: output
+  file: derived from fire_map (edge-pixel count x pixel_scale)
+  metric: pbias
+  rank: 2
+- name: rate_of_spread
+  aliases: []
+  label: rate_of_spread
+  unit: ft/min (convert to m/s /196.85 or chains/hr /1.1)
+  role: output
+  file: in-memory RothermelFireManager.rate_of_spread (derived time series)
+  metric: nse
+  rank: 4
+decision_handles:
+  UNIT_SYSTEM:
+  - elevation
+  - pixel_scale
+  - w_0
+  - wind speed
+  FORCING_SOURCE:
+  - dead fuel moisture
+  - wind direction
+  - wind speed
+  PARAMETER_SELECTION:
+  - M_x
+  - RoS attenuation magnitudes
+  - S_T
+  - S_e
+  - delta
+  - elevation
+  - h
+  - rho_p
+  - sigma
+  - w_0
+  BOUNDARY_CONDITIONS:
+  - diagonal_spread
+  - ignition position
+  - max_fire_duration
+  - operational geolocation and extent
+  - ros_attenuation
+  - runtime
+  - terrain/fuel layer mode
+  - update_rate
+  SPATIAL_DOMAIN:
+  - pixel_scale
+  - screen_size
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s3_wind_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: burned_fraction > 0.5 in < 30 min on flat terrain
+  severity: silent
+- id: dt_002
+  stage: s3_wind_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: sim_RoS / expected_RoS_at_intended_mph_value ≈ 2.24
+  severity: silent
+- id: dt_003
+  stage: s2_terrain_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: burned_fraction > 0.9 in < 1h
+  severity: silent
+- id: dt_004
+  stage: s1_configuration
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: burned_pixels == 0
+  severity: silent
+- id: dt_005
+  stage: s2_terrain_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: slope_factor_phi_s ≈ 0
+  severity: silent
+- id: dt_006
+  stage: s1_configuration
+  failure_domain: parameter
+  root_cause: OTHER
+  regex: area mismatch by factor of 2-10
+  severity: silent
+- id: dt_007
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: pygame.error
+  severity: fatal
+- id: dt_008
+  stage: s2_terrain_setup
+  failure_domain: parameter
+  root_cause: OTHER
+  regex: burning_pixels == 1 for all timesteps
+  severity: silent
+- id: dt_009
+  stage: s4_execution
+  failure_domain: parameter
+  root_cause: OTHER
+  regex: burned_pixels == 0 after long runtime
+  severity: degraded
+- id: dt_010
+  stage: s1_configuration
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: actual_area << expected_area
+  severity: degraded
+- id: dt_011
+  stage: s1_configuration
+  failure_domain: parameter
+  root_cause: OTHER
+  regex: fire_shape is cross-shaped
+  severity: degraded
+- id: dt_012
+  stage: s2_terrain_setup
+  failure_domain: dependency
+  root_cause: SPATIAL
+  regex: ConnectionError|HTTPError|Timeout
+  severity: fatal
+- id: dt_013
+  stage: s3_wind_setup
+  failure_domain: parameter
+  root_cause: NUMERICAL
+  regex: wind_field_irregular
+  severity: silent
+- id: dt_014
+  stage: s4_execution
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: MemoryError|OOM|Killed
+  severity: degraded
+- id: dt_015
+  stage: s1_configuration
+  failure_domain: parameter
+  root_cause: OTHER
+  regex: very few BURNING pixels at any time
+  severity: silent
+- id: dt_016
+  stage: s3_wind_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: internal max wind speed > ~10000 ft/min for plausible weather
+  severity: silent
+- id: dt_018
+  stage: s3_wind_setup
+  failure_domain: convention
+  root_cause: OTHER
+  regex: head-fire elongation azimuth = (intended_meteorological_from_dir + 180) mod 360
+  severity: silent
+- id: dt_017
+  stage: s5_output_analysis
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: area seems unreasonable
+  severity: silent
+- id: dt_019
+  stage: s1_configuration
+  failure_domain: runtime
+  root_cause: CONFIGURATION
+  regex: 'KeyError: ''operational'''
+  severity: fatal
+- id: dt_020
+  stage: s2_terrain_setup
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: 'JSONDecodeError: Expecting value: line 1 column 1'
+  severity: fatal
+- id: dt_021
+  stage: s3_wind_setup
+  failure_domain: parameter
+  root_cause: OTHER
+  regex: burned_area >> observed with correct-looking mph wind
+  severity: silent
+- id: dt_022
+  stage: s4_execution
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: mean_rh_pct == 0.0
+  severity: silent
+- id: dt_023
+  stage: s2_terrain_setup
+  failure_domain: parameter
+  root_cause: OTHER
+  regex: fuel.shape[1] < floor(width/30)
+  severity: silent
+- id: dt_024
+  stage: s2_terrain_setup
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: 'ValueError: zarr .* < 3 is not supported'
+  severity: fatal
+- id: dt_025
+  stage: s1_configuration
+  failure_domain: convention
+  root_cause: OTHER
+  regex: sorensen ~ 0 with a plausibly-sized burn scar
+  severity: silent
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'

@@ -1,0 +1,186 @@
+schema: kimem-profile-0.1
+model: hydrocraft-netcdf-scm
+ki_dir: <server-root>
+stages:
+- s0_overview
+- s1_data_preparation
+- s2_crunching
+- s3_wrangling
+- s4_stitching
+- s5_output_parsing
+operators:
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/prepare_cmip_input.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_crunch.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_stitch.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_wrangle.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: tas
+  aliases: []
+  label: tas
+  unit: null
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+- name: pr
+  aliases: []
+  label: pr
+  unit: null
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+- name: co2_concentration
+  aliases: []
+  label: co2_concentration
+  unit: null
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+- name: generic_cmip_variable
+  aliases: []
+  label: generic_cmip_variable
+  unit: null
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+decision_handles:
+  FORCING_SOURCE:
+  - co2_concentration
+  - generic_cmip_variable
+  - pr
+  - tas
+dependencies: {}
+failure_patterns:
+- id: T01
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T02
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T03
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T04
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T05
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T06
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T07
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: T08
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T09
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T10
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: T11
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T12
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: T13
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T14
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: T15
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T16
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T17
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T18
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'inputs: from the manifest (no dag.yaml inputs)'
+- 'outputs: from the manifest (no dag.yaml outputs; no units)'
+- 'dependencies: no influence edges; stage order only'

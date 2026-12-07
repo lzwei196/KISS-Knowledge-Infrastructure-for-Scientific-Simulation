@@ -1,0 +1,193 @@
+schema: kimem-profile-0.1
+model: Saltelli
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/_salib_path.py
+  stage: null
+  function: other
+- path: tools/analyze_delta.py
+  stage: null
+  function: parameter_estimation
+- path: tools/analyze_dgsm.py
+  stage: null
+  function: parameter_estimation
+- path: tools/analyze_enhanced_hdmr.py
+  stage: null
+  function: parameter_estimation
+- path: tools/analyze_fast.py
+  stage: null
+  function: parameter_estimation
+- path: tools/analyze_ff.py
+  stage: null
+  function: parameter_estimation
+- path: tools/analyze_hdmr.py
+  stage: null
+  function: parameter_estimation
+- path: tools/analyze_morris.py
+  stage: null
+  function: parameter_estimation
+- path: tools/analyze_pawn.py
+  stage: null
+  function: parameter_estimation
+- path: tools/analyze_rbd_fast.py
+  stage: null
+  function: parameter_estimation
+- path: tools/analyze_rsa.py
+  stage: null
+  function: parameter_estimation
+- path: tools/analyze_sobol.py
+  stage: null
+  function: parameter_estimation
+- path: tools/define_problem.py
+  stage: null
+  function: parameter_estimation
+- path: tools/evaluate_user_model.py
+  stage: null
+  function: validation
+- path: tools/plot_results.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_problem_spec.py
+  stage: null
+  function: parameter_estimation
+- path: tools/sample_fast.py
+  stage: null
+  function: parameter_estimation
+- path: tools/sample_ff.py
+  stage: null
+  function: parameter_estimation
+- path: tools/sample_finite_diff.py
+  stage: null
+  function: parameter_estimation
+- path: tools/sample_latin.py
+  stage: null
+  function: parameter_estimation
+- path: tools/sample_morris.py
+  stage: null
+  function: parameter_estimation
+- path: tools/sample_sobol.py
+  stage: null
+  function: parameter_estimation
+- path: tools/validate_indices.py
+  stage: null
+  function: validation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: SALIB_001
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: critical
+- id: SALIB_002
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: critical
+- id: SALIB_003
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: critical
+- id: SALIB_004
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: major
+- id: SALIB_005
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: major
+- id: SALIB_006
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: major
+- id: SALIB_007
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: minor
+- id: SALIB_008
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: SALIB_009
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: major
+- id: SALIB_010
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: minor
+- id: SALIB_011
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: SALIB_012
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: minor
+- id: SALIB_013
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: critical
+- id: SALIB_014
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: minor
+- id: SALIB_015
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: major
+- id: SALIB_016
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: minor
+- id: SALIB_017
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: major
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

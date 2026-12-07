@@ -1,0 +1,431 @@
+schema: kimem-profile-0.1
+model: mhkit
+ki_dir: <server-root>
+stages:
+- s0_config
+- s1_domain
+- s2_data
+- s3_subset
+- s5_run
+- s6_output
+- s8_validation
+operators:
+- path: tools/fetch_ndbc_swden.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/wave_resource_summary.py
+  stage: null
+  function: validation
+- path: tools/wec_aep.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: f
+  aliases: []
+  label: f
+  unit: m^2/Hz
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Central data carrier for all wave.resource functions; may be an observed spectrum (e.g. NDBC swden, ~47
+    bins 0.020-0.485 Hz) or a synthetic parametric spectrum. The 0-Hz bin is silently dropped before moment integration.
+  source_kind: forcing
+- name: current velocity field
+  aliases: []
+  label: current velocity field
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives tidal/river resource metrics; kinetic power density scales with velocity^3. Applies to mhkit.tidal
+    / mhkit.river only.
+  source_kind: forcing
+- name: water density rho
+  aliases: []
+  label: water density rho
+  unit: kg/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Linear scale on energy flux J. Note power_performance_workflow has an inconsistent rho default of 1205 (see
+    safety).
+  source_kind: default
+- name: gravitational acceleration g
+  aliases: []
+  label: gravitational acceleration g
+  unit: m/s^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: JONSWAP
+  aliases: []
+  label: JONSWAP peak-enhancement gamma
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: JONSWAP
+  aliases: []
+  label: JONSWAP peak-width constants sigma_a / sigma_b
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: CWR
+  aliases: []
+  label: capture-width-ratio table
+  unit: dimensionless (or device power [W])
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: device characteristic width D
+  aliases: []
+  label: device characteristic width D
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: water depth h
+  aliases: []
+  label: water depth h
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: deep / finite-depth regime
+  aliases: []
+  label: deep / finite-depth regime
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Structural switch selecting the energy-flux physics branch; wrong choice in shallow water inflates J ~1.5x.
+  source_kind: user_provided
+- name: Hs x Te scatter bin grid
+  aliases: []
+  label: Hs x Te scatter bin grid
+  unit: m / s
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Bin edges are rebuilt from centres internally; the first bin always spans [0, first-centre-mid]. Coarse
+    grids drive matrix-vs-time-series AEP divergence (Jensen's inequality).
+  source_kind: user_provided
+- name: frequency band / vector selection
+  aliases: []
+  label: frequency band / vector selection
+  unit: Hz
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: significant_wave_height
+  aliases: []
+  label: significant_wave_height
+  unit: m
+  role: output
+  file: mhkit.wave.resource.significant_wave_height (return)
+  metric: nse
+  rank: 1
+- name: peak_period
+  aliases: []
+  label: peak_period
+  unit: s
+  role: output
+  file: mhkit.wave.resource.peak_period (return)
+  metric: nse
+  rank: 2
+- name: energy_period
+  aliases: []
+  label: energy_period
+  unit: s
+  role: output
+  file: mhkit.wave.resource.energy_period (return)
+  metric: nse
+  rank: 3
+- name: mean_wave_period
+  aliases: []
+  label: mean_wave_period
+  unit: s
+  role: output
+  file: mhkit.wave.resource.average_wave_period (return)
+  metric: nse
+  rank: 4
+- name: zero_up_crossing_period
+  aliases: []
+  label: zero_up_crossing_period
+  unit: s
+  role: output
+  file: mhkit.wave.resource.average_zero_crossing_period (return)
+  metric: nse
+  rank: 5
+- name: omnidirectional_wave_energy_flux
+  aliases: []
+  label: omnidirectional_wave_energy_flux
+  unit: kW/m
+  role: output
+  file: mhkit.wave.resource.energy_flux (return)
+  metric: nse
+  rank: 6
+- name: spectral_moments
+  aliases: []
+  label: spectral_moments
+  unit: m^2*Hz^N
+  role: output
+  file: mhkit.wave.resource.frequency_moment (return)
+  metric: null
+  rank: null
+- name: spectral_bandwidth
+  aliases: []
+  label: spectral_bandwidth
+  unit: dimensionless
+  role: output
+  file: mhkit.wave.resource.spectral_bandwidth (return)
+  metric: null
+  rank: null
+- name: capture_width_matrix
+  aliases: []
+  label: capture_width_matrix
+  unit: m
+  role: output
+  file: mhkit.wave.performance.capture_width_matrix (return)
+  metric: null
+  rank: null
+- name: wave_energy_flux_matrix
+  aliases: []
+  label: wave_energy_flux_matrix
+  unit: kW/m per Hs x Te bin
+  role: output
+  file: mhkit.wave.performance.wave_energy_flux_matrix (return)
+  metric: null
+  rank: null
+- name: mean_annual_energy_production
+  aliases: []
+  label: mean_annual_energy_production
+  unit: Wh/yr
+  role: output
+  file: mhkit.wave.performance.mean_annual_energy_production_matrix / _timeseries (return)
+  metric: pbias
+  rank: 7
+- name: parametric_spectrum
+  aliases: []
+  label: parametric_spectrum
+  unit: m^2/Hz
+  role: output
+  file: mhkit.wave.resource.pierson_moskowitz_spectrum / jonswap_spectrum (return)
+  metric: csi
+  rank: 8
+decision_handles:
+  FORCING_SOURCE:
+  - current velocity field
+  - f
+  PARAMETER_SELECTION:
+  - CWR
+  - JONSWAP
+  - device characteristic width D
+  - gravitational acceleration g
+  - water density rho
+  BOUNDARY_CONDITIONS:
+  - frequency band / vector selection
+  - water depth h
+  PHYSICS_OPTIONS:
+  - deep / finite-depth regime
+  SPATIAL_DOMAIN:
+  - Hs x Te scatter bin grid
+dependencies:
+  QC: []
+failure_patterns:
+- id: dt_001
+  stage: s0_config
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s2_data
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s2_data
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_004
+  stage: s3_subset
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_005
+  stage: s5_run
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_006
+  stage: s5_run
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: s6_output
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s6_output
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s5_run
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_010
+  stage: s5_run
+  failure_domain: grid_coupling
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_011
+  stage: s3_subset
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s8_validation
+  failure_domain: validation
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s8_validation
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s8_validation
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: warning
+- id: dt_015
+  stage: s0_config
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: warning
+- id: dt_016
+  stage: s2_data
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_017
+  stage: s8_validation
+  failure_domain: grid_coupling
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: restored_213026_00
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: restored_213026_01
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: restored_213026_02
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: restored_213026_03
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: restored_213026_04
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: restored_213026_05
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: restored_213026_06
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: restored_213026_07
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: restored_213026_08
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: restored_213026_09
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: restored_213026_10
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: dth
+  stage: s1_domain
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: null
+  severity: silent
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'

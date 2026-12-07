@@ -1,0 +1,383 @@
+schema: kimem-profile-0.1
+model: iHydroSlide3D
+ki_dir: <server-root>
+stages:
+- s1_dual_resolution_grids
+- s2_soil_geotech_parameters
+- s4_hourly_forcing
+- s6_compile_and_execute
+- s7_output_analysis
+- s8_calibration_validation
+operators:
+- path: tools/convert_forcing_to_ihydroslide.py
+  stage: null
+  function: spatial_processing
+- path: tools/convert_soil_to_ihydroslide.py
+  stage: null
+  function: spatial_processing
+- path: tools/generate_control_project.py
+  stage: null
+  function: spatial_processing
+- path: tools/parse_ihydroslide_output.py
+  stage: null
+  function: spatial_processing
+- path: tools/prepare_ihydroslide_grids.py
+  stage: null
+  function: spatial_processing
+- path: tools/run_ihydroslide3d.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: precipitation
+  aliases: []
+  label: precipitation
+  unit: mm/h
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: File count must equal the hourly span ((EndDate-StartDate)/TimeStep)+1; a missing or non-10-digit-named
+    file is a fatal mid-run 'rain file not found'. Expected magnitude [0,~100] mm/h; m/s input is silently ~3.6e6x
+    off.
+  source_kind: forcing
+- name: PET
+  aliases: []
+  label: potential evapotranspiration
+  unit: mm/h
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Must be hourly mm/h; mm/day input is 24x too large.
+  source_kind: forcing
+- name: coarse DEM / flow direction / flow accumulation / stream / basin mask
+  aliases: []
+  label: coarse DEM / flow direction / flow accumulation / stream / basin mask
+  unit: m (DEM); dimensionless rasters
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: FDR may be DDM-coded and is converted to standard FDR; Stream and Mask are derived from FAC if absent.
+  source_kind: dataset_lookup
+- name: fine DEM / slope / aspect / mask
+  aliases: []
+  label: fine DEM / slope / aspect / mask
+  unit: m (DEM); degrees (slope, aspect)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Slope and aspect MUST be degrees (solver uses SIND/COSD/TAND); radians silently collapse FS3D toward ~1.0.
+    Zero fine-slope cells are silently floored to 0.1 deg; negative fine-DEM clamped to 0; negative aspect set to
+    1 deg.
+  source_kind: dataset_lookup
+- name: USDA
+  aliases: []
+  label: USDA soil-texture class raster
+  unit: USDA 12-class code
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Codes outside 1-12 (incl. 0) cause the affected ellipsoid to be skipped; ties the model to the 12-class
+    USDA texture/strength lookup.
+  source_kind: dataset_lookup
+- name: TWI
+  aliases: []
+  label: downscaling terrain predictors
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Drive the statistical soil-moisture downscaling from coarse to fine grid.
+  source_kind: dataset_lookup
+- name: CREST
+  aliases: []
+  label: RainFact, B, KE, coeM, expM, coeR, coeS, KS, KI, IM, Ksat, WM
+  unit: mixed (Ksat mm/h, WM mm, B/IM/coeM/expM/coeR/coeS/KS/KI dimensionless)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: B is the VIC infiltration-curve exponent (~0.05-1.5); Ksat governs infiltration timing; WM governs peak-discharge
+    magnitude. KS/KI are reservoir recession coefficients.
+  source_kind: calibrated
+- name: VG
+  aliases: []
+  label: soil strength and hydraulic retention parameters
+  unit: kPa (cohesion); degrees (phi); kN/m^3 (gamma_s); m^3/m^3 (theta); 1/kPa (alpha); dimensionless (n)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Cohesion in Pa (not kPa) makes FS 1000x too low and silently flags the whole area unstable. Van-Genuchten
+    alpha/n set effective-saturation suction stress in the 3D FS solver.
+  source_kind: dataset_lookup
+- name: ellipse_density D_e, min/max a_e,b_e,c_e, cell_size
+  aliases: []
+  label: ellipse_density D_e, min/max a_e,b_e,c_e, cell_size
+  unit: m (axes, cell_size); dimensionless (density)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: a_e/b_e are ellipsoid semi-axes, c_e the slip depth; D_e (~500 recommended, >=200 for stable aggregates)
+    controls the minimum-FS search and dominates wall time.
+  source_kind: user_provided
+- name: WU0
+  aliases:
+  - SS0
+  - SI0
+  label: initial reservoir fills
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Upper-zone soil water (WU0), surface-reservoir storage (SS0), interflow-reservoir storage (SI0); LoadState/SaveState
+    persist state across runs.
+  source_kind: user_provided
+- name: ModelCore run mode
+  aliases: []
+  label: ModelCore run mode
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Hydro runs CREST only and silently emits no FS3D/PF/FVolume/FArea; unrecognized values silently default
+    to Hydro.
+  source_kind: user_provided
+- name: RoutingType
+  aliases: []
+  label: RoutingType
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: JLR is fast channel-only kinematic routing; CLR is the continuous-linear-reservoir routing (physically advanced,
+    ~3-5x slower).
+  source_kind: user_provided
+- name: TimeMark, TimeStep, StartDate, WarmupDate, EndDate
+  aliases: []
+  label: TimeMark, TimeStep, StartDate, WarmupDate, EndDate
+  unit: YYYYMMDDHH dates; hourly step
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: ISO-8601 dates with TimeMark=h are truncated at the first non-digit to equal start/end -> 0 simulation steps
+    with no error.
+  source_kind: user_provided
+- name: grid geometry, coordinate system, outlets, output toggles, result format
+  aliases: []
+  label: grid geometry, coordinate system, outlets, output toggles, result format
+  unit: mixed
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: HasOutlet=yes is mandatory in v1.1. ResultFormat=hdf5 stores all grids x100 as int16 (consumers must divide
+    by 100); ASCII is unscaled.
+  source_kind: user_provided
+- name: NHydroThread, NLandThread, N_sub, N_tile
+  aliases: []
+  label: NHydroThread, NLandThread, N_sub, N_tile
+  unit: counts
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: NHydroThread+NLandThread cannot exceed physical cores (validated against OMP_GET_MAX_THREADS, hard STOP);
+    oversubscription degrades runtime 5-10x.
+  source_kind: user_provided
+- name: discharge_timeseries
+  aliases: []
+  label: discharge_timeseries
+  unit: m^3/s
+  role: output
+  file: <basin>_OutPix_<name>.csv
+  metric: nse
+  rank: 1
+- name: SM
+  aliases: []
+  label: SM
+  unit: '% (0-100)'
+  role: output
+  file: SM_<date>.{asc,h5}
+  metric: csi
+  rank: 2
+- name: FS3D
+  aliases: []
+  label: FS3D
+  unit: dimensionless
+  role: output
+  file: FS3D_<date>.{asc,h5}
+  metric: csi
+  rank: 3
+- name: PF
+  aliases: []
+  label: PF
+  unit: '[0,1]'
+  role: output
+  file: PF_<date>.{asc,h5}
+  metric: csi
+  rank: 4
+- name: FVolume
+  aliases: []
+  label: FVolume
+  unit: m^3
+  role: output
+  file: FVolume_<date>.{asc,h5}
+  metric: csi
+  rank: 5
+- name: FArea
+  aliases: []
+  label: FArea
+  unit: m^2
+  role: output
+  file: FArea_<date>.{asc,h5}
+  metric: csi
+  rank: 6
+decision_handles:
+  FORCING_SOURCE:
+  - PET
+  - precipitation
+  UNIT_SYSTEM:
+  - coarse DEM / flow direction / flow accumulation / stream / basin mask
+  - grid geometry, coordinate system, outlets, output toggles, result format
+  PARAMETER_SELECTION:
+  - CREST
+  - TWI
+  - USDA
+  - VG
+  - coarse DEM / flow direction / flow accumulation / stream / basin mask
+  - ellipse_density D_e, min/max a_e,b_e,c_e, cell_size
+  - fine DEM / slope / aspect / mask
+  BOUNDARY_CONDITIONS:
+  - ModelCore run mode
+  - NHydroThread, NLandThread, N_sub, N_tile
+  - RoutingType
+  - SI0
+  - SS0
+  - WU0
+  TEMPORAL_CONFIG:
+  - TimeMark, TimeStep, StartDate, WarmupDate, EndDate
+  PHYSICS_OPTIONS:
+  - grid geometry, coordinate system, outlets, output toggles, result format
+dependencies: {}
+failure_patterns:
+- id: di_001
+  stage: build
+  failure_domain: build_compile
+  root_cause: IO_FORMAT
+  regex: Could NOT find HDF5|HDF5_Fortran_LIBRARY
+  severity: build_break
+- id: di_002
+  stage: build
+  failure_domain: build_compile
+  root_cause: IO_FORMAT
+  regex: Cannot read module file 'hdf5.mod'|h5fortran_types.mod
+  severity: build_break
+- id: di_003
+  stage: build
+  failure_domain: build_compile
+  root_cause: BUILD
+  regex: undefined reference to.*h5p.*mpio
+  severity: build_break
+- id: di_004
+  stage: build
+  failure_domain: build_compile
+  root_cause: COUPLING
+  regex: Type mismatch in argument|Rank mismatch in argument
+  severity: build_break
+- id: di_005
+  stage: build
+  failure_domain: build_compile
+  root_cause: IO_FORMAT
+  regex: cannot open file.*\\\\
+  severity: fatal
+- id: di_006
+  stage: s4_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: di_007
+  stage: s2_soil
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: di_008
+  stage: s1_domain
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: di_009
+  stage: s0_config
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: 'Total simulation steps: 0|Number of time steps to run: 0'
+  severity: silent
+- id: di_010
+  stage: s1_domain
+  failure_domain: grid_format
+  root_cause: IO_FORMAT
+  regex: out of bounds|out of range
+  severity: silent
+- id: di_011
+  stage: s1_domain
+  failure_domain: grid_format
+  root_cause: IO_FORMAT
+  regex: Conversion error|read error.*asc
+  severity: fatal
+- id: di_012
+  stage: s4_forcing
+  failure_domain: grid_format
+  root_cause: IO_FORMAT
+  regex: rain file not found|cannot open.*Rains/rain
+  severity: fatal
+- id: di_013
+  stage: s0_config
+  failure_domain: parameter_logic
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: di_014
+  stage: s0_config
+  failure_domain: parameter_logic
+  root_cause: PARAMETER
+  regex: ''
+  severity: silent
+- id: di_015
+  stage: s6_run
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: ''
+  severity: degraded
+- id: di_016
+  stage: s6_run
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: HDF5.*already open|HDF5.*file lock|H5F_OPEN
+  severity: fatal
+- id: di_017
+  stage: s7_postprocess
+  failure_domain: output_interpretation
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: di_018
+  stage: s7_postprocess
+  failure_domain: output_interpretation
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+calibration:
+  params:
+  - CREST
+  targets:
+  - discharge_timeseries
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

@@ -1,0 +1,55 @@
+schema: kimem-profile-0.1
+model: GFED4
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/gfed4_processor.py
+  stage: null
+  function: unit_conversion
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: gfed4_lat_lon_2d
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gfed4_carbon_units_drift
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gfed4_burned_fraction_vs_area
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gfed4_beta_year_caveat
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: gfed4_missing_monthly_dataset
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

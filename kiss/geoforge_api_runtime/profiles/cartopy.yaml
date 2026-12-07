@@ -1,0 +1,166 @@
+schema: kimem-profile-0.1
+model: cartopy
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/build_projection.py
+  stage: null
+  function: validation
+- path: tools/fetch_natural_earth.py
+  stage: null
+  function: forcing_prep
+- path: tools/geodesic_calc.py
+  stage: null
+  function: spatial_processing
+- path: tools/list_projections.py
+  stage: null
+  function: output_processing
+- path: tools/nightshade_polygon.py
+  stage: null
+  function: output_processing
+- path: tools/plot_map.py
+  stage: null
+  function: spatial_processing
+- path: tools/read_shapefile.py
+  stage: null
+  function: spatial_processing
+- path: tools/reproject_points.py
+  stage: null
+  function: spatial_processing
+- path: tools/reproject_raster.py
+  stage: null
+  function: spatial_processing
+- path: tools/reproject_vectors.py
+  stage: null
+  function: output_processing
+- path: tools/srtm_dem.py
+  stage: null
+  function: spatial_processing
+- path: tools/validate_projection.py
+  stage: null
+  function: validation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: ct01
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: ct02
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: ct03
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ct04
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ct05
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: ct06
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: ct07
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: ct08
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: ct09
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: ct10
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ct11
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: ct12
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: ct13
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: ct14
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ct15
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: ct16
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ct17
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: ct18
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

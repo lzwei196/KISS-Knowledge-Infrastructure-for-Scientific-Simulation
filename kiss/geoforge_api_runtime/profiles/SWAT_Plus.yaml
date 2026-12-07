@@ -1,0 +1,1017 @@
+schema: kimem-profile-0.1
+model: SWAT+
+ki_dir: <server-root>
+stages:
+- s1_watershed_delineation
+- s2_hru_definition
+- s3_weather_preparation
+- s4_soil_database
+- s5_landuse_management
+- s6_calibration_parameters
+- s7_simulation_config
+- s8_model_execution
+- s9_output_parsing
+operators:
+- path: tools/calib_run.py
+  stage: null
+  function: validation
+- path: tools/calib_run_huaibin.py
+  stage: null
+  function: spatial_processing
+- path: tools/s1/build_channel_topology.py
+  stage: null
+  function: spatial_processing
+- path: tools/s1/define_subbasins.py
+  stage: null
+  function: spatial_processing
+- path: tools/s1/delineate_watershed.py
+  stage: null
+  function: spatial_processing
+- path: tools/s10/configure_fertilizer.py
+  stage: null
+  function: validation
+- path: tools/s10/configure_nutrient_output.py
+  stage: null
+  function: config_generation
+- path: tools/s10/configure_point_sources.py
+  stage: null
+  function: validation
+- path: tools/s10/parse_nutrient_output.py
+  stage: null
+  function: validation
+- path: tools/s10/validate_water_quality.py
+  stage: null
+  function: validation
+- path: tools/s2/apply_hru_threshold.py
+  stage: null
+  function: spatial_processing
+- path: tools/s2/create_hru_overlay.py
+  stage: null
+  function: spatial_processing
+- path: tools/s2/generate_hru_from_global.py
+  stage: null
+  function: spatial_processing
+- path: tools/s2/write_channel_geometry.py
+  stage: null
+  function: spatial_processing
+- path: tools/s3/generate_weather_stations.py
+  stage: null
+  function: forcing_prep
+- path: tools/s3/prepare_weather_files.py
+  stage: null
+  function: forcing_prep
+- path: tools/s3/validate_weather_data.py
+  stage: null
+  function: forcing_prep
+- path: tools/s4/build_soils_database.py
+  stage: null
+  function: spatial_processing
+- path: tools/s4/hwsd_to_swatplus_soil.py
+  stage: null
+  function: parameter_estimation
+- path: tools/s4/validate_soil_properties.py
+  stage: null
+  function: parameter_estimation
+- path: tools/s5/build_management_schedules.py
+  stage: null
+  function: config_generation
+- path: tools/s5/configure_landuse.py
+  stage: null
+  function: parameter_estimation
+- path: tools/s6/apply_calibration.py
+  stage: null
+  function: parameter_estimation
+- path: tools/s6/calibrate_swatplus.py
+  stage: null
+  function: validation
+- path: tools/s6/generate_calibration_file.py
+  stage: null
+  function: parameter_estimation
+- path: tools/s6/sensitivity_swatplus.py
+  stage: null
+  function: validation
+- path: tools/s7/adapt_swatplus_project.py
+  stage: null
+  function: config_generation
+- path: tools/s7/configure_file_cio.py
+  stage: null
+  function: config_generation
+- path: tools/s7/configure_print_prt.py
+  stage: null
+  function: config_generation
+- path: tools/s7/configure_time_sim.py
+  stage: null
+  function: config_generation
+- path: tools/s7/validate_txtinout.py
+  stage: null
+  function: forcing_prep
+- path: tools/s8/compile_swatplus.py
+  stage: null
+  function: config_generation
+- path: tools/s8/run_swatplus.py
+  stage: null
+  function: config_generation
+- path: tools/s8/run_swatplus_with_params.py
+  stage: null
+  function: parameter_estimation
+- path: tools/s9/check_mass_balance.py
+  stage: null
+  function: output_processing
+- path: tools/s9/compare_swatplus_vic.py
+  stage: null
+  function: validation
+- path: tools/s9/compute_performance_metrics.py
+  stage: null
+  function: validation
+- path: tools/s9/extract_discharge.py
+  stage: null
+  function: output_processing
+- path: tools/s9/parse_basin_output.py
+  stage: null
+  function: output_processing
+- path: tools/s9/parse_channel_output.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: precipitation
+  aliases: []
+  label: precipitation
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: maximum air temperature
+  aliases: []
+  label: maximum air temperature
+  unit: deg C
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: SWAT+ does not validate Tmax >= Tmin or Celsius range; Kelvin (~300) is silently consumed as Celsius.
+  source_kind: forcing
+- name: minimum air temperature
+  aliases: []
+  label: minimum air temperature
+  unit: deg C
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: solar radiation
+  aliases: []
+  label: solar radiation
+  unit: MJ/m2/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Unit is MJ/m2/day, NOT W/m2; W/m2 inputs are silently consumed and inflate PET ~12x.
+  source_kind: forcing
+- name: relative humidity
+  aliases: []
+  label: relative humidity
+  unit: fraction (0-1)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Fraction, not percent; percent values are silently consumed.
+  source_kind: forcing
+- name: wind speed
+  aliases: []
+  label: wind speed
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: atmospheric CO2 concentration
+  aliases: []
+  label: atmospheric CO2 concentration
+  unit: ppm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: atmospheric nitrogen deposition
+  aliases: []
+  label: atmospheric nitrogen deposition
+  unit: kgN/ha/yr (wet+dry)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: SOL_BD
+  aliases:
+  - SOL_AWC
+  - SOL_K
+  - SOL_CBN
+  - CLAY
+  - SILT
+  - SAND
+  - ROCK
+  - SOL_ALB
+  - USLE_K
+  - SOL_EC
+  - SOL_CAL
+  - SOL_PH
+  label: soil hydraulic profile
+  unit: mixed (g/cm3, mm/mm, mm/hr, %, ...)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Pedotransfer chain (Saxton & Rawls 2006 for AWC and Ksat; Williams 1995 for USLE_K) is typical upstream;
+    nly mismatch silently corrupts subsequent profiles.
+  source_kind: dataset_lookup
+- name: esco, epco, perco, cn3_swf, lat_ttime, canmx
+  aliases: []
+  label: esco, epco, perco, cn3_swf, lat_ttime, canmx
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: perco and cn3_swf live in hydrology.hyd, not in cal_parms.cal — runtime calibration.cal cannot adjust them;
+    changing them requires regenerating the HRU layer.
+  source_kind: calibrated
+- name: surlag, cn_froz, cmn, cdn, sdnco, nperco, pperco, phoskd, psp, rsdco, tlaps, plaps, evlai, nfixmx, uhalpha,
+    prf, n_updis, p_updis
+  aliases: []
+  label: surlag, cn_froz, cmn, cdn, sdnco, nperco, pperco, phoskd, psp, rsdco, tlaps, plaps, evlai, nfixmx, uhalpha,
+    prf, n_updis, p_updis
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Many defaults are baked into source (e.g., surlag=4.0, sdnco=1.30 which effectively disables denitrification
+    unless reset, prf=484 legacy ft-unit constant, igen=5 undocumented RNG seed).
+  source_kind: default
+- name: chw, chd, chs, chl, chn, chk, bank cohesion, floodplain geometry
+  aliases: []
+  label: chw, chd, chs, chl, chn, chk, bank cohesion, floodplain geometry
+  unit: m, m/m, dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: alpha_bf, gw_delay, revap_co, rchrg_dp, flo_min, gw_spyld
+  aliases: []
+  label: alpha_bf, gw_delay, revap_co, rchrg_dp, flo_min, gw_spyld
+  unit: mixed (1/day, days, fraction, mm)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: K, specific yield, streambed thickness and Ksat, drain perimeter K
+  aliases: []
+  label: K, specific yield, streambed thickness and Ksat, drain perimeter K
+  unit: m/day, dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Only consulted when bsn_cc%gwflow=1; otherwise replaced by lumped aqu_1d module.
+  source_kind: calibrated
+- name: bio_e, hvsti, blai, dlai, t_base, t_opt, gsi, vpdfr, frgrw1/2, laimx1/2, alai_min, bio_leaf, mat_yrs
+  aliases: []
+  label: bio_e, hvsti, blai, dlai, t_base, t_opt, gsi, vpdfr, frgrw1/2, laimx1/2, alai_min, bio_leaf, mat_yrs
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: land-use coefficient table including CN2 lookup by hydrologic soil group
+  aliases: []
+  label: land-use coefficient table including CN2 lookup by hydrologic soil group
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: USLE
+  aliases: []
+  label: USLE_P, USLE_C via plant cover, slope length
+  unit: dimensionless / m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: initial soil water content per layer
+  aliases: []
+  label: initial soil water content per layer
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: NO3
+  aliases:
+  - NH4
+  label: initial soil N
+  unit: kg/ha
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Zero or under-initialized pools force the model to mine soil organic matter to balance crop uptake (silent
+    negative nutrient balance).
+  source_kind: user_provided
+- name: initial aquifer storage and water-table depth
+  aliases: []
+  label: initial aquifer storage and water-table depth
+  unit: mm, m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial channel water organic/mineral constituent concentrations
+  aliases: []
+  label: initial channel water organic/mineral constituent concentrations
+  unit: mg/L
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Bundled defaults (orgn=90, no3=70 mg/L) are placeholder values; they create massive stored channel mass
+    that dominates HRU loads unless zeroed.
+  source_kind: user_provided
+- name: initial surface residue and plant biomass / heat-unit accumulators
+  aliases: []
+  label: initial surface residue and plant biomass / heat-unit accumulators
+  unit: kg/ha, heat units
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: initial snow water equivalent per HRU
+  aliases: []
+  label: initial snow water equivalent per HRU
+  unit: mm H2O
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: PET
+  aliases: []
+  label: PET method selector
+  unit: enum (0=Priestley-Taylor, 1=Penman-Monteith, 2=Hargreaves)
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: surface runoff method selector
+  aliases: []
+  label: surface runoff method selector
+  unit: enum (0=SCS Curve Number, 1=Green-Ampt)
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: channel routing method selector
+  aliases: []
+  label: channel routing method selector
+  unit: enum (0=variable storage, 1=Muskingum)
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: carbon cycle selector
+  aliases: []
+  label: carbon cycle selector
+  unit: enum (0=static, 1=CENTURY/Zhang2, 2=Kemanian)
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Switches between three mutually-exclusive residue/N mineralization chains sharing soil carbon pools.
+  source_kind: user_provided
+- name: in-stream water quality toggle
+  aliases: []
+  label: in-stream water quality toggle
+  unit: enum (0=off, 1=QUAL2E)
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Rev 59.3 QUAL2E solver is numerically unstable for flashy/extreme flows; recommended OFF (use HRU-level
+    loads).
+  source_kind: user_provided
+- name: groundwater module selector
+  aliases: []
+  label: groundwater module selector
+  unit: enum (0=lumped aquifer, 1=gwflow 2-D grid)
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: plant, fert, irrigate, tillage, harvest, kill, graze, burn
+  aliases: []
+  label: plant, fert, irrigate, tillage, harvest, kill, graze, burn
+  unit: operations indexed by date or heat-unit fraction
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: fertilizer application schedule and product
+  aliases: []
+  label: fertilizer application schedule and product
+  unit: kg N/ha, kg P/ha
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: irrigation source, amount, and trigger
+  aliases: []
+  label: irrigation source, amount, and trigger
+  unit: mm, source object id
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: HRU
+  aliases: []
+  label: spatial connectivity
+  unit: object id graph
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: weather station to spatial object mapping
+  aliases: []
+  label: weather station to spatial object mapping
+  unit: station id per HRU/channel
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: weather generator monthly statistics per station
+  aliases: []
+  label: weather generator monthly statistics per station
+  unit: 12 monthly rows of climate statistics
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: start/end day, year
+  aliases: []
+  label: start/end day, year
+  unit: Julian day, year
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: runtime parameter overrides
+  aliases: []
+  label: runtime parameter overrides
+  unit: cal_parm name + chg_typ (absval | abschg | pctchg) + value + spatial condition
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Misspelled parameter names are silently ignored; absval on cn2/awc destroys spatial heterogeneity; structural
+    defaults in hydrology.hyd cannot be overridden here.
+  source_kind: calibrated
+- name: flo_out
+  aliases: []
+  label: flo_out
+  unit: m3/s (after conversion from ha-m/day)
+  role: output
+  file: channel_sd_day.txt / channel_sd_mon.txt / channel_sd_yr.txt
+  metric: nse
+  rank: 1
+- name: precip, snofall, snomlt, surq_gen, latq, perc, et, qtile, wateryld, sw_final
+  aliases: []
+  label: precip, snofall, snomlt, surq_gen, latq, perc, et, qtile, wateryld, sw_final
+  unit: mm/day or mm/yr
+  role: output
+  file: basin_wb_day.txt / basin_wb_mon.txt / basin_wb_yr.txt
+  metric: pbias
+  rank: 3
+- name: HRU
+  aliases: []
+  label: 'hru_wb: per-HRU surq, latq, perc, et, sw'
+  unit: mm/yr (typical)
+  role: output
+  file: hru_wb_yr.txt / hru_wb_aa.txt
+  metric: csi
+  rank: 4
+- name: 'basin_ls: sedorgn, surqno3, sedmin'
+  aliases: []
+  label: 'basin_ls: sedorgn, surqno3, sedmin'
+  unit: kgN/ha/day or kgN/ha/yr; kgP/ha/yr
+  role: output
+  file: basin_ls_day.txt / basin_ls_yr.txt
+  metric: pbias
+  rank: 7
+- name: 'basin_nb: fertn, denit, act_nit_n, plant uptake'
+  aliases: []
+  label: 'basin_nb: fertn, denit, act_nit_n, plant uptake'
+  unit: kgN/ha/yr
+  role: output
+  file: basin_nb_yr.txt / basin_nb_day.txt
+  metric: pbias
+  rank: 8
+- name: orgn_out, no3_out, sedp_out, solp_out
+  aliases: []
+  label: orgn_out, no3_out, sedp_out, solp_out
+  unit: kg/day
+  role: output
+  file: channel_sd_day.txt
+  metric: pbias
+  rank: 9
+- name: HRU
+  aliases: []
+  label: sediment yield
+  unit: t/ha; t
+  role: output
+  file: basin_ls_day.txt, channel_sd_day.txt, channel_sdmorph_yr.txt
+  metric: pbias
+  rank: 10
+- name: basin yield_yr / yield_aa, hru_pw
+  aliases: []
+  label: basin yield_yr / yield_aa, hru_pw
+  unit: t/ha
+  role: output
+  file: yield_yr.txt / yield_aa.txt / hru_pw_yr.txt
+  metric: pbias
+  rank: 11
+- name: storage, water-table depth, baseflow flo
+  aliases: []
+  label: storage, water-table depth, baseflow flo
+  unit: mm, m, mm
+  role: output
+  file: aquifer_day.txt / aquifer_yr.txt / gwflow output files
+  metric: r
+  rank: 6
+- name: hru%sno_mm; snofall, snomlt fluxes
+  aliases: []
+  label: hru%sno_mm; snofall, snomlt fluxes
+  unit: mm H2O
+  role: output
+  file: hru_wb_day.txt, basin_wb_day.txt
+  metric: csi
+  rank: 5
+- name: basin et, eplant, esoil, pet
+  aliases: []
+  label: basin et, eplant, esoil, pet
+  unit: mm/day
+  role: output
+  file: basin_wb_day.txt, hru_wb_day.txt
+  metric: csi
+  rank: 2
+decision_handles:
+  FORCING_SOURCE:
+  - atmospheric CO2 concentration
+  - atmospheric nitrogen deposition
+  - maximum air temperature
+  - minimum air temperature
+  - precipitation
+  - relative humidity
+  - solar radiation
+  - wind speed
+  UNIT_SYSTEM:
+  - solar radiation
+  - surlag, cn_froz, cmn, cdn, sdnco, nperco, pperco, phoskd, psp, rsdco, tlaps, plaps, evlai, nfixmx, uhalpha,
+    prf, n_updis, p_updis
+  PARAMETER_SELECTION:
+  - CLAY
+  - K, specific yield, streambed thickness and Ksat, drain perimeter K
+  - ROCK
+  - SAND
+  - SILT
+  - SOL_ALB
+  - SOL_AWC
+  - SOL_BD
+  - SOL_CAL
+  - SOL_CBN
+  - SOL_EC
+  - SOL_K
+  - SOL_PH
+  - USLE
+  - USLE_K
+  - alpha_bf, gw_delay, revap_co, rchrg_dp, flo_min, gw_spyld
+  - bio_e, hvsti, blai, dlai, t_base, t_opt, gsi, vpdfr, frgrw1/2, laimx1/2, alai_min, bio_leaf, mat_yrs
+  - chw, chd, chs, chl, chn, chk, bank cohesion, floodplain geometry
+  - esco, epco, perco, cn3_swf, lat_ttime, canmx
+  - land-use coefficient table including CN2 lookup by hydrologic soil group
+  - surlag, cn_froz, cmn, cdn, sdnco, nperco, pperco, phoskd, psp, rsdco, tlaps, plaps, evlai, nfixmx, uhalpha,
+    prf, n_updis, p_updis
+  BOUNDARY_CONDITIONS:
+  - HRU
+  - NH4
+  - NO3
+  - fertilizer application schedule and product
+  - initial aquifer storage and water-table depth
+  - initial channel water organic/mineral constituent concentrations
+  - initial snow water equivalent per HRU
+  - initial soil water content per layer
+  - initial surface residue and plant biomass / heat-unit accumulators
+  - irrigation source, amount, and trigger
+  - plant, fert, irrigate, tillage, harvest, kill, graze, burn
+  - runtime parameter overrides
+  PHYSICS_OPTIONS:
+  - PET
+  - carbon cycle selector
+  - channel routing method selector
+  - groundwater module selector
+  - in-stream water quality toggle
+  - surface runoff method selector
+  SPATIAL_DOMAIN:
+  - weather generator monthly statistics per station
+  - weather station to spatial object mapping
+  TEMPORAL_CONFIG:
+  - start/end day, year
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s7_simulation_config
+  failure_domain: path_resolution
+  root_cause: IO_FORMAT
+  regex: 'Error: Cannot open file|STOP|open.*status.*old.*err'
+  severity: fatal
+- id: dt_002
+  stage: s3_weather_preparation
+  failure_domain: parameter_format
+  root_cause: UNIT
+  regex: Error reading|format error|NaN|end-of-file during read
+  severity: fatal
+- id: dt_003
+  stage: s3_weather_preparation
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_004
+  stage: s2_hru_definition
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_005
+  stage: s8_model_execution
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: Segmentation fault|out of bounds|STOP|Fortran runtime error
+  severity: fatal
+- id: dt_006
+  stage: s4_soil_database
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Error reading soil|format error|NaN.*soil
+  severity: fatal
+- id: dt_007
+  stage: s8_model_execution
+  failure_domain: compilation
+  root_cause: BUILD
+  regex: 'Error: .*gfortran|undefined reference|Unclassifiable statement|Syntax error'
+  severity: fatal
+- id: dt_008
+  stage: s1_watershed_delineation
+  failure_domain: silent_error
+  root_cause: SPATIAL
+  regex: ''
+  severity: silent
+- id: dt_009
+  stage: s7_simulation_config
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: Index.*out of bounds|array subscript|dimension
+  severity: fatal
+- id: dt_010
+  stage: s9_output_parsing
+  failure_domain: silent_error
+  root_cause: CONFIGURATION
+  regex: ''
+  severity: silent
+- id: dt_011
+  stage: s5_landuse_management
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: degraded
+- id: dt_012
+  stage: s3_weather_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_013
+  stage: s6_calibration_parameters
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: degraded
+- id: dt_014
+  stage: s8_model_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: Floating point exception|division by zero|STOP|Arithmetic exception
+  severity: fatal
+- id: dt_015
+  stage: s9_output_parsing
+  failure_domain: silent_error
+  root_cause: SPATIAL
+  regex: ''
+  severity: silent
+- id: dt_v001
+  stage: s8_model_execution
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: Index.*of dimension.*of array.*above upper bound|sd_hydsed_init
+  severity: fatal
+- id: dt_v002
+  stage: s8_model_execution
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: SIGSEGV|Segmentation fault.*time_control
+  severity: fatal
+- id: dt_v003
+  stage: s7_simulation_config
+  failure_domain: parameter_format
+  root_cause: UNIT
+  regex: Expected 5 fields.*saw 6|KeyError.*'name'
+  severity: fatal
+- id: dt_v004
+  stage: s2_hru_definition
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: SIGSEGV.*mgt_operatn_
+  severity: fatal
+- id: dt_v005
+  stage: s7_simulation_config
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: basin_wb_yr.txt.*3 lines|basin_wb.*empty
+  severity: silent
+- id: dt_v006
+  stage: s9_output_parsing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: SWAT+ discharge.*100x|ratio.*[5-9]\.
+  severity: silent
+- id: dt_v007
+  stage: s9_output_parsing
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: channel.*txt.*not found|No channel output
+  severity: degraded
+- id: dt_v008
+  stage: s1_watershed_delineation
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: degraded
+- id: dt_020
+  stage: s10_water_quality
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_021
+  stage: s10_water_quality
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_022
+  stage: s10_water_quality
+  failure_domain: silent_error
+  root_cause: BUILD
+  regex: ''
+  severity: silent
+- id: dt_wq_001
+  stage: s10_water_quality
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: null
+  severity: degraded
+- id: dt_wq_002
+  stage: s10_water_quality
+  failure_domain: runtime
+  root_cause: INITIALIZATION
+  regex: null
+  severity: silent
+- id: dt_wq_003
+  stage: s8_model_execution
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: null
+  severity: fatal
+- id: dt_023
+  stage: s6_parameter_calibration
+  failure_domain: silent_error
+  root_cause: SPATIAL
+  regex: basin_nb_yr.*total_n.*> 50
+  severity: silent
+- id: dt_024
+  stage: s10_water_quality
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: channel_sd.*tp_.*0\.000
+  severity: silent
+- id: dt_025
+  stage: s10_water_quality
+  failure_domain: silent_error
+  root_cause: SPATIAL
+  regex: basin_nb_yr.*totp.*< 0\.1
+  severity: silent
+- id: dt_026
+  stage: s6_parameter_calibration
+  failure_domain: silent_error
+  root_cause: PARAMETER
+  regex: cn2.*< 25|cn2.*> 98
+  severity: silent
+- id: dt_027
+  stage: s9_postprocess
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: PBIAS.*> 100|PBIAS.*< -100
+  severity: degraded
+- id: dt_028
+  stage: s7_simulation_config
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: basin_wb_yr.*area.*mismatch
+  severity: silent
+- id: dt_029
+  stage: s4_forcing
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: STOP.*end of file|Fortran runtime error.*input
+  severity: fatal
+- id: dt_030
+  stage: s4_forcing
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: NaN|0\.000.*0\.000.*repeated
+  severity: silent
+- id: dt_031
+  stage: s9_postprocess
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: channel_sd.*not found|channel_sd.*0 bytes
+  severity: silent
+- id: dt_032
+  stage: s6_parameter_calibration
+  failure_domain: silent_error
+  root_cause: PARAMETER
+  regex: basin_wb_yr.*latq.*0\.0.*perc.*0\.0
+  severity: silent
+- id: dt_033
+  stage: s9_postprocess
+  failure_domain: silent_error
+  root_cause: PARAMETER
+  regex: NSE.*< 0
+  severity: degraded
+- id: dt_034
+  stage: s9_postprocess
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: basin_ls_yr.*syld.*> 100
+  severity: silent
+- id: dt_035
+  stage: s9_postprocess
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: abs(precip - et - surq - latq - perc - revap) > 0.05 * precip
+  severity: silent
+- id: dt_036
+  stage: s10_water_quality
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: channel_sd.*orgn.*< 0|channel_sd.*no3.*oscillat
+  severity: degraded
+- id: dt_037
+  stage: s6_parameter_calibration
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: calibration\.cal.*not found|calibration\.cal.*0 bytes
+  severity: silent
+- id: dt_wq_004
+  stage: s9_output_parsing
+  failure_domain: silent_error
+  root_cause: NUMERICAL
+  regex: ''
+  severity: silent
+- id: dt_038
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: ''
+  severity: silent
+- id: dt_039
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_040
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: ''
+  severity: fatal
+- id: dt_041
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: print.prt
+  severity: fatal
+- id: dt_042
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: ''
+  severity: silent
+- id: dt_043
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: ''
+  severity: silent
+- id: dt_044
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: ''
+  severity: silent
+- id: dt_045
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: ''
+  severity: silent
+- id: dt_046
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_047
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+- id: dt_048
+  stage: s8_run
+  failure_domain: dependency_mismatch
+  root_cause: IO_FORMAT
+  regex: Attempting to allocate already allocated variable 'ob'|hyd_read_connect
+  severity: fatal
+- id: dt_049
+  stage: s10_water_quality
+  failure_domain: units_and_species
+  root_cause: PARAMETER
+  regex: sedorgn \+ surqno3 \+ sedmin
+  severity: silent_wrong_result
+- id: dt_050
+  stage: s10_water_quality
+  failure_domain: tool_chain
+  root_cause: RUNTIME
+  regex: n_paired.*0|TN_kg.*not found
+  severity: silent_no_comparison
+- id: dt_051
+  stage: s10_water_quality
+  failure_domain: inert_configuration
+  root_cause: RUNTIME
+  regex: fertn.*0\.000|no_mgt
+  severity: silent_no_op
+- id: dt_052
+  stage: s3_weather_preparation
+  failure_domain: non_china_basin
+  root_cause: BUILD
+  regex: Forcing directory not found|has elev=0.0 m
+  severity: fatal_outside_china
+- id: dt_053
+  stage: s3_weather_preparation
+  failure_domain: weather_wiring
+  root_cause: OTHER
+  regex: r ~ 0|smooth hydrograph|peak far below observed with no error
+  severity: silent
+- id: dt_054
+  stage: s2_hru_generation
+  failure_domain: channel_routing
+  root_cause: OTHER
+  regex: volume right timing weeks late|best lag beyond -15 d|speed levers pinned at bounds
+  severity: silent
+calibration:
+  params:
+  - cn2
+  - cn3_swf
+  - surlag
+  - esco
+  - awc
+  - k
+  - perco
+  - rchg_dp
+  - spec_yld
+  - alpha_bf
+  - revap_co
+  - chn_mann
+  targets:
+  - streamflow at channel outlet (flo_out)
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: true
+fallbacks:
+- 'dependencies: no influence edges; stage order only'

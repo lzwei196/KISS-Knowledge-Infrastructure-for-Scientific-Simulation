@@ -1,0 +1,301 @@
+schema: kimem-profile-0.1
+model: iRIC
+ki_dir: <server-root>
+stages:
+- s1_build
+- s2_io
+- s3_grid
+- s4_solution
+- s5_solver_authoring
+operators:
+- path: tools/build_iriclib.py
+  stage: null
+  function: forcing_prep
+- path: tools/cgn_to_python.py
+  stage: null
+  function: spatial_processing
+- path: tools/inspect_cgn.py
+  stage: null
+  function: unit_conversion
+- path: tools/test_iric_io.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: CoordinateX, CoordinateY, +CoordinateZ for 3-D
+  aliases: []
+  label: CoordinateX, CoordinateY, +CoordinateZ for 3-D
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: An isize×jsize node grid implies (isize-1)×(jsize-1) cells. Read sizes via cg_iRIC_Read_Grid2d_Str_Size_Mul,
+    coords via cg_iRIC_Read_Grid_Coords2d_Mul.
+  source_kind: dataset_lookup
+- name: bed elevation, node attribute
+  aliases: []
+  label: bed elevation, node attribute
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: grid attribute
+  aliases: []
+  label: grid attribute
+  unit: s·m^-1/3 (Manning n, dimensionless-by-convention)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: iriclib stores whatever roughness field the solver/GUI writes; it imposes no default. Manning n is a solver
+    parameter, not an iriclib internal.
+  source_kind: dataset_lookup
+- name: categorical cell attributes
+  aliases: []
+  label: categorical cell attributes
+  unit: category index
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: e.g. manning_n, n_iterations
+  aliases: []
+  label: e.g. manning_n, n_iterations
+  unit: varies
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: If cg_iRIC_Read_* returns nonzero (parameter missing), the SOLVER keeps its built-in default — iriclib supplies
+    none. Always check the return code (dt_iric_006 family).
+  source_kind: user_provided
+- name: curve / time-series
+  aliases: []
+  label: curve / time-series
+  unit: varies (paired Param/Value)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: iRIC-native representation for time series and rating curves.
+  source_kind: user_provided
+- name: IBC
+  aliases: []
+  label: active / inactive node flag
+  unit: flag (0=active, 1=inactive)
+  role: input
+  group: initial_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: dataset_lookup
+- name: e.g. initial Depth / water level
+  aliases: []
+  label: e.g. initial Depth / water level
+  unit: varies
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: PointList + value
+  aliases: []
+  label: PointList + value
+  unit: varies
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: BC type-name strings (e.g. 'inflow') are NOT standardized across solvers — each solver defines its own names
+    in definition.xml. iriclib reads the indices/values; semantics belong to the solver.
+  source_kind: user_provided
+- name: iRIC base cellDim / physDim
+  aliases: []
+  label: iRIC base cellDim / physDim
+  unit: dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: cg_iRIC_Init requires a pre-existing base literally named 'iRIC'; mismatched dimensionality is a fatal init
+    error (dt_iric_012/016).
+  source_kind: user_provided
+- name: Depth
+  aliases: []
+  label: Depth
+  unit: m
+  role: output
+  file: FlowSolution<k> in the .cgn project file
+  metric: csi
+  rank: 3
+- name: WaterSurfaceElevation
+  aliases: []
+  label: WaterSurfaceElevation
+  unit: m
+  role: output
+  file: FlowSolution<k>
+  metric: nse
+  rank: 4
+- name: VelocityX / VelocityY / VelocityMagnitude
+  aliases: []
+  label: VelocityX / VelocityY / VelocityMagnitude
+  unit: m/s
+  role: output
+  file: FlowSolution<k>
+  metric: nse
+  rank: 5
+- name: bed elevation, moving-bed solvers
+  aliases: []
+  label: bed elevation, moving-bed solvers
+  unit: m
+  role: output
+  file: GridCoordinates<k> / FlowSolution<k>
+  metric: csi
+  rank: 6
+- name: ShearStress
+  aliases: []
+  label: ShearStress
+  unit: N/m^2
+  role: output
+  file: FlowSolution<k>
+  metric: csi
+  rank: 7
+- name: BedLoad / SuspendedConcentration
+  aliases: []
+  label: BedLoad / SuspendedConcentration
+  unit: m^2/s ; kg/m^3
+  role: output
+  file: FlowSolution<k>
+  metric: pbias
+  rank: 1
+- name: Discharge
+  aliases: []
+  label: Discharge
+  unit: m^3/s
+  role: output
+  file: BaseIterativeData in the .cgn project file
+  metric: nse
+  rank: 2
+- name: IBC
+  aliases: []
+  label: IBC
+  unit: flag (0=active, 1=dry/inactive)
+  role: output
+  file: FlowSolution<k> (and as a grid attribute)
+  metric: csi
+  rank: 8
+decision_handles:
+  PARAMETER_SELECTION:
+  - CoordinateX, CoordinateY, +CoordinateZ for 3-D
+  - bed elevation, node attribute
+  - categorical cell attributes
+  - curve / time-series
+  - e.g. manning_n, n_iterations
+  - grid attribute
+  SPATIAL_DOMAIN:
+  - IBC
+  BOUNDARY_CONDITIONS:
+  - PointList + value
+  - e.g. initial Depth / water level
+  - iRIC base cellDim / physDim
+dependencies:
+  LEV: []
+failure_patterns:
+- id: dt_iric_001
+  stage: s1_build
+  failure_domain: build_flags
+  root_cause: BUILD
+  regex: '#error CG_IRIC_READ_BC_INDICES_F'
+  severity: fatal
+- id: dt_iric_002
+  stage: s1_build
+  failure_domain: build_flags
+  root_cause: BUILD
+  regex: No project() command is present
+  severity: fatal
+- id: dt_iric_003
+  stage: s1_build
+  failure_domain: build_flags
+  root_cause: BUILD
+  regex: CGIO_FILE_PHDF5
+  severity: fatal
+- id: dt_iric_004
+  stage: s2_runtime
+  failure_domain: runtime_link
+  root_cause: IO_FORMAT
+  regex: libhdf5.so.*cannot open shared object
+  severity: fatal
+- id: dt_iric_005
+  stage: s2_runtime
+  failure_domain: runtime_link
+  root_cause: BUILD
+  regex: 'undefined reference to.*std::'
+  severity: fatal
+- id: dt_iric_006
+  stage: s3_io
+  failure_domain: api_misuse
+  root_cause: IO_FORMAT
+  regex: cg_iRIC_Init.*= 1
+  severity: silent
+- id: dt_iric_007
+  stage: s3_io
+  failure_domain: api_misuse
+  root_cause: OTHER
+  regex: Read_*.*= 1.*even though param exists
+  severity: silent
+- id: dt_iric_008
+  stage: s4_solution
+  failure_domain: api_misuse
+  root_cause: OUTPUT
+  regex: n_sols mismatch
+  severity: silent
+- id: dt_iric_009
+  stage: s3_io
+  failure_domain: api_misuse
+  root_cause: OTHER
+  regex: x[0,0]==0 when should be ~ x_min
+  severity: silent
+- id: dt_iric_010
+  stage: s3_io
+  failure_domain: format_traps
+  root_cause: IO_FORMAT
+  regex: cg_open failed.*ier=2
+  severity: fatal
+- id: dt_iric_011
+  stage: s3_io
+  failure_domain: format_traps
+  root_cause: RUNTIME
+  regex: WARNING:dataclass.*not given
+  severity: cosmetic
+- id: dt_iric_012
+  stage: s3_io
+  failure_domain: format_traps
+  root_cause: NUMERICAL
+  regex: cellDim != 2
+  severity: fatal
+- id: dt_iric_013
+  stage: s4_solution
+  failure_domain: file_lifecycle
+  root_cause: IO_FORMAT
+  regex: lock file present
+  severity: blocking
+- id: dt_iric_014
+  stage: s4_solution
+  failure_domain: file_lifecycle
+  root_cause: OUTPUT
+  regex: file size > expected
+  severity: cosmetic
+- id: dt_iric_015
+  stage: s2_runtime
+  failure_domain: file_lifecycle
+  root_cause: IO_FORMAT
+  regex: Unable to open file
+  severity: blocking
+- id: dt_iric_016
+  stage: s3_io
+  failure_domain: api_misuse
+  root_cause: OTHER
+  regex: cg_iRIC_Init returned 1
+  severity: fatal
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks: []

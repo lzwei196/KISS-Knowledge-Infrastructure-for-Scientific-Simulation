@@ -1,0 +1,195 @@
+schema: kimem-profile-0.1
+model: hydrocraft-pymc-bayesian
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_model_construction
+- s2_prior_predictive
+- s3_inference
+- s4_posterior_predictive
+- s5_diagnostics
+- s6_gp_ode
+- s7_distributions
+operators:
+- path: tools/_common.py
+  stage: null
+  function: validation
+- path: tools/build_model.py
+  stage: null
+  function: parameter_estimation
+- path: tools/compare_models.py
+  stage: null
+  function: output_processing
+- path: tools/parse_idata.py
+  stage: null
+  function: output_processing
+- path: tools/run_gp.py
+  stage: null
+  function: output_processing
+- path: tools/run_mcmc.py
+  stage: null
+  function: validation
+- path: tools/run_ode.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_smc.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_vi.py
+  stage: null
+  function: validation
+- path: tools/sample_posterior_predictive.py
+  stage: null
+  function: output_processing
+- path: tools/sample_prior.py
+  stage: null
+  function: output_processing
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s3_inference
+  failure_domain: convergence
+  root_cause: NUMERICAL
+  regex: divergences after tuning
+  severity: degraded
+- id: dt_002
+  stage: s3_inference
+  failure_domain: convergence
+  root_cause: RUNTIME
+  regex: r_hat
+  severity: degraded
+- id: dt_003
+  stage: s3_inference
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: RandomState is no longer supported
+  severity: fatal
+- id: dt_004
+  stage: s3_inference
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: No model on context stack
+  severity: fatal
+- id: dt_005
+  stage: s3_inference_vi
+  failure_domain: convergence
+  root_cause: OTHER
+  regex: ''
+  severity: degraded
+- id: dt_006
+  stage: s3_inference_smc
+  failure_domain: convergence
+  root_cause: NUMERICAL
+  regex: log_marginal_likelihood
+  severity: degraded
+- id: dt_007
+  stage: s1_model_construction
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: could not be broadcast
+  severity: fatal
+- id: dt_008
+  stage: s1_model_construction
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: initial value not in support
+  severity: fatal
+- id: dt_009
+  stage: s1_model_construction
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_010
+  stage: s4_posterior_predictive
+  failure_domain: dependency_mismatch
+  root_cause: IO_FORMAT
+  regex: Variable not found
+  severity: degraded
+- id: dt_011
+  stage: s5_diagnostics
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: log_likelihood
+  severity: fatal
+- id: dt_012
+  stage: s6_gp
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: MemoryError
+  severity: fatal
+- id: dt_013
+  stage: s6_gp
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_014
+  stage: s6_ode
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: ''
+  severity: degraded
+- id: dt_015
+  stage: s6_ode
+  failure_domain: silent_error
+  root_cause: NUMERICAL
+  regex: energy.*nan
+  severity: fatal
+- id: dt_016
+  stage: s3_inference
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: continuous
+  severity: fatal
+- id: dt_017
+  stage: s3_inference
+  failure_domain: dependency_mismatch
+  root_cause: CONFIGURATION
+  regex: ImportError
+  severity: fatal
+- id: dt_018
+  stage: s4_posterior_predictive
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_019
+  stage: s1_model_construction
+  failure_domain: silent_error
+  root_cause: RUNTIME
+  regex: ''
+  severity: silent
+- id: dt_020
+  stage: s3_inference
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: narrowing
+  severity: fatal
+- id: dt_021
+  stage: s0_config
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_022
+  stage: s4_posterior_predictive
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

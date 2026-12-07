@@ -1,0 +1,537 @@
+--- a/kiss_cli/api.py
++++ b/kiss_cli/api.py
+@@ -21,13 +21,18 @@
+ 
+ from __future__ import annotations
+ 
++import concurrent.futures
+ import csv
+ import http.client
++import queue
++import socket
+ import ssl
+ import json
+ import os
+ import re
+ import shutil
++import threading
++import urllib.parse
+ from . import filetools as _ft
+ import subprocess
+ import sys
+@@ -2044,36 +2049,346 @@
+ 
+ # --- wire formats -----------------------------------------------------------
+ 
++#: Optional live stream callbacks set by agent.py for web stream-json turns (or per-thread by _run
++#: for Desktop GUI / CLI callers that iterate directly over api.run()).
++#: _STREAM_SINK(kind, text, has_tool_calls) receives "thinking", "tool_preparing", or "content".
++#: _TOOL_EVENT_SINK(call_id, name, args) receives structured tool metadata right before each marker.
++_STREAM_SINK: Callable[[str, str, bool], None] | None = None
++_TOOL_EVENT_SINK: Callable[[str, str, dict], None] | None = None
++_LOCAL_STREAM = threading.local()
++
++
++def _current_stream_sink() -> Callable[[str, str, bool], None] | None:
++    return getattr(_LOCAL_STREAM, "sink", None) or _STREAM_SINK
++
++_KEEPALIVE_LOCK = threading.Lock()
++_KEEPALIVE_POOL: dict[tuple[str, str, int, int], http.client.HTTPConnection] = {}
++
++
++def _checkout_conn(scheme: str, host: str, port: int, timeout: float) -> tuple[http.client.HTTPConnection, bool]:
++    key = (scheme, host, port, os.getpid())
++    with _KEEPALIVE_LOCK:
++        conn = _KEEPALIVE_POOL.pop(key, None)
++    if conn is not None:
++        conn.timeout = timeout
++        if getattr(conn, "sock", None) is not None:
++            try:
++                conn.sock.settimeout(timeout)
++            except OSError:
++                try:
++                    conn.close()
++                except Exception:
++                    pass
++                conn = None
++        if conn is not None:
++            return conn, True
++    if scheme == "https":
++        return http.client.HTTPSConnection(host, port, context=tls.context(), timeout=timeout), False
++    return http.client.HTTPConnection(host, port, timeout=timeout), False
++
++
++def _return_conn(scheme: str, host: str, port: int, conn: http.client.HTTPConnection) -> None:
++    key = (scheme, host, port, os.getpid())
++    with _KEEPALIVE_LOCK:
++        old = _KEEPALIVE_POOL.get(key)
++        _KEEPALIVE_POOL[key] = conn
++    if old is not None and old is not conn:
++        try:
++            old.close()
++        except Exception:
++            pass
++
++
++def _parse_sse_openai(readline: Callable[[], bytes], sink: Callable[[str, str, bool], None] | None,
++                      emitted_ref: list[bool] | None = None) -> tuple[dict, bool]:
++    """Read an OpenAI-compatible text/event-stream response and reconstruct the chat/completions dict.
++    Returns (assembled_dict, emitted_any_live_chunk)."""
++    content_parts: list[str] = []
++    reasoning_parts: list[str] = []
++    reasoning_key = "reasoning_content"
++    tool_calls_by_idx: dict[int, dict] = {}
++    announced_tools: set[int] = set()
++    finish_reason: str | None = None
++    usage: dict = {}
++    resp_id = ""
++    resp_model = ""
++    has_tool_calls = False
++    saw_done = False
++    saw_any_event = False
++    emitted_live = False
++
++    def _mark_emitted() -> None:
++        nonlocal emitted_live
++        emitted_live = True
++        if emitted_ref is not None:
++            emitted_ref[0] = True
++
++    while True:
++        raw_line = readline()
++        if not raw_line:
++            break
++        line = raw_line.decode("utf-8", "replace").strip()
++        if not line or line.startswith(":"):
++            continue
++        if not line.startswith("data:"):
++            continue
++        data_str = line[5:].strip()
++        if not data_str:
++            continue
++        if data_str == "[DONE]":
++            saw_done = True
++            continue
++        try:
++            chunk = json.loads(data_str)
++        except ValueError:
++            continue
++        if not isinstance(chunk, dict):
++            continue
++        saw_any_event = True
++        if chunk.get("error"):
++            err = chunk["error"]
++            msg = err.get("message") if isinstance(err, dict) else str(err)
++            raise ToolError(f"provider stream error: {str(msg)[:600]}")
++        if chunk.get("id"):
++            resp_id = str(chunk["id"])
++        if chunk.get("model"):
++            resp_model = str(chunk["model"])
++        u = chunk.get("usage")
++        if isinstance(u, dict) and u:
++            usage = u
++        choices = chunk.get("choices")
++        if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
++            continue
++        c0 = choices[0]
++        if c0.get("finish_reason") is not None:
++            finish_reason = c0["finish_reason"]
++        delta = c0.get("delta")
++        if not isinstance(delta, dict):
++            continue
++        for rkey in ("reasoning_content", "reasoning"):
++            rval = delta.get(rkey)
++            if isinstance(rval, str) and rval:
++                reasoning_key = rkey
++                reasoning_parts.append(rval)
++                if sink is not None:
++                    sink("thinking", rval, has_tool_calls)
++                    _mark_emitted()
++                break
++        tc_deltas = delta.get("tool_calls")
++        if isinstance(tc_deltas, list) and tc_deltas:
++            has_tool_calls = True
++            for tc in tc_deltas:
++                if not isinstance(tc, dict):
++                    continue
++                idx = tc.get("index", 0)
++                if not isinstance(idx, int):
++                    idx = 0
++                entry = tool_calls_by_idx.setdefault(
++                    idx, {"id": "", "type": "function", "function": {"name": "", "arguments": ""}}
++                )
++                if isinstance(tc.get("id"), str) and tc["id"]:
++                    entry["id"] += tc["id"]
++                if isinstance(tc.get("type"), str) and tc["type"]:
++                    entry["type"] = tc["type"]
++                fn = tc.get("function")
++                if isinstance(fn, dict):
++                    if isinstance(fn.get("name"), str) and fn["name"]:
++                        entry["function"]["name"] += fn["name"]
++                        if sink is not None and idx not in announced_tools and entry["function"]["name"]:
++                            announced_tools.add(idx)
++                            sink("tool_preparing", entry["function"]["name"], True)
++                            _mark_emitted()
++                    if isinstance(fn.get("arguments"), str) and fn["arguments"]:
++                        entry["function"]["arguments"] += fn["arguments"]
++        cval = delta.get("content")
++        if isinstance(cval, str) and cval:
++            content_parts.append(cval)
++            if sink is not None:
++                sink("content", cval, has_tool_calls)
++                _mark_emitted()
++
++    if not saw_done and finish_reason is None:
++        if not saw_any_event and not emitted_live:
++            raise http.client.IncompleteRead(b"")
++        raise ToolError("provider connection interrupted: IncompleteRead")
++
++    msg: dict = {"role": "assistant", "content": "".join(content_parts)}
++    if reasoning_parts:
++        msg[reasoning_key] = "".join(reasoning_parts)
++    if tool_calls_by_idx:
++        msg["tool_calls"] = [tool_calls_by_idx[i] for i in sorted(tool_calls_by_idx)]
++    assembled: dict = {
++        "choices": [{"index": 0, "message": msg, "finish_reason": finish_reason}],
++        "usage": usage,
++    }
++    if resp_id:
++        assembled["id"] = resp_id
++    if resp_model:
++        assembled["model"] = resp_model
++    return assembled, emitted_live
++
++
++def _emit_json_thinking(data: dict, sink: Callable[[str, str, bool], None] | None) -> None:
++    """When a non-SSE endpoint returns reasoning_content in JSON, still surface it to the UI."""
++    if sink is None or not isinstance(data, dict):
++        return
++    choices = data.get("choices")
++    if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
++        return
++    msg = choices[0].get("message")
++    if not isinstance(msg, dict):
++        return
++    has_tools = bool(msg.get("tool_calls"))
++    for rkey in ("reasoning_content", "reasoning"):
++        rval = msg.get(rkey)
++        if isinstance(rval, str) and rval:
++            sink("thinking", rval, has_tools)
++            break
++
++
+ def _post(url: str, headers: dict, payload: dict, *, provider: str) -> dict:
+-    req = urllib.request.Request(
+-        url, data=json.dumps(payload).encode(), method="POST",
+-        headers={"Content-Type": "application/json", **headers},
+-    )
++    sink = _current_stream_sink()
++    want_sse = (sink is not None and isinstance(payload, dict)
++                and "tools" in payload and "system" not in payload and "stream" not in payload)
++    include_stream_usage = True
+     from .settings import proxy_url_for
+     proxy = proxy_url_for(provider)
+-    # Only retry the provider response, before any returned tool is executed.
+-    # A transient disconnect must not discard a whole installation repair loop.
++    parsed = urllib.parse.urlsplit(url)
++    scheme = (parsed.scheme or "https").lower()
++    host = parsed.hostname or ""
++    port = parsed.port or (443 if scheme == "https" else 80)
++    target_path = (parsed.path or "/") + (f"?{parsed.query}" if parsed.query else "")
++
++    # Only retry the provider response, before any returned tool is executed (and before
++    # any live SSE chunks have been emitted).
+     for attempt in range(3):
++        wire_payload = payload
++        if want_sse:
++            wire_payload = {**payload, "stream": True}
++            if include_stream_usage and "stream_options" not in wire_payload:
++                wire_payload["stream_options"] = {"include_usage": True}
++        body_bytes = json.dumps(wire_payload).encode()
++        req_headers = {
++            "Content-Type": "application/json",
++            "Accept": "text/event-stream, application/json" if want_sse else "application/json",
++            **headers,
++        }
++        if proxy:
++            req = urllib.request.Request(url, data=body_bytes, method="POST", headers=req_headers)
++            emitted_ref = [False]
++            try:
++                handlers = [
++                    urllib.request.ProxyHandler({"http": proxy, "https": proxy}),
++                    urllib.request.HTTPSHandler(context=tls.context()),
++                ]
++                with urllib.request.build_opener(*handlers).open(req, timeout=TIMEOUT) as r:
++                    ctype = (r.headers.get("Content-Type") or "").lower()
++                    if "text/event-stream" in ctype:
++                        data, _ = _parse_sse_openai(r.readline, sink, emitted_ref)
++                        return data
++                    data = json.loads(r.read())
++                    _emit_json_thinking(data, sink)
++                    return data
++            except urllib.error.HTTPError as e:
++                err_body = e.read().decode("utf-8", "replace")[:800]
++                if want_sse and include_stream_usage and e.code == 400 and "stream_options" in err_body:
++                    include_stream_usage = False
++                    continue
++                if e.code not in {429, 502, 503, 504} or attempt == 2:
++                    raise ToolError(f"HTTP {e.code} from {url}: {err_body}") from None
++            except urllib.error.URLError as e:
++                if isinstance(e.reason, ssl.SSLCertVerificationError) or attempt == 2 or emitted_ref[0]:
++                    raise ToolError(f"cannot reach {url}: {e.reason}") from None
++            except (http.client.RemoteDisconnected, http.client.IncompleteRead,
++                    TimeoutError, socket.timeout, ConnectionError) as e:
++                if attempt == 2 or emitted_ref[0]:
++                    if isinstance(e, (TimeoutError, socket.timeout)):
++                        raise ToolError(f"request to {url} timed out after {TIMEOUT}s") from None
++                    raise ToolError(f"provider connection interrupted: {type(e).__name__}") from None
++            time.sleep(2 ** attempt)
++            continue
++
++        # Direct keep-alive HTTP/HTTPS connection (avoids TCP+TLS handshake per tool step)
++        req_headers.setdefault("Connection", "keep-alive")
++        retried_stale = False
++        while True:
++            conn = None
++            reused = False
++            try:
++                conn, reused = _checkout_conn(scheme, host, port, TIMEOUT)
++                conn.request("POST", target_path, body=body_bytes, headers=req_headers)
++                resp = conn.getresponse()
++                break
++            except ssl.SSLCertVerificationError as e:
++                if conn is not None:
++                    conn.close()
++                raise ToolError(f"cannot reach {url}: {e}") from None
++            except (http.client.RemoteDisconnected, http.client.BadStatusLine,
++                    BrokenPipeError, ConnectionResetError) as e:
++                if conn is not None:
++                    conn.close()
++                if reused and not retried_stale:
++                    retried_stale = True
++                    continue
++                if attempt == 2:
++                    raise ToolError(f"provider connection interrupted: {type(e).__name__}") from None
++                resp = None
++                break
++            except (TimeoutError, socket.timeout):
++                if conn is not None:
++                    conn.close()
++                if attempt == 2:
++                    raise ToolError(f"request to {url} timed out after {TIMEOUT}s") from None
++                resp = None
++                break
++            except OSError as e:
++                if conn is not None:
++                    conn.close()
++                if attempt == 2:
++                    raise ToolError(f"cannot reach {url}: {e}") from None
++                resp = None
++                break
++
++        if resp is None:
++            time.sleep(2 ** attempt)
++            continue
++
++        emitted_ref = [False]
+         try:
+-            handlers = [
+-                urllib.request.ProxyHandler(
+-                    {"http": proxy, "https": proxy} if proxy else {}),
+-                urllib.request.HTTPSHandler(context=tls.context()),
+-            ]
+-            with urllib.request.build_opener(*handlers).open(req, timeout=TIMEOUT) as r:
+-                return json.loads(r.read())
+-        except urllib.error.HTTPError as e:
+-            body = e.read().decode("utf-8", "replace")[:800]
+-            if e.code not in {429, 502, 503, 504} or attempt == 2:
+-                raise ToolError(f"HTTP {e.code} from {url}: {body}") from None
+-        except urllib.error.URLError as e:
+-            if isinstance(e.reason, ssl.SSLCertVerificationError) or attempt == 2:
+-                raise ToolError(f"cannot reach {url}: {e.reason}") from None
++            status = resp.status
++            if status >= 400:
++                err_body = resp.read().decode("utf-8", "replace")[:800]
++                conn.close()
++                if want_sse and include_stream_usage and status == 400 and "stream_options" in err_body:
++                    include_stream_usage = False
++                    continue
++                if status not in {429, 502, 503, 504} or attempt == 2:
++                    raise ToolError(f"HTTP {status} from {url}: {err_body}") from None
++                time.sleep(2 ** attempt)
++                continue
++            ctype = (resp.getheader("Content-Type") or "").lower()
++            if "text/event-stream" in ctype:
++                data, _ = _parse_sse_openai(resp.readline, sink, emitted_ref)
++            else:
++                raw_bytes = resp.read()
++                data = json.loads(raw_bytes)
++                _emit_json_thinking(data, sink)
++            if resp.will_close:
++                conn.close()
++            else:
++                _return_conn(scheme, host, port, conn)
++            return data
++        except ToolError:
++            conn.close()
++            raise
+         except (http.client.RemoteDisconnected, http.client.IncompleteRead,
+-                TimeoutError, ConnectionError) as e:
+-            if attempt == 2:
++                TimeoutError, socket.timeout, ConnectionError) as e:
++            conn.close()
++            if attempt == 2 or emitted_ref[0]:
++                if isinstance(e, (TimeoutError, socket.timeout)):
++                    raise ToolError(f"request to {url} timed out after {TIMEOUT}s") from None
+                 raise ToolError(f"provider connection interrupted: {type(e).__name__}") from None
+-        time.sleep(2 ** attempt)
++            time.sleep(2 ** attempt)
+ 
+ 
+ def _cacheable_system(system: str) -> list[dict]:
+@@ -2273,11 +2588,75 @@
+     # available only for small, explicitly bounded probes and unit tests.
+     while max_steps is None or step < max_steps:
+         step += 1
++        streamed_prefix = ""
+         try:
+             if prov.wire == "anthropic":
+                 text, calls, raw = _anthropic_turn(prov, model_id, system, messages, tools, key)
+-            else:
++            elif _STREAM_SINK is not None:
+                 text, calls, raw = _openai_turn(prov, model_id, system, messages, tools, key)
++            else:
++                # Native live SSE streaming for Desktop GUI / CLI callers of api.run()
++                chunk_q: queue.Queue[str | None] = queue.Queue()
++                turn_box: list = []
++                err_box: list[BaseException] = []
++                d_state = {"buf": "", "flushed": 0, "tool_mode": False}
++
++                def _desktop_sink(kind: str, chunk: str, has_tools: bool) -> None:
++                    if kind == "tool_preparing":
++                        d_state["tool_mode"] = True
++                        return
++                    if kind != "content" or not chunk:
++                        return
++                    if has_tools or d_state["tool_mode"]:
++                        d_state["tool_mode"] = True
++                        return
++                    d_state["buf"] += chunk
++                    buf = str(d_state["buf"])
++                    flushed = int(d_state["flushed"])
++                    if flushed == 0 and len(buf) < 96:
++                        return
++                    unflushed = buf[flushed:]
++                    low = unflushed.lower()
++                    if not unflushed or "[[geof_tool:" in low or "<invoke" in low or "```hc_" in low:
++                        return
++                    safe_end = len(unflushed)
++                    tail = unflushed[-12:]
++                    for ch in ("`", "[", "<"):
++                        idx = tail.find(ch)
++                        if idx != -1:
++                            cand = len(unflushed) - (len(tail) - idx)
++                            if cand < safe_end:
++                                safe_end = cand
++                    if safe_end <= 0:
++                        return
++                    piece_out = unflushed[:safe_end]
++                    d_state["flushed"] = flushed + len(piece_out)
++                    chunk_q.put(piece_out)
++
++                def _worker() -> None:
++                    _LOCAL_STREAM.sink = _desktop_sink
++                    try:
++                        turn_box.append(_openai_turn(prov, model_id, system, messages, tools, key))
++                    except BaseException as exc:  # noqa: BLE001
++                        err_box.append(exc)
++                    finally:
++                        _LOCAL_STREAM.sink = None
++                        chunk_q.put(None)
++
++                t = threading.Thread(target=_worker, daemon=True)
++                t.start()
++                emitted_parts: list[str] = []
++                while True:
++                    item = chunk_q.get()
++                    if item is None:
++                        break
++                    emitted_parts.append(item)
++                    yield item
++                t.join()
++                streamed_prefix = "".join(emitted_parts)
++                if err_box:
++                    raise err_box[0]
++                text, calls, raw = turn_box[0]
+         except ToolError as e:
+             yield f"\n[{prov.label} failed: {e}]"
+             return
+@@ -2310,27 +2689,60 @@
+         # internal history, but reserve the visible answer for the final
+         # no-tool response. Forensic setup pages can still request log mode.
+         if text and (not calls or presentation == "log"):
+-            yield text
++            if streamed_prefix and text.startswith(streamed_prefix):
++                rem = text[len(streamed_prefix):]
++                if rem:
++                    yield rem
++            else:
++                yield text
+         if not calls:
+             if flow is not None:
+                 flow.provider_succeeded = True
+             return
+ 
+         results = []
++        can_parallel = (
++            len(calls) > 1
++            and approve is None
++            and all(
++                name in {
++                    "read_ki_file", "list_ki_files", "search_diagnostics",
++                    "list_skills", "read_skill", "list_project_files",
++                    "read_project_file", "read_conversation",
++                    "inspect_data_file", "search_files",
++                }
++                and isinstance(args, dict)
++                and "_vendor_argument_error" not in args
++                for _, name, args in calls
++            )
++        )
+         for call_id, name, args in calls:
++            if _TOOL_EVENT_SINK is not None:
++                _TOOL_EVENT_SINK(call_id, name, args if isinstance(args, dict) else {})
+             if presentation == "log":
+                 yield f"\n`> {name}({', '.join(f'{k}={v!r}' for k, v in args.items())[:80]})`\n"
+             else:
+                 yield activity_marker(name)
+-            if approve is not None and not approve(name, args):
+-                out = "DENIED by the user. Do not retry; explain what you needed it for."
+-            else:
+-                try:
+-                    out = execute_tool(name, args, ki, cfg, setup_mode=setup_mode,
++
++        def _exec_one(item: tuple[str, str, dict]) -> tuple[str, str, str]:
++            cid, tname, targs = item
++            if approve is not None and not approve(tname, targs):
++                return cid, tname, "DENIED by the user. Do not retry; explain what you needed it for."
++            try:
++                out_str = execute_tool(tname, targs, ki, cfg, setup_mode=setup_mode,
+                                        setup_context=tool_context,
+                                        project_mode=project_mode, flow=flow)
+-                except ToolError as e:
+-                    out = f"ERROR: {e}"
++            except ToolError as e:
++                out_str = f"ERROR: {e}"
++            return cid, tname, out_str
++
++        if can_parallel:
++            with concurrent.futures.ThreadPoolExecutor(max_workers=min(4, len(calls))) as pool:
++                raw_results = list(pool.map(_exec_one, calls))
++        else:
++            raw_results = [_exec_one(c) for c in calls]
++
++        for call_id, name, out in raw_results:
+             if spill is not None:
+                 out = spill.shorten(name, out)
+             results.append((call_id, out))

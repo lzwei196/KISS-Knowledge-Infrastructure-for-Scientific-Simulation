@@ -1,0 +1,607 @@
+schema: kimem-profile-0.1
+model: PorePy
+ki_dir: <server-root>
+stages:
+- s1_domain_definition
+- s2_forcing_parameters
+- s3_material_properties
+- s4_mesh_generation
+- s5_model_execution
+- s6_output_analysis
+operators:
+- path: tools/convert_forcing_data.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_material_params.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_porepy_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_porepy.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: Transient boundary pressure / flux schedule
+  aliases: []
+  label: Transient boundary pressure / flux schedule
+  unit: Pa or m^3/s over s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Time-varying boundary forcing (e.g., recharge, prescribed pressure) consumed each timestep in time-dependent
+    runs; all times in seconds.
+  source_kind: user_provided
+- name: Recharge rate
+  aliases: []
+  label: Recharge rate
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Volumetric recharge intensity; designated uncertain forcing in density-driven-flow UQ.
+  source_kind: user_provided
+- name: permeability
+  aliases: []
+  label: permeability
+  unit: m^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Highest calibration sensitivity for the flow field; natural rock 1e-22 to 1e-10 m^2.
+  source_kind: calibrated
+- name: normal_permeability
+  aliases: []
+  label: normal_permeability
+  unit: m^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Interface/normal permeability governing inter-dimensional (mortar) flux.
+  source_kind: calibrated
+- name: porosity
+  aliases: []
+  label: porosity
+  unit: dimensionless (0-1)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Fraction, not percentage; couples to permeability via Kozeny-Carman in some setups.
+  source_kind: calibrated
+- name: biot_coefficient
+  aliases: []
+  label: biot_coefficient
+  unit: dimensionless (0<alpha<=1)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: shear_modulus
+  aliases: []
+  label: shear_modulus
+  unit: Pa
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: lame_lambda
+  aliases: []
+  label: lame_lambda
+  unit: Pa
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: specific_storage
+  aliases: []
+  label: specific_storage
+  unit: 1/Pa
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: friction_coefficient
+  aliases: []
+  label: friction_coefficient
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: dilation_angle
+  aliases: []
+  label: dilation_angle
+  unit: radians
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: solid
+  aliases: []
+  label: solid
+  unit: kg/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: solid
+  aliases: []
+  label: solid
+  unit: J/(kg*K)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: solid
+  aliases: []
+  label: solid
+  unit: W/(m*K)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: solid
+  aliases: []
+  label: solid
+  unit: 1/K
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: viscosity
+  aliases: []
+  label: viscosity
+  unit: Pa*s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: fluid
+  aliases: []
+  label: fluid
+  unit: kg/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: compressibility
+  aliases: []
+  label: compressibility
+  unit: 1/Pa
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: fluid
+  aliases: []
+  label: fluid
+  unit: J/(kg*K)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: fluid
+  aliases: []
+  label: fluid
+  unit: W/(m*K)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: fluid
+  aliases: []
+  label: fluid
+  unit: 1/K
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: fracture_gap
+  aliases: []
+  label: fracture_gap
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: inc/res atol
+  aliases: []
+  label: inc/res atol
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Convergence is absolute-only by default; relative criteria off unless overridden.
+  source_kind: default
+- name: nl_max_iterations
+  aliases: []
+  label: nl_max_iterations
+  unit: count
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: characteristic_displacement
+  aliases: []
+  label: characteristic_displacement
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Drives conditioning of the fracture contact-mechanics complementarity formulation; only relevant in ContactMechanics/poromechanical
+    runs with fractures.
+  source_kind: default
+- name: mesh cell_size / cell_size_fracture / cell_size_boundary / cell_size_min
+  aliases: []
+  label: mesh cell_size / cell_size_fracture / cell_size_boundary / cell_size_min
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Should scale to domain (~domain_length/20 to /100); fracture cells ~1/10 fracture length.
+  source_kind: user_provided
+- name: reference_pressure / reference_temperature
+  aliases: []
+  label: reference_pressure / reference_temperature
+  unit: Pa / K
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Used by linearized constitutive laws (density, enthalpy).
+  source_kind: default
+- name: Initial pressure field
+  aliases: []
+  label: Initial pressure field
+  unit: Pa
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Initial displacement field
+  aliases: []
+  label: Initial displacement field
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Initial temperature field
+  aliases: []
+  label: Initial temperature field
+  unit: K
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Dirichlet
+  aliases: []
+  label: Dirichlet
+  unit: Pa
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Neumann
+  aliases: []
+  label: Neumann
+  unit: m^3/s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Robin boundary condition
+  aliases: []
+  label: Robin boundary condition
+  unit: mixed
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Displacement / traction boundary condition
+  aliases: []
+  label: Displacement / traction boundary condition
+  unit: m / Pa
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Temperature boundary condition
+  aliases: []
+  label: Temperature boundary condition
+  unit: K
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Domain bounding box
+  aliases: []
+  label: Domain bounding box
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: line / plane / elliptic fractures, wells
+  aliases: []
+  label: line / plane / elliptic fractures, wells
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Fracture points must lie within the domain; 3D fractures must be planar and non-degenerate.
+  source_kind: user_provided
+- name: Grid type selection
+  aliases: []
+  label: Grid type selection
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: Discretization method selection
+  aliases: []
+  label: Discretization method selection
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: Time schedule and dt
+  aliases: []
+  label: Time schedule and dt
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Linear solver selection
+  aliases: []
+  label: Linear solver selection
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: pressure
+  aliases: []
+  label: pressure
+  unit: Pa
+  role: output
+  file: <file_name>_<subdomain>.vtu (collected in <file_name>.pvd)
+  metric: nse
+  rank: 2
+- name: displacement
+  aliases: []
+  label: displacement
+  unit: m
+  role: output
+  file: <file_name>_<subdomain>.vtu
+  metric: nse
+  rank: 3
+- name: temperature
+  aliases: []
+  label: temperature
+  unit: K
+  role: output
+  file: <file_name>_<subdomain>.vtu
+  metric: nse
+  rank: 1
+- name: darcy_flux
+  aliases: []
+  label: darcy_flux
+  unit: m^3/s
+  role: output
+  file: <file_name>_<interface>.vtu (interface_darcy_flux mortar data)
+  metric: nse
+  rank: 4
+- name: stress
+  aliases: []
+  label: stress
+  unit: Pa
+  role: output
+  file: <file_name>_<subdomain>.vtu (when registered)
+  metric: pbias
+  rank: 5
+- name: fracture_aperture
+  aliases: []
+  label: fracture_aperture
+  unit: m
+  role: output
+  file: <file_name>_<subdomain>.vtu (secondary/derived, via data_to_export)
+  metric: pbias
+  rank: 6
+- name: contact_traction
+  aliases: []
+  label: contact_traction
+  unit: Pa
+  role: output
+  file: <file_name>_<interface>.vtu
+  metric: pbias
+  rank: 7
+decision_handles:
+  FORCING_SOURCE:
+  - Recharge rate
+  - Transient boundary pressure / flux schedule
+  PARAMETER_SELECTION:
+  - biot_coefficient
+  - characteristic_displacement
+  - compressibility
+  - dilation_angle
+  - fluid
+  - fracture_gap
+  - friction_coefficient
+  - inc/res atol
+  - lame_lambda
+  - mesh cell_size / cell_size_fracture / cell_size_boundary / cell_size_min
+  - nl_max_iterations
+  - normal_permeability
+  - permeability
+  - porosity
+  - reference_pressure / reference_temperature
+  - shear_modulus
+  - solid
+  - specific_storage
+  - viscosity
+  BOUNDARY_CONDITIONS:
+  - Dirichlet
+  - Displacement / traction boundary condition
+  - Initial displacement field
+  - Initial pressure field
+  - Initial temperature field
+  - Linear solver selection
+  - Neumann
+  - Robin boundary condition
+  - Temperature boundary condition
+  - Time schedule and dt
+  - line / plane / elliptic fractures, wells
+  SPATIAL_DOMAIN:
+  - Domain bounding box
+  - Grid type selection
+  PHYSICS_OPTIONS:
+  - Discretization method selection
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s2_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: pressure exceeds physical bounds
+  severity: silent
+- id: dt_002
+  stage: s2_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: max pressure << expected
+  severity: silent
+- id: dt_003
+  stage: s3_materials
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: flux magnitude unrealistic
+  severity: silent
+- id: dt_004
+  stage: s3_materials
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: density < 100 kg/m3
+  severity: silent
+- id: dt_005
+  stage: s3_materials
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: displacement exceeds domain size
+  severity: silent
+- id: dt_006
+  stage: s3_materials
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: porosity > 1.0
+  severity: silent
+- id: dt_007
+  stage: s6_execution
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: time series shape unexpected
+  severity: silent
+- id: dt_008
+  stage: s4_mesh
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: num_cells << expected or num_cells >> expected
+  severity: degraded
+- id: dt_009
+  stage: s3_materials
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: NaN|divergence|biot
+  severity: fatal
+- id: dt_010
+  stage: s3_materials
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: temperature field unrealistic
+  severity: silent
+- id: dt_011
+  stage: s6_execution
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: NotImplementedError.*time scaling
+  severity: fatal
+- id: dt_012
+  stage: s3_materials
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: fracture flux >> matrix flux
+  severity: silent
+- id: dt_013
+  stage: s6_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: NaN|nan|diverge
+  severity: fatal
+- id: dt_014
+  stage: s4_mesh
+  failure_domain: runtime
+  root_cause: OUTPUT
+  regex: gmsh|GmshError|meshing failed
+  severity: fatal
+- id: dt_015
+  stage: s6_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: singular|Singular|LinAlgError
+  severity: fatal
+- id: dt_016
+  stage: s7_output
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: KeyError|variable not found
+  severity: degraded
+- id: dt_017
+  stage: s6_execution
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: s4_mesh
+  failure_domain: runtime
+  root_cause: SPATIAL
+  regex: gmsh|topology|outside domain
+  severity: fatal
+calibration:
+  params:
+  - permeability
+  - normal_permeability
+  - porosity
+  - biot_coefficient
+  - shear_modulus
+  - lame_lambda
+  - specific_storage
+  - friction_coefficient
+  - dilation_angle
+  - solid
+  - solid
+  - solid
+  - solid
+  - viscosity
+  - fluid
+  - compressibility
+  - fluid
+  - fluid
+  - fluid
+  targets:
+  - temperature
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

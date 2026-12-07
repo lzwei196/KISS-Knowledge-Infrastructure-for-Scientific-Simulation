@@ -1,0 +1,425 @@
+schema: kimem-profile-0.1
+model: SnowModel
+ki_dir: <server-root>
+stages:
+- s0_build
+- s1_configuration
+- s2_preprocess
+- s3_run_control
+- s4_micromet
+- s5_runtime
+- s6_postprocess
+operators:
+- path: tools/build_met_input.py
+  stage: null
+  function: unit_conversion
+- path: tools/parse_gdat_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_snowmodel.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: TAIR
+  aliases: []
+  label: Air temperature
+  unit: deg C (model converts to K)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives EnBal energy balance and MicroMet rain/snow phase partition.
+  source_kind: forcing
+- name: RH
+  aliases: []
+  label: Relative humidity
+  unit: percent
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: WSPD
+  aliases: []
+  label: Wind speed
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives SnowTran-3D saltation/suspension transport (distributed runs).
+  source_kind: forcing
+- name: WDIR
+  aliases: []
+  label: Wind direction
+  unit: degrees from True North (0-360)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: PREC
+  aliases: []
+  label: Precipitation
+  unit: mm per timestep
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Total precipitation; partitioned to rain/snow by MicroMet using rain_snow_threshold (-0.5 deg C) unless
+    i_prec_flag=-1 supplies an explicit frozen-precip file.
+  source_kind: forcing
+- name: DEM
+  aliases: []
+  label: Topography
+  unit: m (valid range 0.0 to 9000.0)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: Vegetation type
+  aliases: []
+  label: Vegetation type
+  unit: integer class 1-30 (24 hard-coded + 6 user)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Each class carries a snow-holding depth (e.g. class 14 alpine tundra = 0.20 m) used by SnowTran-3D; class
+    24 is the ocean/sea-ice mask code.
+  source_kind: dataset_lookup
+- name: ro_snow
+  aliases: []
+  label: ro_snow
+  unit: kg/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: al_max, al_min
+  aliases: []
+  label: al_max, al_min
+  unit: dimensionless (albedo); decay per timestep
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Utau_t_const
+  aliases: []
+  label: Utau_t_const
+  unit: m/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: SnowTran-3D saltation threshold; applicable to distributed runs.
+  source_kind: calibrated
+- name: fc_param
+  aliases: []
+  label: fc_param
+  unit: unspecified in KI
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: max_layers
+  aliases: []
+  label: max_layers
+  unit: count
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: SWE
+  aliases: []
+  label: Initial snow depth / SWE state
+  unit: m / m SWE
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Docs do not enumerate an explicit initial-snowpack input; clean runs start from preprocessed state with
+    ihrestart_flag=-2.
+  source_kind: default
+- name: run_micromet, run_enbal, run_snowpack, run_snowtran
+  aliases: []
+  label: run_micromet, run_enbal, run_snowpack, run_snowtran
+  unit: flag
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: ihrestart_flag
+  aliases: []
+  label: ihrestart_flag
+  unit: flag
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: irun_data_assim
+  aliases: []
+  label: irun_data_assim
+  unit: flag
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: i_prec_flag
+  aliases: []
+  label: i_prec_flag
+  unit: flag
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: multilayer_snowpack, icond_flag
+  aliases: []
+  label: multilayer_snowpack, icond_flag
+  unit: flag / hours
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: dt
+  aliases: []
+  label: dt
+  unit: seconds / date-time
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: print_user, print_inc
+  aliases: []
+  label: print_user, print_inc
+  unit: flag / iterations
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: check_met_data
+  aliases: []
+  label: check_met_data
+  unit: flag
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: swed
+  aliases: []
+  label: swed
+  unit: m SWE
+  role: output
+  file: outputs/wo_assim/swed.gdat (GrADS direct-access float32, shape (n_records, ny, nx))
+  metric: nse
+  rank: 1
+- name: snod
+  aliases: []
+  label: snod
+  unit: m
+  role: output
+  file: outputs/wo_assim/snod.gdat (GrADS direct-access float32)
+  metric: nse
+  rank: 4
+- name: smlt
+  aliases: []
+  label: smlt
+  unit: m SWE
+  role: output
+  file: GrADS .gdat (toggled in outputs_user.f)
+  metric: nse
+  rank: 2
+- name: ssub
+  aliases: []
+  label: ssub
+  unit: m SWE
+  role: output
+  file: GrADS .gdat (toggled in outputs_user.f)
+  metric: nse
+  rank: 5
+- name: roff
+  aliases: []
+  label: roff
+  unit: m
+  role: output
+  file: GrADS .gdat (toggled in outputs_user.f)
+  metric: nse
+  rank: 3
+- name: sden
+  aliases: []
+  label: sden
+  unit: kg/m^3
+  role: output
+  file: GrADS .gdat (toggled in outputs_user.f)
+  metric: nse
+  rank: 6
+decision_handles:
+  FORCING_SOURCE:
+  - PREC
+  - RH
+  - TAIR
+  - WDIR
+  - WSPD
+  PARAMETER_SELECTION:
+  - DEM
+  - Utau_t_const
+  - Vegetation type
+  - al_max, al_min
+  - fc_param
+  - max_layers
+  - ro_snow
+  BOUNDARY_CONDITIONS:
+  - SWE
+  - i_prec_flag
+  - ihrestart_flag
+  - multilayer_snowpack, icond_flag
+  - print_user, print_inc
+  PHYSICS_OPTIONS:
+  - irun_data_assim
+  - run_micromet, run_enbal, run_snowpack, run_snowtran
+  TEMPORAL_CONFIG:
+  - dt
+  SPATIAL_DOMAIN:
+  - check_met_data
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s1_configuration
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s2_preprocess
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s2_preprocess
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_004
+  stage: s3_run_control
+  failure_domain: configuration
+  root_cause: INITIALIZATION
+  regex: null
+  severity: silent
+- id: dt_005
+  stage: s4_micromet
+  failure_domain: configuration
+  root_cause: PARAMETER
+  regex: null
+  severity: fatal
+- id: dt_006
+  stage: s2_preprocess
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: fatal
+- id: dt_007
+  stage: s0_build
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_008
+  stage: s5_runtime
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: null
+  severity: warning
+- id: dt_009
+  stage: s2_preprocess
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_010
+  stage: s2_preprocess
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_011
+  stage: s4_micromet
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s4_micromet
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s6_postprocess
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s2_preprocess
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s6_postprocess
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_016
+  stage: s6_postprocess
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+- id: dt_017
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_018
+  stage: s2_preprocess
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_019
+  stage: s2_preprocess
+  failure_domain: grid_coupling
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_020
+  stage: s4_micromet
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_021
+  stage: s1_configuration
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+calibration:
+  params:
+  - ro_snow
+  - al_max, al_min
+  - Utau_t_const
+  - fc_param
+  targets:
+  - swed
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

@@ -1,0 +1,193 @@
+schema: kimem-profile-0.1
+model: GPy
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/_iohelpers.py
+  stage: null
+  function: other
+- path: tools/build_kernel.py
+  stage: null
+  function: other
+- path: tools/compute_metrics.py
+  stage: null
+  function: validation
+- path: tools/fit_coregionalized.py
+  stage: null
+  function: parameter_estimation
+- path: tools/fit_gp_classification.py
+  stage: null
+  function: parameter_estimation
+- path: tools/fit_gp_regression.py
+  stage: null
+  function: parameter_estimation
+- path: tools/fit_gplvm.py
+  stage: null
+  function: parameter_estimation
+- path: tools/fit_heteroscedastic.py
+  stage: null
+  function: parameter_estimation
+- path: tools/fit_sparse_gp_regression.py
+  stage: null
+  function: parameter_estimation
+- path: tools/load_model.py
+  stage: null
+  function: parameter_estimation
+- path: tools/optimize_hyperparams.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_results.py
+  stage: null
+  function: validation
+- path: tools/predict.py
+  stage: null
+  function: other
+- path: tools/prepare_data.py
+  stage: null
+  function: validation
+- path: tools/run_model.py
+  stage: null
+  function: config_generation
+- path: tools/sample_prior.py
+  stage: null
+  function: output_processing
+- path: tools/save_model.py
+  stage: null
+  function: parameter_estimation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: gpy-cython-stationary-fallback
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: gpy-pods-missing
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gpy-kernel-input-dim-mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gpy-classification-non-binary
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gpy-local-minimum
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gpy-cholesky-not-pd
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gpy-data-shape-1d
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gpy-large-N-memory
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: gpy-save-model-data-loss
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gpy-coregionalized-x-shape
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: gpy-prediction-shape-confusion
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gpy-periodic-lengthscale-vs-period
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gpy-gplvm-output-dim-too-small
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gpy-non-gaussian-likelihood-no-exact
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gpy-optimize-bfgs-converged-but-no-improvement
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: gpy-input-warped-needs-warping-function
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gpy-unit-mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gpy-coregionalized-y-metadata
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: gpy-mixed-noise-vs-heteroscedastic
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gpy-state-space-sde-import
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

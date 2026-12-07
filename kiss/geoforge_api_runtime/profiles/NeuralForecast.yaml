@@ -1,0 +1,189 @@
+schema: kimem-profile-0.1
+model: hydrocraft-neuralforecast
+ki_dir: <server-root>
+stages:
+- s0_data_preparation
+- s1_model_selection
+- s2_training
+- s3_prediction
+- s4_cross_validation
+- s5_evaluation
+- s6_hyperparam_tuning
+- s7_probabilistic
+operators:
+- path: tools/cross_validate.py
+  stage: null
+  function: validation
+- path: tools/evaluate_forecast.py
+  stage: null
+  function: validation
+- path: tools/explain_forecast.py
+  stage: null
+  function: output_processing
+- path: tools/list_models.py
+  stage: null
+  function: parameter_estimation
+- path: tools/predict_model.py
+  stage: null
+  function: output_processing
+- path: tools/prepare_data.py
+  stage: null
+  function: forcing_prep
+- path: tools/probabilistic_forecast.py
+  stage: null
+  function: output_processing
+- path: tools/save_load_model.py
+  stage: null
+  function: output_processing
+- path: tools/simulate_paths.py
+  stage: null
+  function: spatial_processing
+- path: tools/train_model.py
+  stage: null
+  function: parameter_estimation
+- path: tools/tune_hyperparams.py
+  stage: null
+  function: config_generation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: freq_alias_deprecated
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: val_size_smaller_than_h
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: early_stop_without_val
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: quantile_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: model_needs_futr_exog
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: futr_df_missing_cols
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: input_size_too_large
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: nan_in_middle_of_series
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: deepar_with_point_loss
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: boxcox_negative_y
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: gpu_not_used
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: predict_h_too_large
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: cv_test_size_indivisible
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: refit_resets_weights
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: save_overwrite_raises
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: captum_not_installed
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: distribution_model_cannot_explain
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ray_oom_during_tune
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: simulate_method_invalid
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pandas_extension_dtype
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: distributed_save_dataset
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

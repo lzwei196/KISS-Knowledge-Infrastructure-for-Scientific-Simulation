@@ -1,0 +1,593 @@
+schema: kimem-profile-0.1
+model: mHM
+ki_dir: <server-root>
+stages:
+- s0_config
+- s1_domain
+- s2_morphology
+- s3_mpr
+- s4_forcing
+- s5_gauge
+- s6_namelist
+- s7_execute
+- s8_postprocess
+- s9_calibration
+- s10_regionalize
+operators:
+- path: tools/s0_config/configure_mhm_basin.py
+  stage: s0_config
+  function: spatial_processing
+- path: tools/s10_regionalize/transfer_mpr_params.py
+  stage: s10_regionalize
+  function: parameter_estimation
+- path: tools/s1_domain/delineate_basin_merit.py
+  stage: s1_domain
+  function: spatial_processing
+- path: tools/s1_domain/generate_latlon_files.py
+  stage: s1_domain
+  function: config_generation
+- path: tools/s1_domain/setup_mhm_domain.py
+  stage: s1_domain
+  function: spatial_processing
+- path: tools/s2_morphology/generate_gauge_grid.py
+  stage: s2_morphology
+  function: config_generation
+- path: tools/s2_morphology/glim_to_mhm_geology.py
+  stage: s2_morphology
+  function: config_generation
+- path: tools/s2_morphology/hwsd_to_mhm_soil.py
+  stage: s2_morphology
+  function: parameter_estimation
+- path: tools/s2_morphology/landcover_to_mhm_luse.py
+  stage: s2_morphology
+  function: parameter_estimation
+- path: tools/s2_morphology/prepare_morpho_data.py
+  stage: s2_morphology
+  function: spatial_processing
+- path: tools/s2_morphology/validate_morph_grids.py
+  stage: s2_morphology
+  function: spatial_processing
+- path: tools/s3_mpr/generate_mhm_parameters.py
+  stage: s3_mpr
+  function: config_generation
+- path: tools/s4_forcing/convert_forcing_to_mhm.py
+  stage: s4_forcing
+  function: forcing_prep
+- path: tools/s5_gauge/prepare_mhm_gauge.py
+  stage: s5_gauge
+  function: output_processing
+- path: tools/s6_namelist/generate_mhm_namelists.py
+  stage: s6_namelist
+  function: config_generation
+- path: tools/s7_execute/run_mhm.py
+  stage: s7_execute
+  function: output_processing
+- path: tools/s8_postprocess/compare_mhm_vic.py
+  stage: s8_postprocess
+  function: validation
+- path: tools/s8_postprocess/parse_mhm_output.py
+  stage: s8_postprocess
+  function: validation
+- path: tools/s9_calibration/setup_mhm_calibration.py
+  stage: s9_calibration
+  function: config_generation
+tracked_vars:
+- name: precipitation
+  aliases: []
+  label: precipitation
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Valid model range ~0-500 mm/day; mHM is sensitive to sub-daily-vs-daily aggregation errors (mm/3hr fed as
+    daily underestimates ~8x).
+  source_kind: forcing
+- name: mean air temperature
+  aliases: []
+  label: mean air temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Model expects Celsius (-60 to 60 degC); Kelvin forcing breaks snow thresholds, degree-day melt, and PET
+    silently.
+  source_kind: forcing
+- name: potential evapotranspiration
+  aliases: []
+  label: potential evapotranspiration
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Consumed directly when processCase(5)=0; otherwise PET is computed internally from tmin/tmax (Hargreaves-Samani),
+    net radiation (Priestley-Taylor), or radiation+vapor pressure+wind (Penman-Monteith).
+  source_kind: forcing
+- name: minimum/maximum air temperature
+  aliases: []
+  label: minimum/maximum air temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Required when processCase(5)=1 (Hargreaves-Samani); if absent mHM silently substitutes tavg, biasing PET.
+  source_kind: forcing
+- name: net radiation
+  aliases: []
+  label: net radiation
+  unit: W m-2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Used by radiation-based PET (Priestley-Taylor / Penman-Monteith).
+  source_kind: forcing
+- name: absolute vapor pressure
+  aliases: []
+  label: absolute vapor pressure
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Used by Penman-Monteith PET (processCase(5)=3).
+  source_kind: forcing
+- name: wind speed
+  aliases: []
+  label: wind speed
+  unit: m s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Used by Penman-Monteith PET (processCase(5)=3).
+  source_kind: forcing
+- name: MPR
+  aliases: []
+  label: gammas
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Transfer-function coefficients mapping L0 physiographic properties (sand%, clay%, bulk density, slope, LAI,
+    geology) to effective L1 parameters (Ksat, porosity, recession k0/k1/k2/kp, degree-day factors, root fractions).
+    Encode process, not location; calibrate once, transfer to ungauged basins. Defa
+  source_kind: calibrated
+- name: soil texture / hydraulic lookup
+  aliases: []
+  label: soil texture / hydraulic lookup
+  unit: CLAY %, SAND %, BD g cm-3, horizon depths UD/LD mm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Feeds pedotransfer functions for Ksat/porosity; wrong column order silently corrupts soil hydraulics everywhere.
+  source_kind: dataset_lookup
+- name: geology class / baseflow recession lookup
+  aliases: []
+  label: geology class / baseflow recession lookup
+  unit: dimensionless class + GeoParam recession
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Karstic flag drives baseflow recession behaviour.
+  source_kind: dataset_lookup
+- name: land cover / monthly LAI lookup
+  aliases: []
+  label: land cover / monthly LAI lookup
+  unit: LAI m2 m-2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Monthly LAI per class drives interception and PET correction.
+  source_kind: dataset_lookup
+- name: DEM
+  aliases: []
+  label: DEM, slope, aspect, flow direction, flow accumulation
+  unit: m / degrees / D8 code / count
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: L0 physiographic predictors; DEM/slope/aspect feed MPR and PET-aspect correction, fdir/facc build the L11
+    routing network.
+  source_kind: dataset_lookup
+- name: cold start
+  aliases: []
+  label: cold start
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Hardcoded warm-start assumption affecting early-period results when no restart state is provided.
+  source_kind: default
+- name: initial interception/snow/unsaturated/saturated storages
+  aliases: []
+  label: initial interception/snow/unsaturated/saturated storages
+  unit: mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Cold-start initial state/flux constants are fixed in code, not exposed in the namelist.
+  source_kind: default
+- name: iFlag_cordinate_sys
+  aliases: []
+  label: iFlag_cordinate_sys
+  unit: 0=projected meters | 1=geographic degrees
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Must match the grid CRS; =0 on a lat/lon grid computes cell area as cellsize^2 m^2 and collapses routed
+    discharge to ~zero.
+  source_kind: user_provided
+- name: L0
+  aliases:
+  - L1
+  - L11
+  label: resolution_Hydrology, resolution_Routing
+  unit: m or degrees
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: L1 and L11 must be exact integer multiples of L0; resolution_Routing must match the actual L11 cellsize
+    or routing peak timing shifts.
+  source_kind: user_provided
+- name: PET
+  aliases: []
+  label: processCase(5
+  unit: 0=input | 1=Hargreaves-Samani | 2=Priestley-Taylor | 3=Penman-Monteith
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: processCase(8
+  aliases: []
+  label: processCase(8
+  unit: 0=off | 1=mRM Muskingum | 2=adaptive-timestep celerity
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: processCase(10
+  aliases: []
+  label: processCase(10
+  unit: 0=off | 1=Desilets N0 | 2=COSMIC
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Diagnostic cosmic-ray neutron output; the ground-albedo-neutrons output path is flagged work-in-progress
+    by the developers.
+  source_kind: user_provided
+- name: warming/evaluation periods and time stepping
+  aliases: []
+  label: warming/evaluation periods and time stepping
+  unit: dates
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: gauge location grid + observed discharge
+  aliases: []
+  label: gauge location grid + observed discharge
+  unit: m3 s-1
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Observed discharge drives objective-function evaluation; gauge must land on a valid in-domain L11 cell with
+    upstream drainage.
+  source_kind: user_provided
+- name: routed discharge
+  aliases: []
+  label: routed discharge
+  unit: m3 s-1
+  role: output
+  file: mRM_Fluxes_States.nc (and daily_discharge.out at gauges)
+  metric: nse
+  rank: 1
+- name: actual evapotranspiration
+  aliases: []
+  label: actual evapotranspiration
+  unit: mm/timestep
+  role: output
+  file: mHM_Fluxes_States.nc
+  metric: nse
+  rank: 3
+- name: SM
+  aliases: []
+  label: soil moisture
+  unit: mm or mm/mm (per layer / mean)
+  role: output
+  file: mHM_Fluxes_States.nc
+  metric: r
+  rank: 4
+- name: Q
+  aliases: []
+  label: Q
+  unit: mm/timestep
+  role: output
+  file: mHM_Fluxes_States.nc
+  metric: csi
+  rank: 2
+- name: QB
+  aliases: []
+  label: baseflow
+  unit: mm/timestep
+  role: output
+  file: mHM_Fluxes_States.nc
+  metric: nse
+  rank: 5
+- name: recharge
+  aliases: []
+  label: recharge
+  unit: mm/timestep
+  role: output
+  file: mHM_Fluxes_States.nc
+  metric: csi
+  rank: 6
+decision_handles:
+  FORCING_SOURCE:
+  - absolute vapor pressure
+  - mean air temperature
+  - minimum/maximum air temperature
+  - net radiation
+  - potential evapotranspiration
+  - precipitation
+  - wind speed
+  PARAMETER_SELECTION:
+  - DEM
+  - MPR
+  - geology class / baseflow recession lookup
+  - land cover / monthly LAI lookup
+  - soil texture / hydraulic lookup
+  TEMPORAL_CONFIG:
+  - cold start
+  - warming/evaluation periods and time stepping
+  BOUNDARY_CONDITIONS:
+  - initial interception/snow/unsaturated/saturated storages
+  - processCase(10
+  - processCase(8
+  SPATIAL_DOMAIN:
+  - L0
+  - L1
+  - L11
+  - gauge location grid + observed discharge
+  - iFlag_cordinate_sys
+  PHYSICS_OPTIONS:
+  - PET
+dependencies:
+  MPR: []
+failure_patterns:
+- id: dt_b01
+  stage: installation
+  failure_domain: compilation
+  root_cause: BUILD
+  regex: Could not find.*FORCES|FetchContent.*forces.*FAILED
+  severity: fatal
+- id: dt_b02
+  stage: installation
+  failure_domain: compilation
+  root_cause: BUILD
+  regex: undefined reference to.*nf90_|cannot find -lnetcdff
+  severity: fatal
+- id: dt_b03
+  stage: installation
+  failure_domain: compilation
+  root_cause: IO_FORMAT
+  regex: Fatal Error.*Cannot open module file
+  severity: fatal
+- id: dt_b04
+  stage: installation
+  failure_domain: compilation
+  root_cause: BUILD
+  regex: Rank mismatch|Error.*argument.*rank
+  severity: fatal
+- id: dt_b05
+  stage: installation
+  failure_domain: compilation
+  root_cause: BUILD
+  regex: Preprocessor fypp not found
+  severity: degraded
+- id: dt_r01
+  stage: s2_morphology
+  failure_domain: parameter_format
+  root_cause: UNIT
+  regex: Number of rows.*do not match|ncols.*nrows.*mismatch
+  severity: fatal
+- id: dt_r02
+  stage: s1_domain
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Resolution mismatch|not.*integer multiple
+  severity: fatal
+- id: dt_r03
+  stage: s4_forcing
+  failure_domain: runtime
+  root_cause: UNIT
+  regex: No.*meteorological.*found|Missing.*forcing|cannot open.*meteo
+  severity: fatal
+- id: dt_r04
+  stage: s2_morphology
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: Gauge.*not found|gauge.*grid
+  severity: fatal
+- id: dt_r05
+  stage: s2_morphology
+  failure_domain: runtime
+  root_cause: SPATIAL
+  regex: N/A
+  severity: fatal
+- id: dt_r06
+  stage: s4_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: N/A
+  severity: fatal
+- id: dt_r07
+  stage: s2_morphology
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: N/A
+  severity: degraded
+- id: dt_r08
+  stage: s3_mpr
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Parameter.*out of range|value.*outside.*bounds
+  severity: fatal
+- id: dt_r09
+  stage: s7_execute
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: NaN|nan
+  severity: degraded
+- id: dt_r10
+  stage: s7_execute
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: N/A
+  severity: degraded
+- id: dt_s01
+  stage: s2_morphology
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: N/A
+  severity: silent
+- id: dt_s02
+  stage: s4_forcing
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: N/A
+  severity: silent
+- id: dt_s03
+  stage: s10_regionalize
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: N/A
+  severity: silent
+- id: dt_s04
+  stage: s9_calibrate
+  failure_domain: silent_error
+  root_cause: SPATIAL
+  regex: N/A
+  severity: silent
+- id: dt_s05
+  stage: s2_morphology
+  failure_domain: silent_error
+  root_cause: SPATIAL
+  regex: N/A
+  severity: silent
+- id: dt_s06
+  stage: s6_namelist
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: N/A
+  severity: silent
+- id: dt_s07
+  stage: s6_namelist
+  failure_domain: silent_error
+  root_cause: PARAMETER
+  regex: N/A
+  severity: silent
+- id: dt_s08
+  stage: s4_forcing
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: N/A
+  severity: silent
+- id: dt_v001
+  stage: s6_namelist
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: Qsim.*0\.0000000
+  severity: fatal
+- id: dt_v002
+  stage: s7_execute
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: Qsim.*0\.0000000
+  severity: fatal
+- id: dt_v003
+  stage: s2_morphology
+  failure_domain: silent_error
+  root_cause: SPATIAL
+  regex: N/A
+  severity: degraded
+- id: dt_r11
+  stage: s2_morphology
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: N/A
+  severity: fatal
+- id: dt_r12
+  stage: s1_domain
+  failure_domain: runtime
+  root_cause: SPATIAL
+  regex: 'L2_variable_init: size mismatch in grid file for level2'
+  severity: fatal
+- id: dt_r13
+  stage: s2_morphology
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: N/A
+  severity: fatal
+- id: dt_r14
+  stage: s9_calibration
+  failure_domain: silent_error
+  root_cause: RUNTIME
+  regex: 'Error DDS: max function evals must be minimum 6'
+  severity: fatal
+- id: dt_r15
+  stage: s9_calibration
+  failure_domain: runtime
+  root_cause: CONFIGURATION
+  regex: 'POSITION_NML: namelist /optional_data/ MISSING'
+  severity: fatal
+- id: dt_r16
+  stage: s9_calibration
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: 'POSITION_NML: namelist /optional_data/ MISSING'
+  severity: fatal
+- id: dt_s09
+  stage: s1_domain
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: N/A
+  severity: fatal
+- id: dt_s10
+  stage: s4_forcing
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: N/A
+  severity: fatal
+- id: dt_s11
+  stage: s4_forcing
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: N/A
+  severity: fatal
+- id: dt_s12
+  stage: s2_morphology
+  failure_domain: silent_error
+  root_cause: PARAMETER
+  regex: N/A
+  severity: degraded
+- id: dt_s13
+  stage: s5_gauge
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: N/A
+  severity: fatal
+calibration:
+  params:
+  - MPR
+  targets:
+  - routed discharge
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

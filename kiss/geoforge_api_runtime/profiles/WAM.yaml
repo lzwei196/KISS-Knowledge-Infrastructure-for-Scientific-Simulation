@@ -1,0 +1,475 @@
+schema: kimem-profile-0.1
+model: WAM
+ki_dir: <server-root>
+stages:
+- s1_overview
+- s2_topography
+- s3_preproc
+- s4_wind
+- s5_run
+- s6_postprocess
+- s7_validation
+operators:
+- path: tools/build_current_input.py
+  stage: null
+  function: output_processing
+- path: tools/build_ice_input.py
+  stage: null
+  function: output_processing
+- path: tools/build_preproc_user.py
+  stage: null
+  function: spatial_processing
+- path: tools/build_topography.py
+  stage: null
+  function: spatial_processing
+- path: tools/build_wam_user.py
+  stage: null
+  function: config_generation
+- path: tools/build_wind_input.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_map_file.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_ptime_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_pgrid.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_preproc.py
+  stage: null
+  function: spatial_processing
+- path: tools/run_pspec.py
+  stage: null
+  function: spatial_processing
+- path: tools/run_ptime.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_wam.py
+  stage: null
+  function: spatial_processing
+tracked_vars:
+- name: u, v
+  aliases: []
+  label: u, v
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Earth-relative (u east-positive, v north-positive); WAM bilinearly interpolates the wind grid to the model
+    grid. Reference height is hardwired to 10 m (XNLEV).
+  source_kind: forcing
+- name: Surface currents
+  aliases: []
+  label: Surface currents
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Consumed only when current refraction/advection is enabled (REFRA_C=T).
+  source_kind: forcing
+- name: Sea-ice mask
+  aliases: []
+  label: Sea-ice mask
+  unit: dimensionless (0/1)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Time-varying; non-zero cells are masked to zero spectral energy after propagation.
+  source_kind: forcing
+- name: Time-varying bathymetry
+  aliases: []
+  label: Time-varying bathymetry
+  unit: m
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Active only when IDELTI > 0; a new depth field triggers a rebuild of the shallow-water nonlinear-transfer
+    table.
+  source_kind: forcing
+- name: Altimeter significant-wave-height observations
+  aliases: []
+  label: Altimeter significant-wave-height observations
+  unit: m
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Used only for Optimal-Interpolation Hs data assimilation (IASSI=1).
+  source_kind: forcing
+- name: ML
+  aliases: []
+  label: Number of frequencies
+  unit: count
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Defaults ML=25 (logarithmic, f(i+1)=CO*f(i), CO=1.1) and KL=24; KL must divide 360 evenly.
+  source_kind: user_provided
+- name: Static water depth / bathymetry field
+  aliases: []
+  label: Static water depth / bathymetry field
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Sign convention positive = sea, negative = land; sets land/sea mask and shallow-water terms.
+  source_kind: dataset_lookup
+- name: BETAMAX
+  aliases: []
+  label: wind-input growth scaling
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 1.20 for CY45R1 (IPHYS=0); 1.42 (BETAMAX_ARD) for CY46R1 (IPHYS=1).
+  source_kind: calibrated
+- name: ALPHA
+  aliases: []
+  label: Minimum Charnock constant
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 0.0060 for CY45R1; auto-overridden to 0.0075 inside initialization when ML <= 30 frequencies.
+  source_kind: calibrated
+- name: Komen tuning
+  aliases: []
+  label: Komen tuning
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Two tuning parameters calibrated against fetch-limited growth set the input/dissipation balance.
+  source_kind: calibrated
+- name: DIA
+  aliases: []
+  label: DIA quadruplet interaction constants and JONSWAP cold-start fetch-law constants
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: DIA index/weight tables for nonlinear transfer; JONSWAP A/D/B/E + ALPHJ set the cold-start spectrum.
+  source_kind: calibrated
+- name: G
+  aliases: []
+  label: G
+  unit: m/s^2 ; dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: G = 9.806 (not 9.81), affecting all dispersion/group-velocity terms; XKAPPA = 0.40 in log-profile u*/U10/CD
+    conversions.
+  source_kind: default
+- name: Cold-start initial wave spectrum
+  aliases: []
+  label: Cold-start initial wave spectrum
+  unit: m^2/Hz/rad
+  role: input
+  group: initial_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Used when no restart file is supplied.
+  source_kind: derived
+- name: Hot-start restart spectrum
+  aliases: []
+  label: Hot-start restart spectrum
+  unit: m^2/Hz/rad
+  role: input
+  group: initial_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Continues a previous run; selected via RESTART_FILE_NAME.
+  source_kind: user_provided
+- name: IPHYS
+  aliases: []
+  label: Source-balance physics package
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 0 = ECMWF CY45R1 (default), 1 = CY46R1; the switch re-routes wind-input and dissipation source routines
+    and their constants.
+  source_kind: user_provided
+- name: Refraction option
+  aliases: []
+  label: Refraction option
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: off / depth refraction / depth+current refraction (REFRA_C).
+  source_kind: user_provided
+- name: Shallow-water source options
+  aliases: []
+  label: Shallow-water source options
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Bottom friction and depth-induced breaking enable/disable; optional Phillips linear input (PHILL).
+  source_kind: user_provided
+- name: IDELPRO
+  aliases:
+  - IDELT
+  - IDELWI
+  - IDELINT
+  label: Time steps
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Propagation step must satisfy CFL (IDELPRO < dx_min/c_g_max); all ratios integer or inverse-integer; IDELWI
+    must match wind forcing cadence.
+  source_kind: user_provided
+- name: Grid and decomposition options
+  aliases: []
+  label: Grid and decomposition options
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Spherical vs Cartesian (SPHER), reduced grid (REDUCED), sub-grid obstruction factors (R_FACTOR), 1-D/2-D
+    MPI decomposition (DECOMP).
+  source_kind: user_provided
+- name: orientation_of_directions
+  aliases: []
+  label: orientation_of_directions
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Default T = 'going-to'; set F for 'coming-from' to match meteorological/buoy convention.
+  source_kind: user_provided
+- name: Nested-grid boundary spectra
+  aliases: []
+  label: Nested-grid boundary spectra
+  unit: m^2/Hz/rad
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: One-way nesting; coarse run supplies time-interpolated boundary spectra to the fine grid.
+  source_kind: user_provided
+- name: PFLAG_P
+  aliases: []
+  label: Output parameter selection
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: PFLAG_P gates which of the 70 integrated parameters are written; OT_STEP<=0 writes a single end-of-run MAP
+    file containing all times.
+  source_kind: user_provided
+- name: SIG_WAVE_HEIGHT
+  aliases: []
+  label: SIG_WAVE_HEIGHT
+  unit: m
+  role: output
+  file: MAP<date> (gridded integrated parameters, slot 9); OUT<date> for spectra
+  metric: nse
+  rank: 1
+- name: WAVE_PEAK_PERIOD
+  aliases: []
+  label: WAVE_PEAK_PERIOD
+  unit: s
+  role: output
+  file: MAP<date> (slot 10)
+  metric: nse
+  rank: 2
+- name: WAVE_MEAN_PERIOD
+  aliases: []
+  label: WAVE_MEAN_PERIOD
+  unit: s
+  role: output
+  file: MAP<date> (slots 11-13)
+  metric: nse
+  rank: 3
+- name: WAVE_DIRECTION
+  aliases: []
+  label: WAVE_DIRECTION
+  unit: deg
+  role: output
+  file: MAP<date> (slots 14-15)
+  metric: nse
+  rank: 4
+- name: RADIATION_STRESS
+  aliases: []
+  label: RADIATION_STRESS
+  unit: kg/s^2
+  role: output
+  file: MAP<date> (slots 51-58)
+  metric: csi
+  rank: 5
+- name: WAMMAX_HMAX
+  aliases: []
+  label: WAMMAX_HMAX
+  unit: m
+  role: output
+  file: MAP<date> (slots 36-37, 67-70)
+  metric: csi
+  rank: 6
+decision_handles:
+  FORCING_SOURCE:
+  - Altimeter significant-wave-height observations
+  - Sea-ice mask
+  - Surface currents
+  - Time-varying bathymetry
+  - u, v
+  PARAMETER_SELECTION:
+  - ALPHA
+  - BETAMAX
+  - DIA
+  - G
+  - Komen tuning
+  - ML
+  - Static water depth / bathymetry field
+  UNIT_SYSTEM:
+  - G
+  TEMPORAL_CONFIG:
+  - Cold-start initial wave spectrum
+  - Hot-start restart spectrum
+  - IDELINT
+  - IDELPRO
+  - IDELT
+  - IDELWI
+  BOUNDARY_CONDITIONS:
+  - IPHYS
+  - PFLAG_P
+  - orientation_of_directions
+  PHYSICS_OPTIONS:
+  - Grid and decomposition options
+  - Refraction option
+  - Shallow-water source options
+  SPATIAL_DOMAIN:
+  - Nested-grid boundary spectra
+dependencies:
+  U10: []
+  IPHYS: []
+  BETAMAX: []
+failure_patterns:
+- id: wam_001
+  stage: null
+  failure_domain: build_error
+  root_cause: BUILD
+  regex: null
+  severity: critical
+- id: wam_002
+  stage: null
+  failure_domain: build_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: minor
+- id: wam_003
+  stage: null
+  failure_domain: runtime_error
+  root_cause: SPATIAL
+  regex: null
+  severity: critical
+- id: wam_004
+  stage: null
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: critical
+- id: wam_005
+  stage: null
+  failure_domain: format_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: critical
+- id: wam_006
+  stage: null
+  failure_domain: format_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: critical
+- id: wam_007
+  stage: null
+  failure_domain: silent_error
+  root_cause: NUMERICAL
+  regex: null
+  severity: major
+- id: wam_008
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: critical
+- id: wam_009
+  stage: null
+  failure_domain: format_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: critical
+- id: wam_010
+  stage: null
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: wam_011
+  stage: null
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: minor
+- id: wam_012
+  stage: null
+  failure_domain: format_error
+  root_cause: BUILD
+  regex: null
+  severity: critical
+- id: wam_013
+  stage: null
+  failure_domain: runtime_error
+  root_cause: RUNTIME
+  regex: null
+  severity: critical
+- id: wam_014
+  stage: null
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: null
+  severity: major
+- id: wam_015
+  stage: null
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: major
+- id: wam_016
+  stage: null
+  failure_domain: data_error
+  root_cause: OTHER
+  regex: null
+  severity: minor
+- id: wam_017
+  stage: null
+  failure_domain: config_error
+  root_cause: CONFIGURATION
+  regex: null
+  severity: major
+- id: wam_018
+  stage: null
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: minor
+calibration:
+  params:
+  - BETAMAX
+  - ALPHA
+  - Komen tuning
+  - DIA
+  targets:
+  - SIG_WAVE_HEIGHT
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

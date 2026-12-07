@@ -1,0 +1,204 @@
+schema: kimem-profile-0.1
+model: kerchunk
+ki_dir: <server-root>
+stages:
+- s1_scan_per_format
+- s2_combine
+- s3_optimize
+- s4_open_virtual
+- s5_validate_equivalence
+operators:
+- path: tools/combine_concatenate_arrays.py
+  stage: null
+  function: output_processing
+- path: tools/combine_merge_vars.py
+  stage: null
+  function: spatial_processing
+- path: tools/combine_multizarr.py
+  stage: null
+  function: spatial_processing
+- path: tools/open_virtual.py
+  stage: null
+  function: other
+- path: tools/optimize_inline.py
+  stage: null
+  function: spatial_processing
+- path: tools/optimize_rename.py
+  stage: null
+  function: other
+- path: tools/optimize_subchunk.py
+  stage: null
+  function: output_processing
+- path: tools/parse_references.py
+  stage: null
+  function: output_processing
+- path: tools/references_to_parquet.py
+  stage: null
+  function: config_generation
+- path: tools/scan_fits.py
+  stage: null
+  function: output_processing
+- path: tools/scan_grib2.py
+  stage: null
+  function: output_processing
+- path: tools/scan_hdf4.py
+  stage: null
+  function: output_processing
+- path: tools/scan_hdf5.py
+  stage: null
+  function: output_processing
+- path: tools/scan_netcdf3.py
+  stage: null
+  function: output_processing
+- path: tools/scan_tiff.py
+  stage: null
+  function: spatial_processing
+- path: tools/scan_zarr.py
+  stage: null
+  function: output_processing
+- path: tools/validate_equivalence.py
+  stage: null
+  function: validation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: T1
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T2
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T3
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T4
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T5
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T6
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T7
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T8
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T9
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T10
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T11
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T12
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T13
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T14
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T15
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T16
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T17
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T18
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T19
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T20
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T21
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

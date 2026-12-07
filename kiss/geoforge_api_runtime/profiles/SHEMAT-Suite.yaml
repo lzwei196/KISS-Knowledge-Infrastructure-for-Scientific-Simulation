@@ -1,0 +1,520 @@
+schema: kimem-profile-0.1
+model: SHEMAT-Suite
+ki_dir: <server-root>
+stages:
+- s1_build_binary
+- s2_prepare_input_deck
+- s3_run_forward_model
+- s4_parse_output
+- s5_validate_theis
+operators:
+- path: tools/build_input_deck.py
+  stage: null
+  function: config_generation
+- path: tools/build_shemat.py
+  stage: null
+  function: output_processing
+- path: tools/parse_h5_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_shemat.py
+  stage: null
+  function: output_processing
+- path: tools/validate_theis.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: permeability kx, ky, kz
+  aliases: []
+  label: permeability kx, ky, kz
+  unit: m^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Must be in m^2 in the range [1e-22, 1e-8]; millidarcy values must be converted by x9.869e-16 — the model
+    does NOT detect mD input.
+  source_kind: dataset_lookup
+- name: por
+  aliases: []
+  label: por
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: thermal conductivity lx, ly, lz
+  aliases: []
+  label: thermal conductivity lx, ly, lz
+  unit: W m^-1 K^-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: comp
+  aliases: []
+  label: comp
+  unit: Pa^-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: radiogenic
+  aliases: []
+  label: radiogenic
+  unit: W m^-3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Invertible source term in the heat equation.
+  source_kind: dataset_lookup
+- name: rhof
+  aliases: []
+  label: rhof
+  unit: kg m^-3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'EOS-computed at runtime: in bas/basc PROPS computed from T,P via the Zyvoloski 1997 / IFC-67 polynomial
+    fit (valid 0-360 degC, 0.001-110 MPa). In the default const PROPS module it is instead a fixed user-supplied
+    constant from the # fluid props block.'
+  source_kind: derived
+- name: visf
+  aliases: []
+  label: visf
+  unit: Pa s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: EOS-computed from T,P at runtime in bas/basc PROPS (Zyvoloski 1997 / IFC-67 correlation); a fixed user-supplied
+    constant in the default const PROPS module.
+  source_kind: derived
+- name: lamf
+  aliases: []
+  label: lamf
+  unit: W m^-1 K^-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: EOS-computed as a function of T,P in bas/basc PROPS; a fixed user-supplied constant in the default const
+    PROPS module.
+  source_kind: derived
+- name: cpf
+  aliases: []
+  label: cpf
+  unit: J kg^-1 K^-1 / -
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: EOS-computed from T,P at runtime in bas/basc PROPS; fixed user-supplied constants in the default const PROPS
+    module.
+  source_kind: derived
+- name: uindex
+  aliases: []
+  label: uindex
+  unit: integer index
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Each value must be in [1, n_units]; length must equal i0*j0*k0 or rock properties silently default.
+  source_kind: user_provided
+- name: initial head field
+  aliases: []
+  label: initial head field
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial temperature field
+  aliases: []
+  label: initial temperature field
+  unit: degC
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial pressure field
+  aliases: []
+  label: initial pressure field
+  unit: Pa
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial species concentration field
+  aliases: []
+  label: initial species concentration field
+  unit: dimensionless
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Dirichlet head BC
+  aliases: []
+  label: Dirichlet head BC
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Fixed head on faces; placing outer Dirichlet faces too near a pumping well creates a finite 'bathtub' that
+    under-predicts drawdown.
+  source_kind: user_provided
+- name: Neumann head BC / well source-sink
+  aliases: []
+  label: Neumann head BC / well source-sink
+  unit: m^3 s^-1 (volumetric rate)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Point sources/wells, e.g. pumping rate Q; may be time-stepped over # time periods.'
+  source_kind: user_provided
+- name: Dirichlet temperature BC
+  aliases: []
+  label: Dirichlet temperature BC
+  unit: degC
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Neumann temperature BC / basal heat flow
+  aliases: []
+  label: Neumann temperature BC / basal heat flow
+  unit: mW m^-2
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Specified heat-flux boundary, including the basal heat-flow boundary used as a calibration target for conductive
+    geotherms.
+  source_kind: user_provided
+- name: species concentration BC
+  aliases: []
+  label: species concentration BC
+  unit: dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: grid definition and cell sizes
+  aliases: []
+  label: grid definition and cell sizes
+  unit: m
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Supports geometric grading; domain must extend well beyond the radius of influence for unbounded-aquifer
+    problems.
+  source_kind: user_provided
+- name: active variable selection
+  aliases: []
+  label: active variable selection
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Structural switch selecting which equations are solved.
+  source_kind: user_provided
+- name: PROPS
+  aliases: []
+  label: property-module selection
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Must match the property module compiled into the binary (default build = const); mismatch aborts the parser.
+  source_kind: user_provided
+- name: run mode
+  aliases: []
+  label: run mode
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: fw is the forward simulation this dag describes; ad/dd/sm are inversion/assimilation build variants.
+  source_kind: user_provided
+- name: time control
+  aliases: []
+  label: time control
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects steady-state vs transient and the step distribution.
+  source_kind: user_provided
+- name: head
+  aliases: []
+  label: head
+  unit: m
+  role: output
+  file: <title>_final.h5 (HDF5); also VTK/Tecplot; <title>_monitor.dat at monitor points
+  metric: r
+  rank: 1
+- name: temp
+  aliases: []
+  label: temp
+  unit: degC
+  role: output
+  file: <title>_final.h5 (HDF5); VTK/Tecplot; monitor.dat
+  metric: pbias
+  rank: 2
+- name: pres
+  aliases: []
+  label: pres
+  unit: Pa
+  role: output
+  file: <title>_final.h5 (HDF5); VTK/Tecplot
+  metric: nse
+  rank: 3
+- name: vx, vy, vz
+  aliases: []
+  label: vx, vy, vz
+  unit: m s^-1
+  role: output
+  file: <title>_final.h5 (HDF5); VTK/Tecplot
+  metric: pbias
+  rank: 4
+- name: conductive_heat_flow
+  aliases: []
+  label: conductive_heat_flow
+  unit: mW m^-2
+  role: output
+  file: post-processed from temp + thermal conductivity fields
+  metric: pbias
+  rank: 5
+- name: concentration
+  aliases: []
+  label: concentration
+  unit: dimensionless
+  role: output
+  file: <title>_final.h5 (HDF5); VTK/Tecplot; monitor.dat
+  metric: nse
+  rank: 6
+decision_handles:
+  UNIT_SYSTEM:
+  - permeability kx, ky, kz
+  - uindex
+  PARAMETER_SELECTION:
+  - comp
+  - cpf
+  - lamf
+  - permeability kx, ky, kz
+  - por
+  - radiogenic
+  - rhof
+  - thermal conductivity lx, ly, lz
+  - uindex
+  - visf
+  BOUNDARY_CONDITIONS:
+  - Dirichlet head BC
+  - Dirichlet temperature BC
+  - Neumann head BC / well source-sink
+  - Neumann temperature BC / basal heat flow
+  - PROPS
+  - active variable selection
+  - initial head field
+  - initial pressure field
+  - initial species concentration field
+  - initial temperature field
+  - run mode
+  - species concentration BC
+  - time control
+  SPATIAL_DOMAIN:
+  - grid definition and cell sizes
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s2_build_and_run
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_002
+  stage: s2_build_and_run
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_003
+  stage: s2_build_and_run
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s2_build_and_run
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_005
+  stage: s2_build_and_run
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: s2_build_and_run
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: s2_build_and_run
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s2_build_and_run
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s2_build_and_run
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_010
+  stage: s2_build_and_run
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+- id: dt_011
+  stage: s2_build_and_run
+  failure_domain: grid_coupling
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s2_build_and_run
+  failure_domain: grid_coupling
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_013
+  stage: s2_build_and_run
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: fatal
+- id: dt_014
+  stage: s4_parse_output
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: warning
+- id: dt_015
+  stage: s2_build_and_run
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_016
+  stage: s2_build_and_run
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_017
+  stage: s5_validation
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: s5_validation
+  failure_domain: validation
+  root_cause: RUNTIME
+  regex: null
+  severity: silent
+- id: dt_019
+  stage: s4_parse_output
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+- id: dt_020
+  stage: s2_build_and_run
+  failure_domain: runtime
+  root_cause: PARAMETER
+  regex: null
+  severity: degraded
+- id: SHEMAT_001
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: critical
+- id: SHEMAT_002
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: critical
+- id: SHEMAT_003
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: major
+- id: SHEMAT_004
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: major
+- id: SHEMAT_005
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: major
+- id: SHEMAT_006
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: minor
+- id: SHEMAT_007
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: major
+- id: SHEMAT_008
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: major
+- id: restored_213026_00
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: restored_213026_01
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: restored_213026_02
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'

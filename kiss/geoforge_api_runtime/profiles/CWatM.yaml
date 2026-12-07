@@ -1,0 +1,522 @@
+schema: kimem-profile-0.1
+model: CWatM
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_forcing_preparation
+- s2_static_data_preparation
+- s3_model_execution
+- s4_output_analysis
+- s5_calibration
+operators:
+- path: tools/build_cwatm_ancillary.py
+  stage: null
+  function: spatial_processing
+- path: tools/build_cwatm_static.py
+  stage: null
+  function: spatial_processing
+- path: tools/build_cwatm_waterbodies.py
+  stage: null
+  function: spatial_processing
+- path: tools/convert_forcing_to_cwatm.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_soil_to_cwatm.py
+  stage: null
+  function: unit_conversion
+- path: tools/parse_cwatm_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_cwatm_wrapper.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: Precipitation
+  aliases: []
+  label: Precipitation
+  unit: kg m-2 s-1 (or m/day, mm/day)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Conversion factor must match input units; mismatch is silent (see safety).
+  source_kind: atmospheric_forcing
+- name: Tavg
+  aliases: []
+  label: Tavg
+  unit: K (or degC)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: atmospheric_forcing
+- name: Tmin, Tmax
+  aliases: []
+  label: Tmin, Tmax
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Penman-Monteith ET path only.
+  source_kind: atmospheric_forcing
+- name: Surface pressure
+  aliases: []
+  label: Surface pressure
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: atmospheric_forcing
+- name: relative % or specific kg/kg
+  aliases: []
+  label: relative % or specific kg/kg
+  unit: '% or kg/kg'
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: atmospheric_forcing
+- name: 10 m
+  aliases: []
+  label: 10 m
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: atmospheric_forcing
+- name: Downward shortwave radiation
+  aliases: []
+  label: Downward shortwave radiation
+  unit: W m-2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: atmospheric_forcing
+- name: Downward longwave radiation
+  aliases: []
+  label: Downward longwave radiation
+  unit: W m-2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: atmospheric_forcing
+- name: pre-computed, water E0 / crop ET
+  aliases: []
+  label: pre-computed, water E0 / crop ET
+  unit: m/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: atmospheric_forcing
+- name: CO2
+  aliases: []
+  label: CO2 concentration
+  unit: ppm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: atmospheric_forcing
+- name: Ldd
+  aliases: []
+  label: Ldd
+  unit: 1-9 PCRaster code (5=pit)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset
+- name: Digital elevation model + elevation std dev
+  aliases: []
+  label: Digital elevation model + elevation std dev
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset
+- name: length, gradient, width, depth, Manning n
+  aliases: []
+  label: length, gradient, width, depth, Manning n
+  unit: m, dimensionless, s/m^(1/3)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset
+- name: KSat1/2/3, alpha, lambda, thetas, thetar, StorDepth
+  aliases: []
+  label: KSat1/2/3, alpha, lambda, thetas, thetar, StorDepth
+  unit: cm/day, 1/cm, -, -, -, m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset
+- name: root depth, interception capacity, crop coefficient, depletion factor
+  aliases: []
+  label: root depth, interception capacity, crop coefficient, depletion factor
+  unit: fraction, m, -
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset
+- name: Groundwater recession constant and reservoir/storage coefficient
+  aliases: []
+  label: Groundwater recession constant and reservoir/storage coefficient
+  unit: frac, day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: HydroLakes geometry; reservoir operating rules
+  aliases: []
+  label: HydroLakes geometry; reservoir operating rules
+  unit: m3, fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset
+- name: industry, domestic
+  aliases: []
+  label: industry, domestic
+  unit: volume per timestep
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset
+- name: SnowMeltCoef, arnoBeta_add, soildepth_factor, factor_interflow, recessionCoeff_factor, crop_correct, manningsN,
+    preferentialFlowConstant, normalStorageLimit, lakeAFactor, lakeEvaFactor
+  aliases: []
+  label: SnowMeltCoef, arnoBeta_add, soildepth_factor, factor_interflow, recessionCoeff_factor, crop_correct, manningsN,
+    preferentialFlowConstant, normalStorageLimit, lakeAFactor, lakeEvaFactor
+  unit: various (dimensionless multipliers/shape factors)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Curated Burek 2020 set; the dominant controls on simulated streamflow (see influence).
+  source_kind: calibrated
+- name: 3 layers
+  aliases: []
+  label: 3 layers
+  unit: m / m3
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Defaults of zero storage require 3-5 yr spinup for groundwater/soil equilibration; output written only after
+    SpinUp date.
+  source_kind: warm_start_or_default
+- name: Process/method switches
+  aliases: []
+  label: Process/method switches
+  unit: boolean / enum
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Structural switches selecting which processes/numerics are active.
+  source_kind: user_choice
+- name: Water-demand / abstraction scenario
+  aliases: []
+  label: Water-demand / abstraction scenario
+  unit: volume per timestep
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_choice
+- name: Simulation period and calendar
+  aliases: []
+  label: Simulation period and calendar
+  unit: date
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_choice
+- name: MODFLOW
+  aliases:
+  - OGGM
+  label: Optional upstream couplings
+  unit: m/day flux
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: coupling
+- name: discharge
+  aliases: []
+  label: discharge
+  unit: m3/s
+  role: output
+  file: NetCDF map / TSS time series at the configured aggregation suffix
+  metric: nse
+  rank: 1
+- name: tws
+  aliases: []
+  label: tws
+  unit: m
+  role: output
+  file: NetCDF map
+  metric: r
+  rank: 2
+- name: totalET
+  aliases: []
+  label: totalET
+  unit: m
+  role: output
+  file: NetCDF map at requested aggregation
+  metric: csi
+  rank: 3
+- name: SnowCover
+  aliases: []
+  label: SnowCover
+  unit: m SWE
+  role: output
+  file: NetCDF map
+  metric: csi
+  rank: 4
+- name: storGroundwater
+  aliases: []
+  label: storGroundwater
+  unit: m
+  role: output
+  file: NetCDF map
+  metric: nse
+  rank: 5
+- name: baseflow
+  aliases: []
+  label: baseflow
+  unit: m
+  role: output
+  file: NetCDF map at requested aggregation
+  metric: nse
+  rank: 6
+- name: sum_gwRecharge
+  aliases: []
+  label: sum_gwRecharge
+  unit: m
+  role: output
+  file: NetCDF map at requested aggregation
+  metric: pbias
+  rank: 7
+- name: unmetDemand
+  aliases: []
+  label: unmetDemand
+  unit: m
+  role: output
+  file: NetCDF map / TSS
+  metric: spearman
+  rank: 8
+decision_handles:
+  UNIT_SYSTEM:
+  - Precipitation
+  FORCING_SOURCE:
+  - 10 m
+  - CO2
+  - Downward longwave radiation
+  - Downward shortwave radiation
+  - Precipitation
+  - Surface pressure
+  - Tavg
+  - Tmin, Tmax
+  - pre-computed, water E0 / crop ET
+  - relative % or specific kg/kg
+  PARAMETER_SELECTION:
+  - Digital elevation model + elevation std dev
+  - Groundwater recession constant and reservoir/storage coefficient
+  - HydroLakes geometry; reservoir operating rules
+  - KSat1/2/3, alpha, lambda, thetas, thetar, StorDepth
+  - Ldd
+  - SnowMeltCoef, arnoBeta_add, soildepth_factor, factor_interflow, recessionCoeff_factor, crop_correct, manningsN,
+    preferentialFlowConstant, normalStorageLimit, lakeAFactor, lakeEvaFactor
+  - industry, domestic
+  - length, gradient, width, depth, Manning n
+  - root depth, interception capacity, crop coefficient, depletion factor
+  BOUNDARY_CONDITIONS:
+  - 3 layers
+  - Simulation period and calendar
+  - Water-demand / abstraction scenario
+  PHYSICS_OPTIONS:
+  - MODFLOW
+  - OGGM
+  - Process/method switches
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s1_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_002
+  stage: s1_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_003
+  stage: s1_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_004
+  stage: s2_static_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_005
+  stage: s2_static_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_006
+  stage: s1_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_007
+  stage: s0_configuration
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: CWATMError
+  severity: fatal
+- id: dt_008
+  stage: s0_configuration
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: date
+  severity: fatal
+- id: dt_009
+  stage: s0_configuration
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_010
+  stage: s2_static_data
+  failure_domain: spatial_data
+  root_cause: SPATIAL
+  regex: ''
+  severity: fatal
+- id: dt_011
+  stage: s2_static_data
+  failure_domain: spatial_data
+  root_cause: RUNTIME
+  regex: division by zero
+  severity: fatal
+- id: dt_012
+  stage: s2_static_data
+  failure_domain: spatial_data
+  root_cause: SPATIAL
+  regex: shape mismatch
+  severity: fatal
+- id: dt_013
+  stage: s3_execution
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: ''
+  severity: degraded
+- id: dt_014
+  stage: s3_execution
+  failure_domain: runtime
+  root_cause: INITIALIZATION
+  regex: MemoryError
+  severity: fatal
+- id: dt_015
+  stage: s3_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: nan
+  severity: silent
+- id: dt_016
+  stage: s4_output_analysis
+  failure_domain: output_interpretation
+  root_cause: INITIALIZATION
+  regex: ''
+  severity: degraded
+- id: dt_017
+  stage: s4_output_analysis
+  failure_domain: output_interpretation
+  root_cause: PARAMETER
+  regex: ''
+  severity: degraded
+- id: dt_018
+  stage: s4_output_analysis
+  failure_domain: output_interpretation
+  root_cause: PARAMETER
+  regex: ''
+  severity: degraded
+- id: cwatm_dt_011
+  stage: s3_model_execution
+  failure_domain: model_internals
+  root_cause: RUNTIME
+  regex: ctypes.ArgumentError
+  severity: fatal
+- id: cwatm_dt_012
+  stage: s1_forcing_preparation
+  failure_domain: input_data
+  root_cause: UNIT
+  regex: shape mismatch
+  severity: fatal
+- id: cwatm_dt_013
+  stage: s3_model_execution
+  failure_domain: model_internals
+  root_cause: RUNTIME
+  regex: timeout|can't open file
+  severity: fatal
+- id: cwatm_dt_014
+  stage: s2_static_data_preparation
+  failure_domain: input_data
+  root_cause: BUILD
+  regex: ''
+  severity: degraded
+- id: cwatm_dt_015
+  stage: s1_forcing_preparation
+  failure_domain: input_data
+  root_cause: OTHER
+  regex: ''
+  severity: degraded
+- id: cwatm_dt_016
+  stage: s3_model_execution
+  failure_domain: environment
+  root_cause: BUILD
+  regex: cannot allocate memory in static TLS block
+  severity: fatal
+- id: cwatm_dt_017
+  stage: s5_calibration
+  failure_domain: parameterisation
+  root_cause: IO_FORMAT
+  regex: baseflow fraction > 0.6 with baseflow climatology peaking 3-4 months after precipitation
+  severity: degraded
+- id: cwatm_dt_018
+  stage: s4_output_analysis
+  failure_domain: tooling
+  root_cause: OTHER
+  regex: 'ERROR: Cannot find output file containing variable ''discharge'''
+  severity: degraded
+- id: cwatm_dt_019
+  stage: s3_model_execution
+  failure_domain: tooling
+  root_cause: PARAMETER
+  regex: source/repo/source/repo/run_cwatm.py|cannot allocate memory in static TLS block
+  severity: fatal
+- id: cwatm_dt_020
+  stage: s0_configuration
+  failure_domain: configuration
+  root_cause: PARAMETER
+  regex: includeIrrigation = True with includeWaterDemand = False
+  severity: degraded
+calibration:
+  params:
+  - Groundwater recession constant and reservoir/storage coefficient
+  - SnowMeltCoef, arnoBeta_add, soildepth_factor, factor_interflow, recessionCoeff_factor, crop_correct, manningsN,
+    preferentialFlowConstant, normalStorageLimit, lakeAFactor, lakeEvaFactor
+  targets:
+  - discharge
+  case_id: null
+  dup_tol: 0.01
+open_choices:
+- Water-demand / abstraction scenario
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

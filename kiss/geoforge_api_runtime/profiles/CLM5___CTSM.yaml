@@ -1,0 +1,539 @@
+schema: kimem-profile-0.1
+model: CLM5_CTSM
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s2_forcing
+- s3_soil_params
+- s6_execution
+- s7_output_analysis
+operators:
+- path: tools/convert_forcing_to_clm.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_soil_params.py
+  stage: null
+  function: parameter_estimation
+- path: tools/make_site_dataset.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_clm_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_clm.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: TBOT
+  aliases: []
+  label: TBOT
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: bottom-atmosphere air temperature; physical range ~200-330 K
+  source_kind: forcing
+- name: QBOT
+  aliases: []
+  label: QBOT
+  unit: kg/kg
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: specific humidity; expected 0-0.04 kg/kg, NOT relative humidity
+  source_kind: forcing
+- name: WIND
+  aliases: []
+  label: WIND
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: wind at the forcing reference height (height mismatch biases aerodynamic resistance)
+  source_kind: forcing
+- name: PRECTmms
+  aliases: []
+  label: PRECTmms
+  unit: mm/s (kg/m2/s)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: total precipitation rate; must be kg/m2/s, NOT mm/day or mm/hr
+  source_kind: forcing
+- name: FSDS
+  aliases: []
+  label: FSDS
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: downward shortwave; range 0-1400
+  source_kind: forcing
+- name: FLDS
+  aliases: []
+  label: FLDS
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: downward (not net) longwave, positive 50-600 W/m2
+  source_kind: forcing
+- name: PSRF
+  aliases: []
+  label: PSRF
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: surface pressure; range 50000-110000
+  source_kind: forcing
+- name: co2_ppmv
+  aliases: []
+  label: co2_ppmv
+  unit: ppmv
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: atmospheric CO2; expects ppmv (~367 for year 2000), NOT mole fraction
+  source_kind: forcing
+- name: PFT
+  aliases:
+  - CFT
+  label: PFT/CFT fractions
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: natural-veg/crop/lake/wetland/glacier/urban fractions must sum to 1.0 per gridcell
+  source_kind: dataset_lookup
+- name: sand/clay/silt %
+  aliases: []
+  label: sand/clay/silt %
+  unit: '%'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: mapped to 25 CLM layers via pedotransfer functions
+  source_kind: dataset_lookup
+- name: soil organic matter
+  aliases: []
+  label: soil organic matter
+  unit: kg/m3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: OM density per layer; held to depth without decay overestimates deep soil C
+  source_kind: dataset_lookup
+- name: soil bulk density / soil color
+  aliases: []
+  label: soil bulk density / soil color
+  unit: kg/m3 / index
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: PFT
+  aliases: []
+  label: PFT physiological parameters
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: per-PFT photosynthesis/allocation/turnover coefficients
+  source_kind: dataset_lookup
+- name: medlynslope
+  aliases: []
+  label: medlynslope
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Medlyn stomatal-conductance slope (~1-15)
+  source_kind: calibrated
+- name: baseflow_scalar
+  aliases: []
+  label: baseflow_scalar
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: subsurface drainage scalar (~1e-4 to 1e-2)
+  source_kind: calibrated
+- name: fff
+  aliases: []
+  label: fff
+  unit: 1/m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: decay of saturated hydraulic conductivity with depth (~0.02-2.0)
+  source_kind: calibrated
+- name: finidat
+  aliases: []
+  label: finidat
+  unit: n/a
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: full prognostic state at simulation start; optional (cold start otherwise)
+  source_kind: user_provided
+- name: soil/vegetation carbon-nitrogen pools
+  aliases: []
+  label: soil/vegetation carbon-nitrogen pools
+  unit: gC/m2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: must be near-equilibrium for BGC modes; reached via 200-600+ yr spinup
+  source_kind: derived
+- name: initial soil moisture/temperature, snow state
+  aliases: []
+  label: initial soil moisture/temperature, snow state
+  unit: mm3/mm3, K, mm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: derived
+- name: physics/compset mode
+  aliases: []
+  label: physics/compset mode
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: selects Sp (satellite phenology), Bgc (CN), BgcCrop, or Fates
+  source_kind: user_provided
+- name: calendar
+  aliases: []
+  label: calendar
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: noleap (365-day) by default; must match forcing calendar
+  source_kind: user_provided
+- name: spinup_state / CLM_ACCELERATED_SPINUP
+  aliases: []
+  label: spinup_state / CLM_ACCELERATED_SPINUP
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: 0/1/2 controls accelerated decomposition for BGC carbon equilibration
+  source_kind: user_provided
+- name: land use transitions
+  aliases: []
+  label: land use transitions
+  unit: fraction
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: transient PFT/management change for historical/scenario runs
+  source_kind: dataset_lookup
+- name: co2_type
+  aliases: []
+  label: co2_type
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: constant vs diagnostic CO2 source selector
+  source_kind: user_provided
+- name: resolution / domain file
+  aliases: []
+  label: resolution / domain file
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: spatial grid; must match forcing dimensions
+  source_kind: user_provided
+- name: GPP
+  aliases: []
+  label: GPP
+  unit: gC/m2/s
+  role: output
+  file: $CASE.clm2.h0.*.nc
+  metric: nse
+  rank: 1
+- name: NPP
+  aliases: []
+  label: NPP
+  unit: gC/m2/s
+  role: output
+  file: $CASE.clm2.h0.*.nc
+  metric: csi
+  rank: 2
+- name: NEE
+  aliases: []
+  label: NEE
+  unit: gC/m2/s
+  role: output
+  file: $CASE.clm2.h0.*.nc
+  metric: nse
+  rank: 3
+- name: EFLX_LH_TOT
+  aliases: []
+  label: EFLX_LH_TOT
+  unit: W/m2
+  role: output
+  file: $CASE.clm2.h0.*.nc
+  metric: nse
+  rank: 4
+- name: FSH
+  aliases: []
+  label: FSH
+  unit: W/m2
+  role: output
+  file: $CASE.clm2.h0.*.nc
+  metric: nse
+  rank: 5
+- name: QRUNOFF
+  aliases: []
+  label: QRUNOFF
+  unit: mm/s
+  role: output
+  file: $CASE.clm2.h0.*.nc
+  metric: nse
+  rank: 6
+- name: QDRAI
+  aliases: []
+  label: QDRAI
+  unit: mm/s
+  role: output
+  file: $CASE.clm2.h0.*.nc
+  metric: nse
+  rank: 7
+- name: H2OSOI
+  aliases: []
+  label: H2OSOI
+  unit: mm3/mm3
+  role: output
+  file: $CASE.clm2.h0.*.nc
+  metric: nse
+  rank: 8
+- name: TSOI
+  aliases: []
+  label: TSOI
+  unit: K
+  role: output
+  file: $CASE.clm2.h0.*.nc
+  metric: nse
+  rank: 9
+- name: TOTSOMC
+  aliases: []
+  label: TOTSOMC
+  unit: gC/m2
+  role: output
+  file: $CASE.clm2.h0.*.nc
+  metric: csi
+  rank: 10
+- name: TOTVEGC
+  aliases: []
+  label: TOTVEGC
+  unit: gC/m2
+  role: output
+  file: $CASE.clm2.h0.*.nc
+  metric: csi
+  rank: 11
+- name: SNOW_DEPTH
+  aliases: []
+  label: SNOW_DEPTH
+  unit: m
+  role: output
+  file: $CASE.clm2.h0.*.nc
+  metric: nse
+  rank: 12
+- name: FSNO
+  aliases: []
+  label: FSNO
+  unit: fraction
+  role: output
+  file: $CASE.clm2.h0.*.nc
+  metric: csi
+  rank: 13
+decision_handles:
+  FORCING_SOURCE:
+  - FLDS
+  - FSDS
+  - PRECTmms
+  - PSRF
+  - QBOT
+  - TBOT
+  - WIND
+  - co2_ppmv
+  PARAMETER_SELECTION:
+  - CFT
+  - PFT
+  - baseflow_scalar
+  - fff
+  - medlynslope
+  - sand/clay/silt %
+  - soil bulk density / soil color
+  - soil organic matter
+  BOUNDARY_CONDITIONS:
+  - calendar
+  - co2_type
+  - finidat
+  - initial soil moisture/temperature, snow state
+  - land use transitions
+  - physics/compset mode
+  - soil/vegetation carbon-nitrogen pools
+  TEMPORAL_CONFIG:
+  - spinup_state / CLM_ACCELERATED_SPINUP
+  SPATIAL_DOMAIN:
+  - resolution / domain file
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s2_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: NaN|Inf|QRUNOFF.*extreme
+  severity: silent
+- id: dt_002
+  stage: s2_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_003
+  stage: s2_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s2_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: QBOT.*unrealistic|latent.*extreme
+  severity: silent
+- id: dt_005
+  stage: s3_soil_params
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_006
+  stage: s3_soil_params
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: pft.*fraction|PCT.*sum
+  severity: degraded
+- id: dt_007
+  stage: s2_met_forcing
+  failure_domain: dependency_mismatch
+  root_cause: CONFIGURATION
+  regex: calendar|Feb.*29|time.*bounds
+  severity: fatal
+- id: dt_008
+  stage: s0_configuration
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s6_execution
+  failure_domain: runtime
+  root_cause: INITIALIZATION
+  regex: null
+  severity: degraded
+- id: dt_010
+  stage: s6_execution
+  failure_domain: path_resolution
+  root_cause: RUNTIME
+  regex: STOP.*fsurdat|No such file|IOError.*surfdata
+  severity: fatal
+- id: dt_011
+  stage: s2_met_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s6_execution
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: dimension.*mismatch|ncdimlen|inconsistent.*dimensions
+  severity: fatal
+- id: dt_013
+  stage: s2_met_forcing
+  failure_domain: dependency_mismatch
+  root_cause: SPATIAL
+  regex: null
+  severity: degraded
+- id: dt_014
+  stage: s3_soil_params
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s6_execution
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: namelist.*read|NAMELIST.*error|invalid.*character
+  severity: fatal
+- id: dt_016
+  stage: s6_execution
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: null
+  severity: degraded
+- id: dt_017
+  stage: s7_output_analysis
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: s2_met_forcing
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: shr_dmodel_readstrm|cannot find field|rh
+  severity: fatal
+- id: dt_019
+  stage: s7_output_analysis
+  failure_domain: silent_error
+  root_cause: RUNTIME
+  regex: GPP.*not found|variables_missing.*GPP
+  severity: degraded
+- id: dt_020
+  stage: s0_configuration
+  failure_domain: path_resolution
+  root_cause: OTHER
+  regex: DATM_PRESAERO=none|aerosoldep_WACCM.*ensmean
+  severity: fatal
+- id: dt_021
+  stage: s7_output_analysis
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_022
+  stage: s6_execution
+  failure_domain: dependency_mismatch
+  root_cause: IO_FORMAT
+  regex: ESMCI_mesh_create_from_file|requires ESMF to be built with the PIO library
+  severity: fatal
+calibration:
+  params:
+  - medlynslope
+  - baseflow_scalar
+  - fff
+  targets:
+  - GPP
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

@@ -1,0 +1,686 @@
+schema: kimem-profile-0.1
+model: PCSE
+ki_dir: <server-root>
+stages:
+- s1_forcing
+- s2_crop_params
+- s3_soil_params
+- s4_site_params
+- s5_agromanagement
+- s6_run
+operators:
+- path: tools/aggregate_sites_to_region.py
+  stage: null
+  function: validation
+- path: tools/build_agromanagement.py
+  stage: null
+  function: forcing_prep
+- path: tools/build_crop_parameters.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_irrigation_schedule.py
+  stage: null
+  function: unit_conversion
+- path: tools/build_nitrogen_schedule.py
+  stage: null
+  function: unit_conversion
+- path: tools/build_site_parameters.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_soil_parameters.py
+  stage: null
+  function: parameter_estimation
+- path: tools/convert_forcing_batch_to_pcse.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_forcing_to_pcse.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_pcse_output.py
+  stage: null
+  function: validation
+- path: tools/run_gridded_inproc.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_gridded_over_mask.py
+  stage: null
+  function: spatial_processing
+- path: tools/run_pcse.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: IRRAD
+  aliases: []
+  label: IRRAD
+  unit: J/m2/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: CABO/FSE convention is J/m2/day; W/m2 input is ~10x low and silently collapses biomass.
+  source_kind: forcing
+- name: TMIN
+  aliases: []
+  label: TMIN
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: TMAX
+  aliases: []
+  label: TMAX
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: VAP
+  aliases: []
+  label: VAP
+  unit: hPa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: hPa expected; Pa/kPa input makes reference ET ~10x wrong.
+  source_kind: forcing
+- name: WIND
+  aliases: []
+  label: WIND
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: RAIN
+  aliases: []
+  label: RAIN
+  unit: cm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: PCSE/CABO heritage uses cm for all water fluxes; mm input over-saturates the soil ~10x.
+  source_kind: forcing
+- name: SNOWDEPTH
+  aliases: []
+  label: SNOWDEPTH
+  unit: cm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: TSUM1
+  aliases: []
+  label: TSUM1
+  unit: degC.d
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Thermal time emergence to anthesis.
+  source_kind: calibrated
+- name: TSUM2
+  aliases: []
+  label: TSUM2
+  unit: degC.d
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Thermal time anthesis to maturity.
+  source_kind: calibrated
+- name: TSUMEM
+  aliases: []
+  label: TSUMEM
+  unit: degC.d
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Thermal time sowing to emergence.
+  source_kind: calibrated
+- name: SLATB
+  aliases: []
+  label: SLATB
+  unit: ha/kg (AFGEN vs DVS)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Specific leaf area; *TB tables require even length.
+  source_kind: calibrated
+- name: AMAXTB
+  aliases: []
+  label: AMAXTB
+  unit: kg CO2/ha/hr (AFGEN vs DVS)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Maximum leaf CO2 assimilation rate vs development stage.
+  source_kind: calibrated
+- name: SPAN
+  aliases: []
+  label: SPAN
+  unit: d
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Leaf life span at 35 degC.
+  source_kind: calibrated
+- name: CVO
+  aliases: []
+  label: CVO
+  unit: kg/kg
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Conversion efficiency of assimilates into storage-organ dry matter.
+  source_kind: calibrated
+- name: TDWI
+  aliases: []
+  label: TDWI
+  unit: kg/ha
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Initial total crop dry weight at emergence.
+  source_kind: calibrated
+- name: FRTB
+  aliases:
+  - FLTB
+  - FSTB
+  - FOTB
+  label: FRTB/FLTB/FSTB/FOTB
+  unit: kg/kg (AFGEN vs DVS)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Dry-matter partitioning fractions vs development stage; FL+FS+FO must sum to 1.
+  source_kind: calibrated
+- name: EFFTB
+  aliases: []
+  label: EFFTB
+  unit: kg CO2/ha/hr per J/m2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Initial light-use efficiency of single leaves.
+  source_kind: calibrated
+- name: TMNFTB
+  aliases: []
+  label: TMNFTB
+  unit: fraction (AFGEN vs TMIN)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Low-temperature correction factor of total gross assimilation.
+  source_kind: calibrated
+- name: SMFCF
+  aliases: []
+  label: SMFCF
+  unit: cm3/cm3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Field capacity; constraint SM0 > SMFCF > SMW > 0.
+  source_kind: dataset_lookup
+- name: SM0
+  aliases: []
+  label: SM0
+  unit: cm3/cm3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Saturated volumetric moisture content.
+  source_kind: dataset_lookup
+- name: SMW
+  aliases: []
+  label: SMW
+  unit: cm3/cm3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Wilting-point moisture content.
+  source_kind: dataset_lookup
+- name: RDMSOL
+  aliases: []
+  label: RDMSOL
+  unit: cm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Maximum rootable soil depth; RDMSOL > 0.
+  source_kind: dataset_lookup
+- name: CRAIRC
+  aliases: []
+  label: CRAIRC
+  unit: cm3/cm3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Critical air content for oxygen stress.
+  source_kind: dataset_lookup
+- name: K0
+  aliases:
+  - SOPE
+  - KSUB
+  label: K0/SOPE/KSUB
+  unit: cm/day
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Hydraulic conductivity / max percolation rates for the freely-draining balance.
+  source_kind: dataset_lookup
+- name: NOTINF
+  aliases: []
+  label: NOTINF
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Maximum non-infiltrating fraction of rainfall.
+  source_kind: dataset_lookup
+- name: SSMAX
+  aliases:
+  - SSI
+  label: SSMAX/SSI
+  unit: cm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Maximum / initial surface storage.
+  source_kind: dataset_lookup
+- name: IFUNRN
+  aliases:
+  - SMLIM
+  label: IFUNRN/SMLIM
+  unit: switch / cm3/cm3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Runoff-fraction function flag and initial soil-moisture limit.
+  source_kind: dataset_lookup
+- name: WAV
+  aliases: []
+  label: WAV
+  unit: cm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Initial available water in the profile; required even for PP runs; valid range [0,100].
+  source_kind: user_provided
+- name: crop initial biomass
+  aliases: []
+  label: crop initial biomass
+  unit: kg/ha
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Living biomass pools (WLV/WST/WSO/WRT) initialized from TDWI and emergence partitioning.
+  source_kind: derived
+- name: crop_start_date / crop_start_type
+  aliases: []
+  label: crop_start_date / crop_start_type
+  unit: date / {sowing,emergence}
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: campaign_start <= crop_start_date < crop_end_date.
+  source_kind: user_provided
+- name: crop_end_date / crop_end_type
+  aliases: []
+  label: crop_end_date / crop_end_type
+  unit: date / {maturity,harvest,earliest}
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Weather must extend to crop_end_date + 1; 'earliest' truncates the cycle if maturity is later.
+  source_kind: user_provided
+- name: max_duration
+  aliases: []
+  label: max_duration
+  unit: d
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Caps the cycle; too small leaves DOM None / partial yield. Valid [1,1000].
+  source_kind: user_provided
+- name: TimedEvents
+  aliases: []
+  label: TimedEvents
+  unit: cm
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Irrigation amount in cm; mm input is ~10x off.
+  source_kind: user_provided
+- name: CO2
+  aliases: []
+  label: CO2
+  unit: ppm
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Atmospheric CO2 concentration; consumed by the assimilation CO2 response only in WOFOST 7.3+ bindings. Range
+    [200,1000] ppm.
+  source_kind: user_provided
+- name: SOIL
+  aliases:
+  - CROP
+  label: Engine configuration
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects potential vs water-limited production and the OUTPUT/SUMMARY/TERMINAL variable lists.
+  source_kind: user_provided
+- name: TWSO
+  aliases: []
+  label: TWSO
+  unit: kg/ha
+  role: output
+  file: summary output (per crop cycle)
+  metric: pbias
+  rank: 1
+- name: TAGP
+  aliases: []
+  label: TAGP
+  unit: kg/ha
+  role: output
+  file: summary output (per crop cycle)
+  metric: pbias
+  rank: 4
+- name: LAI
+  aliases: []
+  label: LAI
+  unit: m2/m2
+  role: output
+  file: daily output (LAI); summary output (LAIMAX)
+  metric: nse
+  rank: 2
+- name: DVS
+  aliases: []
+  label: DVS
+  unit: '-'
+  role: output
+  file: daily output
+  metric: nse
+  rank: 5
+- name: DOA
+  aliases: []
+  label: DOA
+  unit: date
+  role: output
+  file: summary output
+  metric: day_bias
+  rank: 6
+- name: DOM
+  aliases: []
+  label: DOM
+  unit: date
+  role: output
+  file: summary output
+  metric: day_bias
+  rank: 7
+- name: SM
+  aliases: []
+  label: SM
+  unit: cm3/cm3
+  role: output
+  file: daily output
+  metric: r
+  rank: 3
+- name: TRA
+  aliases: []
+  label: TRA
+  unit: cm/day
+  role: output
+  file: daily output
+  metric: nse
+  rank: 8
+decision_handles:
+  FORCING_SOURCE:
+  - IRRAD
+  - RAIN
+  - SNOWDEPTH
+  - TMAX
+  - TMIN
+  - VAP
+  - WIND
+  PARAMETER_SELECTION:
+  - AMAXTB
+  - CRAIRC
+  - CVO
+  - EFFTB
+  - FLTB
+  - FOTB
+  - FRTB
+  - FSTB
+  - IFUNRN
+  - K0
+  - KSUB
+  - NOTINF
+  - RDMSOL
+  - SLATB
+  - SM0
+  - SMFCF
+  - SMLIM
+  - SMW
+  - SOPE
+  - SPAN
+  - SSI
+  - SSMAX
+  - TDWI
+  - TMNFTB
+  - TSUM1
+  - TSUM2
+  - TSUMEM
+  UNIT_SYSTEM:
+  - CVO
+  BOUNDARY_CONDITIONS:
+  - CO2
+  - CROP
+  - SOIL
+  - TimedEvents
+  - WAV
+  - crop initial biomass
+  - crop_end_date / crop_end_type
+  - crop_start_date / crop_start_type
+  - max_duration
+dependencies:
+  SPAN:
+  - TWSO
+  AMAXTB:
+  - TWSO
+  CVO:
+  - TWSO
+  TSUM1:
+  - TWSO
+  SLATB:
+  - LAI
+  - TWSO
+  TMNFTB:
+  - TWSO
+  TDWI:
+  - TAGP
+  FRTB:
+  - TWSO
+  EFFTB:
+  - TAGP
+  TSUM2:
+  - TWSO
+  TBASEM:
+  - TWSO
+failure_patterns:
+- id: pcse_import_fail
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: pandas_version_break
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: vap_unit_pa_vs_hpa
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: irrad_unit_wm2_vs_jm2day
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: rain_unit_mm_vs_cm
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: n_unit_gm2_vs_kgha
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: irrig_unit_cm_vs_mm
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: crop_variety_not_found
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: crop_yaml_download_fail
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: wav_required
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: max_duration_too_small
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: weather_window_short
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: cmfd_year_out_of_range
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: soil_moisture_pct_vs_volumetric_blacksoil
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: snomin_missing_site_params
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: end_type_earliest_misuse
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: lintul3_apply_n_ignored
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: lintul3_test_warning_cosmetic
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: lingra_navail_drift_2tests
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: nasa_power_cache_stale
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: csv_weather_cache_basename_collision
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: faostat_raw_r_false_retry_use_detrend
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: regional_aggregate_needs_gridded_mask_not_proxy_points
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: faostat_gate_on_raw_r_not_trend
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: point_model_vs_regional_aggregate_needs_gridded_mask_run
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration:
+  params:
+  - TSUM1
+  - TSUM2
+  - TSUMEM
+  - SLATB
+  - AMAXTB
+  - SPAN
+  - CVO
+  - TDWI
+  - FRTB
+  - EFFTB
+  - TMNFTB
+  targets:
+  - TWSO
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

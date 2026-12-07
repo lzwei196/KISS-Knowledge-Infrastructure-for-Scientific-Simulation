@@ -1,0 +1,176 @@
+schema: kimem-profile-0.1
+model: hydrocraft-geopy
+ki_dir: <server-root>
+stages:
+- s1_distance
+- s2_destination_paths
+- s3_point_handling
+- s4_units
+- s5_geocoding
+- s6_timezone
+- s7_pipeline_examples
+operators:
+- path: tools/batch_geocode.py
+  stage: null
+  function: output_processing
+- path: tools/destination_point.py
+  stage: null
+  function: parameter_estimation
+- path: tools/distance_calc.py
+  stage: null
+  function: unit_conversion
+- path: tools/forward_geocode.py
+  stage: null
+  function: config_generation
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/path_length.py
+  stage: null
+  function: unit_conversion
+- path: tools/point_parser.py
+  stage: null
+  function: spatial_processing
+- path: tools/reverse_geocode.py
+  stage: null
+  function: config_generation
+- path: tools/run_model.py
+  stage: null
+  function: unit_conversion
+- path: tools/timezone_lookup.py
+  stage: null
+  function: parameter_estimation
+- path: tools/unit_convert.py
+  stage: null
+  function: unit_conversion
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: import_geographiclib
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: import_pytz
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: nominatim_user_agent_rejected
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: nominatim_403_429
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: geocoder_returns_none
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: distance_different_altitudes
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: point_single_number
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: bearing_wrong_direction
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: lonlat_swap
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: longitude_360_grid
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: great_circle_antipodal
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: ellipsoid_unknown
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: geocode_language_typeerror
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: timezone_service_unsupported
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ssl_proxy_failure
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: distance_value_in_meters_used_as_km
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: altitude_unit_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: rate_limiter_swallowed_exception
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: photon_no_address_field
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

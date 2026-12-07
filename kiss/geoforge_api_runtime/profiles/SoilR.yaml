@@ -1,0 +1,409 @@
+schema: kimem-profile-0.1
+model: SoilR
+ki_dir: <server-root>
+stages:
+- s0_install
+- s1_site_setup
+- s2_model_choice
+- s3_run
+- s4_analysis
+- s5_uncertainty
+operators:
+- path: tools/s1_site_setup.py
+  stage: s1_site_setup
+  function: forcing_prep
+- path: tools/run_model.py
+  stage: null
+  function: config_generation
+- path: tools/parse_outputs.py
+  stage: null
+  function: validation
+tracked_vars:
+- name: total litter/plant carbon input flux
+  aliases: []
+  label: total litter/plant carbon input flux
+  unit: mass C area^-1 time^-1 (e.g. Mg C ha^-1 yr^-1 or kg C m^-2 yr^-1)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Exogenous; CenturyModel splits this into surfaceIn (aboveground) and soilIn (belowground).
+  source_kind: forcing
+- name: aboveground litter input, CenturyModel
+  aliases: []
+  label: aboveground litter input, CenturyModel
+  unit: mass C area^-1 time^-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Aboveground component of the input partition (CENTURY-family only).
+  source_kind: forcing
+- name: belowground litter input, CenturyModel
+  aliases: []
+  label: belowground litter input, CenturyModel
+  unit: mass C area^-1 time^-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Belowground component of the input partition (CENTURY-family only).
+  source_kind: forcing
+- name: t
+  aliases: []
+  label: t
+  unit: dimensionless (0-1)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Temperature x moisture multiplier on the decomposition rate matrix A(t). Passing xi as a bare vector of
+    the wrong length causes silent resampling to garbage and integrator overshoot (negative pools).
+  source_kind: forcing
+- name: c14Fraction, *Model14 only
+  aliases: []
+  label: c14Fraction, *Model14 only
+  unit: per-mil Delta-14C (fraction)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Radiocarbon forcing for *Model14 variants only.
+  source_kind: dataset_lookup
+- name: per-pool first-order decomposition rate constants
+  aliases: []
+  label: per-pool first-order decomposition rate constants
+  unit: inverse of the time-grid unit (CENTURY 1/week, RothC 1/month or 1/year, ICBM 1/year)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Must be unit-consistent with the time grid t. For RothC, k.IOM must be 0 (inert pool).
+  source_kind: calibrated
+- name: inter-pool transfer coefficients
+  aliases: []
+  label: inter-pool transfer coefficients
+  unit: dimensionless proportion (a_ij = alpha_ij * k_j)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Encodes series / parallel / feedback compartmental topology.
+  source_kind: calibrated
+- name: input partitioning coefficients
+  aliases: []
+  label: input partitioning coefficients
+  unit: dimensionless (sum gamma_i = 1)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: RothCModel
+  aliases: []
+  label: RothCModel
+  unit: '%'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Directly reshapes the RothC matrix off-diagonals via x = 1.67*(1.85 + 1.60*exp(-0.0786*clay)), B = 0.46/(x+1),
+    H = 0.54/(x+1) — controls the CO2 vs (BIO+HUM) partition, not merely an environmental scalar.
+  source_kind: dataset_lookup
+- name: LN
+  aliases: []
+  label: lignin-to-nitrogen ratio, CenturyModel
+  unit: dimensionless ratio (typical 0.1-0.7)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Unitless ratio, NOT lignin%/N% — large values are a known input error.
+  source_kind: user_provided
+- name: lignin fraction of structural litter, CenturyModel
+  aliases: []
+  label: lignin fraction of structural litter, CenturyModel
+  unit: dimensionless fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: humification coefficient, ICBMModel
+  aliases: []
+  label: humification coefficient, ICBMModel
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: external/edaphic climate factor, ICBMModel
+  aliases: []
+  label: external/edaphic climate factor, ICBMModel
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: 14C radioactive decay rate, *Model14
+  aliases: []
+  label: 14C radioactive decay rate, *Model14
+  unit: yr^-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Silently wrong if the time grid is not in years.
+  source_kind: default
+- name: C0
+  aliases: []
+  label: initial pool sizes vector
+  unit: mass C area^-1 (e.g. kg C m^-2)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'RothC IOM commonly initialised via Falloon 1998: IOM = 0.049*SOC^1.139, remainder partitioned by steady-state
+    ratios; package default seeds IOM = 2.7.'
+  source_kind: user_provided
+- name: predefined-model / compartmental structure choice
+  aliases: []
+  label: predefined-model / compartmental structure choice
+  unit: n/a (structural choice)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Determines the structure of A and which named arguments are valid; passing a non-existent argument (e.g.
+    F_above_metabolic to CenturyModel) raises an unused-argument error.
+  source_kind: user_provided
+- name: lsoda vs Euler
+  aliases: []
+  label: lsoda vs Euler
+  unit: n/a (structural choice)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: default
+- name: solution time vector
+  aliases: []
+  label: solution time vector
+  unit: model-family-specific (weeks / months / years)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: pool carbon stocks
+  aliases: []
+  label: pool carbon stocks
+  unit: mass C area^-1 (e.g. kg C m^-2)
+  role: output
+  file: getC (in-memory matrix returned by the Model object)
+  metric: nse
+  rank: 1
+- name: CO2
+  aliases: []
+  label: ReleaseFlux
+  unit: mass C area^-1 time^-1
+  role: output
+  file: getReleaseFlux (in-memory matrix)
+  metric: nse
+  rank: 2
+- name: cumulative respiration
+  aliases: []
+  label: cumulative respiration
+  unit: mass C area^-1
+  role: output
+  file: getAccumulatedRelease (in-memory matrix)
+  metric: nse
+  rank: 3
+- name: F14C
+  aliases: []
+  label: per-pool radiocarbon signature
+  unit: per-mil Delta-14C
+  role: output
+  file: getF14 / getC14 (in-memory; *Model14 only)
+  metric: nse
+  rank: 4
+- name: transit-time and age diagnostics
+  aliases: []
+  label: transit-time and age diagnostics
+  unit: time (same unit as the solution grid)
+  role: output
+  file: getMeanTransitTime / systemAge (in-memory)
+  metric: pbias
+  rank: 5
+decision_handles:
+  FORCING_SOURCE:
+  - aboveground litter input, CenturyModel
+  - belowground litter input, CenturyModel
+  - c14Fraction, *Model14 only
+  - t
+  - total litter/plant carbon input flux
+  UNIT_SYSTEM:
+  - LN
+  - per-pool first-order decomposition rate constants
+  PARAMETER_SELECTION:
+  - 14C radioactive decay rate, *Model14
+  - LN
+  - RothCModel
+  - external/edaphic climate factor, ICBMModel
+  - humification coefficient, ICBMModel
+  - input partitioning coefficients
+  - inter-pool transfer coefficients
+  - lignin fraction of structural litter, CenturyModel
+  - per-pool first-order decomposition rate constants
+  BOUNDARY_CONDITIONS:
+  - C0
+  - lsoda vs Euler
+  - predefined-model / compartmental structure choice
+  - solution time vector
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s0_install
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s0_install
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s0_install
+  failure_domain: configuration
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_004
+  stage: s0_install
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_005
+  stage: s3_run
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_006
+  stage: s2_model_choice
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_007
+  stage: s1_site_setup
+  failure_domain: initial_conditions
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_008
+  stage: s1_site_setup
+  failure_domain: initial_conditions
+  root_cause: INITIALIZATION
+  regex: null
+  severity: fatal
+- id: dt_009
+  stage: s1_site_setup
+  failure_domain: initial_conditions
+  root_cause: PARAMETER
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s3_run
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s3_run
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s3_run
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s3_run
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s3_run
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s1_site_setup
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_016
+  stage: s1_site_setup
+  failure_domain: validation
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_017
+  stage: s2_model_choice
+  failure_domain: validation
+  root_cause: PARAMETER
+  regex: null
+  severity: fatal
+- id: dt_018
+  stage: s1_site_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: degraded
+- id: dt_019
+  stage: s1_site_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_020
+  stage: s1_site_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_021
+  stage: s1_site_setup
+  failure_domain: grid_coupling
+  root_cause: PARAMETER
+  regex: null
+  severity: fatal
+- id: dt_022
+  stage: s4_analysis
+  failure_domain: validation
+  root_cause: IO_FORMAT
+  regex: null
+  severity: warning
+- id: dt_023
+  stage: s1_site_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+calibration:
+  params:
+  - per-pool first-order decomposition rate constants
+  - inter-pool transfer coefficients
+  - input partitioning coefficients
+  - humification coefficient, ICBMModel
+  - external/edaphic climate factor, ICBMModel
+  targets:
+  - pool carbon stocks
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

@@ -1,0 +1,389 @@
+schema: kimem-profile-0.1
+model: crop2ml
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/_paths.py
+  stage: null
+  function: forcing_prep
+- path: tools/inspect_unit.py
+  stage: null
+  function: unit_conversion
+- path: tools/list_units.py
+  stage: null
+  function: unit_conversion
+- path: tools/parse_outputs.py
+  stage: null
+  function: output_processing
+- path: tools/prepare_forcing.py
+  stage: null
+  function: forcing_prep
+- path: tools/prepare_params.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_model.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_testset.py
+  stage: null
+  function: unit_conversion
+- path: tools/run_unit.py
+  stage: null
+  function: forcing_prep
+- path: tools/validate_xml.py
+  stage: null
+  function: unit_conversion
+tracked_vars:
+- name: iAirTemperatureMax
+  aliases: []
+  label: iAirTemperatureMax
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Daily max air temperature; drives TMEAN/TAMPL and the bare-soil DST surface-temp estimate. Must be degC
+    (Kelvin input triggers >200 degC plausibility failure).
+  source_kind: forcing
+- name: iAirTemperatureMin
+  aliases: []
+  label: iAirTemperatureMin
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Daily min air temperature.
+  source_kind: forcing
+- name: iGlobalSolarRadiation
+  aliases: []
+  label: iGlobalSolarRadiation
+  unit: MJ/m2/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives DST and snowmelt energy. Must be MJ/m2/day (W/m2 input diverges to >1000 degC).
+  source_kind: forcing
+- name: iRAIN
+  aliases: []
+  label: iRAIN
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Adds to snow water content under cold conditions.
+  source_kind: forcing
+- name: cSoilLayerDepth
+  aliases: []
+  label: cSoilLayerDepth
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Top layer should be >= 0.05 m to avoid soil-temperature instability.
+  source_kind: dataset_lookup
+- name: cAverageBulkDensity
+  aliases: []
+  label: cAverageBulkDensity
+  unit: t/m3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: g/cm3 numerically equal; sets max damping depth DP and water-content porosity term. Default 2.0.
+  source_kind: dataset_lookup
+- name: cCarbonContent
+  aliases: []
+  label: cCarbonContent
+  unit: percent
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: HWSD T_OC (lookup_hwsd oc) is already % organic carbon by weight and is written as is (no x0.1); used for
+    internal albedo when cAlbedo=0.
+  source_kind: dataset_lookup
+- name: cDampingDepth
+  aliases: []
+  label: cDampingDepth
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Default 6 m; < 1.5 m causes oscillation/instability.
+  source_kind: default
+- name: cAlbedo
+  aliases: []
+  label: cAlbedo
+  unit: one
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 0.0 delegates to internal albedo = 0.0226*log10(cCarbonContent)+0.1502; non-zero overrides (documented intentional
+    behavior).
+  source_kind: default
+- name: cSnowIsolationFactorA
+  aliases: []
+  label: cSnowIsolationFactorA
+  unit: one
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Static snow isolation factor. Default 2.3.
+  source_kind: default
+- name: cSnowIsolationFactorB
+  aliases: []
+  label: cSnowIsolationFactorB
+  unit: one
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Dynamic snow isolation factor. Default 0.22.
+  source_kind: default
+- name: cFirstDayMeanTemp
+  aliases: []
+  label: cFirstDayMeanTemp
+  unit: degC
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: If empty, init writes 0.0 into every layer (day-1 SoilTempArray all zeros). Provide (Tmax+Tmin)/2 of the
+    first day.
+  source_kind: user_provided
+- name: cAverageGroundTemperature
+  aliases: []
+  label: cAverageGroundTemperature
+  unit: degC
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Deep-layer reference temperature toward which layers relax; used to seed the extended damping-layer grid
+    at init.
+  source_kind: user_provided
+- name: iCropResidues
+  aliases: []
+  label: iCropResidues
+  unit: g/m2
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: From t/ha requires x100; internally rescaled (x10) and drives residue insulation index and snow evaporation.
+  source_kind: user_provided
+- name: iLeafAreaIndex
+  aliases: []
+  label: iLeafAreaIndex
+  unit: m2/m2
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Dampens snow evaporation via EAJ for thin snow.
+  source_kind: user_provided
+- name: iPotentialSoilEvaporation
+  aliases: []
+  label: iPotentialSoilEvaporation
+  unit: mm/day
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Drives snow evaporation removal from the snow pack.
+  source_kind: user_provided
+- name: iSoilWaterContent
+  aliases: []
+  label: iSoilWaterContent
+  unit: mm
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Typically from a soil-water model (SIMPLACE/SWAT/APEX/DSSAT); per-layer theta must be aggregated to a single
+    mm value. Passing a per-layer array raises TypeError. Sets water content and thus actual damping depth DD.
+  source_kind: user_provided
+- name: SoilTempArray
+  aliases: []
+  label: SoilTempArray
+  unit: degC
+  role: output
+  file: output.csv
+  metric: nse
+  rank: 1
+- name: SoilSurfaceTemperature
+  aliases: []
+  label: SoilSurfaceTemperature
+  unit: degC
+  role: output
+  file: output.csv
+  metric: nse
+  rank: 2
+- name: SnowWaterContent
+  aliases: []
+  label: SnowWaterContent
+  unit: mm
+  role: output
+  file: output.csv
+  metric: nse
+  rank: 3
+- name: AgeOfSnow
+  aliases: []
+  label: AgeOfSnow
+  unit: day
+  role: output
+  file: output.csv
+  metric: nse
+  rank: 4
+- name: SnowIsolationIndex
+  aliases: []
+  label: SnowIsolationIndex
+  unit: one
+  role: output
+  file: output.csv
+  metric: nse
+  rank: 5
+- name: rSoilTempArrayRate
+  aliases: []
+  label: rSoilTempArrayRate
+  unit: degC/day
+  role: output
+  file: output.csv
+  metric: nse
+  rank: 6
+decision_handles:
+  FORCING_SOURCE:
+  - iAirTemperatureMax
+  - iAirTemperatureMin
+  - iGlobalSolarRadiation
+  - iRAIN
+  PARAMETER_SELECTION:
+  - cAlbedo
+  - cAverageBulkDensity
+  - cCarbonContent
+  - cDampingDepth
+  - cSnowIsolationFactorA
+  - cSnowIsolationFactorB
+  - cSoilLayerDepth
+  UNIT_SYSTEM:
+  - cCarbonContent
+  - iCropResidues
+  BOUNDARY_CONDITIONS:
+  - cAverageGroundTemperature
+  - cFirstDayMeanTemp
+  - iCropResidues
+  - iLeafAreaIndex
+  - iPotentialSoilEvaporation
+  - iSoilWaterContent
+dependencies: {}
+failure_patterns:
+- id: import_simplace_not_found
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: opencv_dep_missing
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: unit_trap_radiation_W_vs_MJ
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: unit_trap_temperature_K_vs_C
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: vardata_missing_column
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: csv_separator_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: cFirstDayMeanTemp_missing
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: cAlbedo_zero_intentional
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: testset_array_precision_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dtd_validation_offline
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pycropml_not_installed
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: forcing_last_row_skipped
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: soiltemp_array_unstable
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: swc_per_layer_vs_profile
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: composition_link_target_typo
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: composition_unbound_snow_constants
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: simulation_driver_needs_state_columns
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: forcing_dates_numpy_datetime64
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'dependencies: no influence edges; stage order only'

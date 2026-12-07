@@ -1,0 +1,505 @@
+schema: kimem-profile-0.1
+model: CMAQ
+ki_dir: <server-root>
+stages:
+- s0_configuration
+- s1_install_libraries
+- s2_build_cctm
+operators:
+- path: tools/check_source.py
+  stage: null
+  function: config_generation
+- path: tools/inspect_cctm_aconc.py
+  stage: null
+  function: unit_conversion
+- path: tools/run_cctm.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: TA
+  aliases: []
+  label: air temperature
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: from WRF via MCIP; sets chemical reaction-rate temperature dependence
+  source_kind: forcing
+- name: QV
+  aliases: []
+  label: water vapor mixing ratio
+  unit: kg/kg
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: PRES
+  aliases: []
+  label: air pressure
+  unit: Pa / kg m-3
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: 3-D, dot-grid
+  aliases: []
+  label: 3-D, dot-grid
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: cell-corner/face wind components drive advection
+  source_kind: forcing
+- name: PBL
+  aliases: []
+  label: PBL, USTAR, WSTAR, MOLI, HFX
+  unit: mixed (m, m/s, W m-2, 1/m)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: drive ACM2 vertical diffusion and dry-deposition resistances
+  source_kind: forcing
+- name: cloud water / rain water mixing ratio, cloud fraction, precipitation
+  aliases: []
+  label: cloud water / rain water mixing ratio, cloud fraction, precipitation
+  unit: kg/kg, fraction, cm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: drive cloud processing and wet scavenging
+  source_kind: forcing
+- name: gridded anthropogenic + biogenic emissions
+  aliases: []
+  label: gridded anthropogenic + biogenic emissions
+  unit: mol s-1 (gas), g s-1 (aerosol)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: time-varying source term injected inside the vertical-diffusion solve via DESID
+  source_kind: forcing
+- name: elevated point-source emissions + stack parameters
+  aliases: []
+  label: elevated point-source emissions + stack parameters
+  unit: mol s-1 / g s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: distributed vertically via plume-rise (PT3D)
+  source_kind: forcing
+- name: OMI
+  aliases: []
+  label: OMI ozone column
+  unit: Dobson units
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: overhead O3 column for inline photolysis attenuation
+  source_kind: forcing
+- name: lateral chemical boundary concentrations
+  aliases: []
+  label: lateral chemical boundary concentrations
+  unit: ppmV (gas) / µg m-3 (aerosol)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: time-varying inflow constraining domain edges; created by BCON from a global model
+  source_kind: forcing
+- name: GDTYP
+  aliases:
+  - NCOLS
+  - NROWS
+  - XORIG
+  - YORIG
+  - XCELL
+  - YCELL
+  - XCENT
+  - YCENT
+  - P_ALP
+  - P_BET
+  - P_GAM
+  label: horizontal grid + projection
+  unit: mixed (m, degrees)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: must exactly match the WRF projection origin stamped by MCIP
+  source_kind: dataset_lookup
+- name: NLAYS
+  aliases:
+  - VGTOP
+  - VGLVLS
+  label: vertical structure
+  unit: sigma-pressure
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 22 coarse / 35 EPA-standard / 44 high-resolution layers
+  source_kind: default
+- name: LAI
+  aliases: []
+  label: land-use fractions, terrain, land-water mask, LAI, vegetation, soil moisture/temperature
+  unit: fraction / m / m2 m-2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: time-invariant surface properties; LUFRAC drives deposition resistances and dust
+  source_kind: dataset_lookup
+- name: gc/ae/nr/tr matrix .nml
+  aliases: []
+  label: gc/ae/nr/tr matrix .nml
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: defines GC/AE/NR/TR species ordering, counts (NSPCSD), deposition/transport/output flags indexing every
+    CGRID layer
+  source_kind: default
+- name: OPTICS_DATA
+  aliases:
+  - CSQY_DATA
+  label: optical + cross-section/quantum-yield data
+  unit: wavelength-dependent
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: static photolysis lookup coefficients
+  source_kind: default
+- name: e.g. ground resistance rg0, snow resistance rsnow0
+  aliases: []
+  label: e.g. ground resistance rg0, snow resistance rsnow0
+  unit: s/m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: in-code dry-deposition base resistances
+  source_kind: default
+- name: CGRID-style
+  aliases: []
+  label: CGRID-style
+  unit: ppmV (gas) / µg m-3 (aerosol)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: loaded into CGRID at step 0 by INITSCEN; created by ICON or from previous day's CCTM_CGRID restart
+  source_kind: user_provided
+- name: MECH
+  aliases: []
+  label: chemistry mechanism selection
+  unit: —
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: cb6r5_ae7_aq in this build; alternatives cb6r3_ae7_aq, cracmm2_aq, saprc07tic_ae7i_aq. Selected at compile
+    time and determines the executable; changing it requires a clean rebuild
+  source_kind: user_provided
+- name: DEP
+  aliases: []
+  label: dry-deposition scheme
+  unit: —
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: m3dry (this build, DDM-compatible) vs STAGE (recommended for new applications but incompatible with DDM-3D
+    in v5.5)
+  source_kind: user_provided
+- name: advection mass-consistency scheme
+  aliases: []
+  label: advection mass-consistency scheme
+  unit: —
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: wrf_cons (recommended v5.3+) vs legacy local_cons; PPM monotonic positive-definite advection
+  source_kind: user_provided
+- name: vertical-layer count and coupling mode
+  aliases: []
+  label: vertical-layer count and coupling mode
+  unit: —
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: NLAYS plus offline / WRF-CMAQ two-way / MPAS-CMAQ coupling choice
+  source_kind: user_provided
+- name: CTM_ISAM
+  aliases:
+  - CTM_DDM
+  - STM
+  - ELMO
+  - LPVO3
+  label: optional feature flags
+  unit: —
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: enable source apportionment, direct sensitivity, sulfur tracking, ELMO aerosol diagnostics, PV-based stratospheric
+    O3 scaling
+  source_kind: user_provided
+- name: SDATE
+  aliases:
+  - STIME
+  - TSTEP
+  - RUNLEN
+  label: simulation clock
+  unit: Julian date / HHMMSS
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: 'I/O API time semantics: TSTEP is HHMMSS not seconds; dates are Julian day-of-year'
+  source_kind: user_provided
+- name: MPI
+  aliases: []
+  label: NPCOL × NPROW
+  unit: —
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: must divide NCOLS × NROWS cleanly and equal mpirun -np
+  source_kind: user_provided
+- name: O3
+  aliases: []
+  label: O3
+  unit: ppmV
+  role: output
+  file: CCTM_CONC (instantaneous) / CCTM_ACONC (hourly-averaged)
+  metric: nse
+  rank: 1
+- name: PM2.5
+  aliases: []
+  label: PM2.5
+  unit: µg m-3
+  role: output
+  file: CCTM_AELMO / CCTM_ELMO (PM2.5 aggregate); component species in CCTM_ACONC
+  metric: nse
+  rank: 2
+- name: NO2
+  aliases: []
+  label: NO2
+  unit: ppmV
+  role: output
+  file: CCTM_CONC / CCTM_ACONC
+  metric: nse
+  rank: 3
+- name: SO2
+  aliases: []
+  label: SO2
+  unit: ppmV
+  role: output
+  file: CCTM_CONC / CCTM_ACONC
+  metric: nse
+  rank: 4
+- name: CO
+  aliases: []
+  label: CO
+  unit: ppmV
+  role: output
+  file: CCTM_CONC / CCTM_ACONC
+  metric: nse
+  rank: 5
+- name: dry deposition flux
+  aliases: []
+  label: dry deposition flux
+  unit: kg ha-1
+  role: output
+  file: CCTM_DRYDEP
+  metric: nse
+  rank: 6
+- name: wet deposition flux
+  aliases: []
+  label: wet deposition flux
+  unit: kg ha-1
+  role: output
+  file: CCTM_WETDEP1
+  metric: nse
+  rank: 7
+decision_handles:
+  FORCING_SOURCE:
+  - 3-D, dot-grid
+  - OMI
+  - PBL
+  - PRES
+  - QV
+  - TA
+  - cloud water / rain water mixing ratio, cloud fraction, precipitation
+  - elevated point-source emissions + stack parameters
+  - gridded anthropogenic + biogenic emissions
+  - lateral chemical boundary concentrations
+  PARAMETER_SELECTION:
+  - CSQY_DATA
+  - GDTYP
+  - LAI
+  - NCOLS
+  - NLAYS
+  - NROWS
+  - OPTICS_DATA
+  - P_ALP
+  - P_BET
+  - P_GAM
+  - VGLVLS
+  - VGTOP
+  - XCELL
+  - XCENT
+  - XORIG
+  - YCELL
+  - YCENT
+  - YORIG
+  - e.g. ground resistance rg0, snow resistance rsnow0
+  - gc/ae/nr/tr matrix .nml
+  BOUNDARY_CONDITIONS:
+  - CGRID-style
+  - MECH
+  - vertical-layer count and coupling mode
+  PHYSICS_OPTIONS:
+  - CTM_DDM
+  - CTM_ISAM
+  - DEP
+  - ELMO
+  - LPVO3
+  - STM
+  - advection mass-consistency scheme
+  TEMPORAL_CONFIG:
+  - RUNLEN
+  - SDATE
+  - STIME
+  - TSTEP
+  SPATIAL_DOMAIN:
+  - MPI
+dependencies:
+  VOC:
+  - O3
+  NO2:
+  - O3
+  SO2: []
+  NH3: []
+  BEIS3:
+  - O3
+failure_patterns:
+- id: dt_001
+  stage: s1_install_libraries
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s1_install_libraries
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s1_install_libraries
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_004
+  stage: s2_build_cctm
+  failure_domain: dependency
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_005
+  stage: s7_cctm_run
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: null
+  severity: fatal
+- id: dt_006
+  stage: s4_mcip
+  failure_domain: grid_coupling
+  root_cause: SPATIAL
+  regex: null
+  severity: fatal
+- id: dt_007
+  stage: s7_cctm_run
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s7_cctm_run
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s5_emissions
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s5_emissions
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s7_cctm_run
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s0_configuration
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: null
+  severity: fatal
+- id: dt_013
+  stage: s2_build_cctm
+  failure_domain: configuration
+  root_cause: NUMERICAL
+  regex: null
+  severity: fatal
+- id: dt_014
+  stage: s7_cctm_run
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: null
+  severity: fatal
+- id: dt_015
+  stage: s4_mcip
+  failure_domain: grid_coupling
+  root_cause: RUNTIME
+  regex: null
+  severity: fatal
+- id: dt_016
+  stage: s5_emissions
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: s8_post_processing
+  failure_domain: validation
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: s8_post_processing
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_019
+  stage: s7_cctm_run
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: null
+  severity: fatal
+- id: dt_020
+  stage: s5_emissions
+  failure_domain: grid_coupling
+  root_cause: SPATIAL
+  regex: null
+  severity: silent
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks: []

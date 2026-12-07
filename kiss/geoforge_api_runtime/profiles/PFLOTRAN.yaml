@@ -1,0 +1,482 @@
+schema: kimem-profile-0.1
+model: PFLOTRAN
+ki_dir: <server-root>
+stages:
+- s1_grid_generation
+- s2_material_properties
+- s3_forcing_boundary_conditions
+- s5_input_deck_assembly
+- s6_execution
+- s7_output_analysis
+operators:
+- path: tools/convert_forcing_to_pflotran.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_soil_to_pflotran.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_pflotran_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_pflotran.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: top boundary
+  aliases: []
+  label: top boundary
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: recharge = precipitation * infiltration_fraction - ET; native unit m/s. Inline unit keyword (e.g. 'mm/yr')
+    accepted and converted; bare numbers are interpreted as m/s.
+  source_kind: forcing
+- name: Root-zone evapotranspiration sink
+  aliases: []
+  label: Root-zone evapotranspiration sink
+  unit: m^3/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: 'Applied as a distributed volumetric sink over the root zone (negative = extraction), not as a negative
+    top Neumann BC, to avoid single-cell depletion. Sign convention: extraction MUST be negative.'
+  source_kind: forcing
+- name: head boundary
+  aliases: []
+  label: head boundary
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: P = rho*g*(stage - z_cell) + P_atm; time-varying river stage imposed as a pressure (Dirichlet) lateral boundary.
+  source_kind: forcing
+- name: Well pumping / injection rate
+  aliases: []
+  label: Well pumping / injection rate
+  unit: m^3/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: PERM_ISO
+  aliases: []
+  label: Intrinsic permeability
+  unit: m^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Native basis is intrinsic permeability in m^2 (1e-20 to 1e-8), NOT hydraulic conductivity. Highest calibration
+    priority; controls flow magnitude. Tensor (X/Y/Z) supported.
+  source_kind: calibrated
+- name: Porosity
+  aliases: []
+  label: Porosity
+  unit: fraction (0-1)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Storage and transport-velocity control; 0.01-0.60. Must be a fraction, not percent.
+  source_kind: calibrated
+- name: Tortuosity
+  aliases: []
+  label: Tortuosity
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Longitudinal dispersivity
+  aliases: []
+  label: Longitudinal dispersivity
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: van Genuchten alpha
+  aliases: []
+  label: van Genuchten alpha
+  unit: 1/Pa
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Capillary curve scale; native unit 1/Pa (1e-7 to 1e-3), NOT 1/cm. alpha_Pa = alpha_cm / 9804.139.
+  source_kind: calibrated
+- name: van Genuchten m
+  aliases: []
+  label: van Genuchten m
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: m = 1 - 1/n (Mualem constraint); 0.05-0.80; requires n > 1.
+  source_kind: calibrated
+- name: Liquid residual saturation
+  aliases: []
+  label: Liquid residual saturation
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 0.0-0.40; must be < porosity.
+  source_kind: calibrated
+- name: Molecular diffusion coefficient
+  aliases: []
+  label: Molecular diffusion coefficient
+  unit: m^2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Aqueous diffusion ~1e-9 to 1e-10 m^2/s; native unit m^2/s.
+  source_kind: default
+- name: equilibrium constants, kinetic rates, sorption isotherm/ion-exchange/surface-complexation coefficients
+  aliases: []
+  label: equilibrium constants, kinetic rates, sorption isotherm/ion-exchange/surface-complexation coefficients
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Reactive-transport mode only. Mineral kinetics use the transition-state-affinity rate law with optional
+    rate limiters.
+  source_kind: calibrated
+- name: Initial liquid pressure / water table
+  aliases: []
+  label: Initial liquid pressure / water table
+  unit: Pa
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'HYDROSTATIC recommended: fully saturated below the datum water table, suction per the vG curve above it.
+    Bad ICs stall the solve at t=0.'
+  source_kind: user_provided
+- name: Initial temperature
+  aliases: []
+  label: Initial temperature
+  unit: C
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Native input unit Celsius, NOT Kelvin.
+  source_kind: user_provided
+- name: Initial species concentrations
+  aliases: []
+  label: Initial species concentrations
+  unit: mol/L
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Native unit mol/L, NOT mg/L.
+  source_kind: user_provided
+- name: Simulation mode selector
+  aliases: []
+  label: Simulation mode selector
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Structural switch selecting the governing-equation set.
+  source_kind: user_provided
+- name: Steady-state vs transient flag
+  aliases: []
+  label: Steady-state vs transient flag
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Saturation / relative-permeability function choice
+  aliases: []
+  label: Saturation / relative-permeability function choice
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Method selectors for the retention and relative-permeability laws. SMOOTH option belongs ONLY in PERMEABILITY_FUNCTION,
+    never SATURATION_FUNCTION.
+  source_kind: user_provided
+- name: Region / material / strata assignment
+  aliases: []
+  label: Region / material / strata assignment
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Case-sensitive name binding of conditions and materials to grid regions; STRATA must cover the full domain.
+  source_kind: user_provided
+- name: Boundary condition types
+  aliases: []
+  label: Boundary condition types
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: Liquid_Pressure
+  aliases: []
+  label: Liquid_Pressure
+  unit: Pa
+  role: output
+  file: HDF5 (.h5) snapshots; observation (-obs-*.tec) time series
+  metric: nse
+  rank: 2
+- name: Liquid_Saturation
+  aliases: []
+  label: Liquid_Saturation
+  unit: '-'
+  role: output
+  file: HDF5 (.h5); observation (-obs-*.tec)
+  metric: nse
+  rank: 3
+- name: Hydraulic_Head
+  aliases: []
+  label: Hydraulic_Head
+  unit: m
+  role: output
+  file: post-processed from HDF5 Liquid_Pressure
+  metric: r
+  rank: 1
+- name: Darcy_Velocity
+  aliases: []
+  label: Darcy_Velocity
+  unit: m/s
+  role: output
+  file: HDF5 (.h5)
+  metric: csi
+  rank: 4
+- name: Solute_Concentration
+  aliases: []
+  label: Solute_Concentration
+  unit: mol/L
+  role: output
+  file: HDF5 (.h5); observation (-obs-*.tec)
+  metric: nse
+  rank: 5
+- name: Cumulative_Mass_Balance
+  aliases: []
+  label: Cumulative_Mass_Balance
+  unit: kg
+  role: output
+  file: Mass balance (-mas.dat)
+  metric: pbias
+  rank: 6
+decision_handles:
+  UNIT_SYSTEM:
+  - Initial species concentrations
+  - Initial temperature
+  - Molecular diffusion coefficient
+  - top boundary
+  - van Genuchten alpha
+  FORCING_SOURCE:
+  - Root-zone evapotranspiration sink
+  - Well pumping / injection rate
+  - head boundary
+  - top boundary
+  PARAMETER_SELECTION:
+  - Liquid residual saturation
+  - Longitudinal dispersivity
+  - Molecular diffusion coefficient
+  - PERM_ISO
+  - Porosity
+  - Tortuosity
+  - equilibrium constants, kinetic rates, sorption isotherm/ion-exchange/surface-complexation coefficients
+  - van Genuchten alpha
+  - van Genuchten m
+  BOUNDARY_CONDITIONS:
+  - Boundary condition types
+  - Initial liquid pressure / water table
+  - Initial species concentrations
+  - Initial temperature
+  - Region / material / strata assignment
+  - Saturation / relative-permeability function choice
+  - Simulation mode selector
+  - Steady-state vs transient flag
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s2_material_properties
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_002
+  stage: s3_forcing_boundary
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_003
+  stage: s3_forcing_boundary
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_004
+  stage: s2_material_properties
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_005
+  stage: s2_material_properties
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_006
+  stage: s2_material_properties
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_007
+  stage: s2_material_properties
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_008
+  stage: s3_forcing_boundary
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_009
+  stage: s3_forcing_boundary
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_010
+  stage: s5_input_deck_assembly
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_011
+  stage: s5_input_deck_assembly
+  failure_domain: input_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_012
+  stage: s5_input_deck_assembly
+  failure_domain: input_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_013
+  stage: s5_input_deck_assembly
+  failure_domain: input_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_014
+  stage: s6_execution
+  failure_domain: runtime
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_015
+  stage: s6_execution
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: dt_016
+  stage: s6_execution
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: dt_017
+  stage: s7_output_analysis
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: dt_018
+  stage: s5_input_deck_assembly
+  failure_domain: silent_error
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: dt_019
+  stage: s5_input_deck_assembly
+  failure_domain: input_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_020
+  stage: s6_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: dt_021
+  stage: s3_forcing_boundary
+  failure_domain: input_format
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: dt_022
+  stage: s7_output_analysis
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dt_023
+  stage: s2_material_properties
+  failure_domain: silent_error
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: dt_024
+  stage: s2_material_properties
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: dt_025
+  stage: s7_output_analysis
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dt_026
+  stage: s7_output_analysis
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: dt_027
+  stage: s3_forcing_boundary
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+calibration:
+  params:
+  - PERM_ISO
+  - Porosity
+  - Tortuosity
+  - Longitudinal dispersivity
+  - van Genuchten alpha
+  - van Genuchten m
+  - Liquid residual saturation
+  - equilibrium constants, kinetic rates, sorption isotherm/ion-exchange/surface-complexation coefficients
+  targets:
+  - Hydraulic_Head
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

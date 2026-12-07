@@ -1,0 +1,217 @@
+schema: kimem-profile-0.1
+model: hydrocraft-windpowerlib
+ki_dir: <server-root>
+stages:
+- s0_environment
+- s1_weather_forcing
+- s2_turbine_setup
+- s3_modelchain
+- s4_wind_farm
+- s5_output_parsing
+operators:
+- path: tools/apply_wake_losses.py
+  stage: null
+  function: output_processing
+- path: tools/convert_forcing_to_windpowerlib.py
+  stage: null
+  function: forcing_prep
+- path: tools/list_turbines.py
+  stage: null
+  function: other
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_modelchain.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_turbine_cluster_modelchain.py
+  stage: null
+  function: forcing_prep
+- path: tools/setup_turbine.py
+  stage: null
+  function: parameter_estimation
+- path: tools/setup_wind_farm.py
+  stage: null
+  function: output_processing
+- path: tools/smooth_power_curve.py
+  stage: null
+  function: unit_conversion
+- path: tools/validate_against_analytic.py
+  stage: null
+  function: validation
+- path: tools/validate_weather_format.py
+  stage: null
+  function: forcing_prep
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s1_weather_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s1_weather_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s1_weather_forcing
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_004
+  stage: s1_weather_forcing
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_005
+  stage: s1_weather_forcing
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_006
+  stage: s1_weather_forcing
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_007
+  stage: s2_turbine_setup
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_008
+  stage: s2_turbine_setup
+  failure_domain: parameter_format
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s2_turbine_setup
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_010
+  stage: s3_modelchain
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_011
+  stage: s3_modelchain
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s3_modelchain
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_013
+  stage: s4_wind_farm
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s4_wind_farm
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_015
+  stage: s4_wind_farm
+  failure_domain: runtime
+  root_cause: PARAMETER
+  regex: null
+  severity: fatal
+- id: dt_016
+  stage: s4_wind_farm
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: s5_output_parsing
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: null
+  severity: degraded
+- id: dt_018
+  stage: s0_environment
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_019
+  stage: s2_turbine_setup
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+- id: dt_020
+  stage: s3_modelchain
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_021
+  stage: s1_weather_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: degraded
+- id: dt_022
+  stage: s4_wind_farm
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_023
+  stage: s3_modelchain
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_024
+  stage: s5_output_parsing
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_025
+  stage: s4_wind_farm
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_026
+  stage: s0_environment
+  failure_domain: path_resolution
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

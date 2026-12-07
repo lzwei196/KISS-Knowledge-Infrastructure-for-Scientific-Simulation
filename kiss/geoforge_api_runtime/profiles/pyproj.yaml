@@ -1,0 +1,177 @@
+schema: kimem-profile-0.1
+model: hydrocraft-pyproj-geodesy
+ki_dir: <server-root>
+stages:
+- s0_install
+- s1_crs_build
+- s2_crs_inspect
+- s3_crs_export
+- s4_transform
+- s5_geodesic
+- s6_database
+- s7_grids_and_sync
+operators:
+- path: tools/s10_run_examples/run_developer_examples.py
+  stage: s10_run_examples
+  function: unit_conversion
+- path: tools/s11_aoi_bounds/transform_bounds.py
+  stage: s11_aoi_bounds
+  function: spatial_processing
+- path: tools/s12_versions/show_versions.py
+  stage: s12_versions
+  function: other
+- path: tools/s1_crs_build/build_crs.py
+  stage: s1_crs_build
+  function: unit_conversion
+- path: tools/s2_crs_inspect/inspect_crs.py
+  stage: s2_crs_inspect
+  function: unit_conversion
+- path: tools/s3_crs_export/export_crs.py
+  stage: s3_crs_export
+  function: validation
+- path: tools/s4_transform/transform_coords.py
+  stage: s4_transform
+  function: unit_conversion
+- path: tools/s5_transformer_group/check_transformations.py
+  stage: s5_geodesic
+  function: forcing_prep
+- path: tools/s6_geodesic/geodesic.py
+  stage: s6_database
+  function: spatial_processing
+- path: tools/s7_database/query_database.py
+  stage: s7_grids_and_sync
+  function: unit_conversion
+- path: tools/s8_utm/auto_utm.py
+  stage: s8_utm
+  function: validation
+- path: tools/s9_sync/sync_grids.py
+  stage: s9_sync
+  function: spatial_processing
+- path: tools/validate.py
+  stage: null
+  function: validation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s4_transform
+  failure_domain: silent_error
+  root_cause: SPATIAL
+  regex: result is far outside expected range, e.g. EPSG:4326→EPSG:3857 returns x≈5e6 instead of -8e6
+  severity: silent
+- id: dt_002
+  stage: s1_crs_build
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: 'CRSError|TypeError: argument should be a'
+  severity: fatal
+- id: dt_003
+  stage: s1_crs_build
+  failure_domain: silent_error
+  root_cause: SPATIAL
+  regex: Bound CRS
+  severity: degraded
+- id: dt_004
+  stage: s3_crs_export
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_005
+  stage: s3_crs_export
+  failure_domain: dependency_mismatch
+  root_cause: SPATIAL
+  regex: OGRERR_CORRUPT_DATA|Cannot import WKT
+  severity: degraded
+- id: dt_006
+  stage: s4_transform
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: 'FutureWarning: This function is deprecated'
+  severity: silent
+- id: dt_007
+  stage: s4_transform
+  failure_domain: silent_error
+  root_cause: NUMERICAL
+  regex: ''
+  severity: silent
+- id: dt_008
+  stage: s4_transform
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: input_dim|arguments do not match
+  severity: fatal
+- id: dt_009
+  stage: s11_aoi_bounds
+  failure_domain: silent_error
+  root_cause: NUMERICAL
+  regex: inf|-inf
+  severity: silent
+- id: dt_010
+  stage: s5_transformer_group
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: Best transformation is not available due to missing Grid
+  severity: degraded
+- id: dt_011
+  stage: s9_grids
+  failure_domain: runtime
+  root_cause: SPATIAL
+  regex: HTTPError|ConnectionError|Empty list
+  severity: degraded
+- id: dt_012
+  stage: s5_geodesic
+  failure_domain: silent_error
+  root_cause: NUMERICAL
+  regex: NaN
+  severity: silent
+- id: dt_013
+  stage: s5_geodesic
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_014
+  stage: s6_database
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: fatal
+- id: dt_015
+  stage: s8_utm
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_016
+  stage: s0_env
+  failure_domain: path_resolution
+  root_cause: SPATIAL
+  regex: proj.db not found|Invalid projection
+  severity: fatal
+- id: dt_017
+  stage: s9_grids
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: Best transformation is not available
+  severity: degraded
+- id: dt_018
+  stage: s4_transform
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: ProjError|garbled output after fork
+  severity: degraded
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

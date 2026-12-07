@@ -1,0 +1,435 @@
+schema: kimem-profile-0.1
+model: MOM5
+ki_dir: <server-root>
+stages:
+- s1_preflight
+- s2_build_mom5
+- s3_prepare_bowl1_inputs
+- s4_run_bowl1
+- s5_diagnose_bowl1
+operators:
+- path: tools/build_mom5.py
+  stage: null
+  function: config_generation
+- path: tools/diagnose_bowl1.py
+  stage: null
+  function: spatial_processing
+- path: tools/run_bowl1.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: tau_x, tau_y
+  aliases: []
+  label: tau_x, tau_y
+  unit: N/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: surface heat flux
+  aliases: []
+  label: surface heat flux
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: surface freshwater / salt flux
+  aliases: []
+  label: surface freshwater / salt flux
+  unit: kg/m^2/s (water) ; salt flux equivalent
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: downwelling shortwave radiation
+  aliases: []
+  label: downwelling shortwave radiation
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: surface temperature restoring field
+  aliases: []
+  label: surface temperature restoring field
+  unit: deg C
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: surface salinity restoring field
+  aliases: []
+  label: surface salinity restoring field
+  unit: psu
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: river runoff / land-ice calving
+  aliases: []
+  label: river runoff / land-ice calving
+  unit: kg/m^2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: calving/runoff carried with hardwired specific heats cp_solid_runoff=2106, cp_liquid_runoff=4218 J/(kg degC)
+    matched to the GFDL land model
+  source_kind: forcing
+- name: bottom topography / bathymetry
+  aliases: []
+  label: bottom topography / bathymetry
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: lon-lat / tripolar / beta-plane / f-plane
+  aliases: []
+  label: lon-lat / tripolar / beta-plane / f-plane
+  unit: deg / m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: background vertical diffusivity
+  aliases: []
+  label: background vertical diffusivity
+  unit: m^2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Gent-McWilliams / neutral isopycnal diffusivity
+  aliases: []
+  label: Gent-McWilliams / neutral isopycnal diffusivity
+  unit: m^2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Laplacian / biharmonic / Smagorinsky
+  aliases: []
+  label: Laplacian / biharmonic / Smagorinsky
+  unit: m^2/s or m^4/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: Boussinesq reference density rho0
+  aliases: []
+  label: Boussinesq reference density rho0
+  unit: kg/m^3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: gravitational acceleration grav
+  aliases: []
+  label: gravitational acceleration grav
+  unit: m/s^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: seawater specific heat cp_ocean
+  aliases: []
+  label: seawater specific heat cp_ocean
+  unit: J/(kg degC)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: Coriolis
+  aliases: []
+  label: Coriolis
+  unit: rad/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: initial 3-D temperature field
+  aliases: []
+  label: initial 3-D temperature field
+  unit: deg C
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: dataset_lookup
+- name: initial 3-D salinity field
+  aliases: []
+  label: initial 3-D salinity field
+  unit: psu
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: dataset_lookup
+- name: warm start
+  aliases: []
+  label: warm start
+  unit: n/a
+  role: input
+  group: initial_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: vertical coordinate selector
+  aliases: []
+  label: vertical coordinate selector
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: horizontal grid stagger
+  aliases: []
+  label: horizontal grid stagger
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: baroclinic timestep dt_ocean
+  aliases: []
+  label: baroclinic timestep dt_ocean
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: fast substeps per baroclinic step
+  aliases: []
+  label: fast substeps per baroclinic step
+  unit: ratio
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: vertical mixing scheme selector
+  aliases: []
+  label: vertical mixing scheme selector
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: tracer advection scheme selector
+  aliases: []
+  label: tracer advection scheme selector
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: equation of state selector
+  aliases: []
+  label: equation of state selector
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: surface forcing method
+  aliases: []
+  label: surface forcing method
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: run length / coupling calls
+  aliases: []
+  label: run length / coupling calls
+  unit: days / count
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: temp
+  aliases: []
+  label: temp
+  unit: deg C
+  role: output
+  file: ocean_prog.nc (time-averaged) / ocean_snap.nc (snapshot)
+  metric: csi
+  rank: 2
+- name: salt
+  aliases: []
+  label: salt
+  unit: psu
+  role: output
+  file: ocean_prog.nc / ocean_snap.nc
+  metric: csi
+  rank: 1
+- name: sst
+  aliases: []
+  label: sst
+  unit: deg C
+  role: output
+  file: ocean_surf.nc / ocean_snap.nc
+  metric: nse
+  rank: 3
+- name: u
+  aliases: []
+  label: u
+  unit: m/s
+  role: output
+  file: ocean_prog.nc / ocean_snap.nc
+  metric: csi
+  rank: 4
+- name: eta_t
+  aliases: []
+  label: eta_t
+  unit: m
+  role: output
+  file: ocean_snap.nc / ocean_surf.nc
+  metric: csi
+  rank: 5
+decision_handles:
+  FORCING_SOURCE:
+  - downwelling shortwave radiation
+  - river runoff / land-ice calving
+  - surface freshwater / salt flux
+  - surface heat flux
+  - surface salinity restoring field
+  - surface temperature restoring field
+  - tau_x, tau_y
+  PARAMETER_SELECTION:
+  - Boussinesq reference density rho0
+  - Coriolis
+  - Gent-McWilliams / neutral isopycnal diffusivity
+  - Laplacian / biharmonic / Smagorinsky
+  - background vertical diffusivity
+  - bottom topography / bathymetry
+  - gravitational acceleration grav
+  - lon-lat / tripolar / beta-plane / f-plane
+  - seawater specific heat cp_ocean
+  BOUNDARY_CONDITIONS:
+  - equation of state selector
+  - fast substeps per baroclinic step
+  - initial 3-D salinity field
+  - initial 3-D temperature field
+  - run length / coupling calls
+  - vertical coordinate selector
+  TEMPORAL_CONFIG:
+  - baroclinic timestep dt_ocean
+  - warm start
+  SPATIAL_DOMAIN:
+  - horizontal grid stagger
+  PHYSICS_OPTIONS:
+  - surface forcing method
+  - tracer advection scheme selector
+  - vertical mixing scheme selector
+dependencies:
+  KPP: []
+  NN: []
+failure_patterns:
+- id: '1'
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: '2'
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: '3'
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: '4'
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: '5'
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: '6'
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: '7'
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: '8'
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: '9'
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: '10'
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: '11'
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: '12'
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: '13'
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: '14'
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: '15'
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration:
+  params:
+  - background vertical diffusivity
+  - Gent-McWilliams / neutral isopycnal diffusivity
+  - Laplacian / biharmonic / Smagorinsky
+  targets:
+  - salt
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

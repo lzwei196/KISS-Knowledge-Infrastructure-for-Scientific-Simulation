@@ -1,0 +1,163 @@
+schema: kimem-profile-0.1
+model: eofs
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/plot_eofs.py
+  stage: null
+  function: output_processing
+- path: tools/prepare_input.py
+  stage: null
+  function: spatial_processing
+- path: tools/project_field.py
+  stage: null
+  function: forcing_prep
+- path: tools/query_modes.py
+  stage: null
+  function: output_processing
+- path: tools/reconstruct_field.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_eof.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_multivariate_eof.py
+  stage: null
+  function: forcing_prep
+- path: tools/sign_anchor.py
+  stage: null
+  function: spatial_processing
+- path: tools/validation_figure.py
+  stage: null
+  function: validation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: t01_time_axis_wrong
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: t02_pre_weighted_data
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t03_coslat_not_sqrt
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t04_time_varying_mask
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: t05_eof_sign_flip
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: t06_wrong_pcscaling_for_index
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t07_correlation_map_treated_as_eof
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: t08_center_false_on_raw_data
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t09_too_few_times
+  stage: null
+  failure_domain: null
+  root_cause: PARAMETER
+  regex: null
+  severity: null
+- id: t10_iris_missing
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: t11_netcdf4_missing
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: t12_dask_no_speedup
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: t13_north_degenerate_modes
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t14_reconstructed_field_wrong_units
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t15_multivariate_one_field_dominates
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t16_xarray_attrs_lost
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t17_project_field_shape_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t18_dask_import_error_silent
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: t19_anomaly_already_subtracted_again
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

@@ -1,0 +1,332 @@
+schema: kimem-profile-0.1
+model: HYSPLIT
+ki_dir: <server-root>
+stages:
+- s0_preflight
+- s1_acquisition
+- s2_build_install
+- s3_parameterization
+- s4_execution
+- s5_validation_promotion
+operators: []
+tracked_vars:
+- name: Gridded 3-D meteorological fields
+  aliases: []
+  label: Gridded 3-D meteorological fields
+  unit: winds m/s; temperature K; pressure hPa; humidity; precipitation; PBL depth m
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Driving fields originate from NAM, GFS, NARR, GDAS, ECMWF, HRRR; converters exist for WRF-ARW, Global Lat-Lon,
+    and ECMWF ERA. Supports multiple concurrent met grids at different resolutions interpolated to internal sub-grids.
+  source_kind: forcing
+- name: Particle diameter, density, shape
+  aliases: []
+  label: Particle diameter, density, shape
+  unit: micrometers; g/cc; dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: A zero in any of the three fields makes the pollutant be treated as a gas; all three must be > 0 for particle
+    deposition.
+  source_kind: user_provided
+- name: Dry deposition velocity, molecular weight, surface reactivity ratio, diffusivity ratio, effective Henry's
+    constant
+  aliases: []
+  label: Dry deposition velocity, molecular weight, surface reactivity ratio, diffusivity ratio, effective Henry's
+    constant
+  unit: m/s; g/mol; dimensionless; dimensionless; dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Molecular weight 1.0 enables the resistance dry-deposition scheme; 0.0 disables it, leaving only gravitational
+    settling. Default deposition velocity 0.005 m/s.
+  source_kind: user_provided
+- name: Wet removal Henry's constant, in-cloud removal, below-cloud removal
+  aliases: []
+  label: Wet removal Henry's constant, in-cloud removal, below-cloud removal
+  unit: dimensionless; L/L if >1 else 1/s; 1/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: Radioactive half-life
+  aliases: []
+  label: Radioactive half-life
+  unit: days
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: Resuspension factor
+  aliases: []
+  label: Resuspension factor
+  unit: 1/m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: Land-use and surface roughness grids
+  aliases: []
+  label: Land-use and surface roughness grids
+  unit: categorical; m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Used by the deposition scheme to set surface resistance/roughness.
+  source_kind: dataset_lookup
+- name: NUMPAR
+  aliases:
+  - MAXPAR
+  - KHMAX
+  label: Particle/puff release and carry limits
+  unit: count; count; hours
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: NUMPAR particles/puffs released per cycle (default 2500), MAXPAR maximum carried (default 10000), KHMAX
+    maximum particle duration in hours (default 9999). Set statistical resolution of the plume.
+  source_kind: default
+- name: Particle/puff state restart
+  aliases: []
+  label: Particle/puff state restart
+  unit: position (deg, m) and mass per species
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Optional; used to restart or continue a dispersion run from a prior particle distribution.
+  source_kind: user_provided
+- name: s
+  aliases: []
+  label: s
+  unit: lat/lon deg, height m; date-time
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  source_kind: user_provided
+- name: Emission rate, duration, and pollutant species
+  aliases: []
+  label: Emission rate, duration, and pollutant species
+  unit: mass/time (e.g., g/h); hours; species id
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: FORWARD
+  aliases:
+  - BACKWARD
+  label: Trajectory direction
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: OMEGA
+  aliases:
+  - THETA
+  label: Vertical motion method
+  unit: switch
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: Concentration grid spacing, levels, and integration/averaging interval
+  aliases: []
+  label: Concentration grid spacing, levels, and integration/averaging interval
+  unit: deg; m; hours
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: trajectory_endpoints
+  aliases: []
+  label: trajectory_endpoints
+  unit: lat/lon deg; height m AGL; diagnostic vars (pressure first)
+  role: output
+  file: tdump
+  metric: nRMSE
+  rank: 1
+- name: air_concentration
+  aliases: []
+  label: air_concentration
+  unit: mass per unit volume
+  role: output
+  file: cdump
+  metric: FMS
+  rank: 2
+- name: deposition_flux
+  aliases: []
+  label: deposition_flux
+  unit: mass per unit area
+  role: output
+  file: cdump
+  metric: R
+  rank: 3
+- name: particle_dump
+  aliases: []
+  label: particle_dump
+  unit: particle positions and mass
+  role: output
+  file: PARDUMP
+  metric: null
+  rank: null
+decision_handles:
+  UNIT_SYSTEM:
+  - Gridded 3-D meteorological fields
+  FORCING_SOURCE:
+  - Gridded 3-D meteorological fields
+  PARAMETER_SELECTION:
+  - Dry deposition velocity, molecular weight, surface reactivity ratio, diffusivity ratio, effective Henry's constant
+  - KHMAX
+  - Land-use and surface roughness grids
+  - MAXPAR
+  - NUMPAR
+  - Particle diameter, density, shape
+  - Radioactive half-life
+  - Resuspension factor
+  - Wet removal Henry's constant, in-cloud removal, below-cloud removal
+  BOUNDARY_CONDITIONS:
+  - BACKWARD
+  - Emission rate, duration, and pollutant species
+  - FORWARD
+  - Particle/puff state restart
+  TEMPORAL_CONFIG:
+  - s
+  PHYSICS_OPTIONS:
+  - OMEGA
+  - THETA
+  SPATIAL_DOMAIN:
+  - Concentration grid spacing, levels, and integration/averaging interval
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s0_preflight
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s1_acquisition
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s1_acquisition
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_004
+  stage: s4_execution
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_005
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_006
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_016
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: s3_parameterization
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_019
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_020
+  stage: s3_parameterization
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'

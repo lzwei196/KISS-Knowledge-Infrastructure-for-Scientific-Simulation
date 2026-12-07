@@ -1,0 +1,551 @@
+schema: kimem-profile-0.1
+model: OpenDrift
+ki_dir: <server-root>
+stages:
+- s0_config
+- s1_domain
+- s3_forcing
+- s4_parameters
+- s5_run
+- s6_output
+- s8_validation
+operators:
+- path: tools/compare_to_grtm.py
+  stage: null
+  function: validation
+- path: tools/extract_trajectory_diagnostics.py
+  stage: null
+  function: output_processing
+- path: tools/run_opendrift.py
+  stage: null
+  function: config_generation
+- path: tools/setup_marine_debris_track.py
+  stage: null
+  function: forcing_prep
+- path: tools/setup_oilspill_simulation.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: x_sea_water_velocity
+  aliases: []
+  label: x_sea_water_velocity
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: eastward (lon+); synonyms uo/u/eastward_sea_water_velocity; required for all element classes; primary advection
+    term
+  source_kind: forcing
+- name: y_sea_water_velocity
+  aliases: []
+  label: y_sea_water_velocity
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: northward (lat+); synonyms vo/v
+  source_kind: forcing
+- name: x_wind
+  aliases: []
+  label: x_wind
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: eastward 10 m wind (synonym u10); mandatory for OpenOil/Leeway/OpenBerg, used by OceanDrift when wind_drift_factor>0
+  source_kind: forcing
+- name: y_wind
+  aliases: []
+  label: y_wind
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: northward 10 m wind (synonym v10)
+  source_kind: forcing
+- name: sea_surface_wave_stokes_drift_x_velocity
+  aliases: []
+  label: sea_surface_wave_stokes_drift_x_velocity
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: synonym ust; if no wave reader, parametrised from wind via drift:use_tabularised_stokes_drift; strongly
+    recommended for oil/surface debris
+  source_kind: forcing
+- name: sea_surface_wave_stokes_drift_y_velocity
+  aliases: []
+  label: sea_surface_wave_stokes_drift_y_velocity
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: synonym vst
+  source_kind: forcing
+- name: sea_water_temperature
+  aliases: []
+  label: sea_water_temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: required for LarvalFish; consumed by OpenOil weathering
+  source_kind: forcing
+- name: ocean_vertical_diffusivity
+  aliases: []
+  label: ocean_vertical_diffusivity
+  unit: m^2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: drives Visser vertical mixing; if absent and no fallback, kz falls to ~0 → no vertical spread (typical surface
+    kz 1e-5..1e-3)
+  source_kind: forcing
+- name: upward_sea_water_velocity
+  aliases: []
+  label: upward_sea_water_velocity
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: optional explicit vertical current advection of subsurface elements
+  source_kind: forcing
+- name: wind_drift_factor
+  aliases: []
+  label: wind_drift_factor
+  unit: 1 (fraction)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: default 0.02; fraction of 10 m wind added to surface drift, decaying linearly to 0 at drift:wind_drift_depth
+    (default 0.1 m)
+  source_kind: calibrated
+- name: current_drift_factor
+  aliases: []
+  label: current_drift_factor
+  unit: 1 (fraction)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: default 1; scales ocean-current advection
+  source_kind: default
+- name: terminal_velocity
+  aliases: []
+  label: terminal_velocity
+  unit: m/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: default 0; buoyant rise/sink speed, overloaded per element class (oil droplets, eggs)
+  source_kind: calibrated
+- name: oil_type
+  aliases: []
+  label: oil_type
+  unit: ADIOS oil-library name (string)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: OpenOil only; sets initial density/viscosity and weathering behaviour; invalid string raises a library KeyError
+  source_kind: dataset_lookup
+- name: horizontal_diffusivity
+  aliases: []
+  label: horizontal_diffusivity
+  unit: m^2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: sets random-walk horizontal diffusion step magnitude (ensemble spread)
+  source_kind: calibrated
+- name: land_binary_mask
+  aliases: []
+  label: land_binary_mask
+  unit: 1 (land/sea)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: coastline stranding detection
+  source_kind: dataset_lookup
+- name: sea_floor_depth_below_sea_level
+  aliases: []
+  label: sea_floor_depth_below_sea_level
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: bounds particle z; triggers seafloor interaction
+  source_kind: dataset_lookup
+- name: lon
+  aliases: []
+  label: lon
+  unit: degrees_east
+  role: input
+  group: initial_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: must match the reader longitude convention (-180..180 vs 0..360) or particles immediately go missing
+  source_kind: user_provided
+- name: lat
+  aliases: []
+  label: lat
+  unit: degrees_north
+  role: input
+  group: initial_conditions
+  decision_category: SPATIAL_DOMAIN
+  source_kind: user_provided
+- name: z
+  aliases: []
+  label: z
+  unit: m (positive up, 0 = surface)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: seed depth; default 0 (surface)
+  source_kind: user_provided
+- name: time
+  aliases: []
+  label: time
+  unit: UTC datetime
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: naive datetimes are interpreted as UTC; non-UTC seed times displace the trajectory by the offset
+  source_kind: user_provided
+- name: number
+  aliases: []
+  label: number
+  unit: count of elements
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: radius
+  aliases: []
+  label: radius
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: initial random scatter radius around the seed point
+  source_kind: user_provided
+- name: drift:advection_scheme
+  aliases: []
+  label: drift:advection_scheme
+  unit: enum (euler|runge-kutta|runge-kutta4)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: default euler; selects the horizontal integration scheme
+  source_kind: user_provided
+- name: drift:vertical_mixing
+  aliases: []
+  label: drift:vertical_mixing
+  unit: bool
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: enables Visser random-walk vertical mixing; requires an ocean_vertical_diffusivity field or fallback
+  source_kind: user_provided
+- name: general:coastline_action
+  aliases: []
+  label: general:coastline_action
+  unit: enum (stranding|previous|none)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: default previous; use stranding for spills/debris, none for open ocean
+  source_kind: user_provided
+- name: general:use_auto_landmask
+  aliases: []
+  label: general:use_auto_landmask
+  unit: bool
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: use built-in vector landmask instead of a supplied land mask
+  source_kind: user_provided
+- name: processes:evaporation|emulsification|dispersion|biodegradation
+  aliases: []
+  label: processes:evaporation|emulsification|dispersion|biodegradation
+  unit: bool
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: toggle individual OpenOil weathering submodels
+  source_kind: user_provided
+- name: time_step
+  aliases: []
+  label: time_step
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: calculation timestep; default 3600 s, spills commonly 900 s (range 0.01-1440 min)
+  source_kind: user_provided
+- name: time_step_output
+  aliases: []
+  label: time_step_output
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: output cadence; if unset only the endpoint is written, yielding a 1-step degenerate trajectory
+  source_kind: user_provided
+- name: export_buffer_length
+  aliases: []
+  label: export_buffer_length
+  unit: count
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: '>= ceil(duration/time_step_output)+buffer; small default silently truncates long runs'
+  source_kind: user_provided
+- name: m3_per_hour
+  aliases: []
+  label: m3_per_hour
+  unit: m^3/h
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: continuous oil release rate
+  source_kind: user_provided
+- name: simulation_direction
+  aliases: []
+  label: simulation_direction
+  unit: forward|backward
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: backward-in-time integration supported
+  source_kind: user_provided
+- name: environment:fallback:<variable>
+  aliases: []
+  label: environment:fallback:<variable>
+  unit: field units
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: constant value used when no reader serves a required environment variable
+  source_kind: default
+- name: lon
+  aliases: []
+  label: lon
+  unit: degrees_east
+  role: output
+  file: trajectory dataset (netCDF/parquet), dims trajectory x time
+  metric: nse
+  rank: 1
+- name: lat
+  aliases: []
+  label: lat
+  unit: degrees_north
+  role: output
+  file: trajectory dataset (netCDF/parquet), dims trajectory x time
+  metric: nse
+  rank: 2
+- name: z
+  aliases: []
+  label: z
+  unit: m (positive up, 0 = surface)
+  role: output
+  file: trajectory dataset (netCDF/parquet), dims trajectory x time
+  metric: nse
+  rank: 3
+- name: status
+  aliases: []
+  label: status
+  unit: integer flag (active / stranded / missing-data)
+  role: output
+  file: trajectory dataset; flag_meanings / status_categories attributes
+  metric: csi
+  rank: 4
+- name: mass_oil
+  aliases: []
+  label: mass_oil
+  unit: kg
+  role: output
+  file: trajectory dataset (OpenOil)
+  metric: nse
+  rank: 5
+- name: mass_evaporated
+  aliases: []
+  label: mass_evaporated
+  unit: kg
+  role: output
+  file: trajectory dataset (OpenOil)
+  metric: nse
+  rank: 6
+- name: water_fraction
+  aliases: []
+  label: water_fraction
+  unit: 0..1
+  role: output
+  file: trajectory dataset (OpenOil)
+  metric: nse
+  rank: 7
+decision_handles:
+  FORCING_SOURCE:
+  - ocean_vertical_diffusivity
+  - sea_surface_wave_stokes_drift_x_velocity
+  - sea_surface_wave_stokes_drift_y_velocity
+  - sea_water_temperature
+  - upward_sea_water_velocity
+  - x_sea_water_velocity
+  - x_wind
+  - y_sea_water_velocity
+  - y_wind
+  PARAMETER_SELECTION:
+  - current_drift_factor
+  - horizontal_diffusivity
+  - land_binary_mask
+  - oil_type
+  - sea_floor_depth_below_sea_level
+  - terminal_velocity
+  - wind_drift_factor
+  SPATIAL_DOMAIN:
+  - lat
+  - lon
+  BOUNDARY_CONDITIONS:
+  - drift:advection_scheme
+  - drift:vertical_mixing
+  - environment:fallback:<variable>
+  - export_buffer_length
+  - general:coastline_action
+  - general:use_auto_landmask
+  - m3_per_hour
+  - number
+  - processes:evaporation|emulsification|dispersion|biodegradation
+  - radius
+  - simulation_direction
+  - time
+  - time_step
+  - time_step_output
+  - z
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s5_run
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_002
+  stage: s0_config
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s8_validation
+  failure_domain: validation
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s1_domain
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_005
+  stage: s1_domain
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: s5_run
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: s5_run
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s3_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s3_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_010
+  stage: s4_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_011
+  stage: s4_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s4_parameters
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s3_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s4_parameters
+  failure_domain: configuration
+  root_cause: RUNTIME
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s3_forcing
+  failure_domain: grid_coupling
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_016
+  stage: s4_parameters
+  failure_domain: configuration
+  root_cause: PARAMETER
+  regex: null
+  severity: fatal
+- id: dt_017
+  stage: s4_parameters
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_018
+  stage: s6_output
+  failure_domain: validation
+  root_cause: NUMERICAL
+  regex: null
+  severity: silent
+calibration:
+  params:
+  - wind_drift_factor
+  - terminal_velocity
+  - horizontal_diffusivity
+  targets:
+  - lon
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

@@ -1,0 +1,732 @@
+schema: kimem-profile-0.1
+model: SUMMA
+ki_dir: <server-root>
+stages:
+- s1_domain_setup
+- s2_forcing_prep
+- s3_decisions
+- s4_parameters
+- s5_initial_conditions
+- s6_execution
+- s7_physics_comparison
+- s8_routing
+operators:
+- path: tools/calib_run.py
+  stage: null
+  function: validation
+- path: tools/s1_domain_setup/create_gru_hru.py
+  stage: s1_domain_setup
+  function: spatial_processing
+- path: tools/s1_domain_setup/create_local_attributes.py
+  stage: s1_domain_setup
+  function: spatial_processing
+- path: tools/s2_forcing_prep/build_summa_forcing_from_reanalysis.py
+  stage: s2_forcing_prep
+  function: forcing_prep
+- path: tools/s3_decisions/configure_decisions.py
+  stage: s3_decisions
+  function: forcing_prep
+- path: tools/s4_parameters/set_trial_parameters.py
+  stage: s4_parameters
+  function: parameter_estimation
+- path: tools/s5_initial_conditions/create_initial_conditions.py
+  stage: s5_initial_conditions
+  function: validation
+- path: tools/s6_execution/create_file_manager.py
+  stage: s6_execution
+  function: config_generation
+- path: tools/s6_execution/parse_summa_output.py
+  stage: s6_execution
+  function: output_processing
+- path: tools/s6_execution/run_summa.py
+  stage: s6_execution
+  function: output_processing
+- path: tools/s6_execution/run_summa_twophase.py
+  stage: s6_execution
+  function: output_processing
+- path: tools/s6_execution/validate_file_manager.py
+  stage: s6_execution
+  function: config_generation
+- path: tools/s7_physics_comparison/compare_physics.py
+  stage: s7_physics_comparison
+  function: validation
+- path: tools/s7_physics_comparison/compare_spatial_field.py
+  stage: s7_physics_comparison
+  function: spatial_processing
+- path: tools/s7_physics_comparison/plot_summa_results.py
+  stage: s7_physics_comparison
+  function: output_processing
+- path: tools/s8_routing/build_river_network.py
+  stage: s8_routing
+  function: spatial_processing
+- path: tools/s8_routing/run_mizuroute.py
+  stage: s8_routing
+  function: output_processing
+- path: tools/s8_routing/summa_to_mizuroute.py
+  stage: s8_routing
+  function: unit_conversion
+tracked_vars:
+- name: pptrate
+  aliases: []
+  label: pptrate
+  unit: kg m-2 s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: precipitation rate; partitioned to rain/snow by air temperature relative to tempCritRain; temperate mean
+    ~1e-5 to 1e-4 kg/m2/s
+  source_kind: forcing
+- name: airtemp
+  aliases: []
+  label: airtemp
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: air temperature at measurement height; controls rain/snow phase partition and melt energy
+  source_kind: forcing
+- name: SWRadAtm
+  aliases: []
+  label: SWRadAtm
+  unit: W m-2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: downward shortwave radiation at upper boundary
+  source_kind: forcing
+- name: LWRadAtm
+  aliases: []
+  label: LWRadAtm
+  unit: W m-2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: downward longwave radiation at upper boundary
+  source_kind: forcing
+- name: windspd
+  aliases: []
+  label: windspd
+  unit: m s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: wind speed at measurement height
+  source_kind: forcing
+- name: airpres
+  aliases: []
+  label: airpres
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: air pressure at measurement height; expected ~80000-105000 Pa, in kPa breaks saturation-vapour-pressure/energy
+    balance
+  source_kind: forcing
+- name: spechum
+  aliases: []
+  label: spechum
+  unit: g g-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: specific humidity (mass ratio, numerically kg/kg); expected ~0.002-0.015; sets vapour-pressure deficit for
+    ET
+  source_kind: forcing
+- name: saturated hydraulic conductivity
+  aliases: []
+  label: saturated hydraulic conductivity
+  unit: m s-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: range ~1e-7 to 1e-3
+  source_kind: calibrated
+- name: porosity / saturated water content
+  aliases: []
+  label: porosity / saturated water content
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: range ~0.30-0.55
+  source_kind: calibrated
+- name: residual water content
+  aliases: []
+  label: residual water content
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: must be < theta_sat; range ~0.01-0.15
+  source_kind: calibrated
+- name: van Genuchten alpha
+  aliases: []
+  label: van Genuchten alpha
+  unit: m-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'matric-head sign convention: SUMMA requires NEGATIVE values (valid ~[-1.0,-0.01]); positive yields NaN'
+  source_kind: calibrated
+- name: van Genuchten n shape
+  aliases: []
+  label: van Genuchten n shape
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: range ~1.1-3.0
+  source_kind: calibrated
+- name: wilting point
+  aliases: []
+  label: wilting point
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: ET shutoff; must satisfy theta_res < critSoilWilting < critSoilTranspire < fieldCapacity < theta_sat
+  source_kind: calibrated
+- name: transpiration threshold
+  aliases: []
+  label: transpiration threshold
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: range ~0.15-0.40
+  source_kind: calibrated
+- name: fieldCapacity
+  aliases: []
+  label: fieldCapacity
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: theta at -33 kPa; ~0.30
+  source_kind: calibrated
+- name: canopy height
+  aliases: []
+  label: canopy height
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: controls radiation and roughness; ~0.1-40 m
+  source_kind: dataset_lookup
+- name: root zone depth
+  aliases: []
+  label: root zone depth
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: ~0.5-3.0 m
+  source_kind: calibrated
+- name: surface runoff scaling
+  aliases: []
+  label: surface runoff scaling
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: ~10-100
+  source_kind: calibrated
+- name: aquifer response time
+  aliases: []
+  label: aquifer response time
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: ~10-500
+  source_kind: calibrated
+- name: rain/snow threshold
+  aliases: []
+  label: rain/snow threshold
+  unit: K
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: ~272-275 K
+  source_kind: calibrated
+- name: snow undercatch correction
+  aliases: []
+  label: snow undercatch correction
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: ~0.8-1.5
+  source_kind: calibrated
+- name: vegTypeIndex / soilTypeIndex / slopeTypeIndex
+  aliases: []
+  label: vegTypeIndex / soilTypeIndex / slopeTypeIndex
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: classification indices selecting Noah-MP VEGPARM/SOILPARM/GENPARM lookup-table defaults unless overridden
+    by trialParams
+  source_kind: dataset_lookup
+- name: HRU
+  aliases: []
+  label: HRUarea, elevation, tan_slope, contourLength, mHeight, downHRUindex
+  unit: mixed (m2, m, m/m, m)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: local spatial attributes; downHRUindex=0 marks the outlet
+  source_kind: dataset_lookup
+- name: initial soil/snow layer temperature
+  aliases: []
+  label: initial soil/snow layer temperature
+  unit: K
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: cold-start ~ mean annual air temperature; unrealistic values motivate nrg_flux convergence failure / two-phase
+    spinup
+  source_kind: user_provided
+- name: initial layer moisture
+  aliases: []
+  label: initial layer moisture
+  unit: '-'
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: cold-start ~field capacity 0.25-0.35; too dry causes 5+ yr spinup, above theta_sat causes runoff spikes
+  source_kind: user_provided
+- name: initial soil matric head
+  aliases: []
+  label: initial soil matric head
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial snow water equivalent / snow layer count
+  aliases: []
+  label: initial snow water equivalent / snow layer count
+  unit: kg m-2 / -
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: typically SWE=0, nSnow=0; snow builds up naturally
+  source_kind: user_provided
+- name: scalarCanopyLiq, scalarCanopyIce
+  aliases: []
+  label: scalarCanopyLiq, scalarCanopyIce
+  unit: kg m-2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: initial aquifer storage
+  aliases: []
+  label: initial aquifer storage
+  unit: m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: high initial storage can absorb all water and yield near-zero runoff
+  source_kind: user_provided
+- name: nSoil / soil layer discretization
+  aliases: []
+  label: nSoil / soil layer discretization
+  unit: '-'
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: default 8 layers to ~4 m; must match model configuration exactly (else dimension-mismatch abort)
+  source_kind: user_provided
+- name: initial time sub-step length
+  aliases: []
+  label: initial time sub-step length
+  unit: s
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: ~35 physics-option categories
+  aliases: []
+  label: ~35 physics-option categories
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: 'selects flux parameterizations and numerics: snowLayers, thCondSnow, snowIncept, compaction, f_Richards,
+    groundwatr, hc_profile, stomResist, soilStress, canopySrad, num_method, fDerivMeth, etc. — these change the
+    structural model, not just parameters'
+  source_kind: user_provided
+- name: upper temperature/soil-head boundary
+  aliases: []
+  label: upper temperature/soil-head boundary
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: presTemp/nrg_flux/zeroFlux (energy) and presHead/liq_flux (water); presTemp diagnostic mode bypasses energy
+    balance and yields zero ET hence zero runoff
+  source_kind: user_provided
+- name: lower temperature/soil-head boundary
+  aliases: []
+  label: lower temperature/soil-head boundary
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: presTemp/zeroFlux (energy) and presHead/bottmPsi/drainage/zeroFlux (water); constrained by groundwater choice
+  source_kind: user_provided
+- name: simStartTime / simEndTime / data_step
+  aliases: []
+  label: simStartTime / simEndTime / data_step
+  unit: datetime / s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: simulation window and forcing timestep (period-ending stamps)
+  source_kind: user_provided
+- name: variables, frequency, statistics
+  aliases: []
+  label: variables, frequency, statistics
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: selects retained variables, output frequency (multiple of forcing step), and statistic (instantaneous/sum/mean/variance/min/max/mode)
+  source_kind: user_provided
+- name: scalarTotalRunoff
+  aliases: []
+  label: scalarTotalRunoff
+  unit: m s-1
+  role: output
+  file: SUMMA output NetCDF (variables selected in outputControl.txt; defined in def_output.f90)
+  metric: nse
+  rank: 1
+- name: scalarTotalET
+  aliases: []
+  label: scalarTotalET
+  unit: kg m-2 s-1
+  role: output
+  file: SUMMA output NetCDF
+  metric: nse
+  rank: 2
+- name: scalarSWE
+  aliases: []
+  label: scalarSWE
+  unit: kg m-2
+  role: output
+  file: SUMMA output NetCDF
+  metric: nse
+  rank: 3
+- name: scalarSnowDepth
+  aliases: []
+  label: scalarSnowDepth
+  unit: m
+  role: output
+  file: SUMMA output NetCDF
+  metric: nse
+  rank: 4
+- name: mLayerVolFracLiq
+  aliases: []
+  label: mLayerVolFracLiq
+  unit: '-'
+  role: output
+  file: SUMMA output NetCDF
+  metric: nse
+  rank: 5
+- name: scalarNetRadiation
+  aliases: []
+  label: scalarNetRadiation
+  unit: W m-2
+  role: output
+  file: SUMMA output NetCDF
+  metric: nse
+  rank: 6
+- name: scalarLatHeatTotal
+  aliases: []
+  label: scalarLatHeatTotal
+  unit: W m-2
+  role: output
+  file: SUMMA output NetCDF
+  metric: nse
+  rank: 7
+decision_handles:
+  FORCING_SOURCE:
+  - LWRadAtm
+  - SWRadAtm
+  - airpres
+  - airtemp
+  - pptrate
+  - spechum
+  - windspd
+  PARAMETER_SELECTION:
+  - HRU
+  - aquifer response time
+  - canopy height
+  - fieldCapacity
+  - porosity / saturated water content
+  - rain/snow threshold
+  - residual water content
+  - root zone depth
+  - saturated hydraulic conductivity
+  - snow undercatch correction
+  - surface runoff scaling
+  - transpiration threshold
+  - van Genuchten alpha
+  - van Genuchten n shape
+  - vegTypeIndex / soilTypeIndex / slopeTypeIndex
+  - wilting point
+  BOUNDARY_CONDITIONS:
+  - initial aquifer storage
+  - initial layer moisture
+  - initial snow water equivalent / snow layer count
+  - initial soil matric head
+  - initial soil/snow layer temperature
+  - initial time sub-step length
+  - lower temperature/soil-head boundary
+  - nSoil / soil layer discretization
+  - scalarCanopyLiq, scalarCanopyIce
+  - simStartTime / simEndTime / data_step
+  - upper temperature/soil-head boundary
+  - variables, frequency, statistics
+  PHYSICS_OPTIONS:
+  - ~35 physics-option categories
+dependencies:
+  ET: []
+failure_patterns:
+- id: dt_001
+  stage: s6_execution
+  failure_domain: path_resolution
+  root_cause: RUNTIME
+  regex: STOP 10|Error opening file|cannot open
+  severity: fatal
+- id: dt_002
+  stage: s6_execution
+  failure_domain: path_resolution
+  root_cause: IO_FORMAT
+  regex: STOP 10|cannot open|file not found
+  severity: fatal
+- id: dt_003
+  stage: s2_forcing_prep
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_004
+  stage: s2_forcing_prep
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: convergence|NaN|Inf
+  severity: fatal
+- id: dt_005
+  stage: s2_forcing_prep
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: hruId.*mismatch|dimension.*hru.*differ
+  severity: fatal
+- id: dt_006
+  stage: s5_initial_conditions
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: nSoil|layer.*mismatch|dimension.*midSoil
+  severity: fatal
+- id: dt_007
+  stage: s6_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: dt.*dtmin|convergence|failed to converge
+  severity: fatal
+- id: dt_008
+  stage: s6_execution
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: STOP 20|dimension.*error|NetCDF
+  severity: fatal
+- id: dt_009
+  stage: s3_decisions
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: STOP 30|unknown.*option|invalid.*decision
+  severity: fatal
+- id: dt_010
+  stage: s1_domain_setup
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: hruId.*mismatch|inconsistent.*ID
+  severity: fatal
+- id: dt_011
+  stage: s6_execution
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_012
+  stage: s2_forcing_prep
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_013
+  stage: s6_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: NaN
+  severity: degraded
+- id: dt_014
+  stage: s4_parameters
+  failure_domain: parameter_format
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_015
+  stage: s5_initial_conditions
+  failure_domain: silent_error
+  root_cause: INITIALIZATION
+  regex: ''
+  severity: silent
+- id: dt_016
+  stage: s6_execution
+  failure_domain: environment
+  root_cause: BUILD
+  regex: libnetcdff|shared library|GLIBC
+  severity: fatal
+- id: dt_017
+  stage: s7_physics_comparison
+  failure_domain: dependency_mismatch
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_018
+  stage: s1_domain_setup
+  failure_domain: silent_error
+  root_cause: SPATIAL
+  regex: ''
+  severity: silent
+- id: dt_019
+  stage: s4_parameters
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: NaN|nan|all-zero soil moisture
+  severity: silent
+- id: dt_020
+  stage: s3_decisions
+  failure_domain: decision_incompatibility
+  root_cause: RUNTIME
+  regex: cross derivatives|numericl
+  severity: fatal
+- id: dt_021
+  stage: s3_decisions
+  failure_domain: decision_incompatibility
+  root_cause: RUNTIME
+  regex: zeroFlux.*qbaseTopmodel|qTopmodl.*bcLowrSoiH
+  severity: fatal
+- id: dt_026
+  stage: s4_parameters
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: critSoilWilting.*out of range|critSoilTranspire.*out of range|fieldCapacity.*out of range
+  severity: fatal
+- id: dt_025
+  stage: s6_execution
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: PBIAS.*-99|runoff.*0 mm|RainPlusMelt.*1 mm
+  severity: silent
+- id: dt_024
+  stage: s1_domain_setup
+  failure_domain: classification_mismatch
+  root_cause: PARAMETER
+  regex: canopySnow.*failed to converge.*mass
+  severity: fatal
+- id: dt_022
+  stage: s3_decisions
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: MPTABLE|vegTypeTable|not found in table
+  severity: fatal
+- id: dt_027
+  stage: s1_domain_setup
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: PBIAS.*-[4-9][0-9]|scalarTotalET.*exceed
+  severity: high
+- id: dt_028
+  stage: s6_execution
+  failure_domain: output_interpretation
+  root_cause: OUTPUT
+  regex: interception.*(3[5-9]|4[0-9])%|interception_loss_frac
+  severity: medium
+- id: dt_029
+  stage: s4_parameters
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: height of canopy top is less than the height of the canopy bottom
+  severity: fatal
+- id: dt_030
+  stage: s1
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: 'No error. create_gru_hru.py --veg_scheme reports a veg_area_fraction dominated by a low-numbered class
+    that is implausible for the basin -- e.g. 65% IGBP/MODIS class 1 "Evergreen Needleleaf Forest" on a 3000-4700
+    m Tibetan alpine basin, or class 1 appearing on nearly every GRU of any domain. Downstream: scalarTotalET too
+    high, runoff too low, and scalarTotalET can exceed the P - Q_obs ceiling.
+
+    '
+  severity: silent
+- id: dt_031
+  stage: s1
+  failure_domain: silent_error
+  root_cause: NUMERICAL
+  regex: 'No error. gru_hru_mapping.csv / attributes.nc show elevation 0.0 on EVERY row for a basin that is plainly
+    not at sea level, and/or soilTypeIndex values in the thousands (e.g. 11145-11741) instead of 1..19.
+
+    '
+  severity: silent
+- id: dt_032
+  stage: s6_execution
+  failure_domain: path_resolution
+  root_cause: IO_FORMAT
+  regex: 'forcingListFile: file not found at ''.*/settings/forcingFileList.txt'''
+  severity: fatal
+- id: dt_033
+  stage: s6_execution
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: first requested simulation timestep not in any forcing file
+  severity: fatal
+- id: dt_034
+  stage: s5_initial_conditions
+  failure_domain: silent_error
+  root_cause: INITIALIZATION
+  regex: scalarTotalRunoff ~ 1e-13 m/s for months while the water balance closes
+  severity: silent
+calibration:
+  params:
+  - k_soil
+  - theta_sat
+  - vGn_alpha
+  - vGn_n
+  - qSurfScale
+  - aquiferScaleFactor
+  - rootingDepth
+  - critSoilTranspire
+  - tempCritRain
+  - frozenPrecipMultip
+  - albedoDecayRate
+  - albedoMaxVisible
+  - routingGammaShape
+  - routingGammaScale
+  targets:
+  - scalarTotalRunoff
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: true
+fallbacks: []

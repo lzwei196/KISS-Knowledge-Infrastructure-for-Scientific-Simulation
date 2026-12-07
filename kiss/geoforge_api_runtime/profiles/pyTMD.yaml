@@ -1,0 +1,337 @@
+schema: kimem-profile-0.1
+model: pyTMD
+ki_dir: <server-root>
+stages:
+- s0_config
+- s2_data
+- s5_run
+- s6_parse_output
+- s8_validation
+operators:
+- path: tools/geo_tides.py
+  stage: null
+  function: unit_conversion
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/tide_predict.py
+  stage: null
+  function: output_processing
+- path: tools/time_convert.py
+  stage: null
+  function: other
+tracked_vars:
+- name: Prediction time
+  aliases: []
+  label: Prediction time
+  unit: UTC datetime, MJD/JD, or seconds since an epoch
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: The standard must match the clock system of the seconds array, for example UTC for civil timestamps or GPS
+    for ICESat-2-style delta_time.
+  source_kind: forcing
+- name: Prediction longitude and latitude
+  aliases: []
+  label: Prediction longitude and latitude
+  unit: deg east, deg north
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Model projection lon_wrap controls normalization; pre-shifting longitudes can put the query on the wrong
+    side of a basin.
+  source_kind: forcing
+- name: Ocean tide harmonic constituent files
+  aliases: []
+  label: Ocean tide harmonic constituent files
+  unit: amplitude and phase per constituent, model-native units
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: The KI tools use definition files such as work/got47_z.json and work/fes2014_z.json when only ocean_tide
+    z files are present.
+  source_kind: dataset_lookup
+- name: Model format, scale, projection, and constituent metadata
+  aliases: []
+  label: Model format, scale, projection, and constituent metadata
+  unit: dimensionless metadata
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: The scale field converts model-native cm or mm amplitudes to meters inside pyTMD; outputs should not be
+    manually divided again.
+  source_kind: dataset_lookup
+- name: Spatial interpolation method
+  aliases: []
+  label: Spatial interpolation method
+  unit: method name
+  role: input
+  group: parameters
+  decision_category: PHYSICS_OPTIONS
+  trap: The KI wrappers default to linear interpolation.
+  source_kind: user_provided
+- name: IERS
+  aliases: []
+  label: IERS pole-tide convention
+  unit: convention year
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: The KI wrapper uses convention='2018' for ocean pole tide.
+  source_kind: user_provided
+- name: Coordinate-time interpretation type
+  aliases: []
+  label: Coordinate-time interpretation type
+  unit: mode string
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: For equal-length per-sample lon, lat, and time arrays, the KI uses type='drift'.
+  source_kind: user_provided
+- name: Time standard
+  aliases: []
+  label: Time standard
+  unit: clock-system name
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: A UTC/GPS mismatch shifts the tide phase by the leap-second offset.
+  source_kind: user_provided
+- name: tide_elevations
+  aliases: []
+  label: tide_elevations
+  unit: m
+  role: output
+  file: tools/tide_predict.py JSON field tide_m; pyTMD.compute.tide_elevations DataArray
+  metric: nse
+  rank: 1
+- name: ocean_tide_current
+  aliases: []
+  label: ocean_tide_current
+  unit: m s-1
+  role: output
+  file: pyTMD.compute.tide_currents; tide_predict.py capability surface when u/v model groups are available
+  metric: nse
+  rank: 2
+- name: solid_earth_radial_displacement
+  aliases: []
+  label: solid_earth_radial_displacement
+  unit: m
+  role: output
+  file: tools/geo_tides.py JSON field values_m when --kind SET; pyTMD.compute.SET_displacements
+  metric: nse
+  rank: 3
+- name: ocean_pole_radial_displacement
+  aliases: []
+  label: ocean_pole_radial_displacement
+  unit: m
+  role: output
+  file: tools/geo_tides.py JSON field values_m when --kind OPT; pyTMD.compute.OPT_displacements
+  metric: nse
+  rank: 4
+- name: load_pole_radial_displacement
+  aliases: []
+  label: load_pole_radial_displacement
+  unit: m
+  role: output
+  file: tools/geo_tides.py JSON field values_m when --kind LPT; pyTMD.compute.LPT_displacements
+  metric: nse
+  rank: 5
+- name: long_period_equilibrium_tide_elevation
+  aliases: []
+  label: long_period_equilibrium_tide_elevation
+  unit: m
+  role: output
+  file: tools/geo_tides.py JSON field values_m when --kind LPET; pyTMD.compute.LPET_elevations
+  metric: nse
+  rank: 6
+decision_handles:
+  FORCING_SOURCE:
+  - Prediction longitude and latitude
+  - Prediction time
+  PARAMETER_SELECTION:
+  - IERS
+  - Model format, scale, projection, and constituent metadata
+  - Ocean tide harmonic constituent files
+  UNIT_SYSTEM:
+  - Model format, scale, projection, and constituent metadata
+  PHYSICS_OPTIONS:
+  - Spatial interpolation method
+  BOUNDARY_CONDITIONS:
+  - Coordinate-time interpretation type
+  - Time standard
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s2_data
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_002
+  stage: s0_config
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_003
+  stage: s5_run
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s2_data
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: warning
+- id: dt_005
+  stage: s5_run
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_006
+  stage: s0_config
+  failure_domain: grid_coupling
+  root_cause: NUMERICAL
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: s0_config
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_008
+  stage: s5_run
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s8_validation
+  failure_domain: validation
+  root_cause: OTHER
+  regex: null
+  severity: warning
+- id: dt_010
+  stage: s0_config
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_011
+  stage: s2_data
+  failure_domain: dependency
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_012
+  stage: s5_run
+  failure_domain: configuration
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_013
+  stage: s6_parse_output
+  failure_domain: validation
+  root_cause: UNIT
+  regex: null
+  severity: degraded
+- id: dt_014
+  stage: s5_run
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s5_run
+  failure_domain: configuration
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_016
+  stage: s8_validation
+  failure_domain: grid_coupling
+  root_cause: NUMERICAL
+  regex: null
+  severity: warning
+- id: dt_017
+  stage: s0_config
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: dt_018
+  stage: s8_validation
+  failure_domain: validation
+  root_cause: BUILD
+  regex: null
+  severity: silent
+- id: pytmd_restored_001
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pytmd_restored_002
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pytmd_restored_003
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pytmd_restored_004
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: pytmd_restored_005
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: pytmd_restored_006
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: pytmd_restored_007
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: pytmd_restored_008
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pytmd_restored_009
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'

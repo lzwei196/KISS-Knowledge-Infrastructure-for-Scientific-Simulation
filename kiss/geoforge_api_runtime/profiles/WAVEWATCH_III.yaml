@@ -1,0 +1,500 @@
+schema: kimem-profile-0.1
+model: WAVEWATCH_III
+ki_dir: <server-root>
+stages:
+- s1_grid_setup
+- s2_initial_state
+- s3_forcing
+- s4_validation
+- s5_run_model
+- s6_postprocess_grid
+- s7_postprocess_points
+operators:
+- path: tools/_ww3_workspace.py
+  stage: null
+  function: config_generation
+- path: tools/build_grid.py
+  stage: null
+  function: spatial_processing
+- path: tools/convert_forcing_to_ww3.py
+  stage: null
+  function: forcing_prep
+- path: tools/make_boundary.py
+  stage: null
+  function: forcing_prep
+- path: tools/make_initial.py
+  stage: null
+  function: unit_conversion
+- path: tools/parse_results.py
+  stage: null
+  function: output_processing
+- path: tools/postprocess_grid.py
+  stage: null
+  function: output_processing
+- path: tools/postprocess_points.py
+  stage: null
+  function: output_processing
+- path: tools/regrid_output.py
+  stage: null
+  function: spatial_processing
+- path: tools/run_ww3.py
+  stage: null
+  function: config_generation
+- path: tools/track_storms.py
+  stage: null
+  function: config_generation
+- path: tools/update_restart.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: U, V
+  aliases: []
+  label: U, V
+  unit: m s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Dominant wave-growth driver. WW3 always treats winds as m s-1; km/h or knots input over-drives growth ~3.6x
+    / 1.94x. Magnitude+direction must be decomposed as U=-ws*sin(dir), V=-ws*cos(dir).
+  source_kind: forcing
+- name: Air-sea temperature difference
+  aliases: []
+  label: Air-sea temperature difference
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional stability correction (ASF) modulating effective wind input.
+  source_kind: forcing
+- name: U, V
+  aliases: []
+  label: U, V
+  unit: m s-1
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Eulerian surface current; drives wave-current refraction and Doppler shift.
+  source_kind: forcing
+- name: Water level
+  aliases: []
+  label: Water level
+  unit: m
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Sign positive up; modulates effective depth for shallow-water physics.
+  source_kind: forcing
+- name: Sea-ice concentration
+  aliases: []
+  label: Sea-ice concentration
+  unit: fraction [0,1]
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Percent input must be divided by 100. Gates ice attenuation source terms.
+  source_kind: forcing
+- name: Sea-ice thickness
+  aliases: []
+  label: Sea-ice thickness
+  unit: m
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Only used by ice source terms requiring thickness.
+  source_kind: forcing
+- name: Sea-ice floe mean diameter
+  aliases: []
+  label: Sea-ice floe mean diameter
+  unit: m
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Floe-size dependent ice attenuation (IC5).
+  source_kind: forcing
+- name: TAUX
+  aliases:
+  - TAUY
+  label: Atmospheric momentum flux
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Only with flux-coupled source build; supplies stress directly instead of computing from wind.
+  source_kind: forcing
+- name: Air density
+  aliases: []
+  label: Air density
+  unit: kg m-3
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Overrides the constant reference air density (1.225 kg m-3) when supplied.
+  source_kind: forcing
+- name: Bathymetry / water depth
+  aliases: []
+  label: Bathymetry / water depth
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Land = depths above LIMTHR (default -0.1 m). Defines the sea-point mask; an all-land grid yields zero sea
+    points and silent zero-wave runs.
+  source_kind: dataset_lookup
+- name: XFR
+  aliases:
+  - NK
+  - NTH
+  label: Spectral grid descriptors
+  unit: Hz (f1) / count (NK,NTH) / - (XFR)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Sets the resolvable frequency band; a seed/peak frequency outside [f1, f1*XFR^(NK-1)] yields Hs~0.
+  source_kind: default
+- name: ST2
+  aliases:
+  - NL1
+  - BT1
+  - DB1
+  label: Source-term tunable coefficients
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Package selection is fixed at compile time by the switch profile; coefficients are the calibration handles
+    for this binding.
+  source_kind: calibrated
+- name: GRAV
+  aliases:
+  - DWAT
+  - DAIR
+  - KAPPA
+  - RADIUS
+  label: Physical constants
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: GRAV=9.806 m s-2 (non-standard, not 9.81), DWAT=1000, DAIR=1.225, KAPPA=0.4, Earth radius from 4e7 m circumference
+    (not WGS84). Baked into all dispersion/PM relations.
+  source_kind: default
+- name: Initial action-density spectrum
+  aliases: []
+  label: Initial action-density spectrum
+  unit: m2 rad-1 s
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Cold-start modes (ww3_strt): 1=Gaussian patch, 2=JONSWAP, 3=fetch-limited PM, 4=Gaussian-in-frequency,
+    5=zero. Must be consistent with mod_def.ww3 (same NX/NY/spectral grid) or ww3_shel aborts. Restart files are
+    not backward-compatible across major versions.'
+  source_kind: user_provided
+- name: fp, sip, thm, ncos, patch geometry, hmax
+  aliases: []
+  label: fp, sip, thm, ncos, patch geometry, hmax
+  unit: Hz / - / deg / - / grid-units / m
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Only for parametric cold starts. A Gaussian patch narrower than 1-2 grid cells under-resolves the seed energy.
+    thm uses oceanographic going-to convention (opposite of default Dir output).
+  source_kind: user_provided
+- name: nested runs
+  aliases: []
+  label: nested runs
+  unit: m2 rad-1 s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Energy spectra applied at boundary points to conserve wave energy across incompatible depths/currents in
+    multi-grid / unstructured nesting.
+  source_kind: user_provided
+- name: DTMAX
+  aliases:
+  - DTCFL
+  - DTCFLT
+  - DTSRC
+  label: Time-stepping controls
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: DTMAX must be an integer multiple of DTSRC or ww3_grid aborts. DTMAX is bounded by the propagation CFL (Cg*dt/dx
+    <= 1); violation drives Hs to NaN.
+  source_kind: user_provided
+- name: FLAGLL
+  aliases:
+  - TRPL
+  label: Coordinate/grid-type flags
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: FLAGLL=T => lon/lat degrees; FLAGLL=F => Cartesian metres (NOT km). SMPL closure makes the i-index periodic;
+    TRPL tripole requires even NX + curvilinear.
+  source_kind: user_provided
+- name: FLG
+  aliases: []
+  label: Active-process and output flags
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: FLSOU=F (e.g. FLG 'F T F F F F') disables wind input / nonlinear / dissipation so winds are read but never
+    affect the spectrum (Hs=0). A forcing toggle set 'F F' leaves the field unconsumed.
+  source_kind: user_provided
+- name: HS
+  aliases: []
+  label: HS
+  unit: m
+  role: output
+  file: out_grd.ww3 (field 2.1); NetCDF var hs (ww3.YYYYMM_*.nc); tab50.ww3 at points
+  metric: nse
+  rank: 1
+- name: FP
+  aliases: []
+  label: FP
+  unit: Hz
+  role: output
+  file: out_pnt.ww3 / NetCDF var fp
+  metric: nse
+  rank: 2
+- name: DIR
+  aliases: []
+  label: DIR
+  unit: degrees
+  role: output
+  file: tab50.ww3 (d.N); NetCDF var dir
+  metric: pbias
+  rank: 3
+- name: SPR
+  aliases: []
+  label: SPR
+  unit: degrees
+  role: output
+  file: NetCDF var spr
+  metric: nse
+  rank: 4
+- name: T0M1
+  aliases: []
+  label: T0M1
+  unit: s
+  role: output
+  file: out_grd.ww3 (group 2); NetCDF gridded field
+  metric: nse
+  rank: 5
+- name: LM
+  aliases: []
+  label: LM
+  unit: m
+  role: output
+  file: group 2 field 2; NetCDF var lm
+  metric: nse
+  rank: 6
+- name: PHS_PTP_PDIR_PWS
+  aliases: []
+  label: PHS_PTP_PDIR_PWS
+  unit: m / s / deg / m s-1
+  role: output
+  file: ww3_ounf partitions (per-partition fields)
+  metric: nse
+  rank: 7
+- name: USS
+  aliases: []
+  label: USS
+  unit: m s-1
+  role: output
+  file: USS[X,Y] group 6 field 6
+  metric: nse
+  rank: 8
+- name: spectrum
+  aliases: []
+  label: spectrum
+  unit: action density m2 rad-1 s
+  role: output
+  file: out_pnt.ww3 (raw N(f,theta))
+  metric: csi
+  rank: 9
+decision_handles:
+  FORCING_SOURCE:
+  - Air density
+  - Air-sea temperature difference
+  - Sea-ice concentration
+  - Sea-ice floe mean diameter
+  - Sea-ice thickness
+  - TAUX
+  - TAUY
+  - U, V
+  - Water level
+  PARAMETER_SELECTION:
+  - BT1
+  - Bathymetry / water depth
+  - DAIR
+  - DB1
+  - DWAT
+  - GRAV
+  - KAPPA
+  - NK
+  - NL1
+  - NTH
+  - RADIUS
+  - ST2
+  - XFR
+  BOUNDARY_CONDITIONS:
+  - DTCFL
+  - DTCFLT
+  - DTMAX
+  - DTSRC
+  - Initial action-density spectrum
+  - fp, sip, thm, ncos, patch geometry, hmax
+  - nested runs
+  SPATIAL_DOMAIN:
+  - FLAGLL
+  - TRPL
+  PHYSICS_OPTIONS:
+  - FLG
+dependencies:
+  U10:
+  - HS
+  V10:
+  - HS
+  ST2:
+  - HS
+  ST1:
+  - HS
+  ST4:
+  - HS
+  ST6:
+  - HS
+failure_patterns:
+- id: ww3-001
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: ww3-002
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ww3-003
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: ww3-004
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: ww3-005
+  stage: null
+  failure_domain: null
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: ww3-006
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: ww3-007
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: ww3-008
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: ww3-009
+  stage: null
+  failure_domain: null
+  root_cause: INITIALIZATION
+  regex: null
+  severity: null
+- id: ww3-010
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ww3-011
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: ww3-012
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: ww3-013
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: ww3-014
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: ww3-015
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ww3-016
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ww3-017
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: ww3-018
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: ww3-019
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+calibration:
+  params:
+  - ST2
+  targets:
+  - HS
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

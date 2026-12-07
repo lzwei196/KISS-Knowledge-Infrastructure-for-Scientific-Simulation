@@ -1,0 +1,560 @@
+schema: kimem-profile-0.1
+model: HydroCNHS
+ki_dir: <server-root>
+stages:
+- s1_climate_data
+- s2_parameter_estimation
+- s3_model_configuration
+- s5_execution
+- s7_output_analysis
+- s8_calibration
+operators:
+- path: tools/build_model_config.py
+  stage: null
+  function: parameter_estimation
+- path: tools/convert_climate_inputs.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_parameters.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_output.py
+  stage: null
+  function: validation
+- path: tools/run_hydrocnhs.py
+  stage: null
+  function: forcing_prep
+tracked_vars:
+- name: prec
+  aliases: []
+  label: prec
+  unit: cm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Internal area-to-discharge conversion (0.01*Area*10000/86400) confirms the model expects cm/day; mm/day,
+    m/day, or kg/m2/s forcing runs silently with magnitude errors.
+  source_kind: forcing
+- name: temp
+  aliases: []
+  label: temp
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives Hamon PET (exp(temp/16)) and degree-day snowmelt; a monthly-mean resample of temp also selects the
+    GWLF growing-season CN antecedent-moisture branch. Kelvin input silently saturates PET seasonality.
+  source_kind: forcing
+- name: pet
+  aliases: []
+  label: pet
+  unit: cm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional. If omitted, computed internally by Hamon from temperature + subbasin latitude + Julian day; PET
+    forced to 0 where temp<=0. Pre-supplying it avoids recomputation each calibration run.
+  source_kind: forcing
+- name: CN2
+  aliases: []
+  label: SCS runoff curve number
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Range [25,100]; most sensitive GWLF parameter. Internally converted to dry/wet CN1/CN3 and detention DSkt.
+  source_kind: calibrated
+- name: IS
+  aliases: []
+  label: interception fraction
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Range [0,0.5].
+  source_kind: calibrated
+- name: baseflow recession coefficient
+  aliases: []
+  label: baseflow recession coefficient
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Range [1e-3,0.5]; sets groundwater discharge Gt=Res*St.
+  source_kind: calibrated
+- name: deep seepage fraction
+  aliases: []
+  label: deep seepage fraction
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Range [0,0.5]; deep seepage Dt=Sep*St lost from the basin.
+  source_kind: calibrated
+- name: groundwater discharge / baseflow coefficient
+  aliases: []
+  label: groundwater discharge / baseflow coefficient
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Range [0,1]. Docs/KI overlap Alpha (baseflow rate) vs Res (recession); both govern shallow-groundwater discharge.
+  source_kind: calibrated
+- name: unsaturated-zone percolation coefficient
+  aliases: []
+  label: unsaturated-zone percolation coefficient
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Range [0,1].
+  source_kind: calibrated
+- name: available soil water capacity
+  aliases: []
+  label: available soil water capacity
+  unit: cm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Range [1,15]; water-stress onset Ks ramps below 0.5*Ur. mm input silently suppresses runoff.
+  source_kind: calibrated
+- name: degree-day snowmelt coefficient
+  aliases: []
+  label: degree-day snowmelt coefficient
+  unit: cm/degC
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Range [0,1]; melt=min(SnowSt, Df*temp) for temp>0. Shared with ABCD.
+  source_kind: calibrated
+- name: land cover / crop coefficient
+  aliases: []
+  label: land cover / crop coefficient
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Range [0.5,1.5].
+  source_kind: calibrated
+- name: runoff/recharge control under unsaturation
+  aliases: []
+  label: runoff/recharge control under unsaturation
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Range [0,1].
+  source_kind: calibrated
+- name: maximum soil water storage
+  aliases: []
+  label: maximum soil water storage
+  unit: cm
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Range [0,400]; upper limit on ET + soil moisture storage.
+  source_kind: calibrated
+- name: groundwater recharge fraction
+  aliases: []
+  label: groundwater recharge fraction
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Range [0,1].
+  source_kind: calibrated
+- name: groundwater discharge rate
+  aliases: []
+  label: groundwater discharge rate
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Range [0,1].
+  source_kind: calibrated
+- name: within-subbasin gamma UH shape
+  aliases: []
+  label: within-subbasin gamma UH shape
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Range [1,100]. Interacts with GScale → calibrate jointly. Silently set to a single impulse (no in-grid lag)
+    when assigned_Q or InstreamControl is active.
+  source_kind: calibrated
+- name: within-subbasin gamma UH scale
+  aliases: []
+  label: within-subbasin gamma UH scale
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Range [1e-2,150]; clamped to >=0.0001 to avoid divide-by-zero in gamma.cdf.
+  source_kind: calibrated
+- name: Saint-Venant wave celerity
+  aliases: []
+  label: Saint-Venant wave celerity
+  unit: m/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Range [0.5,55]; between-subbasin channel wave velocity.
+  source_kind: calibrated
+- name: Saint-Venant diffusivity
+  aliases: []
+  label: Saint-Venant diffusivity
+  unit: m^2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Range [200,4000]; controls hydrograph attenuation.
+  source_kind: calibrated
+- name: Area
+  aliases: []
+  label: Area
+  unit: ha
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Used to convert runoff depth (cm) to discharge (cms). km2 or m2 input silently mis-scales discharge.
+  source_kind: user_provided
+- name: Latitude
+  aliases: []
+  label: Latitude
+  unit: decimal degrees
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Used by Hamon PET solar-declination term.
+  source_kind: user_provided
+- name: FlowLength
+  aliases: []
+  label: FlowLength
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Sets Lohmann travel time/attenuation. km input makes routing ~1000x too fast.
+  source_kind: user_provided
+- name: S0
+  aliases: []
+  label: initial shallow saturated soil water, GWLF
+  unit: cm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Requires 1-2 yr warm-up to equilibrate.
+  source_kind: user_provided
+- name: U0
+  aliases: []
+  label: initial unsaturated soil water, GWLF
+  unit: cm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Requires warm-up.
+  source_kind: user_provided
+- name: initial snow storage
+  aliases: []
+  label: initial snow storage
+  unit: cm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Shared concept for GWLF and ABCD; requires warm-up.
+  source_kind: user_provided
+- name: XL
+  aliases: []
+  label: initial saturated/lower soil water, ABCD
+  unit: cm
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: ABCD groundwater store initial value.
+  source_kind: user_provided
+- name: LSM
+  aliases: []
+  label: GWLF | ABCD | Other
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: '''Other'' lets the user inject pre-computed subbasin runoff.'
+  source_kind: user_provided
+- name: StartDate / EndDate / DataLength
+  aliases: []
+  label: StartDate / EndDate / DataLength
+  unit: date / count
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: DataLength MUST equal (EndDate-StartDate).days+1 or arrays mis-size (fatal IndexError). Hyphenated dates
+    silently misparse.
+  source_kind: user_provided
+- name: Outlets / Routing links
+  aliases: []
+  label: Outlets / Routing links
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Node-link connectivity from which SimSeq routing order is derived.
+  source_kind: user_provided
+- name: InstreamControl flag
+  aliases: []
+  label: InstreamControl flag
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: When True, in-grid UH collapses to a single impulse (no within-subbasin lag) for a reservoir-controlled
+    outlet.
+  source_kind: user_provided
+- name: ABM
+  aliases: []
+  label: ABM agent rules and priority ordering
+  unit: '-'
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Agents execute in priority order (lower number first); dam release must precede downstream diversion or
+    water balance is silently violated. Priorities must be unique.
+  source_kind: user_provided
+- name: observed streamflow
+  aliases: []
+  label: observed streamflow
+  unit: cms (m^3/s)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Not consumed by the forward simulation; used only as the calibration/evaluation target.
+  source_kind: user_provided
+- name: Q_routed
+  aliases: []
+  label: Q_routed
+  unit: cms (m^3/s)
+  role: output
+  file: model.dc.Q_routed[outlet] (data collector)
+  metric: nse
+  rank: 1
+- name: Q_runoff
+  aliases: []
+  label: Q_runoff
+  unit: cms (m^3/s)
+  role: output
+  file: model.dc.Q_runoff[outlet] (data collector)
+  metric: nse
+  rank: 2
+- name: pet
+  aliases: []
+  label: pet
+  unit: cm/day
+  role: output
+  file: model.dc.pet[outlet] (data collector)
+  metric: nse
+  rank: 3
+- name: TSS_monthly
+  aliases: []
+  label: TSS_monthly
+  unit: Mg
+  role: output
+  file: model.dc TSS field (data collector, sediment mode)
+  metric: pbias
+  rank: 4
+- name: ABM_agent_records
+  aliases: []
+  label: ABM_agent_records
+  unit: varies (storage volume, diversion volume)
+  role: output
+  file: model.dc.<user-defined field> (data collector)
+  metric: nse
+  rank: 5
+decision_handles:
+  UNIT_SYSTEM:
+  - Area
+  - CN2
+  - prec
+  FORCING_SOURCE:
+  - pet
+  - prec
+  - temp
+  PARAMETER_SELECTION:
+  - Area
+  - CN2
+  - FlowLength
+  - IS
+  - Latitude
+  - Saint-Venant diffusivity
+  - Saint-Venant wave celerity
+  - available soil water capacity
+  - baseflow recession coefficient
+  - deep seepage fraction
+  - degree-day snowmelt coefficient
+  - groundwater discharge / baseflow coefficient
+  - groundwater discharge rate
+  - groundwater recharge fraction
+  - land cover / crop coefficient
+  - maximum soil water storage
+  - runoff/recharge control under unsaturation
+  - unsaturated-zone percolation coefficient
+  - within-subbasin gamma UH scale
+  - within-subbasin gamma UH shape
+  BOUNDARY_CONDITIONS:
+  - ABM
+  - InstreamControl flag
+  - Outlets / Routing links
+  - S0
+  - U0
+  - XL
+  - initial snow storage
+  - observed streamflow
+  PHYSICS_OPTIONS:
+  - LSM
+  TEMPORAL_CONFIG:
+  - StartDate / EndDate / DataLength
+dependencies:
+  GWLF: []
+  ABCD: []
+  ABM: []
+failure_patterns:
+- id: dt_001
+  stage: s1_climate_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_002
+  stage: s1_climate_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_003
+  stage: s1_climate_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_004
+  stage: s1_climate_data
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_005
+  stage: s2_parameter_estimation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_006
+  stage: s2_parameter_estimation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_007
+  stage: s3_model_configuration
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_008
+  stage: s3_model_configuration
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_009
+  stage: s2_parameter_estimation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_010
+  stage: s2_parameter_estimation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_011
+  stage: s3_model_configuration
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_012
+  stage: s8_calibration
+  failure_domain: calibration
+  root_cause: OTHER
+  regex: ''
+  severity: degraded
+- id: dt_013
+  stage: s3_model_configuration
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: 'IndexError: list index out of range'
+  severity: fatal
+- id: dt_014
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: NUMERICAL
+  regex: 'RuntimeWarning: invalid value encountered'
+  severity: fatal
+- id: dt_015
+  stage: s5_execution
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: 'ModuleNotFoundError: No module named'
+  severity: fatal
+- id: dt_016
+  stage: s5_execution
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_017
+  stage: s7_output_analysis
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: degraded
+- id: dt_018
+  stage: s7_output_analysis
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+calibration:
+  params:
+  - CN2
+  - IS
+  - baseflow recession coefficient
+  - deep seepage fraction
+  - groundwater discharge / baseflow coefficient
+  - unsaturated-zone percolation coefficient
+  - available soil water capacity
+  - degree-day snowmelt coefficient
+  - land cover / crop coefficient
+  - runoff/recharge control under unsaturation
+  - maximum soil water storage
+  - groundwater recharge fraction
+  - groundwater discharge rate
+  - within-subbasin gamma UH shape
+  - within-subbasin gamma UH scale
+  - Saint-Venant wave celerity
+  - Saint-Venant diffusivity
+  targets:
+  - Q_routed
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

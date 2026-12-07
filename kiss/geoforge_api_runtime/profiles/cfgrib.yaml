@@ -1,0 +1,121 @@
+schema: kimem-profile-0.1
+model: cfgrib
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/build_fieldset.py
+  stage: null
+  function: forcing_prep
+- path: tools/discover_filter_keys.py
+  stage: null
+  function: unit_conversion
+- path: tools/extract_forcing.py
+  stage: null
+  function: forcing_prep
+- path: tools/grib_to_netcdf.py
+  stage: null
+  function: parameter_estimation
+- path: tools/inspect_grib.py
+  stage: null
+  function: unit_conversion
+- path: tools/parse_netcdf_output.py
+  stage: null
+  function: output_processing
+- path: tools/translate_coords.py
+  stage: null
+  function: unit_conversion
+- path: tools/validate_grib_pipeline.py
+  stage: null
+  function: validation
+- path: tools/write_grib.py
+  stage: null
+  function: forcing_prep
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: pip_install_no_system_eccodes
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: missing_engine_kwarg
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: multi_typeOfLevel_single_dataset
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: geopotential_vs_geopotential_height
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: time_step_dataDate_confusion
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: lon_0_to_360_convention
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: idx_file_readonly_filesystem
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: common_typeOfLevel_names
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: grib1_vs_grib2_paramid_drift
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: eccodes_too_old_for_recent_files
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: cfvarname_collision_two_datasets
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: missing_eccodes_definitions
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

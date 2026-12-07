@@ -1,0 +1,649 @@
+schema: kimem-profile-0.1
+model: SURFEX
+ki_dir: <server-root>
+stages:
+- s1_forcing
+- s2_soil
+- s3_options_namelist
+- s4_pgd_prep
+- s5_offline_run
+- s6_output_validation
+- s7_assimilation
+operators:
+- path: tools/build_soil_params.py
+  stage: null
+  function: parameter_estimation
+- path: tools/configure_schemes.py
+  stage: null
+  function: config_generation
+- path: tools/convert_ascii_met_to_surfex.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_forcing_to_surfex.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_surfex_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_ncpost.py
+  stage: null
+  function: other
+- path: tools/run_surfex_offline.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_surfex_pgd_prep.py
+  stage: null
+  function: config_generation
+- path: tools/run_surfex_soda.py
+  stage: null
+  function: forcing_prep
+- path: tools/validate_surfex_output.py
+  stage: null
+  function: validation
+- path: tools/write_options_namelist.py
+  stage: null
+  function: parameter_estimation
+tracked_vars:
+- name: near-surface air temperature
+  aliases: []
+  label: near-surface air temperature
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Read in Kelvin; no unit check — Celsius input silently produces ~-253 C T2M.
+  source_kind: forcing
+- name: near-surface specific humidity
+  aliases: []
+  label: near-surface specific humidity
+  unit: kg/kg
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Specific humidity, NOT relative humidity; RH% input silently suppresses evapotranspiration.
+  source_kind: forcing
+- name: surface pressure
+  aliases: []
+  label: surface pressure
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Pascals, not hPa; hPa input silently collapses turbulent fluxes.
+  source_kind: forcing
+- name: rainfall rate
+  aliases: []
+  label: rainfall rate
+  unit: kg/m2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Flux units kg/m2/s; mm/day input silently saturates the soil.
+  source_kind: forcing
+- name: snowfall rate
+  aliases: []
+  label: snowfall rate
+  unit: kg/m2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: direct shortwave
+  aliases: []
+  label: direct shortwave
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Direct/diffuse split matters for snow albedo; wrong diffuse fraction biases SWE melt rate.
+  source_kind: forcing
+- name: diffuse shortwave
+  aliases: []
+  label: diffuse shortwave
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: incident longwave
+  aliases: []
+  label: incident longwave
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: wind speed
+  aliases: []
+  label: wind speed
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: wind direction
+  aliases: []
+  label: wind direction
+  unit: deg from N (clockwise)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Set 0 if unknown.
+  source_kind: forcing
+- name: CO2
+  aliases: []
+  label: CO2air
+  unit: kg/m3
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Drives ISBA-A-gs photosynthesis response; ~6.2e-4 kg/m3 if no measured profile.
+  source_kind: forcing
+- name: ZREF
+  aliases: []
+  label: reference height for T/q forcing
+  unit: m
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Forcing height of Tair/Qair; sets the level from which surface-layer profiles and the T2m/q2m diagnostic
+    are interpolated.
+  source_kind: forcing
+- name: UREF
+  aliases: []
+  label: reference height for wind forcing
+  unit: m
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Forcing height of Wind; used in the surface-layer wind interpolation and Wind10m diagnostic.
+  source_kind: forcing
+- name: XUNIF_CLAY
+  aliases: []
+  label: clay mass fraction
+  unit: fraction 0-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Must be 0-1 fraction; values >1 treated as fractions, giving nonsensical hydraulics and dry-soil bias.
+  source_kind: user_provided
+- name: XUNIF_SAND
+  aliases: []
+  label: sand mass fraction
+  unit: fraction 0-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: XUNIF_DG
+  aliases: []
+  label: layer
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: layer
+  aliases: []
+  label: layer
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: Dunne sub-grid runoff exponent
+  aliases: []
+  label: Dunne sub-grid runoff exponent
+  unit: '-'
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: XUNIF_LAI
+  aliases:
+  - XUNIF_VEG
+  - XUNIF_Z0
+  label: cover, leaf area, vegetation fraction, roughness
+  unit: various (LAI m2/m2, Z0 m)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: In ECOCLIMAP mode (LECOCLIMAP=T) these come from the ECOCLIMAP-II physiographic database via PGD instead;
+    that mode needs cover .bin files not bundled with Open-SURFEX.
+  source_kind: user_provided
+- name: XUNIF_GMES
+  aliases:
+  - XUNIF_RE25
+  label: mesophyll conductance, reference respiration
+  unit: m/s, kg/m2/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: XUNIF_ZS
+  aliases: []
+  label: surface orography
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Must match FORCING.nc ZS within XDELTA_OROG (default 200 m) or OFFLINE aborts.
+  source_kind: user_provided
+- name: XHUG_SURF
+  aliases:
+  - XHUG_ROOT
+  - XHUG_DEEP
+  label: initial soil moisture, fraction of saturation
+  unit: fraction of saturation 0-1
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Fraction of saturation, NOT absolute m3/m3.
+  source_kind: user_provided
+- name: Initial soil temperature profile
+  aliases: []
+  label: Initial soil temperature profile
+  unit: K
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: SWE
+  aliases: []
+  label: Initial snow state
+  unit: kg/m2 (and per-layer for 3-L/CRO)
+  role: input
+  group: initial_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: CSNOW here must match runtime &NAM_ISBAn CSNOW or step-1 NaN crash.
+  source_kind: user_provided
+- name: NYEAR
+  aliases:
+  - NMONTH
+  - NDAY
+  - XTIME
+  label: Simulation start date
+  unit: date
+  role: input
+  group: initial_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Must match an exact time-step in FORCING.nc or OFFLINE aborts DATE INCONSISTENCY.
+  source_kind: user_provided
+- name: XUNIF_SEA
+  aliases:
+  - XUNIF_WATER
+  - XUNIF_TOWN
+  - XUNIF_NATURE
+  label: surface tile fractions
+  unit: fraction (sum=1)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Must sum to 1.0; SURFEX silently normalises and scales diagnostic fluxes wrong otherwise. Column natural
+    run = XUNIF_NATURE 1, others 0.
+  source_kind: user_provided
+- name: CISBA
+  aliases: []
+  label: 'soil scheme: 2-L / 3-L / DIF'
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: DIF requires NGROUND_LAYER>=4.
+  source_kind: user_provided
+- name: CSNOW
+  aliases: []
+  label: 'snow scheme: D95 / 3-L / CRO'
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: CPHOTO
+  aliases: []
+  label: 'photosynthesis: NON / AGS / LAI / AST / LST / NIT / NCB'
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: CNATURE
+  aliases:
+  - CSEA
+  - CWATER
+  - CTOWN
+  label: tile scheme selectors
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Select ISBA / SEAFLX / WATFLX|FLAKE / TEB per active tile.
+  source_kind: user_provided
+- name: ASCII
+  aliases: []
+  label: CFORCING_FILETYPE
+  unit: code
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Must match provided forcing; 'ASCII ' expects 11 Forc_*.txt files on units 22-32.
+  source_kind: user_provided
+- name: FRC_TIME_STP
+  aliases: []
+  label: forcing time step
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: e.g. 10800 = 3-hourly, 3600 = hourly.
+  source_kind: user_provided
+- name: output cadence
+  aliases: []
+  label: output cadence
+  unit: s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: LSURF_BUDGET
+  aliases:
+  - N2M
+  label: diagnostic emit switches
+  unit: logical/int
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Gate which *.OUT.nc diagnostic files and T2m/q2m/Wind10m fields are written.
+  source_kind: user_provided
+- name: LE
+  aliases: []
+  label: LE
+  unit: W/m2
+  role: output
+  file: SURF_ATM_DIAGNOSTICS.OUT.nc (LSURF_BUDGET=T, N2M>0)
+  metric: nse
+  rank: 1
+- name: H
+  aliases: []
+  label: H
+  unit: W/m2
+  role: output
+  file: SURF_ATM_DIAGNOSTICS.OUT.nc (LSURF_BUDGET=T, N2M>0)
+  metric: nse
+  rank: 2
+- name: RN
+  aliases: []
+  label: RN
+  unit: W/m2
+  role: output
+  file: SURF_ATM_DIAGNOSTICS.OUT.nc (LSURF_BUDGET=T)
+  metric: nse
+  rank: 3
+- name: T2M
+  aliases: []
+  label: T2M
+  unit: K
+  role: output
+  file: SURF_ATM_DIAGNOSTICS.OUT.nc (N2M>0)
+  metric: nse
+  rank: 4
+- name: WG
+  aliases: []
+  label: WG
+  unit: m3/m3
+  role: output
+  file: ISBA_DIAGNOSTICS.OUT.nc / ISBA_PROGNOSTIC.OUT.nc
+  metric: nse
+  rank: 5
+- name: TG
+  aliases: []
+  label: TG
+  unit: K
+  role: output
+  file: ISBA_DIAGNOSTICS.OUT.nc / ISBA_PROGNOSTIC.OUT.nc
+  metric: nse
+  rank: 6
+- name: SWE
+  aliases: []
+  label: SWE
+  unit: kg/m2
+  role: output
+  file: ISBA_DIAGNOSTICS.OUT.nc (WSN_VEG) / ISBA_PROGNOSTIC.OUT.nc
+  metric: nse
+  rank: 7
+- name: DRAIN
+  aliases: []
+  label: DRAIN
+  unit: kg/m2/s
+  role: output
+  file: ISBA_DIAGNOSTICS.OUT.nc
+  metric: pbias
+  rank: 8
+- name: RUNOFF
+  aliases: []
+  label: RUNOFF
+  unit: kg/m2/s
+  role: output
+  file: ISBA_DIAGNOSTICS.OUT.nc
+  metric: nse
+  rank: 9
+- name: EVAP
+  aliases: []
+  label: EVAP
+  unit: kg/m2/s
+  role: output
+  file: ISBA_DIAGNOSTICS.OUT.nc / ISBA_BUDGET.OUT.nc
+  metric: nse
+  rank: 10
+- name: GPP
+  aliases: []
+  label: GPP
+  unit: kgCO2/m2/s
+  role: output
+  file: ISBA diagnostics (CPHOTO photosynthesis enabled)
+  metric: nse
+  rank: 11
+decision_handles:
+  UNIT_SYSTEM:
+  - ASCII
+  - near-surface air temperature
+  - rainfall rate
+  FORCING_SOURCE:
+  - CO2
+  - UREF
+  - ZREF
+  - diffuse shortwave
+  - direct shortwave
+  - incident longwave
+  - near-surface air temperature
+  - near-surface specific humidity
+  - rainfall rate
+  - snowfall rate
+  - surface pressure
+  - wind direction
+  - wind speed
+  PARAMETER_SELECTION:
+  - Dunne sub-grid runoff exponent
+  - XUNIF_CLAY
+  - XUNIF_DG
+  - XUNIF_GMES
+  - XUNIF_LAI
+  - XUNIF_RE25
+  - XUNIF_SAND
+  - XUNIF_VEG
+  - XUNIF_Z0
+  - XUNIF_ZS
+  - layer
+  BOUNDARY_CONDITIONS:
+  - ASCII
+  - Initial soil temperature profile
+  - XHUG_DEEP
+  - XHUG_ROOT
+  - XHUG_SURF
+  - XUNIF_NATURE
+  - XUNIF_SEA
+  - XUNIF_TOWN
+  - XUNIF_WATER
+  - output cadence
+  PHYSICS_OPTIONS:
+  - CISBA
+  - CNATURE
+  - CPHOTO
+  - CSEA
+  - CSNOW
+  - CTOWN
+  - CWATER
+  - LSURF_BUDGET
+  - N2M
+  - SWE
+  TEMPORAL_CONFIG:
+  - FRC_TIME_STP
+  - NDAY
+  - NMONTH
+  - NYEAR
+  - XTIME
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_002
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_003
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s1_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_005
+  stage: s5_offline
+  failure_domain: silent_error
+  root_cause: RUNTIME
+  regex: null
+  severity: fatal
+- id: dt_006
+  stage: s5_offline
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_007
+  stage: s5_offline
+  failure_domain: silent_error
+  root_cause: RUNTIME
+  regex: null
+  severity: fatal
+- id: dt_008
+  stage: s4_pgd_prep
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_009
+  stage: s5_offline
+  failure_domain: dependency_mismatch
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_010
+  stage: s5_offline
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: dt_011
+  stage: s5_offline
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_012
+  stage: s4_pgd_prep
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s4_pgd_prep
+  failure_domain: silent_error
+  root_cause: RUNTIME
+  regex: null
+  severity: fatal
+- id: dt_014
+  stage: s2_soil
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s5_offline
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: dt_016
+  stage: s1_forcing
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_017
+  stage: s5_offline
+  failure_domain: runtime
+  root_cause: OUTPUT
+  regex: null
+  severity: fatal
+- id: dt_018
+  stage: build
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: dt_019
+  stage: s5_offline
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_020
+  stage: s1_forcing
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_021
+  stage: s4_pgd_prep
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_022
+  stage: s5_offline
+  failure_domain: runtime
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'

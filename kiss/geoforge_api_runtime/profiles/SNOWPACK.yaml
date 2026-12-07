@@ -1,0 +1,588 @@
+schema: kimem-profile-0.1
+model: SNOWPACK
+ki_dir: <server-root>
+stages:
+- s1_forcing_preparation
+- s2_profile_setup
+- s3_configuration
+- s4_spinup
+- s5_production_run
+- s6_output_extraction
+operators:
+- path: tools/build_sno_profile.py
+  stage: null
+  function: parameter_estimation
+- path: tools/convert_forcing.py
+  stage: null
+  function: forcing_prep
+- path: tools/generate_config.py
+  stage: null
+  function: config_generation
+- path: tools/parse_output.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_snowpack.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: TA
+  aliases: []
+  label: TA
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Air temperature; must be MKSA Kelvin. Drives the surface energy balance and Monin-Obukhov turbulent fluxes.
+  source_kind: forcing
+- name: RH
+  aliases: []
+  label: RH
+  unit: fraction (0-1)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Relative humidity as a 0-1 fraction (not percent); enters latent-heat / sublimation computation.
+  source_kind: forcing
+- name: VW
+  aliases: []
+  label: VW
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Wind speed; scales turbulent exchange coefficients and drives saltation/erosion and drifting-snow compaction.
+  source_kind: forcing
+- name: DW
+  aliases: []
+  label: DW
+  unit: degrees (0-360)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Wind direction; optional, used by drift bookkeeping.
+  source_kind: forcing
+- name: ISWR
+  aliases:
+  - RSWR
+  - NET_SW
+  label: ISWR / RSWR / NET_SW
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Shortwave radiation; at least one form required. SW_MODE selects whether incoming, reflected, or both are
+    provided (BOTH derives albedo = RSWR/ISWR).
+  source_kind: forcing
+- name: ILWR
+  aliases: []
+  label: ILWR
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Incoming longwave; if absent under FORCING=ATMOS the model assumes zero incoming longwave (severe cold bias).
+  source_kind: forcing
+- name: PSUM
+  aliases: []
+  label: PSUM
+  unit: kg/m^2 per timestep (mm w.e.)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Incremental precipitation per timestep (rain+snow); phase split internal. Either PSUM or measured HS must
+    be supplied as the mass driver.
+  source_kind: forcing
+- name: HS
+  aliases: []
+  label: HS
+  unit: m
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: 'Measured snow depth; optional driver/assimilation source for snow-depth-based precipitation correction
+    (do not combine with PSUM correction, double-count risk). NB: the .smet HS forcing is in metres, but the .met
+    HS output column is emitted in centimetres - see safety.conflicts.'
+  source_kind: forcing
+- name: TSG
+  aliases: []
+  label: TSG
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Ground/soil surface temperature; lower-boundary forcing alternative to a prescribed geothermal flux.
+  source_kind: forcing
+- name: P
+  aliases: []
+  label: P
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Atmospheric pressure; optional, affects vapour pressure and air density.
+  source_kind: forcing
+- name: slope angle / azimuth
+  aliases: []
+  label: slope angle / azimuth
+  unit: degrees
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Station slope and aspect; below Constants::min_slope_angle (3 deg) the site is treated as flat for precip
+    routing.
+  source_kind: user_provided
+- name: latitude / longitude / altitude
+  aliases: []
+  label: latitude / longitude / altitude
+  unit: deg / deg / m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: ROUGHNESS_LENGTH
+  aliases: []
+  label: ROUGHNESS_LENGTH
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Aerodynamic roughness length entering Monin-Obukhov surface-layer fluxes.
+  source_kind: calibrated
+- name: HEIGHT_OF_METEO_VALUES / HEIGHT_OF_WIND_VALUE
+  aliases: []
+  label: HEIGHT_OF_METEO_VALUES / HEIGHT_OF_WIND_VALUE
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Must match real sensor install heights or stability extrapolation biases turbulent fluxes.
+  source_kind: user_provided
+- name: Rho_S, Conduc_S, HeatCapac_S, Vol_Frac_S
+  aliases: []
+  label: Rho_S, Conduc_S, HeatCapac_S, Vol_Frac_S
+  unit: kg/m^3, W/m/K, J/kg/K, fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Soil thermal/hydraulic properties supplied inside the initial profile file.
+  source_kind: user_provided
+- name: MINIMUM_L_ELEMENT / REDUCE_N_ELEMENTS
+  aliases: []
+  label: MINIMUM_L_ELEMENT / REDUCE_N_ELEMENTS
+  unit: m / count
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Control finite-element layer thickness and merging; too-small values cause zero-thickness layers and ill-conditioned
+    matrices.
+  source_kind: calibrated
+- name: soil albedo
+  aliases: []
+  label: soil albedo
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: initial layered stratigraphy
+  aliases: []
+  label: initial layered stratigraphy
+  unit: per-layer (see states)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Per-layer Layer_Thick, T, Vol_Frac_I/W/V/S, grain microstructure (rg, rb, dd, sp, mk), mass_hoar, CDot,
+    metamo. Volume fractions per layer must sum to exactly 1.0. ProfileDate must be <= first forcing timestamp.
+  source_kind: user_provided
+- name: spun-up
+  aliases: []
+  label: spun-up
+  unit: K / fraction
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Requires spinup (>= ~2 annual cycles; permafrost 10+ years) to equilibrate before production, or a restart
+    .sno from a prior run.
+  source_kind: user_provided
+- name: FORCING
+  aliases: []
+  label: FORCING
+  unit: enum (ATMOS | MASSBAL)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: ATMOS drives the full surface energy balance from radiation/wind/humidity; MASSBAL uses precipitation+temperature
+    only (use when radiation absent).
+  source_kind: user_provided
+- name: SW_MODE
+  aliases: []
+  label: SW_MODE
+  unit: enum (INCOMING | REFLECTED | BOTH)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects which shortwave fields are present and how albedo is obtained.
+  source_kind: user_provided
+- name: CHANGE_BC
+  aliases: []
+  label: CHANGE_BC
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Toggles the surface thermal boundary between Neumann (flux) and Dirichlet (measured TSS).
+  source_kind: user_provided
+- name: GEO_HEAT
+  aliases: []
+  label: GEO_HEAT
+  unit: W/m^2
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Geothermal/basal heat flux at the column base (alternative to prescribed TSG).
+  source_kind: user_provided
+- name: VARIANT
+  aliases: []
+  label: VARIANT
+  unit: enum (DEFAULT | POLAR | NIED | ANTARCTICA | SEAICE)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects climate-regime presets that switch hardcoded new-snow microstructure, RH limits, and bond-strength
+    factors; SEAICE force-enables coupled phase changes.
+  source_kind: user_provided
+- name: WATERTRANSPORTMODEL_SNOW
+  aliases: []
+  label: WATERTRANSPORTMODEL_SNOW
+  unit: enum (BUCKET | NIED | RICHARDSEQUATION)
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Selects the liquid-water percolation scheme; structurally controls meltwater timing and runoff.
+  source_kind: user_provided
+- name: ALBEDO_PARAMETERIZATION
+  aliases: []
+  label: ALBEDO_PARAMETERIZATION
+  unit: enum (e.g. LEHNING_2 | NIED)
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Selects snow-albedo evolution scheme.
+  source_kind: user_provided
+- name: METAMORPHISM_MODEL
+  aliases: []
+  label: METAMORPHISM_MODEL
+  unit: enum (DEFAULT | NIED)
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: ATMOSPHERIC_STABILITY
+  aliases: []
+  label: ATMOSPHERIC_STABILITY
+  unit: enum (Monin-Obukhov scheme)
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Turbulence/stability correction scheme for the surface-layer flux computation.
+  source_kind: user_provided
+- name: CALCULATION_STEP_LENGTH
+  aliases: []
+  label: CALCULATION_STEP_LENGTH
+  unit: minutes
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: Read internally as minutes; the explicit/adaptive solver diverges or floods the hazard-interval logic with
+    overly large steps.
+  source_kind: user_provided
+- name: HS
+  aliases: []
+  label: HS
+  unit: cm
+  role: output
+  file: .met
+  metric: nse
+  rank: 1
+- name: SWE
+  aliases: []
+  label: SWE
+  unit: kg/m^2
+  role: output
+  file: .met
+  metric: nse
+  rank: 2
+- name: TSS
+  aliases: []
+  label: TSS
+  unit: degC
+  role: output
+  file: .met
+  metric: pbias
+  rank: 4
+- name: MS_SNOWPACK_RUNOFF
+  aliases: []
+  label: MS_SNOWPACK_RUNOFF
+  unit: kg/m^2 per output interval
+  role: output
+  file: .met
+  metric: nse
+  rank: 3
+- name: OLWR
+  aliases: []
+  label: energy_balance_fluxes
+  unit: W/m^2
+  role: output
+  file: .met
+  metric: nse
+  rank: 5
+- name: RHO_mean
+  aliases: []
+  label: RHO_mean
+  unit: kg/m^3
+  role: output
+  file: .met
+  metric: nse
+  rank: 6
+- name: T, Rho, rg, grain type, stability indices
+  aliases: []
+  label: T, Rho, rg, grain type, stability indices
+  unit: per-layer (K, kg/m^3, mm, category, index)
+  role: output
+  file: .pro
+  metric: pbias
+  rank: 7
+- name: avalanche_hazard_indices
+  aliases: []
+  label: avalanche_hazard_indices
+  unit: index
+  role: output
+  file: .haz
+  metric: csi
+  rank: 8
+decision_handles:
+  FORCING_SOURCE:
+  - DW
+  - HS
+  - ILWR
+  - ISWR
+  - NET_SW
+  - P
+  - PSUM
+  - RH
+  - RSWR
+  - TA
+  - TSG
+  - VW
+  PARAMETER_SELECTION:
+  - HEIGHT_OF_METEO_VALUES / HEIGHT_OF_WIND_VALUE
+  - MINIMUM_L_ELEMENT / REDUCE_N_ELEMENTS
+  - ROUGHNESS_LENGTH
+  - Rho_S, Conduc_S, HeatCapac_S, Vol_Frac_S
+  - latitude / longitude / altitude
+  - slope angle / azimuth
+  - soil albedo
+  BOUNDARY_CONDITIONS:
+  - CHANGE_BC
+  - FORCING
+  - GEO_HEAT
+  - SW_MODE
+  - VARIANT
+  - initial layered stratigraphy
+  - spun-up
+  PHYSICS_OPTIONS:
+  - ALBEDO_PARAMETERIZATION
+  - ATMOSPHERIC_STABILITY
+  - METAMORPHISM_MODEL
+  - WATERTRANSPORTMODEL_SNOW
+  TEMPORAL_CONFIG:
+  - CALCULATION_STEP_LENGTH
+dependencies: {}
+failure_patterns:
+- id: dt_001
+  stage: s1_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_002
+  stage: s1_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_003
+  stage: s1_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_004
+  stage: s2_profile_setup
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: negative porosity|Vol_Frac|impossible
+  severity: fatal
+- id: dt_005
+  stage: s3_configuration
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: degraded
+- id: dt_006
+  stage: s3_configuration
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_007
+  stage: s3_configuration
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: ''
+  severity: silent
+- id: dt_008
+  stage: s3_configuration
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: degraded
+- id: dt_009
+  stage: s1_forcing_preparation
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: nan|inf|extreme value
+  severity: fatal
+- id: dt_010
+  stage: s1_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_011
+  stage: s1_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_012
+  stage: s1_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_013
+  stage: s1_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_014
+  stage: s1_forcing_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_015
+  stage: s2_profile_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_016
+  stage: s5_production_run
+  failure_domain: path_resolution
+  root_cause: IO_FORMAT
+  regex: could not open|file not found|no such file
+  severity: fatal
+- id: dt_017
+  stage: s7_binary_test
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: libmeteoio|cannot open shared object|version
+  severity: fatal
+- id: dt_018
+  stage: s5_production_run
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: Segmentation fault|SIGSEGV
+  severity: fatal
+- id: dt_019
+  stage: s5_production_run
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: ''
+  severity: degraded
+- id: dt_020
+  stage: s3_configuration
+  failure_domain: silent_error
+  root_cause: COUPLING
+  regex: ''
+  severity: silent
+- id: dt_021
+  stage: s3_configuration
+  failure_domain: runtime
+  root_cause: OUTPUT
+  regex: Days_between is zero
+  severity: fatal
+- id: dt_022
+  stage: s5_production_run
+  failure_domain: runtime
+  root_cause: IO_FORMAT
+  regex: Temperature out of bound at beginning of iteration
+  severity: fatal
+- id: dt_023
+  stage: s3_configuration
+  failure_domain: silent_error
+  root_cause: RUNTIME
+  regex: sn_dt
+  severity: silent
+- id: dt_024
+  stage: s3_configuration
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_025
+  stage: s3_configuration
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: LATLON|unknown coordinate|COORDSYS
+  severity: fatal
+- id: dt_026
+  stage: s3_configuration
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: STATION1|unknown key|unrecognized
+  severity: fatal
+- id: dt_027
+  stage: s2_profile_setup
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: CanopyDirectThroughfall|ErosionLevel|TimeCountDeltaHS|required field
+  severity: fatal
+- id: dt_028
+  stage: s5_production_run
+  failure_domain: silent_error
+  root_cause: OUTPUT
+  regex: ''
+  severity: silent
+calibration:
+  params:
+  - ROUGHNESS_LENGTH
+  - MINIMUM_L_ELEMENT / REDUCE_N_ELEMENTS
+  targets:
+  - HS
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

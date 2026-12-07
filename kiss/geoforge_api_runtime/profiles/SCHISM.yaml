@@ -1,0 +1,418 @@
+schema: kimem-profile-0.1
+model: SCHISM
+ki_dir: <server-root>
+stages:
+- s0_config
+- s1_domain
+- s3_forcing
+- s4_parameters
+- s5_run
+- s6_output
+- s8_validation
+operators:
+- path: tools/make_bctides.py
+  stage: null
+  function: forcing_prep
+- path: tools/make_hgrid.py
+  stage: null
+  function: unit_conversion
+- path: tools/make_param_nml.py
+  stage: null
+  function: config_generation
+- path: tools/make_sflux.py
+  stage: null
+  function: forcing_prep
+- path: tools/make_source_sink.py
+  stage: null
+  function: config_generation
+- path: tools/make_tidal_bc_from_atlas.py
+  stage: null
+  function: forcing_prep
+- path: tools/make_vgrid.py
+  stage: null
+  function: spatial_processing
+- path: tools/parse_schism_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_schism.py
+  stage: null
+  function: config_generation
+tracked_vars:
+- name: uwind, vwind
+  aliases: []
+  label: uwind, vwind
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Surface wind stress drives storm surge and wind-driven circulation; time axis is days since base_date which
+    must match param.nml start date.
+  source_kind: forcing
+- name: prmsl
+  aliases: []
+  label: prmsl
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Must be Pascals (~101325 = 1 atm), not hPa/mb; hPa input makes the ocean explode.
+  source_kind: forcing
+- name: stmp
+  aliases: []
+  label: stmp
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Kelvin, not Celsius. Note model OUTPUT air temperature and water temperature are reported in Celsius — input/output
+    unit conventions differ.
+  source_kind: forcing
+- name: spfh
+  aliases: []
+  label: spfh
+  unit: kg/kg
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: prate
+  aliases: []
+  label: prate
+  unit: kg/m^2/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: kg/m^2/s (= mm/s), not mm/day or mm/hr.
+  source_kind: forcing
+- name: dlwrf, dswrf
+  aliases: []
+  label: dlwrf, dswrf
+  unit: W/m^2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: vsource.th, vsink.th
+  aliases: []
+  label: vsource.th, vsink.th
+  unit: m^3/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: POSITIVE = inflow for interior volume sources (opposite sign to flux.th open-boundary discharge).
+  source_kind: forcing
+- name: msource.th
+  aliases: []
+  label: msource.th
+  unit: tracer concentration
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: drag.gr3 / rough.gr3 / manning.gr3
+  aliases: []
+  label: drag.gr3 / rough.gr3 / manning.gr3
+  unit: Cd dimensionless | z0 m | Manning n
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Friction file type must match the nchi selection in param.nml.
+  source_kind: calibrated
+- name: hgrid.gr3
+  aliases: []
+  label: hgrid.gr3
+  unit: node depth in m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Depth is positive-down (seabed below MSL); boundary blocks are mandatory even when counts are 0.
+  source_kind: dataset_lookup
+- name: vgrid.in
+  aliases: []
+  label: vgrid.in
+  unit: layer specification
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: user_provided
+- name: grav
+  aliases: []
+  label: grav
+  unit: m/s^2
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: omega_e
+  aliases: []
+  label: omega_e
+  unit: rad/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: Pond & Pickard
+  aliases: []
+  label: Pond & Pickard
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Undocumented hard clamp on the computed wind-drag coefficient.
+  source_kind: default
+- name: ts.ic or temp.ic/salt.ic
+  aliases: []
+  label: ts.ic or temp.ic/salt.ic
+  unit: deg C ; PSU
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: dataset_lookup
+- name: hotstart.nc
+  aliases: []
+  label: hotstart.nc
+  unit: full model state
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: bctides.in
+  aliases: []
+  label: bctides.in
+  unit: per-segment type flags
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: If iettype=0 (elevation unspecified) velocity must be specified at that boundary.
+  source_kind: user_provided
+- name: bctides.in
+  aliases: []
+  label: bctides.in
+  unit: amplitude m ; angular frequency rad/s ; phase deg
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: tfreq is angular frequency in rad/s (M2 = 1.405189e-4); phase in degrees behind GMT.
+  source_kind: dataset_lookup
+- name: flux.th
+  aliases: []
+  label: flux.th
+  unit: m^3/s
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Opposite sign convention to interior vsource.th (positive=inflow).
+  source_kind: user_provided
+- name: SAL_3D.th.nc, TEM_3D.th.nc
+  aliases: []
+  label: SAL_3D.th.nc, TEM_3D.th.nc
+  unit: PSU ; deg C
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: dataset_lookup
+- name: param.nml
+  aliases: []
+  label: param.nml
+  unit: namelist keys
+  role: input
+  group: boundary_conditions
+  decision_category: TEMPORAL_CONFIG
+  trap: dt is in seconds (100-400 typical); rnday is in days; ibc=0 baroclinic (T/S active) vs ibc=1 barotropic.
+  source_kind: user_provided
+- name: elevation
+  aliases: []
+  label: elevation
+  unit: m
+  role: output
+  file: out2d_[STACK].nc ; staout_1 ; maxelev
+  metric: nse
+  rank: 1
+- name: salinity
+  aliases: []
+  label: salinity
+  unit: PSU
+  role: output
+  file: salinity_[STACK].nc ; out2d temperatureAtElement/salinityAtElement ; staout_6
+  metric: nse
+  rank: 2
+- name: temperature
+  aliases: []
+  label: temperature
+  unit: deg C
+  role: output
+  file: temperature_[STACK].nc ; staout_5
+  metric: nse
+  rank: 3
+- name: horizontal_velocity
+  aliases: []
+  label: horizontal_velocity
+  unit: m/s
+  role: output
+  file: horizontalVelX/Y_[STACK].nc ; staout_7/8 ; maxdahv
+  metric: nse
+  rank: 4
+- name: sigWaveHeight
+  aliases: []
+  label: sigWaveHeight
+  unit: m
+  role: output
+  file: out2d_[STACK].nc (WWM coupled only)
+  metric: nse
+  rank: 5
+decision_handles:
+  FORCING_SOURCE:
+  - dlwrf, dswrf
+  - msource.th
+  - prate
+  - prmsl
+  - spfh
+  - stmp
+  - uwind, vwind
+  - vsource.th, vsink.th
+  UNIT_SYSTEM:
+  - stmp
+  PARAMETER_SELECTION:
+  - Pond & Pickard
+  - drag.gr3 / rough.gr3 / manning.gr3
+  - grav
+  - hgrid.gr3
+  - omega_e
+  - vgrid.in
+  BOUNDARY_CONDITIONS:
+  - SAL_3D.th.nc, TEM_3D.th.nc
+  - bctides.in
+  - flux.th
+  - hotstart.nc
+  - ts.ic or temp.ic/salt.ic
+  TEMPORAL_CONFIG:
+  - param.nml
+dependencies:
+  TVD2: []
+  WWM: []
+failure_patterns:
+- id: binary_missing
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: netcdf_not_found
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: mpi_type_mismatch_warning
+  stage: null
+  failure_domain: null
+  root_cause: CONFIGURATION
+  regex: null
+  severity: null
+- id: pre_processing_hang
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: outputs_dir_missing
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: nscribes_too_low
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: nan_avg_eta
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: dt_in_wrong_units
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: depth_positive_up
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: discharge_wrong_sign
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: tide_freq_unit_wrong
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: sflux_time_units
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: sflux_temp_celsius
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: hgrid_boundary_missing
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: cfl_too_high
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: wwm_fort_files_leftover
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: scribed_output_missing_vars
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: param_nml_key_missing
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration:
+  params:
+  - drag.gr3 / rough.gr3 / manning.gr3
+  targets:
+  - elevation
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

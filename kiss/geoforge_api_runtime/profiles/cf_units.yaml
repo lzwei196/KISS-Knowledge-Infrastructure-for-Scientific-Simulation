@@ -1,0 +1,166 @@
+schema: kimem-profile-0.1
+model: hydrocraft-cf_units
+ki_dir: <server-root>
+stages:
+- s1_parse_unit
+- s2_convert_values
+- s3_check_convertible
+- s4_convert_time_axis
+- s5_audit_netcdf_units
+- s6_format_unit
+operators:
+- path: tools/audit_netcdf_units.py
+  stage: null
+  function: forcing_prep
+- path: tools/check_convertible.py
+  stage: null
+  function: unit_conversion
+- path: tools/classify_unit.py
+  stage: null
+  function: unit_conversion
+- path: tools/compute_modulus.py
+  stage: null
+  function: unit_conversion
+- path: tools/convert_time_axis.py
+  stage: null
+  function: unit_conversion
+- path: tools/convert_values.py
+  stage: null
+  function: unit_conversion
+- path: tools/datetime_encode_decode.py
+  stage: null
+  function: unit_conversion
+- path: tools/format_unit.py
+  stage: null
+  function: unit_conversion
+- path: tools/list_calendars.py
+  stage: null
+  function: unit_conversion
+- path: tools/parse_unit.py
+  stage: null
+  function: unit_conversion
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: T001_failed_to_open_xml
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T002_failed_to_parse_unit
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T003_case_sensitivity_K_vs_k
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T004_unit_not_convertible
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T005_calendar_mismatch
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T006_inplace_byte_order
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T007_int_array_silently_upcast
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T008_nan_propagation
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T009_long_time_interval_deprecation
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T010_unknown_vs_no_unit
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T011_locale_decimal_point
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T012_360_day_to_standard
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T013_mm_day_not_convertible_to_kg_m2_s
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T014_pressure_head_to_pa
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T015_micro_prefix_in_tex
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T016_unit_equality_string
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T017_repickle_loses_calendar_on_format
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T018_format_returns_bytes
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

@@ -1,0 +1,361 @@
+schema: kimem-profile-0.1
+model: Pywr
+ki_dir: <server-root>
+stages:
+- s1_installation
+- s2_dam_inventory
+- s3_reservoir_properties
+- s4_inflow
+- s5_operating_rules
+- s6_demands
+- s7_assembly
+- s8_execution
+operators:
+- path: tools/s1_installation/verify_pywr_installation.py
+  stage: s1_installation
+  function: output_processing
+- path: tools/s2_dam_inventory/find_dams_in_basin.py
+  stage: s2_dam_inventory
+  function: spatial_processing
+- path: tools/s3_reservoir_properties/build_reservoir_properties.py
+  stage: s3_reservoir_properties
+  function: parameter_estimation
+- path: tools/s4_inflow/convert_obs_to_inflow.py
+  stage: s4_inflow
+  function: output_processing
+- path: tools/s4_inflow/convert_vic_to_inflow.py
+  stage: s4_inflow
+  function: spatial_processing
+- path: tools/s5_operating_rules/create_operating_rules.py
+  stage: s5_operating_rules
+  function: parameter_estimation
+- path: tools/s6_demands/create_demand_nodes.py
+  stage: s6_demands
+  function: parameter_estimation
+- path: tools/s7_assembly/assemble_pywr_model.py
+  stage: s7_assembly
+  function: parameter_estimation
+- path: tools/s8_execution/check_overtopping.py
+  stage: s8_execution
+  function: output_processing
+- path: tools/s8_execution/inject_releases_to_cama.py
+  stage: s8_execution
+  function: unit_conversion
+- path: tools/s8_execution/plot_reservoir_operations.py
+  stage: s8_execution
+  function: output_processing
+- path: tools/s8_execution/run_pywr.py
+  stage: s8_execution
+  function: output_processing
+tracked_vars:
+- name: catchment inflow
+  aliases: []
+  label: catchment inflow
+  unit: m3/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Primary exogenous driver of the network. Must cover the full simulation period at the model timestep; out-of-range
+    dates raise a date/keys error. Inflow is supplied as flow per timestep and treated as volume-per-timestep within
+    the LP.
+  source_kind: forcing
+- name: irrigation demand
+  aliases: []
+  label: irrigation demand
+  unit: m3/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional. Time-varying water demand requested at a demand sink.
+  source_kind: forcing
+- name: municipal/industrial demand
+  aliases: []
+  label: municipal/industrial demand
+  unit: m3/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional time-varying demand.
+  source_kind: forcing
+- name: reservoir-surface precipitation
+  aliases: []
+  label: reservoir-surface precipitation
+  unit: mm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional direct rainfall onto the reservoir surface.
+  source_kind: forcing
+- name: reservoir capacity
+  aliases: []
+  label: reservoir capacity
+  unit: m3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Maximum reservoir storage volume; bounds the storage state. Typical major-dam capacities exceed 1e8 m3.
+  source_kind: user_provided
+- name: min_volume / dead storage
+  aliases: []
+  label: min_volume / dead storage
+  unit: m3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Lower bound on storage; dead storage typically 10-20% of max_volume.
+  source_kind: user_provided
+- name: priority penalty
+  aliases: []
+  label: priority penalty
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Sets allocation priority in the LP objective: more negative cost attracts water (higher priority), positive
+    cost repels it. Encodes demand ranking (environmental > municipal > irrigation > industrial) and spill penalty.'
+  source_kind: calibrated
+- name: MRF
+  aliases: []
+  label: max_flow / min_flow
+  unit: m3/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Capacity and minimum-flow constraints bounding the LP feasible region; min_flow encodes minimum residual
+    / environmental flow (typically 10-30% of mean annual flow).
+  source_kind: user_provided
+- name: control curve
+  aliases: []
+  label: control curve
+  unit: fraction of max_volume
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Monthly target storage levels; selects the storage node's cost band (above-curve vs below-curve) to produce
+    smooth intermediate regulation. Absent it, the reservoir fills to max or empties to min.
+  source_kind: user_provided
+- name: demand profile
+  aliases: []
+  label: demand profile
+  unit: m3/s
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Temporal shape of demand at a demand node.
+  source_kind: user_provided
+- name: initial_volume
+  aliases: []
+  label: initial_volume
+  unit: m3 (or fraction)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Required starting storage volume; the only state carried into the first timestep.
+  source_kind: user_provided
+- name: simulation period
+  aliases: []
+  label: simulation period
+  unit: date / timestep in days
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Defines the daily integration window; must align with the inflow timeseries date range.
+  source_kind: user_provided
+- name: spill / overflow path
+  aliases: []
+  label: spill / overflow path
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: 'Mandatory feasibility safeguard: a slack/spill route the LP can use when inflow exceeds demand plus available
+    capacity. Absence causes InfeasibleError.'
+  source_kind: user_provided
+- name: network topology
+  aliases: []
+  label: network topology
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: The user-defined graph IS the spatial discretization; topology determines what is allocated where.
+  source_kind: user_provided
+- name: solver selection
+  aliases: []
+  label: solver selection
+  unit: dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: GLPK is the only solver supported in this implementation (solver.name='glpk').
+  source_kind: default
+- name: storage_volume
+  aliases: []
+  label: storage_volume
+  unit: m3
+  role: output
+  file: NumpyArrayStorageRecorder (e.g. storage timeseries CSV via CSVRecorder)
+  metric: nse
+  rank: 3
+- name: release_discharge
+  aliases: []
+  label: release_discharge
+  unit: m3/s
+  role: output
+  file: NumpyArrayNodeRecorder
+  metric: nse
+  rank: 1
+- name: spill_discharge
+  aliases: []
+  label: spill_discharge
+  unit: m3/s
+  role: output
+  file: NumpyArrayNodeRecorder (spill link)
+  metric: nse
+  rank: 2
+- name: demand_deficit
+  aliases: []
+  label: demand_deficit
+  unit: m3/s
+  role: output
+  file: NumpyArrayNodeDeficitRecorder / TotalDeficitNodeRecorder
+  metric: nse
+  rank: 4
+- name: supply_reliability
+  aliases: []
+  label: supply_reliability
+  unit: fraction
+  role: output
+  file: DeficitFrequencyNodeRecorder (derived)
+  metric: pbias
+  rank: 5
+decision_handles:
+  FORCING_SOURCE:
+  - catchment inflow
+  - irrigation demand
+  - municipal/industrial demand
+  - reservoir-surface precipitation
+  PARAMETER_SELECTION:
+  - MRF
+  - control curve
+  - demand profile
+  - min_volume / dead storage
+  - priority penalty
+  - reservoir capacity
+  BOUNDARY_CONDITIONS:
+  - initial_volume
+  - network topology
+  - simulation period
+  - solver selection
+  - spill / overflow path
+dependencies: {}
+failure_patterns:
+- id: dt_pywr_001
+  stage: s1_installation
+  failure_domain: environment
+  root_cause: OTHER
+  regex: No solver found|glpk.*not found|ImportError.*glpk|Could not find.*solver
+  severity: fatal
+- id: dt_pywr_002
+  stage: s7_assembly
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: KeyError|unknown.*type|TypeError.*unexpected|Failed to load
+  severity: fatal
+- id: dt_pywr_003
+  stage: s7_assembly
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Node.*not found|KeyError.*node|no node named
+  severity: fatal
+- id: dt_pywr_004
+  stage: s8_execution
+  failure_domain: path_resolution
+  root_cause: IO_FORMAT
+  regex: FileNotFoundError|No such file|cannot open.*csv
+  severity: fatal
+- id: dt_pywr_005
+  stage: s4_inflow
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: ''
+  severity: silent
+- id: dt_pywr_006
+  stage: s8_execution
+  failure_domain: silent_error
+  root_cause: BUILD
+  regex: ''
+  severity: degraded
+- id: dt_pywr_007
+  stage: s7_assembly
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: Unknown parameter type|No parameter class found|cannot create parameter
+  severity: fatal
+- id: dt_pywr_008
+  stage: s8_execution
+  failure_domain: silent_error
+  root_cause: PARAMETER
+  regex: ''
+  severity: silent
+- id: dt_pywr_009
+  stage: s8_execution
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: InfeasibleError|infeasible|GLPK.*infeasible|no feasible solution
+  severity: fatal
+- id: dt_pywr_010
+  stage: s5_operating_rules
+  failure_domain: parameter_format
+  root_cause: UNIT
+  regex: Expected 12|values.*length|monthlyprofile.*12
+  severity: fatal
+- id: dt_pywr_011
+  stage: s8_execution
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_pywr_012
+  stage: s8_execution
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: ''
+  severity: degraded
+- id: dt_pywr_013
+  stage: s7_assembly
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: index.*out of bounds|NaN.*flow|missing.*date
+  severity: degraded
+- id: dt_pywr_014
+  stage: s3_reservoir_properties
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+- id: dt_pywr_015
+  stage: s4_inflow
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: ''
+  severity: silent
+calibration:
+  params:
+  - priority penalty
+  targets:
+  - release_discharge
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'dependencies: no influence edges; stage order only'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

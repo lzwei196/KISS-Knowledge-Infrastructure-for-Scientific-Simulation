@@ -1,0 +1,474 @@
+schema: kimem-profile-0.1
+model: Cell2Fire
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/convert_fuel_params.py
+  stage: null
+  function: parameter_estimation
+- path: tools/convert_weather_to_c2f.py
+  stage: null
+  function: forcing_prep
+- path: tools/parse_cell2fire_output.py
+  stage: null
+  function: output_processing
+- path: tools/run_cell2fire.py
+  stage: null
+  function: spatial_processing
+tracked_vars:
+- name: WS
+  aliases: []
+  label: wind speed
+  unit: km/h (at 10 m)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: ROS scales approximately linearly with wind speed; wind also sets ellipse eccentricity. Expected in km/h;
+    m/s input is ~3.6x too low.
+  source_kind: forcing
+- name: WD
+  aliases: []
+  label: wind direction
+  unit: degrees (meteorological, FROM; north=0)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Sets spread direction (head of the ellipse). FROM convention; math (TO) convention reverses spread by 180
+    degrees.
+  source_kind: forcing
+- name: TMP
+  aliases: []
+  label: air temperature
+  unit: deg C
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: FBP (--sim C) only; feeds fine-fuel moisture. Kelvin input produces nonsensical FBP indices.
+  source_kind: forcing
+- name: RH
+  aliases: []
+  label: relative humidity
+  unit: '% (0-100)'
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: FBP only; fraction (0-1) input drives FFMC/ISI to extreme values.
+  source_kind: forcing
+- name: APCP
+  aliases: []
+  label: precipitation
+  unit: mm
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: FBP only; affects moisture codes.
+  source_kind: forcing
+- name: FFMC
+  aliases:
+  - DMC
+  - DC
+  - ISI
+  - BUI
+  - FWI
+  label: Canadian FWI System indices
+  unit: dimensionless (FFMC 0-101; others CFFDRS scale)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: FBP (--sim C) only. Cell2Fire does NOT compute these; they must be derived externally via CFFDRS equations
+    and supplied per weather row. Missing indices crash or silently default.
+  source_kind: forcing
+- name: per-cell fuel type
+  aliases: []
+  label: per-cell fuel type
+  unit: integer fuel code
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Selects fire-behavior parameters via a lookup table. S&B codes 0,91-99 (non-burnable) and 101-204; FBP codes
+    1-20. Codes 0 and 91-99 act as non-burnable firebreaks.
+  source_kind: dataset_lookup
+- name: fuel lookup table
+  aliases: []
+  label: fuel lookup table
+  unit: table
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Maps integer fuel codes to descriptive fuel type / behavior parameters.
+  source_kind: dataset_lookup
+- name: p1,p2,p3,q,bui0,cfl,cbh,fmc
+  aliases: []
+  label: p1,p2,p3,q,bui0,cfl,cbh,fmc
+  unit: mixed
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: The 18-fueltype FBP coefficient table is baked into the binary, NOT read from input files. Spain/Kitral/Portugal
+    models similarly carry built-in coefficient initializers selected by --scenario.
+  source_kind: default
+- name: slope
+  aliases: []
+  label: slope
+  unit: degrees (0-90)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Enters a polynomial slope-on-spread correction. Percent-rise input is ~2x too large.
+  source_kind: dataset_lookup
+- name: saz
+  aliases: []
+  label: saz
+  unit: degrees (0-360, compass, north=0)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Sets upslope direction for the directional slope effect.
+  source_kind: dataset_lookup
+- name: elevation
+  aliases: []
+  label: elevation
+  unit: m ASL
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Used for slope derivation and (in FBP) foliar moisture content. Feet input exaggerates derived slope ~3.28x.
+  source_kind: dataset_lookup
+- name: cbh
+  aliases: []
+  label: cbh
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Crown-fire initiation. Optional unless --cros set with S&B.
+  source_kind: dataset_lookup
+- name: cbd
+  aliases: []
+  label: cbd
+  unit: kg/m3
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Active crown spread threshold. lb/ft3 input is ~16x too low.
+  source_kind: dataset_lookup
+- name: ccf
+  aliases: []
+  label: ccf
+  unit: percent (0-100)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Canopy descriptors for crown fire.
+  source_kind: dataset_lookup
+- name: cur
+  aliases: []
+  label: cur
+  unit: percent
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Grass-fuel curing multiplier in FBP.
+  source_kind: dataset_lookup
+- name: ROS
+  aliases: []
+  label: HFactor/FFactor/BFactor/EFactor, ROS10Factor, CBDFactor/CCFFactor
+  unit: dimensionless multipliers
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Head/flank/back/eccentricity ROS multipliers (the calibration levers of Carrasco et al. 2019). Default 1.0
+    = untuned. ROS10Factor=3.34 is a Spain/Kitral ROS-at-10min magic scaling constant.
+  source_kind: calibrated
+- name: s
+  aliases: []
+  label: s
+  unit: cell id(s)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Fixed cells or sampled per simulation; can be weighted by probabilityMap. Ignition on a non-burnable cell
+    yields zero burned cells.
+  source_kind: user_provided
+- name: initial cell states
+  aliases: []
+  label: initial cell states
+  unit: categorical
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: All burnable cells start Available; non-burnable codes start Non-Fuel.
+  source_kind: derived
+- name: ignition probability map
+  aliases: []
+  label: ignition probability map
+  unit: probability per cell
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Spatial distribution from which random ignition cells are sampled.
+  source_kind: user_provided
+- name: --sim {S,C,K,P}
+  aliases: []
+  label: --sim {S,C,K,P}
+  unit: enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects Scott&Burgan / Canadian FBP / Kitral / Portugal. Must match the fuel-code scheme; mixing FBP codes
+    with the S&B model gives wrong behavior.
+  source_kind: user_provided
+- name: --nsims, --seed, --weather {rows,random}, ROS-CV
+  aliases: []
+  label: --nsims, --seed, --weather {rows,random}, ROS-CV
+  unit: count / integer / enum
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Number of Monte Carlo simulations, RNG seed, deterministic vs randomized weather selection, and the ROS
+    coefficient-of-variation perturbation level driving probabilistic scars.
+  source_kind: user_provided
+- name: --Weather-Period-Length, --Fire-Period-Length, --max-fire-periods
+  aliases: []
+  label: --Weather-Period-Length, --Fire-Period-Length, --max-fire-periods
+  unit: minutes / count
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Fire-Period-Length silently clamped to Weather-Period-Length if larger; too-large fire period skips cells
+    (checkerboard scars).
+  source_kind: user_provided
+- name: --ROS-Threshold, --cros, --fmc, --scenario
+  aliases: []
+  label: --ROS-Threshold, --cros, --fmc, --scenario
+  unit: m/min / flag / percent / enum
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: ROS-Threshold is the per-cell ignition floor. --cros enables crown fire. --fmc is S&B foliar moisture; low
+    values inflate crown fire. --scenario (1-3) sets S&B fire-weather severity and can shift burned area ~10x.
+  source_kind: user_provided
+- name: burned/unburned
+  aliases: []
+  label: burned/unburned
+  unit: 0=unburned, 1=burned
+  role: output
+  file: Grids/Grids{sim}/FinalGrid.csv
+  metric: csi
+  rank: 1
+- name: burn probability
+  aliases: []
+  label: burn probability
+  unit: 0.0-1.0
+  role: output
+  file: burn_probability.csv / .asc (post-processing of FinalGrid ensemble)
+  metric: csi
+  rank: 2
+- name: fire propagation messages
+  aliases: []
+  label: fire propagation messages
+  unit: (sender_cell, receiver_cell, fire_period, ROS)
+  role: output
+  file: Messages/MessagesFile{sim}.csv
+  metric: csi
+  rank: 3
+- name: ROS
+  aliases: []
+  label: rate of spread
+  unit: m/min
+  role: output
+  file: RateOfSpread/ROSFile{sim}.csv
+  metric: pbias
+  rank: 4
+- name: fireline intensity
+  aliases: []
+  label: fireline intensity
+  unit: kW/m (Byram intensity)
+  role: output
+  file: Intensity/IntensityFile{sim}.csv
+  metric: pbias
+  rank: 5
+- name: flame length
+  aliases: []
+  label: flame length
+  unit: m
+  role: output
+  file: FlameLength/FLFile{sim}.csv
+  metric: pbias
+  rank: 6
+- name: crown fire state / crown fraction burned
+  aliases: []
+  label: crown fire state / crown fraction burned
+  unit: 0/1 ; fraction
+  role: output
+  file: CrownFire/CrownFile{sim}.csv ; CrownFractionBurn/CFBFile{sim}.csv
+  metric: csi
+  rank: 7
+decision_handles:
+  FORCING_SOURCE:
+  - APCP
+  - BUI
+  - DC
+  - DMC
+  - FFMC
+  - FWI
+  - ISI
+  - RH
+  - TMP
+  - WD
+  - WS
+  PARAMETER_SELECTION:
+  - ROS
+  - cbd
+  - cbh
+  - ccf
+  - cur
+  - elevation
+  - fuel lookup table
+  - p1,p2,p3,q,bui0,cfl,cbh,fmc
+  - per-cell fuel type
+  - saz
+  - slope
+  BOUNDARY_CONDITIONS:
+  - --Weather-Period-Length, --Fire-Period-Length, --max-fire-periods
+  - --nsims, --seed, --weather {rows,random}, ROS-CV
+  - --sim {S,C,K,P}
+  - ignition probability map
+  - initial cell states
+  - s
+  PHYSICS_OPTIONS:
+  - --ROS-Threshold, --cros, --fmc, --scenario
+dependencies:
+  HROS: []
+  FROS: []
+  BROS: []
+  ECC: []
+  ROS: []
+failure_patterns:
+- id: dt_001
+  stage: s2_weather_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_002
+  stage: s2_weather_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_003
+  stage: s2_weather_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_004
+  stage: s2_weather_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_005
+  stage: s1_landscape_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_006
+  stage: s1_landscape_preparation
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_007
+  stage: s4_execution
+  failure_domain: input_format
+  root_cause: IO_FORMAT
+  regex: Segmentation fault
+  severity: crash
+- id: dt_008
+  stage: s4_execution
+  failure_domain: input_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: dt_009
+  stage: s4_execution
+  failure_domain: input_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: performance
+- id: dt_010
+  stage: s4_execution
+  failure_domain: input_format
+  root_cause: IO_FORMAT
+  regex: Could not open directory
+  severity: crash
+- id: dt_011
+  stage: s4_execution
+  failure_domain: parameter_config
+  root_cause: PARAMETER
+  regex: null
+  severity: silent
+- id: dt_012
+  stage: s4_execution
+  failure_domain: parameter_config
+  root_cause: PARAMETER
+  regex: null
+  severity: silent
+- id: dt_013
+  stage: s4_execution
+  failure_domain: parameter_config
+  root_cause: PARAMETER
+  regex: null
+  severity: silent
+- id: dt_014
+  stage: s5_output_analysis
+  failure_domain: output_interpretation
+  root_cause: NUMERICAL
+  regex: null
+  severity: silent
+- id: dt_015
+  stage: s5_output_analysis
+  failure_domain: output_interpretation
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_016
+  stage: s4_execution
+  failure_domain: build
+  root_cause: IO_FORMAT
+  regex: boost/random.hpp
+  severity: crash
+- id: dt_017
+  stage: s4_execution
+  failure_domain: build
+  root_cause: IO_FORMAT
+  regex: tiffio.h
+  severity: crash
+- id: dt_018
+  stage: s4_execution
+  failure_domain: output_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: minor
+calibration:
+  params:
+  - ROS
+  targets:
+  - burned/unburned
+  case_id: null
+  dup_tol: 0.01
+open_choices:
+- --ROS-Threshold, --cros, --fmc, --scenario
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

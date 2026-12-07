@@ -1,0 +1,79 @@
+schema: kimem-profile-0.1
+model: CMORPH
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/cmorph_processor.py
+  stage: null
+  function: forcing_prep
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: cmorph_local_tls_proxy_trap
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: high
+- id: cmorph_variable_name_is_cmorph_not_precipitation
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: medium
+- id: cmorph_increasing_latitude_axis
+  stage: null
+  failure_domain: null
+  root_cause: OUTPUT
+  regex: null
+  severity: medium
+- id: cmorph_lon_convention_0_360
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: medium
+- id: cmorph_one_file_per_day_not_year
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: low
+- id: cmorph_coverage_band_60S_60N_only
+  stage: null
+  failure_domain: null
+  root_cause: NUMERICAL
+  regex: null
+  severity: high
+- id: cmorph_native_8km_binary_format
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: medium
+- id: cmorph_adj_vs_raw_vs_crt_product_flavours
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: high
+- id: cmorph_ncei_daily_no_year_dir_without_resolution
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: low
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

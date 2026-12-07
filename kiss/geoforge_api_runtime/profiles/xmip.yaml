@@ -1,0 +1,106 @@
+schema: kimem-profile-0.1
+model: xmip
+ki_dir: <server-root>
+stages:
+- s0_preprocessing
+- s1_postprocessing_combine
+- s2_drift_removal
+operators:
+- path: tools/calculate_drift.py
+  stage: null
+  function: unit_conversion
+- path: tools/concat_experiments.py
+  stage: null
+  function: config_generation
+- path: tools/concat_members.py
+  stage: null
+  function: config_generation
+- path: tools/correct_longitude.py
+  stage: null
+  function: spatial_processing
+- path: tools/correct_units_lev.py
+  stage: null
+  function: unit_conversion
+- path: tools/create_staggered_grid.py
+  stage: null
+  function: spatial_processing
+- path: tools/interpolate_grid_label.py
+  stage: null
+  function: output_processing
+- path: tools/match_metrics.py
+  stage: null
+  function: spatial_processing
+- path: tools/merge_variables.py
+  stage: null
+  function: forcing_prep
+- path: tools/ocean_basin_mask.py
+  stage: null
+  function: spatial_processing
+- path: tools/parse_output.py
+  stage: null
+  function: output_processing
+- path: tools/preprocess.py
+  stage: null
+  function: forcing_prep
+- path: tools/remove_drift.py
+  stage: null
+  function: unit_conversion
+- path: tools/rename_coords.py
+  stage: null
+  function: unit_conversion
+- path: tools/replace_time_coord.py
+  stage: null
+  function: unit_conversion
+- path: tools/run_xmip.py
+  stage: null
+  function: spatial_processing
+- path: tools/xmip_common.py
+  stage: null
+  function: unit_conversion
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: xmip_cmip6_coordinates_not_renamed
+  stage: null
+  failure_domain: null
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: xmip_concat_member_variant_label_missing
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: xmip_concat_experiments_time_overlap
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: xmip_drift_parent_metadata_missing
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: xmip_replace_time_non_monthly
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: false
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

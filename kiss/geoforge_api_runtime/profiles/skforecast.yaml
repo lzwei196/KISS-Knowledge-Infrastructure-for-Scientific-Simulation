@@ -1,0 +1,159 @@
+schema: kimem-profile-0.1
+model: hydrocraft-skforecast-forecasting
+ki_dir: <server-root>
+stages:
+- s0_data_loading
+- s1_exog_features
+- s2_forecaster
+- s3_fit_predict
+- s4_backtest
+- s5_tune
+- s6_interval
+operators:
+- path: tools/backtest_forecaster.py
+  stage: null
+  function: config_generation
+- path: tools/build_exog_calendar.py
+  stage: null
+  function: parameter_estimation
+- path: tools/build_forecaster.py
+  stage: null
+  function: parameter_estimation
+- path: tools/compute_metrics.py
+  stage: null
+  function: validation
+- path: tools/drift_detection_tool.py
+  stage: null
+  function: validation
+- path: tools/fit_predict.py
+  stage: null
+  function: config_generation
+- path: tools/grid_search_tune.py
+  stage: null
+  function: parameter_estimation
+- path: tools/load_demo_data.py
+  stage: null
+  function: other
+- path: tools/plot_forecast.py
+  stage: null
+  function: validation
+- path: tools/predict_interval.py
+  stage: null
+  function: parameter_estimation
+- path: tools/select_features_tool.py
+  stage: null
+  function: forcing_prep
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: T01_no_freq_set
+  stage: null
+  failure_domain: data_contract
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T02_irregular_index
+  stage: null
+  failure_domain: data_contract
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T03_exog_too_short
+  stage: null
+  failure_domain: prediction
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T04_exog_index_mismatch
+  stage: null
+  failure_domain: prediction
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T05_lags_larger_than_y
+  stage: null
+  failure_domain: feature_engineering
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T06_categorical_exog
+  stage: null
+  failure_domain: feature_engineering
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T07_intervals_no_residuals
+  stage: null
+  failure_domain: probabilistic
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T08_mase_missing_y_train
+  stage: null
+  failure_domain: metric
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T09_zero_in_mape
+  stage: null
+  failure_domain: metric
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T10_huggingface_offline
+  stage: null
+  failure_domain: foundation
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T11_grid_search_zero_lag
+  stage: null
+  failure_domain: tuning
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T12_initial_train_too_small
+  stage: null
+  failure_domain: backtest
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T13_multiseries_nans
+  stage: null
+  failure_domain: multiseries
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T14_refit_no_change_in_metric
+  stage: null
+  failure_domain: tuning
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T15_pandas_freq_change
+  stage: null
+  failure_domain: data_contract
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T16_predict_interval_below_zero
+  stage: null
+  failure_domain: probabilistic
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'inputs: from the manifest (no dag.yaml inputs)'
+- 'dependencies: no influence edges; stage order only'

@@ -1,0 +1,646 @@
+schema: kimem-profile-0.1
+model: ParFlow
+ki_dir: <server-root>
+stages:
+- s1_domain
+- s2_subsurface
+- s3_topography
+- s4_clm
+- s5_forcing
+- s6_ic_bc
+- s7_solver
+- s8_execution
+- s9_output
+operators:
+- path: tools/s10_coupling/parflow_to_cama.py
+  stage: s10_coupling
+  function: output_processing
+- path: tools/s1_domain/build_domain_mask.py
+  stage: s1_domain
+  function: spatial_processing
+- path: tools/s1_domain/define_parflow_domain.py
+  stage: s1_domain
+  function: spatial_processing
+- path: tools/s2_subsurface/build_mannings.py
+  stage: s2_subsurface
+  function: parameter_estimation
+- path: tools/s2_subsurface/build_subsurface_properties.py
+  stage: s2_subsurface
+  function: parameter_estimation
+- path: tools/s3_topography/build_slopes.py
+  stage: s3_topography
+  function: spatial_processing
+- path: tools/s4_clm/setup_clm_driver.py
+  stage: s4_clm
+  function: parameter_estimation
+- path: tools/s5_forcing/convert_forcing_to_pfb.py
+  stage: s5_forcing
+  function: forcing_prep
+- path: tools/s6_ic_bc/generate_initial_conditions.py
+  stage: s6_ic_bc
+  function: spatial_processing
+- path: tools/s7_solver/generate_parflow_script.py
+  stage: s7_solver
+  function: forcing_prep
+- path: tools/s8_execution/run_parflow.py
+  stage: s8_execution
+  function: parameter_estimation
+- path: tools/s9_output/parse_parflow_output.py
+  stage: s9_output
+  function: output_processing
+tracked_vars:
+- name: APCP
+  aliases: []
+  label: precipitation rate
+  unit: mm/s (= kg/m2/s)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Always required as CLM forcing or top-BC flux. Unit is mm/s, NOT mm/hr.
+  source_kind: forcing
+- name: DSWR
+  aliases: []
+  label: downward shortwave radiation
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: CLM enabled only.
+  source_kind: forcing
+- name: DLWR
+  aliases: []
+  label: downward longwave radiation
+  unit: W/m2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: CLM enabled only.
+  source_kind: forcing
+- name: air temperature
+  aliases: []
+  label: air temperature
+  unit: K
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: CLM enabled only. Kelvin, not Celsius.
+  source_kind: forcing
+- name: UGRD
+  aliases: []
+  label: u-wind
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: CLM enabled only.
+  source_kind: forcing
+- name: VGRD
+  aliases: []
+  label: v-wind
+  unit: m/s
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: CLM enabled only.
+  source_kind: forcing
+- name: surface pressure
+  aliases: []
+  label: surface pressure
+  unit: Pa
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: CLM enabled only. Pa, not hPa/kPa.
+  source_kind: forcing
+- name: SPFH
+  aliases: []
+  label: specific humidity
+  unit: kg/kg
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: CLM enabled only.
+  source_kind: forcing
+- name: perm_x/y/z, anisotropic
+  aliases: []
+  label: perm_x/y/z, anisotropic
+  unit: m/hr
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Unit is m/hr in ParFlow (not m/day MODFLOW, not m/s SI). Use physical matrix Ksat from soil texture, not
+    VIC-calibrated Ksat (includes macropores, 100-500x too high).
+  source_kind: dataset_lookup
+- name: phi
+  aliases: []
+  label: phi
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical 0.2-0.6.
+  source_kind: dataset_lookup
+- name: van Genuchten alpha
+  aliases: []
+  label: van Genuchten alpha
+  unit: 1/m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Unit is 1/m (not 1/cm as in Rosetta/Carsel-Parrish; factor 100). Typical 0.5 (clay) to 15 (sand).
+  source_kind: dataset_lookup
+- name: van Genuchten n
+  aliases: []
+  label: van Genuchten n
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Drives BOTH the saturation curve and the relative-permeability curve. m is derived as m=1-1/n (Mualem);
+    user cannot set m independently. Typical 1.05-4.0.
+  source_kind: dataset_lookup
+- name: specific storage Ss
+  aliases: []
+  label: specific storage Ss
+  unit: 1/m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Elastic storage in saturated zone; typical 1e-5 to 1e-3.
+  source_kind: calibrated
+- name: Kz/Kx anisotropy ratio
+  aliases: []
+  label: Kz/Kx anisotropy ratio
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Vertical-to-horizontal conductivity ratio; typical 0.01-1.0 (default ~0.1).
+  source_kind: calibrated
+- name: Manning's roughness n
+  aliases: []
+  label: Manning's roughness n
+  unit: s/m^(1/3)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Typical 0.01 (urban) to 0.4 (dense forest); values < 0.01 cause CFL instability.
+  source_kind: dataset_lookup
+- name: terrain slopes
+  aliases: []
+  label: terrain slopes
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Sign convention: positive slope in positive coordinate direction. Min slope ~0.0001 in flat terrain.'
+  source_kind: derived
+- name: CLM
+  aliases: []
+  label: IGBP type, LAI/SAI/z0 per PFT
+  unit: IGBP class 1-17 / dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: CLM enabled only. All-barren/water (type 16/17) gives zero ET.
+  source_kind: dataset_lookup
+- name: CLM
+  aliases: []
+  label: drv_vegm.dat columns 5-6
+  unit: fraction 0-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: CLM enabled only. Per cell from HWSD topsoil T_SAND/T_CLAY / 100 (dominant component, same reader as s2),
+    every cell of the Box; no default. Sets CLM soil thermal properties and bsw/sucsat/xksat.
+  source_kind: dataset_lookup
+- name: CLM
+  aliases: []
+  label: drv_vegm.dat column 7
+  unit: class 1-8
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'CLM enabled only. No soil-colour map on the server: required from the user (s4 --soil_color), same class
+    in every cell, recorded as a stated assumption. Sets bare-soil albedo (clm_varcon albsat/albdry).'
+  source_kind: user_provided
+- name: initial pressure-head field
+  aliases: []
+  label: initial pressure-head field
+  unit: m of water
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Negative = unsaturated suction, positive = saturated, zero = water table. Spinup of 10-100 yr (or less if
+    seeded from steady state) needed to equilibrate; equilibrium when inter-annual water-balance residual < 1% of
+    precipitation. HydroStaticPatch with bottom RefPatch sets pressure at the BOTTOM (su
+  source_kind: user_provided
+- name: domain mask / indicator field
+  aliases: []
+  label: domain mask / indicator field
+  unit: 0/1
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: Defines basin extent.
+  source_kind: user_provided
+- name: top patch
+  aliases: []
+  label: top patch
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Always present at the top; couples surface and subsurface via pressure continuity. Selecting the kinematic
+    vs diffusive overland scheme is set through the top-patch BC TYPE, not a standalone Solver boolean.
+  source_kind: user_provided
+- name: lateral/bottom boundary conditions
+  aliases: []
+  label: lateral/bottom boundary conditions
+  unit: n/a (pressure m or flux)
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Bottom no-flow by default; sides no-flow by default. At least one outflow boundary (e.g. DirEquilRefPatch
+    seepage face) required, otherwise the domain is a closed box with no drainage.
+  source_kind: user_provided
+- name: Richards vs Impes vs Diffusion
+  aliases: []
+  label: Richards vs Impes vs Diffusion
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Defaults to Impes (two-phase) if omitted; integrated surface-subsurface hydrology requires Solver=Richards.
+    CLM coupling requires Solver=Richards plus Solver.LSM=CLM (compiled --with-clm; defaults to NOT calling CLM).
+  source_kind: user_provided
+- name: dz_mult / nzList
+  aliases: []
+  label: dz_mult / nzList
+  unit: dimensionless
+  role: input
+  group: boundary_conditions
+  decision_category: SPATIAL_DOMAIN
+  trap: With TerrainFollowingGrid=True, dz values are FRACTIONS of total depth summing to 1.0, not absolute thicknesses.
+    dz_mult silently rescales vertical cell thickness in accumulation/flux terms.
+  source_kind: user_provided
+- name: PhaseSources / KnownSolution
+  aliases: []
+  label: PhaseSources / KnownSolution
+  unit: n/a
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Mandatory volumetric source-term keys; absence aborts the run before computation.
+  source_kind: user_provided
+- name: pressure_head
+  aliases: []
+  label: pressure_head
+  unit: m of water
+  role: output
+  file: <run>.out.press.*.pfb
+  metric: r
+  rank: 1
+- name: saturation
+  aliases: []
+  label: saturation
+  unit: fraction 0-1
+  role: output
+  file: <run>.out.satur.*.pfb
+  metric: csi
+  rank: 2
+- name: soil_moisture
+  aliases: []
+  label: soil_moisture
+  unit: m3/m3
+  role: output
+  file: derived from <run>.out.satur.*.pfb and porosity
+  metric: r
+  rank: 4
+- name: water_table_depth
+  aliases: []
+  label: water_table_depth
+  unit: m below surface
+  role: output
+  file: derived from <run>.out.satur.*.pfb
+  metric: r
+  rank: 3
+- name: discharge_at_outlet
+  aliases: []
+  label: discharge_at_outlet
+  unit: m3/s
+  role: output
+  file: derived from overland flow output (overlandsum / obf)
+  metric: nse
+  rank: 5
+- name: surface_runoff
+  aliases: []
+  label: surface_runoff
+  unit: mm/day
+  role: output
+  file: derived/aggregated from overland output
+  metric: nse
+  rank: 6
+- name: subsurface_storage
+  aliases: []
+  label: subsurface_storage
+  unit: m3
+  role: output
+  file: derived from <run>.out.satur.*.pfb
+  metric: nse
+  rank: 7
+- name: CLM
+  aliases: []
+  label: qflx_evap_tot
+  unit: mm/s
+  role: output
+  file: <run>.out.clm_output.*.C.pfb
+  metric: nse
+  rank: 8
+- name: CLM
+  aliases: []
+  label: eflx_lh_tot
+  unit: W/m2
+  role: output
+  file: <run>.out.clm_output.*.C.pfb
+  metric: nse
+  rank: 9
+- name: CLM
+  aliases: []
+  label: swe_out
+  unit: mm
+  role: output
+  file: <run>.out.clm_output.*.C.pfb
+  metric: nse
+  rank: 10
+decision_handles:
+  UNIT_SYSTEM:
+  - APCP
+  - perm_x/y/z, anisotropic
+  - van Genuchten alpha
+  FORCING_SOURCE:
+  - APCP
+  - DLWR
+  - DSWR
+  - SPFH
+  - UGRD
+  - VGRD
+  - air temperature
+  - surface pressure
+  PARAMETER_SELECTION:
+  - CLM
+  - Kz/Kx anisotropy ratio
+  - Manning's roughness n
+  - perm_x/y/z, anisotropic
+  - phi
+  - specific storage Ss
+  - terrain slopes
+  - van Genuchten alpha
+  - van Genuchten n
+  BOUNDARY_CONDITIONS:
+  - PhaseSources / KnownSolution
+  - Richards vs Impes vs Diffusion
+  - initial pressure-head field
+  - lateral/bottom boundary conditions
+  - top patch
+  SPATIAL_DOMAIN:
+  - domain mask / indicator field
+  - dz_mult / nzList
+dependencies:
+  LAI: []
+  SAI: []
+failure_patterns:
+- id: dt_pf_001
+  stage: s2_subsurface
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_pf_002
+  stage: s5_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_pf_003
+  stage: s5_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_pf_004
+  stage: s6_ic_bc
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_pf_005
+  stage: s2_subsurface
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_pf_006
+  stage: s5_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_pf_007
+  stage: s5_forcing
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_pf_010
+  stage: s3_topography
+  failure_domain: domain_setup
+  root_cause: NUMERICAL
+  regex: negative saturation|NaN|nan
+  severity: fatal
+- id: dt_pf_011
+  stage: s3_topography
+  failure_domain: domain_setup
+  root_cause: PARAMETER
+  regex: null
+  severity: silent
+- id: dt_pf_012
+  stage: s3_topography
+  failure_domain: domain_setup
+  root_cause: SPATIAL
+  regex: null
+  severity: degraded
+- id: dt_pf_013
+  stage: s1_domain
+  failure_domain: domain_setup
+  root_cause: SPATIAL
+  regex: null
+  severity: fatal
+- id: dt_pf_014
+  stage: s7_solver
+  failure_domain: domain_setup
+  root_cause: RUNTIME
+  regex: zero volume|negative|cell size
+  severity: fatal
+- id: dt_pf_020
+  stage: s8_execution
+  failure_domain: solver
+  root_cause: NUMERICAL
+  regex: KINSol.*MaxIter|nonlinear.*fail|convergence.*fail
+  severity: fatal
+- id: dt_pf_021
+  stage: s8_execution
+  failure_domain: solver
+  root_cause: INITIALIZATION
+  regex: nni [1-9][0-9]{2,}
+  severity: degraded
+- id: dt_pf_022
+  stage: s8_execution
+  failure_domain: solver
+  root_cause: NUMERICAL
+  regex: PFMG.*convergence|PFMG.*fail|hypre.*error
+  severity: fatal
+- id: dt_pf_023
+  stage: s8_execution
+  failure_domain: solver
+  root_cause: CONFIGURATION
+  regex: P\*Q\*R|topology|mismatch|MPI_COMM
+  severity: fatal
+- id: dt_pf_030
+  stage: s4_clm
+  failure_domain: clm_coupling
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_pf_031
+  stage: s5_forcing
+  failure_domain: clm_coupling
+  root_cause: IO_FORMAT
+  regex: forcing.*error|NLDAS.*not found
+  severity: fatal
+- id: dt_pf_040
+  stage: s9_output
+  failure_domain: output
+  root_cause: IO_FORMAT
+  regex: read.*error|dimension.*mismatch|struct.*error
+  severity: fatal
+- id: dt_pf_041
+  stage: s9_output
+  failure_domain: output
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_pf_042
+  stage: s9_output
+  failure_domain: output
+  root_cause: OUTPUT
+  regex: null
+  severity: degraded
+- id: dt_pf_050
+  stage: s10_coupling
+  failure_domain: coupling
+  root_cause: COUPLING
+  regex: null
+  severity: silent
+- id: dt_pf_051
+  stage: s10_coupling
+  failure_domain: coupling
+  root_cause: SPATIAL
+  regex: null
+  severity: degraded
+- id: dt_pf_052
+  stage: s10_coupling
+  failure_domain: coupling
+  root_cause: OUTPUT
+  regex: null
+  severity: silent
+- id: dt_pf_v001
+  stage: s7_solver
+  failure_domain: api_usage
+  root_cause: BUILD
+  regex: KeyError.*_value_|OverlandKinematic
+  severity: fatal
+- id: dt_pf_v005
+  stage: s7_solver
+  failure_domain: domain_setup
+  root_cause: OTHER
+  regex: null
+  severity: fatal
+- id: dt_pf_v002
+  stage: s7_solver
+  failure_domain: missing_key
+  root_cause: RUNTIME
+  regex: Cant find required key.*PhaseSources.water.Type
+  severity: fatal
+- id: dt_pf_v003
+  stage: s7_solver
+  failure_domain: api_usage
+  root_cause: CONFIGURATION
+  regex: AttributeError.*alltime|has no attribute.*alltime
+  severity: fatal
+- id: dt_pf_v004
+  stage: s7_solver
+  failure_domain: api_usage
+  root_cause: BUILD
+  regex: null
+  severity: degraded
+- id: dt_pf_v006
+  stage: s1_domain
+  failure_domain: scale_mismatch
+  root_cause: SPATIAL
+  regex: null
+  severity: silent
+- id: dt_pf_v007
+  stage: s2_subsurface
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: dt_pf_v008
+  stage: s6_ic_bc
+  failure_domain: ic_setup
+  root_cause: INITIALIZATION
+  regex: null
+  severity: silent
+- id: dt_pf_v009
+  stage: s6_ic_bc
+  failure_domain: boundary_setup
+  root_cause: CONFIGURATION
+  regex: null
+  severity: silent
+- id: dt_pf_v010
+  stage: s2_subsurface
+  failure_domain: parameter_choice
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: dt_pf_v011
+  stage: s2_subsurface
+  failure_domain: pedotransfer
+  root_cause: OTHER
+  regex: null
+  severity: silent
+- id: dt_pf_v012
+  stage: s2_subsurface
+  failure_domain: domain_setup
+  root_cause: SPATIAL
+  regex: null
+  severity: degraded
+calibration:
+  params:
+  - specific storage Ss
+  - Kz/Kx anisotropy ratio
+  targets:
+  - pressure_head
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

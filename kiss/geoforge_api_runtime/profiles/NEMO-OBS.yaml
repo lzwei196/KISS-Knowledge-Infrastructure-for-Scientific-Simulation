@@ -1,0 +1,376 @@
+schema: kimem-profile-0.1
+model: NEMO-OBS
+ki_dir: <server-root>
+stages:
+- s0_overview
+- s1_obs_namelist
+- s2_asm_namelist
+- s3_feedback_format
+- s4_unblock_recipe
+operators:
+- path: tools/check_asm_compile_keys.py
+  stage: null
+  function: output_processing
+- path: tools/diagnose_iau_weights.py
+  stage: null
+  function: validation
+- path: tools/inspect_feedback_file.py
+  stage: null
+  function: output_processing
+- path: tools/setup_obs_namelist.py
+  stage: null
+  function: forcing_prep
+- path: tools/validate_obs_init_path.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: POTM
+  aliases:
+  - PSAL
+  - SST
+  - SSS
+  - SLA
+  - ICECONC
+  - SIT
+  - FBD
+  label: Observation values
+  unit: degC / PSU / m / fraction / m s-1 (per type)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Matched to the nearest model timestep; QC flags (obs/position/time/depth/variable/level) travel with each
+    report. WMO instrument codes mapped to NEMOVAR short codes in obs_types.F90.
+  source_kind: forcing
+- name: LATITUDE
+  aliases:
+  - LONGITUDE
+  - JULD
+  - DEPTH
+  label: Observation position and time
+  unit: deg N / deg E / Julian day since 1950-01-01 / m (positive down)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: JULD is referenced to 1950-01-01; the obs window dn_dobsini..dn_dobsend must overlap the run calendar window
+    or OBS self-disables.
+  source_kind: forcing
+- name: t/s/u/v/ssh/sic/sit increments
+  aliases: []
+  label: t/s/u/v/ssh/sic/sit increments
+  unit: increment in each state-variable unit
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Produced externally by the NEMOVAR cycle; a missing field required by an enabled gate aborts in iom_get.
+  source_kind: forcing
+- name: rn_gridsearchres
+  aliases: []
+  label: rn_gridsearchres
+  unit: deg
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: nn_msshc, rn_mdtcorr, rn_mdtcutoff
+  aliases: []
+  label: nn_msshc, rn_mdtcorr, rn_mdtcutoff
+  unit: scheme index / scaling (dimensionless)
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: CNES-CLS18 product uses rn_mdtcorr=1.61; the MDT/MSSH path is source-noted as a 'skeleton' and may be incompletely
+    implemented.
+  source_kind: dataset_lookup
+- name: SST
+  aliases: []
+  label: Bias-correction reference fields
+  unit: per-variable bias units
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: dataset_lookup
+- name: rn_radar_snow_penetr
+  aliases: []
+  label: rn_radar_snow_penetr
+  unit: fraction
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: OBS
+  aliases: []
+  label: obfillflt, fbrmdi/fbimdi
+  unit: dimensionless flag value
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: default
+- name: OBS
+  aliases: []
+  label: ln_diaobs, nn_obsgroups
+  unit: logical / count
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: cn_obstypes, cn_obsfiles, ln_prof/ln_surf, ln_enabled
+  aliases: []
+  label: cn_obstypes, cn_obsfiles, ln_prof/ln_surf, ln_enabled
+  unit: string list / logical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects which of POTM/PSAL/SST/SSS/SLA/FBD/ICECONC/SIT are operated; an obs-type variable name mismatching
+    the hardcoded canonical strings (UVEL/VVEL/SLA/FBD/POTM/PSAL/SST/SSS) is silently skipped.
+  source_kind: user_provided
+- name: nn_2dint, per-type overrides
+  aliases: []
+  label: nn_2dint, per-type overrides
+  unit: method index
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: nn_1dint
+  aliases: []
+  label: nn_1dint
+  unit: method index
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: rn_avglamscl, rn_avgphiscl, ln_fp_indegs
+  aliases: []
+  label: rn_avglamscl, rn_avgphiscl, ln_fp_indegs
+  unit: deg or m / logical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: QC
+  aliases: []
+  label: ln_nea, ln_bound_reject, ln_ignmis, ln_s_at_t, ln_night
+  unit: logical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: ln_obsbias, ln_altbias
+  aliases: []
+  label: ln_obsbias, ln_altbias
+  unit: logical
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  source_kind: user_provided
+- name: dn_dobsini, dn_dobsend
+  aliases: []
+  label: dn_dobsini, dn_dobsend
+  unit: YYYYMMDD.HHMMSS
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: ln_asmiau vs ln_asmdin, nn_iaufn, nn_itiaustr/nn_itiaufin/nn_itdin
+  aliases: []
+  label: ln_asmiau vs ln_asmdin, nn_iaufn, nn_itiaustr/nn_itiaufin/nn_itdin
+  unit: logical / weighting index / timestep
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: ln_trainc, ln_dyninc, ln_sshinc, ln_sicinc, ln_sitinc
+  aliases: []
+  label: ln_trainc, ln_dyninc, ln_sshinc, ln_sicinc, ln_sitinc
+  unit: logical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: nn_divdmp; ln_bv_check, rn_bv_thres, rn_zmin_bv, rn_zmax_bv; ln_temnofreeze; ln_salfix, rn_salfixmin
+  aliases: []
+  label: nn_divdmp; ln_bv_check, rn_bv_thres, rn_zmin_bv, rn_zmax_bv; ln_temnofreeze; ln_salfix, rn_salfixmin
+  unit: iterations / logical / s-2 / m / PSU
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  source_kind: user_provided
+- name: model_counterpart_Hx_and_innovation
+  aliases: []
+  label: model_counterpart_Hx_and_innovation
+  unit: degC / PSU / m / fraction / m s-1 (per type)
+  role: output
+  file: <cn_groupname>fb_NNNN.nc
+  metric: nse
+  rank: 1
+- name: analysis_increment_applied_state
+  aliases: []
+  label: analysis_increment_applied_state
+  unit: degC / PSU / m / m s-1 / fraction
+  role: output
+  file: NEMO restart / model output (receiver physics in NEMO-OCE/SI3)
+  metric: nse
+  rank: 2
+- name: background_state_Jb
+  aliases: []
+  label: background_state_Jb
+  unit: degC / PSU / m / m s-1
+  role: output
+  file: assim_background_state_<nn_itbkg>.nc
+  metric: null
+  rank: null
+decision_handles:
+  FORCING_SOURCE:
+  - DEPTH
+  - FBD
+  - ICECONC
+  - JULD
+  - LATITUDE
+  - LONGITUDE
+  - POTM
+  - PSAL
+  - SIT
+  - SLA
+  - SSS
+  - SST
+  - t/s/u/v/ssh/sic/sit increments
+  PARAMETER_SELECTION:
+  - OBS
+  - SST
+  - nn_msshc, rn_mdtcorr, rn_mdtcutoff
+  - rn_gridsearchres
+  - rn_radar_snow_penetr
+  PHYSICS_OPTIONS:
+  - OBS
+  - QC
+  - ln_obsbias, ln_altbias
+  - nn_1dint
+  - nn_2dint, per-type overrides
+  BOUNDARY_CONDITIONS:
+  - cn_obstypes, cn_obsfiles, ln_prof/ln_surf, ln_enabled
+  - dn_dobsini, dn_dobsend
+  - ln_asmiau vs ln_asmdin, nn_iaufn, nn_itiaustr/nn_itiaufin/nn_itdin
+  - ln_trainc, ln_dyninc, ln_sshinc, ln_sicinc, ln_sitinc
+  - nn_divdmp; ln_bv_check, rn_bv_thres, rn_zmin_bv, rn_zmax_bv; ln_temnofreeze; ln_salfix, rn_salfixmin
+  - rn_avglamscl, rn_avgphiscl, ln_fp_indegs
+dependencies:
+  TKE: []
+failure_patterns:
+- id: ob_001
+  stage: null
+  failure_domain: data_assimilation
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: ob_002
+  stage: null
+  failure_domain: data_assimilation
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: ob_003
+  stage: null
+  failure_domain: data_assimilation
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ob_004
+  stage: null
+  failure_domain: data_assimilation
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: ob_005
+  stage: null
+  failure_domain: data_assimilation
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: ob_006
+  stage: null
+  failure_domain: data_assimilation
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: ob_007
+  stage: null
+  failure_domain: data_assimilation
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: ob_008
+  stage: null
+  failure_domain: data_assimilation
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: ob_009
+  stage: null
+  failure_domain: data_assimilation
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ob_010
+  stage: null
+  failure_domain: data_assimilation
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: ob_011
+  stage: null
+  failure_domain: data_assimilation
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: ob_012
+  stage: null
+  failure_domain: data_assimilation
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ob_013
+  stage: null
+  failure_domain: data_assimilation
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ob_014
+  stage: null
+  failure_domain: data_assimilation
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: ob_015
+  stage: null
+  failure_domain: data_assimilation
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: ob_016
+  stage: null
+  failure_domain: data_assimilation
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: ob_017
+  stage: null
+  failure_domain: data_assimilation
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: ob_018
+  stage: null
+  failure_domain: data_assimilation
+  root_cause: OTHER
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks: []

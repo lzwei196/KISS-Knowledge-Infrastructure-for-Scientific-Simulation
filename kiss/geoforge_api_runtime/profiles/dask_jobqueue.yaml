@@ -1,0 +1,184 @@
+schema: kimem-profile-0.1
+model: hydrocraft-dask-jobqueue-deployment
+ki_dir: <server-root>
+stages: []
+operators:
+- path: tools/build_cluster.py
+  stage: null
+  function: config_generation
+- path: tools/compare_job_script.py
+  stage: null
+  function: validation
+- path: tools/configure_adapt.py
+  stage: null
+  function: config_generation
+- path: tools/configure_scale.py
+  stage: null
+  function: config_generation
+- path: tools/export_jobqueue_yaml.py
+  stage: null
+  function: unit_conversion
+- path: tools/parse_job_id.py
+  stage: null
+  function: output_processing
+- path: tools/render_job_script.py
+  stage: null
+  function: config_generation
+- path: tools/run_dask_workflow.py
+  stage: null
+  function: parameter_estimation
+- path: tools/slurm_runner_preflight.py
+  stage: null
+  function: other
+- path: tools/validate_config.py
+  stage: null
+  function: unit_conversion
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: missing_cores_memory
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: htcondor_missing_disk
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: dashboard_address_top_level
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: htcondor_job_extra_directives_wrong_type
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: pbs_job_extra_directives_wrong_type
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: deprecated_alias_collision_extra
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: scale_n_vs_jobs_confusion
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: adapt_minimum_unit_confusion
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: oar_memory_silently_dropped
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: lsf_units_default_kb_on_gb_site
+  stage: null
+  failure_domain: null
+  root_cause: CONFIGURATION
+  regex: null
+  severity: null
+- id: pbs_mem_suffix_misleading
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: slurm_memory_below_1k
+  stage: null
+  failure_domain: null
+  root_cause: RUNTIME
+  regex: null
+  severity: null
+- id: htcondor_logs_not_streaming
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: oar_submit_file_not_found
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: lsf_bsub_stdin_redirect_needed
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: scheduler_options_security_temporary_missing_cryptography
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: too_many_processes
+  stage: null
+  failure_domain: null
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: dummy_scheduler_address_in_job_script
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: runner_world_too_small
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: runner_missing_env_vars
+  stage: null
+  failure_domain: null
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: cluster_close_hangs
+  stage: null
+  failure_domain: null
+  root_cause: PLATFORM
+  regex: null
+  severity: null
+- id: missing_distributed_dependency
+  stage: null
+  failure_domain: null
+  root_cause: BUILD
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: none found'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

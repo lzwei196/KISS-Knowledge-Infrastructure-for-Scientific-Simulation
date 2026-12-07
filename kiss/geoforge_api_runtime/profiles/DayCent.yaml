@@ -1,0 +1,505 @@
+schema: kimem-profile-0.1
+model: DayCent
+ki_dir: <server-root>
+stages:
+- s1_site_setup
+- s2_weather
+- s3_equilibrium
+- s4_treatment
+- s5_extraction
+operators:
+- path: tools/convert_forcing_to_daycent.py
+  stage: null
+  function: forcing_prep
+- path: tools/convert_soil_to_daycent.py
+  stage: null
+  function: parameter_estimation
+- path: tools/parse_daycent_output.py
+  stage: null
+  function: validation
+- path: tools/run_daycent.py
+  stage: null
+  function: output_processing
+tracked_vars:
+- name: precipitation
+  aliases: []
+  label: precipitation
+  unit: cm/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: DayCent weather precipitation is in cm/day (NOT mm/day); feeding mm/day silently inflates the water balance
+    ~10x. (.100 monthly PRECIP is cm/month.)
+  source_kind: forcing
+- name: maximum air temperature
+  aliases: []
+  label: maximum air temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: minimum air temperature
+  aliases: []
+  label: minimum air temperature
+  unit: degC
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: solar radiation
+  aliases: []
+  label: solar radiation
+  unit: langley/day
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Read only when usexdrivers/usexdrvrs is enabled in sitepar.in (DDcentEVI infers from column count). When
+    present, PET uses Penman (1948); otherwise the model computes its own radiation and PET from air temperature
+    (Linacre 1977). 1 langley = 41.84 kJ/m2.
+  source_kind: forcing
+- name: relative humidity
+  aliases: []
+  label: relative humidity
+  unit: '%'
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Optional extra driver; read only when extra-driver weather option is active. Wind speed (mph) is a further
+    optional driver.
+  source_kind: forcing
+- name: fixed decomposition parameters
+  aliases: []
+  label: fixed decomposition parameters
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Biome-common fixed parameters governing organic-matter decomposition; must match rev 491; not normally adjusted
+    between runs.
+  source_kind: default
+- name: site climate / soil texture / initial SOM parameters
+  aliases: []
+  label: site climate / soil texture / initial SOM parameters
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Monthly PRECIP (cm/month), TMN2M/TMX2M (degC); sitlat/sitlng (decimal deg, +N/+E); sand/silt/clay (fraction
+    0-1); bulkd (g/cm3); nlayer/nlaypg, drain, basef, stormf, ph; epnfa/epnfs atmospheric N inputs; initial SOM
+    pool sizes som1ci/som2ci/som3ci, strucc, metabc.
+  source_kind: dataset_lookup
+- name: soil hydraulic / texture profile by layer
+  aliases: []
+  label: soil hydraulic / texture profile by layer
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: 'Per-layer: top/bottom depth (cm), bulk density (g/cm3), field capacity (vol/vol), wilting point (vol/vol),
+    evap coefficient, root fraction (Wooster reference values; sum > 0 and <= 1, the Wooster column sums to 0.85),
+    sand fraction, clay fraction, organic-matter MASS fraction (0-1, not percent), del'
+  source_kind: dataset_lookup
+- name: DayCent-specific site parameters
+  aliases: []
+  label: DayCent-specific site parameters
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Elevation, slope/aspect, albedo, snow flag, water-table, cloud cover, temperature coefficients, nitrification
+    controls (maxNitAmt), monthly solar-radiation surface transmission, usexdrvrs flag. Retired in DayCentEVI variants
+    that infer the weather option from column count.
+  source_kind: user_provided
+- name: crop / grass parameter library
+  aliases: []
+  label: crop / grass parameter library
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Crop/grass options (e.g. CORN, SOYB, GRASS) referenced by CROP events.
+  source_kind: dataset_lookup
+- name: tree / forest parameter library
+  aliases: []
+  label: tree / forest parameter library
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: TREE submodel parameters; zero-byte in the public WoosterExampleLinux distribution so forest runs are non-functional
+    without a tree.100 obtained from CSU/NREL.
+  source_kind: dataset_lookup
+- name: management event parameter libraries
+  aliases: []
+  label: management event parameter libraries
+  unit: various
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Option libraries referenced by the corresponding scheduled CULT/FERT/FIRE/GRAZ/HARV/IRRI/OMAD/tree-removal
+    events.
+  source_kind: dataset_lookup
+- name: initial SOM pool sizes
+  aliases: []
+  label: initial SOM pool sizes
+  unit: gC/m2
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Passive/slow pools take centuries to equilibrate; an equilibrium (ACEQ) spin-up is run first. Initial values
+    left at a desert template give wrong equilibrium SOM for a humid site.
+  source_kind: user_provided
+- name: prior-state binary archive
+  aliases: []
+  label: prior-state binary archive
+  unit: Century binary
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: '3-stage protocol: equilibrium (-N eq) -> base history (-e eq -N base) -> treatment (-e base -N treat).
+    All stages must share the same <site>.100 or SOM jumps discontinuously.'
+  source_kind: user_provided
+- name: timed management & disturbance schedule
+  aliases: []
+  label: timed management & disturbance schedule
+  unit: events
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: CROP, FERT, HARV, GRAZ, FRST, LAST, SENM, FIRE, TREE, IRRI, OMAD, CULT, ACEQ. ACEQ triggers adaptive-equilibrium
+    termination of the spin-up; LAST ends the growing season; the 'F' weather option (with the .wth filename) is
+    the only valid weather option for the initial block.
+  source_kind: user_provided
+- name: usexdrivers
+  aliases: []
+  label: usexdrivers
+  unit: flag
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Selects the 7-column air-temperature PET path (Linacre 1977) vs the extra-driver Penman (1948) path; structural
+    switch over which optional .wth columns are read.
+  source_kind: user_provided
+- name: output channel toggles
+  aliases: []
+  label: output channel toggles
+  unit: flags
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Selects which .out/.csv files are written; presets no_outfiles.in (equilibrium), few_outfiles.in, full outfiles.in.
+    Controls observability of model output, not the physics.
+  source_kind: user_provided
+- name: optional climate/management scaling
+  aliases: []
+  label: optional climate/management scaling
+  unit: multipliers
+  role: input
+  group: boundary_conditions
+  decision_category: PHYSICS_OPTIONS
+  trap: Optional scenario-adjustment multipliers applied to N inputs, organic amendments, pH, and climate drivers.
+  source_kind: user_provided
+- name: n2o_emission
+  aliases: []
+  label: n2o_emission
+  unit: gN/m2/day (model nflux.out reports g N ha-1 d-1)
+  role: output
+  file: nflux.out
+  metric: nse
+  rank: 4
+- name: no_emission
+  aliases: []
+  label: no_emission
+  unit: gN/m2/day (nflux.out g N ha-1 d-1)
+  role: output
+  file: nflux.out
+  metric: nse
+  rank: 5
+- name: ch4_flux
+  aliases: []
+  label: ch4_flux
+  unit: gC/m2/day
+  role: output
+  file: methane.out / summary.out
+  metric: nse
+  rank: 6
+- name: co2_heterotrophic
+  aliases: []
+  label: co2_heterotrophic
+  unit: gC/m2/day
+  role: output
+  file: summary.out
+  metric: nse
+  rank: 7
+- name: GPP
+  aliases: []
+  label: cprodc
+  unit: gC/m2/day
+  role: output
+  file: summary.out
+  metric: nse
+  rank: 1
+- name: nee
+  aliases: []
+  label: nee
+  unit: gC/m2/day
+  role: output
+  file: summary.out
+  metric: nse
+  rank: 8
+- name: reco
+  aliases: []
+  label: reco
+  unit: gC/m2/day
+  role: output
+  file: summary.out
+  metric: nse
+  rank: 9
+- name: aglivc
+  aliases: []
+  label: aglivc
+  unit: gC/m2
+  role: output
+  file: bio.out
+  metric: pbias
+  rank: 10
+- name: cgrain
+  aliases: []
+  label: cgrain
+  unit: gC/m2
+  role: output
+  file: harvest.csv
+  metric: pbias
+  rank: 11
+- name: somsc
+  aliases: []
+  label: somsc
+  unit: gC/m2
+  role: output
+  file: <root>.lis (via DDlist100) / soilc.out
+  metric: pbias
+  rank: 2
+- name: soil_moisture_layers
+  aliases: []
+  label: soil_moisture_layers
+  unit: m3/m3
+  role: output
+  file: vswc.out
+  metric: r
+  rank: 12
+- name: soil_temperature_layers
+  aliases: []
+  label: soil_temperature_layers
+  unit: degC
+  role: output
+  file: soiltavg.out
+  metric: nse
+  rank: 13
+- name: evapotranspiration / water_balance
+  aliases: []
+  label: evapotranspiration / water_balance
+  unit: cm/day
+  role: output
+  file: watrbal.out / summary.out (aetdly)
+  metric: nse
+  rank: 3
+decision_handles:
+  FORCING_SOURCE:
+  - maximum air temperature
+  - minimum air temperature
+  - precipitation
+  - relative humidity
+  - solar radiation
+  PARAMETER_SELECTION:
+  - DayCent-specific site parameters
+  - crop / grass parameter library
+  - fixed decomposition parameters
+  - management event parameter libraries
+  - site climate / soil texture / initial SOM parameters
+  - soil hydraulic / texture profile by layer
+  - tree / forest parameter library
+  BOUNDARY_CONDITIONS:
+  - initial SOM pool sizes
+  - prior-state binary archive
+  - timed management & disturbance schedule
+  PHYSICS_OPTIONS:
+  - optional climate/management scaling
+  - output channel toggles
+  - usexdrivers
+dependencies:
+  FHP: []
+  FBM: []
+failure_patterns:
+- id: '1'
+  stage: s2_weather
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: '2'
+  stage: s2_weather
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: '3'
+  stage: s2_weather
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: '4'
+  stage: s2_weather
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: '5'
+  stage: s1_site_setup
+  failure_domain: parameter_format
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: '6'
+  stage: s1_site_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: '7'
+  stage: s1_site_setup
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: '8'
+  stage: s1_site_setup
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: '9'
+  stage: s3_equilibrium
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: degraded
+- id: '10'
+  stage: s3_equilibrium
+  failure_domain: silent_error
+  root_cause: INITIALIZATION
+  regex: null
+  severity: silent
+- id: '11'
+  stage: s4_treatment
+  failure_domain: dependency_mismatch
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: '12'
+  stage: s4_treatment
+  failure_domain: silent_error
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: '13'
+  stage: s4_treatment
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: '14'
+  stage: s5_extraction
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: '15'
+  stage: s5_extraction
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: '16'
+  stage: s5_extraction
+  failure_domain: silent_error
+  root_cause: PARAMETER
+  regex: null
+  severity: silent
+- id: '17'
+  stage: s5_extraction
+  failure_domain: dependency_mismatch
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: '18'
+  stage: s2_weather
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: null
+  severity: silent
+- id: '19'
+  stage: s3_equilibrium
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: null
+  severity: fatal
+- id: '20'
+  stage: s4_treatment
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: silent
+- id: '21'
+  stage: s2_weather
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: '22'
+  stage: s2_weather
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: '23'
+  stage: s2_weather
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: fatal
+- id: '24'
+  stage: s0_configuration
+  failure_domain: dependency_mismatch
+  root_cause: BUILD
+  regex: null
+  severity: fatal
+- id: '25'
+  stage: s5_extraction
+  failure_domain: parameter_format
+  root_cause: IO_FORMAT
+  regex: null
+  severity: degraded
+- id: '26'
+  stage: s1_site_setup
+  failure_domain: parameter_format
+  root_cause: UNIT
+  regex: null
+  severity: fatal
+- id: '27'
+  stage: s1_site_setup
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: silent
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks: []

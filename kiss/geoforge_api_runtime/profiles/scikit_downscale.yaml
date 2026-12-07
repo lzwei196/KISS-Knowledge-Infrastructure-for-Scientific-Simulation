@@ -1,0 +1,211 @@
+schema: kimem-profile-0.1
+model: scikit_downscale
+ki_dir: <server-root>
+stages:
+- s1_prepare_inputs
+- s2_bcsd
+- s3_gard
+- s4_quantile_mapping
+- s5_gridded
+- s6_validation
+operators:
+- path: tools/parse_output.py
+  stage: null
+  function: validation
+- path: tools/prepare_inputs.py
+  stage: null
+  function: forcing_prep
+- path: tools/rerun_stat_validation.py
+  stage: null
+  function: validation
+- path: tools/run_arrm.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_bcsd.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_gard.py
+  stage: null
+  function: validation
+- path: tools/run_gridded.py
+  stage: null
+  function: forcing_prep
+- path: tools/run_qmap.py
+  stage: null
+  function: parameter_estimation
+- path: tools/run_zscore.py
+  stage: null
+  function: validation
+tracked_vars: []
+decision_handles: {}
+dependencies: {}
+failure_patterns:
+- id: T01
+  stage: null
+  failure_domain: installation
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T02
+  stage: null
+  failure_domain: api_misuse
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T03
+  stage: null
+  failure_domain: data_issue
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T04
+  stage: null
+  failure_domain: api_misuse
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T05
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T06
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T07
+  stage: null
+  failure_domain: api_misuse
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T08
+  stage: null
+  failure_domain: runtime_warning
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T09
+  stage: null
+  failure_domain: data_issue
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T10
+  stage: null
+  failure_domain: api_misuse
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T11
+  stage: null
+  failure_domain: method_choice
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T12
+  stage: null
+  failure_domain: api_misuse
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T13
+  stage: null
+  failure_domain: installation
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T14
+  stage: null
+  failure_domain: data_issue
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T15
+  stage: null
+  failure_domain: dask
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T16
+  stage: null
+  failure_domain: dask
+  root_cause: SPATIAL
+  regex: null
+  severity: null
+- id: T17
+  stage: null
+  failure_domain: api_misuse
+  root_cause: IO_FORMAT
+  regex: null
+  severity: null
+- id: T18
+  stage: null
+  failure_domain: method_choice
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T19
+  stage: null
+  failure_domain: method_choice
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T20
+  stage: null
+  failure_domain: method_choice
+  root_cause: OUTPUT
+  regex: null
+  severity: null
+- id: T21
+  stage: null
+  failure_domain: api_misuse
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T22
+  stage: null
+  failure_domain: data_issue
+  root_cause: NUMERICAL
+  regex: null
+  severity: null
+- id: T23
+  stage: null
+  failure_domain: api_misuse
+  root_cause: OTHER
+  regex: null
+  severity: null
+- id: T24
+  stage: null
+  failure_domain: unit_conversion
+  root_cause: UNIT
+  regex: null
+  severity: null
+- id: T25
+  stage: null
+  failure_domain: installation
+  root_cause: BUILD
+  regex: null
+  severity: null
+- id: T26
+  stage: null
+  failure_domain: api_misuse
+  root_cause: UNIT
+  regex: null
+  severity: null
+calibration: null
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: false
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'stages: from docs/s*_*.md file names'
+- 'operators: from tools/ folder listing'
+- 'dependencies: no influence edges; stage order only'

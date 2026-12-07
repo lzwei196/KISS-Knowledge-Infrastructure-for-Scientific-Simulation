@@ -1,0 +1,462 @@
+schema: kimem-profile-0.1
+model: CAM6
+ki_dir: <server-root>
+stages:
+- s1_namelist
+- s2_capabilities
+- s3_forcing
+- s4_outputs
+- s5_validation
+operators:
+- path: tools/build_namelist.py
+  stage: null
+  function: parameter_estimation
+- path: tools/extract_history.py
+  stage: null
+  function: output_processing
+- path: tools/modify_atm_in.py
+  stage: null
+  function: config_generation
+- path: tools/run_atm_only.py
+  stage: null
+  function: config_generation
+- path: tools/setup_case.py
+  stage: null
+  function: spatial_processing
+tracked_vars:
+- name: co2vmr/ch4vmr/n2ovmr/f11vmr/f12vmr
+  aliases: []
+  label: co2vmr/ch4vmr/n2ovmr/f11vmr/f12vmr
+  unit: volume mixing ratio (1)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Prescribed GHG concentrations; ignored for CO2 when co2_cycle makes CO2 a prognostic tracer.
+  source_kind: forcing
+- name: TSI
+  aliases:
+  - SSI
+  label: solar_irrad_data
+  unit: spectral irradiance (mW m-2 nm-1) / W m-2
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Time-evolving solar forcing; default file covers 1849-2299. Exhaustion before run end is fatal (switch to
+    CYCLICAL).
+  source_kind: forcing
+- name: prescribed_ozone
+  aliases: []
+  label: prescribed_ozone
+  unit: volume mixing ratio (1)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Used when ozone is not prognostic; ignored under full prognostic chemistry.
+  source_kind: forcing
+- name: volcanic stratospheric aerosol
+  aliases: []
+  label: volcanic stratospheric aerosol
+  unit: aerosol surface-area density
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  source_kind: forcing
+- name: SO2
+  aliases:
+  - SO4
+  - BC
+  - OC
+  - DMS
+  label: srf_emis / ext_frc emissions
+  unit: kg m-2 s-1 (surface or elevated flux)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: ~30 emission files for a B1850 case; feed chemistry and MAM4 aerosols.
+  source_kind: forcing
+- name: SST
+  aliases: []
+  label: F-compset / data ocean
+  unit: K / fraction (1)
+  role: input
+  group: forcing
+  decision_category: FORCING_SOURCE
+  trap: Not read by CAM directly; arrives as a coupler boundary field. Non-monotonic SST time axis corrupts energy
+    budget.
+  source_kind: forcing
+- name: PHIS
+  aliases:
+  - SGH
+  - SGH30
+  - LANDFRAC
+  label: bnd_topo
+  unit: PHIS m2 s-2; SGH m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Surface geopotential and subgrid-orography statistics; must match the build horizontal grid.
+  source_kind: dataset_lookup
+- name: ZM
+  aliases: []
+  label: capelmt
+  unit: J kg-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Not a namelist tunable in this build; deep convection fires only above this CAPE. Perturbed as ZM_capelmt
+    in PPE studies.
+  source_kind: default
+- name: MG2
+  aliases: []
+  label: dcs
+  unit: m
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Key microphysics tuning parameter (MG2_DCS); controls ice/snow partitioning.
+  source_kind: calibrated
+- name: CLUBB
+  aliases: []
+  label: CLUBB skewness coefficient C8 and related closure constants
+  unit: dimensionless
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  source_kind: calibrated
+- name: FV
+  aliases: []
+  label: ratmax, tau4, acap
+  unit: dimensionless / s-1
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: Control numerical stability near poles; not exposed via namelist.
+  source_kind: default
+- name: g=9.80616, rair, cpair, latvap, stebol, lapse_rate=0.0065, tref=288
+  aliases: []
+  label: g=9.80616, rair, cpair, latvap, stebol, lapse_rate=0.0065, tref=288
+  unit: SI
+  role: input
+  group: parameters
+  decision_category: PARAMETER_SELECTION
+  trap: g is 9.80616 (not 9.81). cpairv/rairv become composition-dependent only on the WACCM-X major-species path.
+  source_kind: default
+- name: full atmospheric state snapshot
+  aliases: []
+  label: full atmospheric state snapshot
+  unit: mixed (T in K, winds m/s, Q kg/kg, tracers)
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Filename encodes chemistry, date, grid, and vertical levels; must match build grid and level count or the
+    FV core aborts with 'bad ETA'. Distinct from restart files — not interchangeable.
+  source_kind: dataset_lookup
+- name: continue/branch/hybrid runs
+  aliases: []
+  label: continue/branch/hybrid runs
+  unit: mixed
+  role: input
+  group: initial_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Read instead of ncdata when RUN_TYPE is continue/branch/hybrid; bit-for-bit on identical hardware.
+  source_kind: dataset_lookup
+- name: physics + chemistry suite
+  aliases: []
+  label: physics + chemistry suite
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Selects FV/SE/MPAS dycore, deep/shallow/microp/macrop/radiation schemes, and chemistry; build-time fixed.
+  source_kind: user_provided
+- name: prognostic vs prescribed CO2
+  aliases: []
+  label: prognostic vs prescribed CO2
+  unit: boolean
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: When enabled, CO2 evolves as a physics_state%q tracer and chem_surfvals co2vmr is silently overridden.
+  source_kind: user_provided
+- name: ATM_NCPL
+  aliases: []
+  label: coupling intervals per day
+  unit: intervals/day
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Sets atmosphere coupling timestep; raising without a matching nsplit increase causes upper-level CFL blow-ups.
+  source_kind: user_provided
+- name: iradsw / iradlw
+  aliases: []
+  label: iradsw / iradlw
+  unit: timesteps
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: Frequency of SW/LW radiation calls (e.g. -1 = hourly).
+  source_kind: user_provided
+- name: nhtfrq, mfilt, fincl/fexcl, avgflag, ndens
+  aliases: []
+  label: nhtfrq, mfilt, fincl/fexcl, avgflag, ndens
+  unit: categorical/int
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: nhtfrq=0 monthly, -24 daily, -1 hourly; avgflag A/I/M/X; controls which fields appear on each of tapes h0-h5.
+  source_kind: user_provided
+- name: RUN_TYPE
+  aliases:
+  - CALENDAR
+  - STOP_OPTION
+  label: RUN_TYPE / CALENDAR / STOP_OPTION
+  unit: categorical
+  role: input
+  group: boundary_conditions
+  decision_category: BOUNDARY_CONDITIONS
+  trap: RUN_TYPE startup/continue/branch/hybrid; CALENDAR NO_LEAP (default) or GREGORIAN; mismatched calendars cause
+    silent off-by-one monthly-mean errors.
+  source_kind: user_provided
+- name: TS
+  aliases: []
+  label: TS
+  unit: K
+  role: output
+  file: <case>.cam.h0.<date>.nc
+  metric: csi
+  rank: 4
+- name: TREFHT
+  aliases: []
+  label: TREFHT
+  unit: K
+  role: output
+  file: <case>.cam.h0.<date>.nc
+  metric: nse
+  rank: 1
+- name: PRECT
+  aliases: []
+  label: PRECT
+  unit: m/s
+  role: output
+  file: <case>.cam.h0.<date>.nc
+  metric: csi
+  rank: 5
+- name: PSL
+  aliases: []
+  label: PSL
+  unit: Pa
+  role: output
+  file: <case>.cam.h0.<date>.nc
+  metric: csi
+  rank: 3
+- name: T
+  aliases: []
+  label: T
+  unit: K
+  role: output
+  file: <case>.cam.h0.<date>.nc
+  metric: csi
+  rank: 2
+- name: FSNT
+  aliases: []
+  label: FSNT
+  unit: W/m2
+  role: output
+  file: <case>.cam.h0.<date>.nc
+  metric: csi
+  rank: 6
+- name: SWCF
+  aliases: []
+  label: SWCF
+  unit: W/m2
+  role: output
+  file: <case>.cam.h0.<date>.nc
+  metric: csi
+  rank: 7
+- name: LWCF
+  aliases: []
+  label: LWCF
+  unit: W/m2
+  role: output
+  file: <case>.cam.h0.<date>.nc
+  metric: csi
+  rank: 8
+- name: AEROD_v
+  aliases: []
+  label: AEROD_v
+  unit: '1'
+  role: output
+  file: <case>.cam.h0.<date>.nc
+  metric: csi
+  rank: 9
+decision_handles:
+  FORCING_SOURCE:
+  - BC
+  - DMS
+  - OC
+  - SO2
+  - SO4
+  - SSI
+  - SST
+  - TSI
+  - co2vmr/ch4vmr/n2ovmr/f11vmr/f12vmr
+  - prescribed_ozone
+  - volcanic stratospheric aerosol
+  PARAMETER_SELECTION:
+  - CLUBB
+  - FV
+  - LANDFRAC
+  - MG2
+  - PHIS
+  - SGH
+  - SGH30
+  - ZM
+  - g=9.80616, rair, cpair, latvap, stebol, lapse_rate=0.0065, tref=288
+  BOUNDARY_CONDITIONS:
+  - ATM_NCPL
+  - CALENDAR
+  - RUN_TYPE
+  - STOP_OPTION
+  - continue/branch/hybrid runs
+  - full atmospheric state snapshot
+  - iradsw / iradlw
+  - nhtfrq, mfilt, fincl/fexcl, avgflag, ndens
+  - physics + chemistry suite
+  - prognostic vs prescribed CO2
+dependencies:
+  MG2_DCS:
+  - PRECT
+  - SWCF
+  CLUBB_C8: []
+  RH:
+  - SWCF
+  - PRECT
+  - LWCF
+  PPE: []
+failure_patterns:
+- id: dt_001
+  stage: null
+  failure_domain: input_data
+  root_cause: INITIALIZATION
+  regex: null
+  severity: critical
+- id: dt_002
+  stage: null
+  failure_domain: input_data
+  root_cause: INITIALIZATION
+  regex: null
+  severity: critical
+- id: dt_003
+  stage: null
+  failure_domain: input_data
+  root_cause: RUNTIME
+  regex: null
+  severity: high
+- id: dt_004
+  stage: null
+  failure_domain: build_environment
+  root_cause: BUILD
+  regex: null
+  severity: critical
+- id: dt_005
+  stage: null
+  failure_domain: build_environment
+  root_cause: BUILD
+  regex: null
+  severity: high
+- id: dt_006
+  stage: null
+  failure_domain: build_environment
+  root_cause: BUILD
+  regex: null
+  severity: medium
+- id: dt_007
+  stage: null
+  failure_domain: configuration
+  root_cause: NUMERICAL
+  regex: null
+  severity: critical
+- id: dt_008
+  stage: null
+  failure_domain: configuration
+  root_cause: OUTPUT
+  regex: null
+  severity: high
+- id: dt_009
+  stage: null
+  failure_domain: configuration
+  root_cause: CONFIGURATION
+  regex: null
+  severity: high
+- id: dt_010
+  stage: null
+  failure_domain: configuration
+  root_cause: INITIALIZATION
+  regex: null
+  severity: medium
+- id: dt_011
+  stage: null
+  failure_domain: runtime
+  root_cause: INITIALIZATION
+  regex: null
+  severity: high
+- id: dt_012
+  stage: null
+  failure_domain: runtime
+  root_cause: OTHER
+  regex: null
+  severity: critical
+- id: dt_013
+  stage: null
+  failure_domain: runtime
+  root_cause: UNIT
+  regex: null
+  severity: medium
+- id: dt_014
+  stage: null
+  failure_domain: runtime
+  root_cause: RUNTIME
+  regex: null
+  severity: high
+- id: dt_015
+  stage: null
+  failure_domain: silent_error
+  root_cause: OTHER
+  regex: null
+  severity: critical
+- id: dt_016
+  stage: null
+  failure_domain: silent_error
+  root_cause: UNIT
+  regex: null
+  severity: high
+- id: dt_017
+  stage: null
+  failure_domain: silent_error
+  root_cause: SPATIAL
+  regex: null
+  severity: medium
+- id: dt_018
+  stage: null
+  failure_domain: post_processing
+  root_cause: INITIALIZATION
+  regex: null
+  severity: medium
+calibration:
+  params:
+  - MG2
+  - CLUBB
+  targets:
+  - TREFHT
+  case_id: null
+  dup_tol: 0.01
+open_choices: []
+core_files:
+- SKILL.md
+sources:
+  knowledge_infrastructure.yaml: true
+  dag.yaml: true
+  triplets.yaml: true
+  calibration.yaml: false
+fallbacks:
+- 'calibration: from dag source_kind ''calibrated'' (no calibration.yaml)'

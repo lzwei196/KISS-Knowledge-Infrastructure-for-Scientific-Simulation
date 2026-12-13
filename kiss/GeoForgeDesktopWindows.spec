@@ -142,6 +142,59 @@ def stage_ki_library():
 
 
 KI_STAGE, GENERATED = stage_ki_library()
+
+
+def api_runtime_datas():
+    """geoforge_api_runtime (memory for API Agent chats: StateMem, KIMem) ships as source. Its
+    modules import each other by bare name from their own folder, which normal path imports
+    from the bundle root serve; the model catalog and KIMem profiles are data files beside them."""
+    root = SOURCE / "geoforge_api_runtime"
+    rows = []
+    for path in sorted(root.rglob("*")):
+        parts = path.relative_to(root).parts
+        if (path.is_file() and "__pycache__" not in parts
+                and path.suffix.lower() in {".py", ".json", ".yaml"}):
+            rows.append((str(path), Path("geoforge_api_runtime", *parts[:-1]).as_posix()))
+    if not any(p.endswith("desktop_runtime.py") for p, _ in rows):
+        raise RuntimeError("geoforge_api_runtime is missing from " + str(root))
+    return rows
+
+
+def stage_ripgrep():
+    """rg.exe for the API agent's search_files tool, from the pinned official release zip
+    (installer/ripgrep-windows.json): fetched at build time, or GEOFORGE_RIPGREP_ZIP for an
+    offline build. Any other bytes stop the build."""
+    import hashlib
+    import urllib.request
+    import zipfile
+
+    pin = json.loads((SOURCE / "installer" / "ripgrep-windows.json").read_text(encoding="utf-8"))
+    archive = os.environ.get("GEOFORGE_RIPGREP_ZIP")
+    if archive:
+        data = Path(archive).read_bytes()
+    else:
+        with urllib.request.urlopen(pin["url"], timeout=120) as reply:
+            data = reply.read()
+    if hashlib.sha256(data).hexdigest() != pin["sha256"]:
+        raise RuntimeError("ripgrep archive does not match installer/ripgrep-windows.json")
+    stage = Path(workpath) / "ripgrep"
+    if stage.exists():
+        shutil.rmtree(stage)
+    stage.mkdir(parents=True)
+    (stage / "ripgrep.zip").write_bytes(data)
+    binaries, datas = [], []
+    with zipfile.ZipFile(stage / "ripgrep.zip") as zipped:
+        for member, digest in pin["files"].items():
+            body = zipped.read(member)
+            if hashlib.sha256(body).hexdigest() != digest:
+                raise RuntimeError("ripgrep file does not match its pin: " + member)
+            target = stage / Path(member).name
+            target.write_bytes(body)
+            (binaries if target.suffix == ".exe" else datas).append((str(target), "tools/ripgrep"))
+    return binaries, datas
+
+
+RIPGREP_BINARIES, RIPGREP_DATAS = stage_ripgrep()
 version_tuple = tuple(int(part) for part in VERSION.split(".")) + (0,)
 version_info = VSVersionInfo(
     ffi=FixedFileInfo(filevers=version_tuple, prodvers=version_tuple,
@@ -196,6 +249,10 @@ harness_hidden = [
     "PIL.Image", "PIL.PngImagePlugin",
     "kiss_cli.artifact_archive",
     "kiss_cli.execution_continuation",
+    # API Agent chats: memory sessions, file tools, and what geoforge_api_runtime (shipped as
+    # source, so not analysed) imports that Desktop itself may not
+    "kiss_cli.agent_memory", "kiss_cli.filetools",
+    "argparse", "decimal", "unicodedata", "uuid", "yaml",
     "ki_tools_common",
     "ki_tools_common.harness",
     "ki_tools_common.harness.ki_harness",
@@ -224,9 +281,12 @@ harness_hidden = [
 a = Analysis(
     [str(SOURCE / "kiss_entry.py")],
     pathex=[str(SOURCE), str(KI_TOOLS_SOURCE), str(GENERATED)],
-    binaries=[*trust_binaries, *netcdf_binaries, *raster_binaries, *calibration_binaries],
+    binaries=[*trust_binaries, *netcdf_binaries, *raster_binaries, *calibration_binaries,
+              *RIPGREP_BINARIES],
     datas=[
         *portable_linux_datas(REPO),
+        *api_runtime_datas(),
+        *RIPGREP_DATAS,
         (str(SOURCE / "kiss_cli" / "web"), "kiss_cli/web"),
         # Launched by the configured Python beside execution.__file__, outside PYZ.
         (str(SOURCE / "kiss_cli" / "_project_data_worker.py"), "kiss_cli"),

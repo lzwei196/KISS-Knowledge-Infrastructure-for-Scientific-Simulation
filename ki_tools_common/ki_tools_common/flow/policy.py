@@ -48,13 +48,15 @@ DATABASE_API_TOOLS = frozenset({"search_catalogue", "describe_dataset", "estimat
                                 "estimate_preparation"})
 _BASE_API = frozenset({"read_ki_file", "list_ki_files", "list_skills", "read_skill",
                        "search_diagnostics", "list_project_files", "read_project_file",
+                       "search_files",
                        "report_project_progress", "request_user_action",
                        "describe_download_target"}) | DATABASE_API_TOOLS
 API_TOOLS_BY_STATE: dict[State, frozenset[str]] = {s: _BASE_API for s in State}
 API_TOOLS_BY_STATE[State.PLANNING] = _BASE_API | {"write_plan", "write_calibration_adapter", "write_project_data_tool"}
 API_TOOLS_BY_STATE[State.REPLAN_REQUIRED] = _BASE_API | {"write_plan", "write_calibration_adapter", "write_project_data_tool"}
 # Data comes in during ACQUIRING (host-driven); EXECUTING keeps fetch_data for public URLs.
-API_TOOLS_BY_STATE[State.EXECUTING] = _BASE_API | {"run_preflight", "write_project_file", "run_ki_tool", "run_calibration",
+API_TOOLS_BY_STATE[State.EXECUTING] = _BASE_API | {"run_preflight", "write_project_file", "edit_project_file",
+                                                   "run_ki_tool", "run_calibration",
                                                    "fetch_data",
                                                    "create_project_plot", "publish_project_view",
                                                    "request_replan", "run_project_data_tool"}
@@ -72,6 +74,7 @@ API_TOOL_CAPABILITY: dict[str, Capability] = {
     "write_project_data_tool": Capability.WRITE_PROJECT_DATA_TOOL,
     "run_project_data_tool": Capability.RUN_MODEL,
     "write_project_file": Capability.WRITE_PROJECT,
+    "edit_project_file": Capability.WRITE_PROJECT,
     "run_ki_tool": Capability.RUN_MODEL,
     "run_calibration": Capability.RUN_MODEL,
     "fetch_data": Capability.DOWNLOAD,

@@ -1,0 +1,15 @@
+{
+  "_comment": "ripgrep for the API agent's search_files tool (kiss_cli/filetools.py). GeoForgeDesktopWindows.spec fetches this official release zip at build time (or takes GEOFORGE_RIPGREP_ZIP), refuses any other bytes, and ships rg.exe with its licence files in _internal/tools/ripgrep.",
+  "name": "ripgrep",
+  "version": "15.2.0",
+  "url": "https://github.com/BurntSushi/ripgrep/releases/download/15.2.0/ripgrep-15.2.0-x86_64-pc-windows-msvc.zip",
+  "sha256": "71b2fef860abe467217a538ff31de02f5258807c0129f771846f87bd029aafc5",
+  "size": 1789611,
+  "licence": "MIT OR Unlicense",
+  "files": {
+    "ripgrep-15.2.0-x86_64-pc-windows-msvc/rg.exe": "14231169855ec5205cf5a1b6f1db358ff4aed4247c86b69ce8aae647c77f6680",
+    "ripgrep-15.2.0-x86_64-pc-windows-msvc/COPYING": "dfe7d0a6134a17d3de7409762e08dc02133303912875cab40a74ba07a390f85a",
+    "ripgrep-15.2.0-x86_64-pc-windows-msvc/LICENSE-MIT": "970813655a1bf777d2ead189cef71ab73ab92ce04dc864027d61a45de03e6728",
+    "ripgrep-15.2.0-x86_64-pc-windows-msvc/UNLICENSE": "640514163b17f977adc997cb16f51871122cfb0555ebad1a3f01e167b7ba8857"
+  }
+}

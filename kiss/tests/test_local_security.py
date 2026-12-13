@@ -54,7 +54,7 @@ def test_settings_updates_are_atomic_private_and_do_not_lose_fields(tmp_path,
     for key in settings.KEY_NAMES:
         monkeypatch.delenv(key, raising=False)
 
-    barrier = threading.Barrier(4)
+    barrier = threading.Barrier(len(settings.KEY_NAMES))
     errors = []
 
     def worker(key, value):

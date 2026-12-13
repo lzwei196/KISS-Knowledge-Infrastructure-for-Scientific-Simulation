@@ -25,7 +25,12 @@ from urllib.parse import urlsplit
 from .firstrun import data_dir
 
 KEY_NAMES = ("ANTHROPIC_API_KEY", "DEEPSEEK_API_KEY",
-             "OPENAI_API_KEY", "OPENROUTER_API_KEY")
+             "OPENAI_API_KEY", "OPENROUTER_API_KEY",
+             # the API-agent model catalog (geoforge_api_runtime/desktop_api_models.json)
+             "DASHSCOPE_API_KEY", "ARK_API_KEY", "HUNYUAN_API_KEY",
+             "MOONSHOT_API_KEY", "ZHIPUAI_API_KEY")
+#: memory for API Agent chats (kiss_cli.agent_memory): StateMem, KIMem 0.3.2, or the engine's own
+API_MEMORY_POLICIES = ("statemem", "kimem_v_three", "engine_default")
 KIMI_SECURITY_MODES = {"scoped", "full"}
 PROXY_MODES = {"auto", "manual", "off"}
 DATABASE_ACCESS_MODES = {"direct", "snapshot", "off"}
@@ -233,6 +238,7 @@ def masked() -> dict:
                        "macos" if sys.platform == "darwin" else "linux",
            "kimi_security_mode": kimi_security_mode(s),
            "database_access_mode": database_access_mode(s),
+           "api_memory_policy": api_memory_policy(s),
            "api_keys": {}, **proxy_details(s)}
     for k in KEY_NAMES:
         v = (s.get("api_keys") or {}).get(k) or os.environ.get(k) or ""
@@ -260,6 +266,12 @@ def kimi_security_mode(data: dict | None = None) -> str:
     mode = (data if data is not None else load()).get(
         "kimi_security_mode", "scoped")
     return mode if mode in KIMI_SECURITY_MODES else "scoped"
+
+
+def api_memory_policy(data: dict | None = None) -> str:
+    """How API Agent chats remember earlier turns (kiss_cli.agent_memory); StateMem by default."""
+    mode = (data if data is not None else load()).get("api_memory_policy", "statemem")
+    return mode if mode in API_MEMORY_POLICIES else "statemem"
 
 
 def database_access_mode(data: dict | None = None) -> str:
@@ -309,6 +321,11 @@ def update(payload: dict) -> None:
             if mode not in KIMI_SECURITY_MODES:
                 raise ValueError(f"unknown Kimi security mode {mode!r}")
             s["kimi_security_mode"] = mode
+        if "api_memory_policy" in payload:
+            mode = payload["api_memory_policy"]
+            if mode not in API_MEMORY_POLICIES:
+                raise ValueError(f"unknown API memory policy {mode!r}")
+            s["api_memory_policy"] = mode
         if "database_access_mode" in payload:
             mode = payload["database_access_mode"]
             if mode not in DATABASE_ACCESS_MODES:

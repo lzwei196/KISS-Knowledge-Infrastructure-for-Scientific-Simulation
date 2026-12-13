@@ -506,11 +506,35 @@ class ProviderHealthTests(unittest.TestCase):
                 Opener.calls += 1
                 raise urllib.error.URLError(TimeoutError("timed out"))
 
+        # Through a proxy the request goes through urllib.
         with mock.patch.object(api.urllib.request, "build_opener", return_value=Opener()), \
+             mock.patch.object(settings, "proxy_url_for", return_value="http://proxy.example:8080"), \
              mock.patch.object(api.time, "sleep"):
             with self.assertRaisesRegex(api.ToolError, "still generating"):
                 api._post("https://api.example/chat", {}, {}, provider="deepseek")
         self.assertEqual(Opener.calls, 1)
+
+    def test_post_does_not_retry_a_timed_out_generation_on_a_kept_alive_connection(self):
+        class Conn:
+            calls = 0
+            sock = None
+
+            def request(self, *a, **kw):
+                Conn.calls += 1
+
+            def getresponse(self):
+                raise TimeoutError("timed out")
+
+            def close(self):
+                pass
+
+        with mock.patch.object(api, "_checkout_conn", return_value=(Conn(), False)), \
+             mock.patch.object(settings, "proxy_url_for", return_value=None), \
+             mock.patch.object(api.time, "sleep"):
+            for wire in (None, "openai"):
+                with self.assertRaisesRegex(api.ToolError, "still generating"):
+                    api._post("https://api.example/chat", {}, {}, provider="deepseek", wire=wire)
+        self.assertEqual(Conn.calls, 2)              # one attempt per call, never a retry
 
     def test_missing_alias_and_duplicate_workdir_are_not_passed_to_cli(self):
         provider = providers.Provider(

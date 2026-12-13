@@ -584,3 +584,55 @@ def test_in_place_upgrade_adopts_the_next_release_bytes(active, monkeypatch):
     prints = _release(monkeypatch, package)
     assert not ki_guard.enroll_catalogue(Catalog(package.parent))["errors"]
     assert ki_guard.require_intact(package)["digest"] == prints["Release_KI"]
+
+
+def _count_digests(monkeypatch):
+    calls = []
+    real = ki_guard._digest
+    monkeypatch.setattr(ki_guard, "_digest", lambda root: calls.append(root) or real(root))
+    return calls
+
+
+def test_status_reuses_the_hash_while_the_listing_is_unchanged(active, monkeypatch):
+    calls = _count_digests(monkeypatch)
+    first = ki_guard.require_intact_for_status(active)
+    assert ki_guard.require_intact_for_status(active) == first
+    assert len(calls) == 1                                   # the second status read hashed nothing
+    ki_guard.require_intact(active)
+    assert len(calls) == 2                                   # the run check always hashes
+
+
+@pytest.mark.parametrize("change", ["edit", "add", "remove"])
+def test_status_rehashes_and_reports_a_changed_listing(active, change):
+    ki_guard.require_intact_for_status(active)
+    if change == "edit":
+        (active / "SKILL.md").write_text("changed instructions, longer", encoding="utf-8")
+    elif change == "add":
+        (active / "extra.py").write_text("x = 1\n", encoding="utf-8")
+    else:
+        (active / "preflight_check.py").unlink()
+    with pytest.raises(ki_guard.KIIntegrityError, match="Active KI changed"):
+        ki_guard.require_intact_for_status(active)
+
+
+def test_an_edit_keeping_size_and_time_is_still_refused_before_a_run(active):
+    skill = active / "SKILL.md"
+    ki_guard.require_intact_for_status(active)
+    info = skill.stat()
+    skill.write_text("ORIGINAL instructions", encoding="utf-8")       # same length
+    os.utime(skill, ns=(info.st_atime_ns, info.st_mtime_ns))
+    assert ki_guard.require_intact_for_status(active)                  # the status read may reuse
+    with pytest.raises(ki_guard.KIIntegrityError, match="Active KI changed"):
+        ki_guard.require_intact(active)                                # a run never does
+
+
+def test_status_does_not_keep_a_failed_check(active, monkeypatch):
+    skill = active / "SKILL.md"
+    skill.write_text("changed instructions, longer", encoding="utf-8")
+    with pytest.raises(ki_guard.KIIntegrityError):
+        ki_guard.require_intact_for_status(active)
+    calls = _count_digests(monkeypatch)
+    with pytest.raises(ki_guard.KIIntegrityError):
+        ki_guard.require_intact_for_status(active)
+    assert len(calls) == 1                                   # refused again by a fresh hash
+

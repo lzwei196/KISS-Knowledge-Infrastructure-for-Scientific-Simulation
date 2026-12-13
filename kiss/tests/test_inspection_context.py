@@ -25,6 +25,11 @@ def runtime(digest="c"):
 
 @pytest.mark.parametrize("provider", ["api", "cli"])
 def test_inspection_current_facts_follow_history_without_rewriting_saved_evidence(phase, monkeypatch, provider):
+    # The engine-history contract; with a memory session (the default) the same labels reach
+    # the provider through agent_memory: test_desktop_api_agent.py::
+    # test_execution_turns_label_remembered_turns_as_history
+    from kiss_cli import settings
+    monkeypatch.setattr(settings, "api_memory_policy", lambda data=None: "engine_default")
     project, _, ki = phase
     capture = {}
     handler = _handler(SimpleNamespace(project=project, ki=ki, cfg=paths.KissConfig.default(project)),

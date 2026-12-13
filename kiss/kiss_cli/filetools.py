@@ -22,6 +22,7 @@ import threading
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 READ_LIMIT = 2000            # default and largest `limit` (lines) of one read
@@ -120,7 +121,10 @@ RG_PLACES: tuple[str, ...] = ()
 def ripgrep() -> str | None:
     exe = "rg.exe" if os.name == "nt" else "rg"
     bundled = str(Path(__file__).resolve().parents[2] / "tools" / "ripgrep" / exe)
-    for c in (os.environ.get("GEOFORGE_RG"), bundled, *RG_PLACES, shutil.which("rg"),
+    # the frozen Desktop ships the pinned rg.exe in its _internal folder (GeoForgeDesktopWindows.spec)
+    frozen = (str(Path(sys._MEIPASS) / "tools" / "ripgrep" / exe)
+              if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS") else None)
+    for c in (os.environ.get("GEOFORGE_RG"), frozen, bundled, *RG_PLACES, shutil.which("rg"),
               str(Path.home() / ".kimi-code" / "bin" / exe)):
         if c and os.path.isfile(c) and os.access(c, os.X_OK):
             return c
@@ -146,7 +150,8 @@ def check_include(include: str) -> str:
 
 
 def search(pattern: str, base: Path, root: Path, *, include: str = "",
-           skip_names: tuple[str, ...] = (), literal: bool = False) -> str:
+           skip_names: tuple[str, ...] = (), literal: bool = False,
+           skip_globs: tuple[str, ...] = ()) -> str:
     """Search text files under ``base`` (inside ``root``) for ``pattern``; paths in the answer are
     relative to ``root``. Hidden, cache and backup files are left out (also below an explicitly
     named ``base``), and every folder named in ``skip_names``. Case is ignored."""
@@ -167,6 +172,7 @@ def search(pattern: str, base: Path, root: Path, *, include: str = "",
     argv += [f"--glob={g}" for g in _SKIP_GLOBS]  # exclusions below always beat include
     argv.append("--glob=!.*")
     argv += [f"--glob=!{t}/" for t in skip_names]
+    argv += [f"--glob=!{g}" for g in skip_globs]   # files a host keeps from the agent (by name)
     argv += [f"--regexp={pattern}", "--", "."]
     if base != root:
         argv[-1] = base.relative_to(root).as_posix()
@@ -218,7 +224,8 @@ def search(pattern: str, base: Path, root: Path, *, include: str = "",
         msg = err.decode("utf-8", "replace").strip().splitlines()
         bad = next((m for m in msg if "regex" in m.lower() or "error" in m.lower()), msg[-1] if msg else "")
         if "regex" in bad.lower() and not literal:
-            return search(pattern, base, root, include=include, skip_names=skip_names, literal=True) + \
+            return search(pattern, base, root, include=include, skip_names=skip_names, literal=True,
+                          skip_globs=skip_globs) + \
                 "\n(pattern was not a valid regular expression, so it was searched as plain text)"
         raise FileToolError(f"search failed: {bad[:300]}")
 
@@ -250,6 +257,8 @@ def search(pattern: str, base: Path, root: Path, *, include: str = "",
         lt = "(line is not valid UTF-8)" if lt is None else lt.rstrip("\n").rstrip("\r")
         if len(lt) > GREP_MAX_LINE:
             lt = lt[:GREP_MAX_LINE] + " ..."
+        if os.name == "nt":                      # ripgrep on Windows prints .\dirile
+            path = path.replace(chr(92), "/")
         rel = path[2:] if path.startswith("./") else path
         per_file[rel] = per_file.get(rel, 0) + 1
         by_file.setdefault(rel, []).append(f"Line {num}: {lt.strip()}")
@@ -497,6 +506,8 @@ def _readable_copy(text: str) -> tuple[str, bool]:
 def _pid_alive(pid: int) -> bool:
     if pid == os.getpid():
         return True
+    if os.name == "nt":
+        return _pid_alive_nt(pid)
     try:
         os.kill(pid, 0)
     except ProcessLookupError:
@@ -504,6 +515,84 @@ def _pid_alive(pid: int) -> bool:
     except (PermissionError, OSError):
         return True                   # exists (or cannot tell): keep it
     return True
+
+
+def _pid_alive_nt(pid: int) -> bool:
+    """Windows: OpenProcess + GetExitCodeProcess (os.kill(pid, 0) would end the process there).
+    Unsure (access denied, any API failure) counts as alive, so a folder is kept, never wrongly removed."""
+    import ctypes
+    from ctypes import wintypes
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    k32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+    k32.OpenProcess.restype = wintypes.HANDLE
+    k32.GetExitCodeProcess.argtypes = (wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD))
+    k32.GetExitCodeProcess.restype = wintypes.BOOL
+    k32.CloseHandle.argtypes = (wintypes.HANDLE,)
+    handle = k32.OpenProcess(0x1000, False, pid)          # PROCESS_QUERY_LIMITED_INFORMATION
+    if not handle:
+        return ctypes.get_last_error() != 87              # ERROR_INVALID_PARAMETER: no such process
+    try:
+        code = wintypes.DWORD()
+        if not k32.GetExitCodeProcess(handle, ctypes.byref(code)):
+            return True
+        return code.value == 259                          # STILL_ACTIVE
+    finally:
+        k32.CloseHandle(handle)
+
+
+_FOLDERID_PROFILE = "5E6C858F-0E22-4760-9AFE-EA3317B67173"
+_FOLDERID_LOCAL_APP_DATA = "F1B32785-6FBA-4FCF-9D55-7B8E7F157091"
+
+
+def _profile_nt(folder_id: str = _FOLDERID_PROFILE) -> Path | None:
+    """A known folder of the user from Windows (default: the profile), not from HOME/USERPROFILE/
+    LOCALAPPDATA, which any parent process can point elsewhere."""
+    import ctypes
+    import uuid
+    from ctypes import wintypes
+
+    class _GUID(ctypes.Structure):
+        _fields_ = [("d1", wintypes.DWORD), ("d2", wintypes.WORD), ("d3", wintypes.WORD),
+                    ("d4", ctypes.c_ubyte * 8)]
+
+    u = uuid.UUID(folder_id)
+    guid = _GUID(u.fields[0], u.fields[1], u.fields[2], (ctypes.c_ubyte * 8)(*u.bytes[8:]))
+    out = ctypes.c_void_p()
+    try:
+        shell32 = ctypes.WinDLL("shell32")
+        ole32 = ctypes.WinDLL("ole32")
+        shell32.SHGetKnownFolderPath.argtypes = (ctypes.POINTER(_GUID), wintypes.DWORD, wintypes.HANDLE,
+                                                 ctypes.POINTER(ctypes.c_void_p))
+        shell32.SHGetKnownFolderPath.restype = ctypes.c_long
+        ole32.CoTaskMemFree.argtypes = (ctypes.c_void_p,)
+        if shell32.SHGetKnownFolderPath(ctypes.byref(guid), 0, None, ctypes.byref(out)) != 0 or not out.value:
+            return None
+        try:
+            return Path(ctypes.wstring_at(out.value))
+        finally:
+            ole32.CoTaskMemFree(out)
+    except (OSError, AttributeError):
+        return None
+
+
+def _private_nt(d: Path) -> bool:
+    """Windows has no 0700 mode bits. A folder counts as private when it is a real directory (not a
+    junction or link) that resolves inside the user's own profile, whose default ACL admits only the
+    user, SYSTEM and Administrators. A temp folder outside the profile (a shared one, a service's
+    TEMP) fails closed: long results are then left as they are."""
+    import stat as _stat
+    profile = _profile_nt()
+    if profile is None:
+        return False
+    try:
+        st = os.lstat(d)
+        home = profile.resolve(strict=True)
+        real = d.resolve(strict=True)
+    except (OSError, RuntimeError):
+        return False
+    if not _stat.S_ISDIR(st.st_mode) or getattr(st, "st_file_attributes", 0) & 0x400:   # REPARSE_POINT
+        return False
+    return real.is_relative_to(home)
 
 
 def _spill_parent(tmp: Path) -> Path | None:
@@ -515,6 +604,8 @@ def _spill_parent(tmp: Path) -> Path | None:
     except OSError:
         return None
     import stat as _stat
+    if os.name == "nt":
+        return d if _private_nt(d) else None
     if not _stat.S_ISDIR(st.st_mode) or (st.st_mode & 0o077):
         return None
     if hasattr(os, "getuid") and st.st_uid != os.getuid():
@@ -540,12 +631,10 @@ class Spill:
     (None: results are left as they are), ``where`` the search_files value for it."""
 
     def __init__(self, reader: str | None, where: str | None = None, *, search: bool = True,
-                 tmp: Path | None = None):
-        if os.name == "nt":
-            # review s3: Windows has no 0700 mode bits and os.kill(pid, 0) is not a liveness probe;
-            # until the desktop port adds an ACL-aware folder check, results stay as they are
-            reader = None
+                 tmp: Path | None = None, page_args: str = "offset, limit"):
+        # Windows (review s3): _private_nt replaces the 0700 check and _pid_alive_nt the os.kill probe
         self.reader, self.where, self.search = reader, where, search
+        self.page_args = page_args               # how the reader names a line range (desktop: start_line, line_count)
         self.tmp = tmp
         self.tag = os.urandom(3).hex()           # in every shown name: an old turn's name never matches
         self.base: Path | None = None            # <private tmp>/ ; files in base/_tool_output/
@@ -556,6 +645,12 @@ class Spill:
         if self.base is None:
             import tempfile
             parent = _spill_parent(Path(self.tmp or tempfile.gettempdir()))
+            if parent is None and self.tmp is None and os.name == "nt":
+                # TEMP points outside the profile (a launcher's own folder, a shared drive): use the
+                # user's own local temp folder, as Windows reports it
+                local = _profile_nt(_FOLDERID_LOCAL_APP_DATA)
+                if local is not None and (local / "Temp").is_dir():
+                    parent = _spill_parent(local / "Temp")
             if parent is None:
                 return None
             _sweep_dead(parent)
@@ -640,7 +735,7 @@ class Spill:
             find = (f" or find lines with search_files (where=\"{self.where}\", path=\"{rel}\", "
                     "pattern=...)") if self.search else ""
             where = (f"The text is saved as {rel}. {note}Read parts with {self.reader} "
-                     f"(path=\"{rel}\", offset, limit){find}. It is deleted when this turn ends.")
+                     f"(path=\"{rel}\", {self.page_args}){find}. It is deleted when this turn ends.")
         return (f"{head}\n[... {left:,} characters left out here ...]\n{tail}\n\n"
                 f"(This result is {len(text):,} characters, {lines:,} lines; only the start and the end "
                 f"are shown. {where})")

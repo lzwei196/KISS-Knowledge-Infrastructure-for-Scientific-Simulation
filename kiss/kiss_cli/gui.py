@@ -42,7 +42,7 @@ from http.cookies import SimpleCookie
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
-from . import acquire, api, calibration, clipboard, doctor, flowrun, handoff, harness_runtime, install, install_locations, kdtstudio, ki_guard, ki_updates, ki_verification, mcp, obs_access, observatory, paths, plan_review, policy, port, preparation, project_paths, project_status, projectrun, projectview, prompt, providers, recipe, runnable, sessions, settings, setup as setup_flow, skilllib, tls
+from . import acquire, agent_memory, api, calibration, clipboard, doctor, flowrun, handoff, harness_runtime, install, install_locations, kdtstudio, ki_guard, ki_updates, ki_verification, mcp, obs_access, observatory, paths, plan_review, policy, port, preparation, project_paths, project_status, projectrun, projectview, prompt, providers, recipe, runnable, sessions, settings, setup as setup_flow, skilllib, tls
 from .catalog import Catalog, KI, bundled_data_dir
 from .manifest import Manifest, document as manifest_document
 from . import software_verification, ki_investigation, ki_review_agents, setup_jobs, setup_discovery, runtime_data, artifact_archive
@@ -1830,8 +1830,10 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 # Catalogue enrollment happens at startup/import, never in a
                 # status read. Recheck here because source bytes can drift
-                # after startup while an older software report remains green.
-                ki_guard.require_intact(ki.root)
+                # after startup while an older software report remains green. The status read
+                # re-hashes a KI only when its file listing changed (every chat turn reads all of
+                # them); runs, setup and adoption still check the full hash.
+                ki_guard.require_intact_for_status(ki.root)
             except (ValueError, RuntimeError, OSError) as error:
                 source_error = str(error)
         if source_error:
@@ -1843,7 +1845,7 @@ class Handler(BaseHTTPRequestHandler):
         live = wd / "ki"
         if ki_guard.is_managed(live):
             try:
-                ki_guard.require_intact(live)
+                ki_guard.require_intact_for_status(live)
             except (ValueError, RuntimeError, OSError) as error:
                 return {"state": "setup", "label": KI_TRUST_LABELS["edited"],
                         "can_run": False, "setup_kind": setup_kind,
@@ -2476,7 +2478,7 @@ class Handler(BaseHTTPRequestHandler):
             for p in api.PROVIDERS.values():
                 ok = p.available()
                 out.append({"name": f"api:{p.name}", "label": p.label, "kind": "api",
-                            "usable": ok, "notes": f"key: {p.env_key}",
+                            "usable": ok, "notes": f"key: {p.env_key}", "env_key": p.env_key,
                             "models": list(p.models), "default_model": p.default_model,
                             "fix": None if ok else f"add {p.env_key} in Settings (get one: {p.signup})"})
             return self._json({"providers": out,
@@ -6788,7 +6790,7 @@ verification are different states; never claim this test verified the KI."""
             # this higher limit scoped to project-mode API work; ordinary chat
             # and connection probes retain their smaller bounds.
             _forward_chat_stream(
-                api.run(prov, ki, cfg, system, bare_task or task,
+                agent_memory.run(api, project, prov, ki, cfg, system, bare_task or task,
                         model=llm, history=prior,
                         setup_context={"project_root": project,
                                        "intake_ki_read_map": intake_read_map,
@@ -7202,8 +7204,8 @@ verification are different states; never claim this test verified the KI."""
                 return "".join(captured)
 
             _forward_chat_stream(
-                api.run(
-                    prov, run_ki, cfg, system, provider_task,
+                agent_memory.run(
+                    api, project, prov, run_ki, cfg, system, provider_task,
                     model=llm, history=prior,
                     setup_mode=needs_setup,
                     setup_context={**({} if repair_setup else {"run_builtin": run_builtin}),

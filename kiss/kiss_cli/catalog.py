@@ -22,6 +22,10 @@ try:
 except ImportError:  # pragma: no cover - surfaced by cli with a clear message
     yaml = None
 
+# libyaml's C safe loader when PyYAML has it: the same documents as SafeLoader, read several
+# times faster (every chat turn reads the status of every KI)
+_YAML_LOADER = (getattr(yaml, "CSafeLoader", None) or yaml.SafeLoader) if yaml is not None else None
+
 
 def installation_platform() -> str:
     return {"win32": "windows", "darwin": "macos"}.get(
@@ -105,8 +109,8 @@ class KI:
         if not self.dag or yaml is None:
             return {}
         try:
-            doc = yaml.safe_load(
-                self.dag.read_text(encoding="utf-8", errors="replace")
+            doc = yaml.load(
+                self.dag.read_text(encoding="utf-8", errors="replace"), Loader=_YAML_LOADER
             ) or {}
         except Exception:
             return {}
@@ -123,7 +127,7 @@ class KI:
             protocol = self.root / "knowledge_infrastructure.yaml"
             if protocol.is_file():
                 try:
-                    declared = yaml.safe_load(protocol.read_text(encoding="utf-8")) or {}
+                    declared = yaml.load(protocol.read_text(encoding="utf-8"), Loader=_YAML_LOADER) or {}
                     candidate = declared.get("package") if isinstance(declared, dict) else None
                     package = candidate if isinstance(candidate, dict) else {}
                 except (OSError, ValueError, yaml.YAMLError):

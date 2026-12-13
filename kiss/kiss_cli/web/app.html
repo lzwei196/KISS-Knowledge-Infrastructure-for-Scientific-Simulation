@@ -387,6 +387,15 @@ textarea:focus{outline:none;border-color:var(--brand)}
         <div class="hint" style="margin:0 0 10px">Local agent CLIs use their own sign-in. API providers need a key. Pick the one GeoForge should use by default.</div>
         <select id="s-def" hidden></select>
         <div id="s-providers" class="provgrid"></div>
+        <div class="datacard" style="padding:12px 14px;margin-top:10px">
+          <label for="s-memory" style="margin-top:0">API Agent memory</label>
+          <select id="s-memory">
+            <option value="statemem">StateMem (recommended)</option>
+            <option value="kimem_v_three">KIMem 0.3.2</option>
+            <option value="engine_default">Engine default (light)</option>
+          </select>
+          <div class="hint" style="margin:6px 0 0">How API Agents remember earlier turns of a project. StateMem keeps earlier tool work and a list of your decisions, and flags choices that depend on something you changed. Engine default keeps only earlier messages and replies.</div>
+        </div>
         <div style="display:flex;gap:8px;margin:12px 0 0;align-items:center;flex-wrap:wrap"><button id="s-recheck">Recheck local CLIs</button><button id="s-test">Test AI &amp; GitHub</button><span class="hint" id="s-local-msg" style="margin:0"></span></div>
         <pre id="s-test-output" style="display:none;max-height:240px;overflow:auto;white-space:pre-wrap;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;margin:12px 0 0;font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace"></pre>
       </section>
@@ -2777,7 +2786,7 @@ function drawLocalSettings(){
   const zh=chineseUI(),def=$("#s-def").value;
   $("#s-def").innerHTML=settingsProviderOptions(def);
   const card=p=>{
-    const env=KEY_ENV[p.name],key=env?(SETTINGS_KEYS[env]||""):"";
+    const env=KEY_ENV[p.name]||(p.kind==="api"?p.env_key:""),key=env?(SETTINGS_KEYS[env]||""):"";
     const ok=p.kind==="cli"?(p.usable&&p.authenticated!=null):!!key;
     const state=p.kind==="cli"
       ?(p.installed?(p.usable?(zh?"已登录":"signed in"):esc(p.status||providerIssue(p))):(zh?"未安装":"not installed"))
@@ -2947,6 +2956,7 @@ async function openSettings(){
   SETTINGS_PROXY_PROVIDERS=new Set(s.proxy_providers||["network:github","network:obs","cli:claude","cli:codex"]);
   $("#s-obs-token").value=s.obs_activation_token||"";
   $("#s-obs-mode").value=s.database_access_mode==="off"?"off":"direct";
+  $("#s-memory").value=s.api_memory_policy||"statemem";
   drawDatabaseStatus("#s-obs-status");
   $("#s-obs-note").textContent=s.obs_token_error||(s.obs_token_configured
     ?(chineseUI()?"Token 已私密保存在本机，仅你的用户账户可读；Agent 和对话无法读取。":"Token is stored privately on this computer, readable only by your user account; the Agent and chat cannot read it.")
@@ -3008,6 +3018,7 @@ async function saveSettings(showMessage=true){
   const body={default_provider:$("#s-def").value,kimi_security_mode:$("#s-kimi-security").value,
     proxy_mode:$("#s-proxy-mode").value,proxy_url:$("#s-proxy-url").value,
     proxy_providers:[...SETTINGS_PROXY_PROVIDERS],database_access_mode:$("#s-obs-mode").value,
+    api_memory_policy:$("#s-memory").value,
     obs_activation_token:$("#s-obs-token").value,api_keys:{...SETTINGS_KEYS}};
   const r=await fetch("/api/settings",{method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify(body)});

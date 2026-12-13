@@ -274,7 +274,9 @@ def _oh_render(source: str, **ctx) -> str:
     return jinja2.Environment(autoescape=False).from_string(source).render(**ctx).strip()
 
 
-OH_SUMMARY_SYSTEM = _oh_render(_OH_SYSTEM_J2)
+# The system template has no Jinja tags, so rendering it is the identity plus .strip(); computing it
+# directly keeps jinja2 a dependency of the OpenHands/ACON baselines only (Desktop does not ship it).
+OH_SUMMARY_SYSTEM = _OH_SYSTEM_J2.strip()
 
 
 def _event_str(m: dict) -> str:

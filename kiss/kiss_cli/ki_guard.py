@@ -509,6 +509,54 @@ def require_intact(root: Path, *, required: bool = True) -> dict | None:
         return doc
 
 
+#: Status reads only: KI root -> (baseline digest, fingerprint of the file listing it was verified with)
+_STATUS_VERIFIED: dict[str, tuple[str, bytes]] = {}
+
+
+def _listing_fingerprint(root: Path) -> bytes | None:
+    """Names, kinds, sizes, modification times and link targets of every entry (not the bytes)."""
+    from . import ki_tree
+    try:
+        rows = ki_tree.scan(root).entries
+    except (ki_tree.TreeError, OSError, ValueError):
+        return None
+    listing = [(row.relative, row.kind, row.size,
+                0 if row.kind == "directory" else row.mtime_ns, row.target) for row in rows]
+    return hashlib.sha256(repr(listing).encode("utf-8", "surrogatepass")).digest()
+
+
+def require_intact_for_status(root: Path, *, required: bool = True) -> dict | None:
+    """require_intact for status displays (the catalogue every chat turn shows the agent, the
+    library view). The full hash is reused while the KI's baseline and file listing are unchanged,
+    so an edit that keeps every size and modification time shows only when the KI is next
+    checked by require_intact, which every run, setup and adoption still calls."""
+    root = Path(root).absolute()
+    key = os.path.normcase(str(root))
+    with operation(root), _LOCK:
+        doc = _read(root)
+        if doc is None:
+            _STATUS_VERIFIED.pop(key, None)
+            if not required:
+                return None
+            raise KIIntegrityError(f"KI has no host baseline: {root}")
+        if not os.path.lexists(_io(root)):
+            _STATUS_VERIFIED.pop(key, None)
+            raise KIIntegrityError(
+                f"Active KI was removed: {root}. Restore it, or install into a new empty folder.")
+        before = None if root.is_symlink() else _listing_fingerprint(root)
+        if before is not None and _STATUS_VERIFIED.get(key) == (doc["digest"], before):
+            return doc
+        _STATUS_VERIFIED.pop(key, None)
+        if root.is_symlink() or _digest(root) != doc["digest"]:
+            raise KIIntegrityError(
+                f"Active KI changed: {root}. Keep edits in a KI draft and verify "
+                "the exact candidate through KDT before adoption; this KI cannot run or be marked ready.")
+        # remember the listing only if nothing moved while the bytes were hashed
+        if before is not None and _listing_fingerprint(root) == before:
+            _STATUS_VERIFIED[key] = (doc["digest"], before)
+        return doc
+
+
 def reject_write(root: Path, path: Path) -> None:
     root, path = Path(root).resolve(), Path(path).resolve()
     if is_managed(root) and (path == root or root in path.parents):

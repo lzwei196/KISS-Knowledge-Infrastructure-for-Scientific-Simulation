@@ -111,6 +111,11 @@ def _handler(case, monkeypatch, provider, capture):
 
 @pytest.mark.parametrize("provider", ["api", "cli"])
 def test_gui_dispatch_places_current_facts_after_history_and_in_cli_resume(case, monkeypatch, provider):
+    # The engine-history contract; with a memory session (the default) the same labels reach
+    # the provider through agent_memory: test_desktop_api_agent.py::
+    # test_execution_turns_label_remembered_turns_as_history
+    from kiss_cli import settings
+    monkeypatch.setattr(settings, "api_memory_policy", lambda data=None: "engine_default")
     capture = {}
     handler = _handler(case, monkeypatch, provider, capture)
     prior = [{"role": "user", "text": "Use maize 1980"},

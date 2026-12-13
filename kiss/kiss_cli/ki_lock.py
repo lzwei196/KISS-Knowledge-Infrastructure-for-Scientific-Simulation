@@ -36,6 +36,10 @@ try:
 except ImportError:  # pragma: no cover
     yaml = None
 
+# libyaml's C safe loader when PyYAML has it: the same documents as SafeLoader, read several
+# times faster (every chat turn reads the status of every KI)
+_YAML_LOADER = (getattr(yaml, "CSafeLoader", None) or yaml.SafeLoader) if yaml is not None else None
+
 LOCK_VERSION = 1
 PLATFORMS = ("windows", "macos", "linux")
 ARCHITECTURES = ("x86_64", "arm64")
@@ -542,7 +546,7 @@ def load(path: Path, *, allow_draft: bool = False) -> Lock:
     if yaml is None:
         raise LockError("PyYAML is required to read locks")
     try:
-        doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+        doc = yaml.load(path.read_text(encoding="utf-8"), Loader=_YAML_LOADER)
     except (OSError, yaml.YAMLError) as error:
         raise LockError(f"{path.name}: {error}") from error
     lock, errors = validate(doc)

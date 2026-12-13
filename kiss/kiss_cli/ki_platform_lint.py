@@ -43,6 +43,10 @@ try:
 except ImportError:  # pragma: no cover - PyYAML is a hard dependency elsewhere
     yaml = None
 
+# libyaml's C safe loader when PyYAML has it: the same documents as SafeLoader, read several
+# times faster (every chat turn reads the status of every KI)
+_YAML_LOADER = (getattr(yaml, "CSafeLoader", None) or yaml.SafeLoader) if yaml is not None else None
+
 PLATFORMS = ("windows", "macos", "linux")
 BLOCK, WARN, INFO = "block", "warn", "info"
 PLATFORM_LABELS = {"windows": "Windows", "macos": "macOS", "linux": "Linux"}
@@ -157,7 +161,7 @@ def _load_yaml(path: Path) -> dict:
     if yaml is None:
         return {}
     try:
-        doc = yaml.safe_load(path.read_text(encoding="utf-8", errors="replace"))
+        doc = yaml.load(path.read_text(encoding="utf-8", errors="replace"), Loader=_YAML_LOADER)
     except Exception:  # noqa: BLE001 - an unparseable manifest is reported, not raised
         return {}
     return doc if isinstance(doc, dict) else {}

@@ -204,32 +204,43 @@ class DesktopAgentSession:
             self.doc = loaded
 
         self._saved_hooks: tuple | None = None
+        self._turn_hooks: dict | None = None
         self._recorder: context.Recorder | None = None
         self._policy_state: dict = {}
 
+    def _configured(self, base_post):
+        """``base_post`` with the catalog entry's extra_body (agent calls) / helper_extra_body
+        (memory helper calls) merged in, and thinking fields dropped when asked."""
+        if not (self.extra_body or self.helper_extra_body or self.drop_thinking):
+            return base_post
+        extra = self.extra_body
+        helper = self.helper_extra_body
+        strip = self.drop_thinking
+
+        def _configured_post(url, headers, payload, *, provider, **extra_kw):
+            fields = extra if "tools" in payload else helper
+            merged = {**payload, **fields}
+            return base_post(url, headers, _drop_thinking(merged) if strip else merged,
+                             provider=provider, **extra_kw)
+
+        return _configured_post
+
     def __enter__(self) -> "DesktopAgentSession":
-        self._saved_hooks = (
-            self.api._openai_turn,
-            self.api._post,
-            self.api.execute_tool,
-            self.api.TIMEOUT,
-        )
-        if self.timeout_s:
-            self.api.TIMEOUT = int(self.timeout_s)
-
-        if self.extra_body or self.helper_extra_body or self.drop_thinking:
-            base_post = self.api._post
-            extra = self.extra_body
-            helper = self.helper_extra_body
-            strip = self.drop_thinking
-
-            def _configured_post(url, headers, payload, *, provider, **extra_kw):
-                fields = extra if "tools" in payload else helper
-                merged = {**payload, **fields}
-                return base_post(url, headers, _drop_thinking(merged) if strip else merged,
-                                 provider=provider, **extra_kw)
-
-            self.api._post = _configured_post
+        # Desktop (kiss_cli.api.TURN_HOOKS): the hooks travel with this session's own api.run call,
+        # so turns running at the same time in one long-lived process never see each other's
+        # recorder. Otherwise (the web's one-process-per-turn engine) the module is patched and
+        # restored on exit, as before.
+        per_turn = bool(getattr(self.api, "TURN_HOOKS", False))
+        if not per_turn:
+            self._saved_hooks = (
+                self.api._openai_turn,
+                self.api._post,
+                self.api.execute_tool,
+                self.api.TIMEOUT,
+            )
+            if self.timeout_s:
+                self.api.TIMEOUT = int(self.timeout_s)
+            self.api._post = self._configured(self.api._post)
 
         turn_no = len(self.doc.get("user_texts", [])) + 1
         engine_hist = self.doc.get("history", []) if self.policy.uses_engine_history else []
@@ -242,12 +253,22 @@ class DesktopAgentSession:
         )
         self._policy_state = copy.deepcopy(self.doc.get("policy_state", {}).get(self.policy.name, {}))
         self._recorder.bind(self._policy_state)
+        if per_turn:
+            self._turn_hooks = {
+                "post": self._recorder.post(self._configured(self.api._post)),
+                "openai_turn": self._recorder.openai_turn(self.api._openai_turn),
+                "execute_tool": self._recorder.execute_tool(self.api.execute_tool, self.api.ToolError),
+            }
+            if self.timeout_s:
+                self._turn_hooks["timeout"] = int(self.timeout_s)
+            return self
         self.api._openai_turn = self._recorder.openai_turn(self.api._openai_turn)
         self.api._post = self._recorder.post(self.api._post)
         self.api.execute_tool = self._recorder.execute_tool(self.api.execute_tool, self.api.ToolError)
         return self
 
     def __exit__(self, exc_type, exc, tb) -> None:
+        self._turn_hooks = None
         if self._saved_hooks is not None:
             (
                 self.api._openai_turn,
@@ -275,6 +296,8 @@ class DesktopAgentSession:
 
         engine_hist = self.doc.get("history", []) if self.policy.uses_engine_history else []
         kw.setdefault("history", engine_hist)
+        if self._turn_hooks is not None:
+            kw["turn_hooks"] = self._turn_hooks
 
         # If caller supplied no flow object, attach a tiny tracker so we know whether the provider finished
         flow = kw.get("flow")
@@ -291,7 +314,10 @@ class DesktopAgentSession:
             yield piece
 
         reply = "".join(final_parts)
-        ok = bool(flow.provider_succeeded) if flow is not None else (
+        # Desktop's api.run sets flow.provider_succeeded; a flow object without it (or no flow)
+        # falls back to the reply itself
+        succeeded = getattr(flow, "provider_succeeded", None) if flow is not None else None
+        ok = bool(succeeded) if succeeded is not None else (
             bool(reply.strip()) and not reply.lstrip().startswith(f"[{prov.label} failed:")
         )
         if ok:

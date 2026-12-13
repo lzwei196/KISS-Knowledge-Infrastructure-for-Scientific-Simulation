@@ -21,6 +21,7 @@ a tool meant to install cleanly anywhere.
 
 from __future__ import annotations
 
+import concurrent.futures
 import contextvars
 import csv
 import hashlib
@@ -30,8 +31,10 @@ import http.client
 import ssl
 import json
 import os
+import queue
 import re
 import signal
+import socket
 import stat
 import shutil
 import subprocess
@@ -39,13 +42,14 @@ import sys
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path, PureWindowsPath
 from typing import Callable, Iterator
 
-from . import skilllib, tls
+from . import filetools as _ft, skilllib, tls
 from .presentation import activity_marker
 
 TIMEOUT = 300
@@ -162,6 +166,54 @@ PROVIDERS: dict[str, ApiProvider] = {
 }
 
 
+#: (provider name, model key) -> its desktop_api_models.json entry (extra_body, helper_extra_body,
+#: timeout_s), read by agent_memory when it opens a memory session for that model
+CATALOG_MODELS: dict[tuple[str, str], dict] = {}
+_CATALOG_HOSTS = {
+    "dashscope.aliyuncs.com": ("bailian", "Alibaba Bailian (API)"),
+    "ark.cn-beijing.volces.com": ("volcengine", "Volcengine Ark (API)"),
+    "api.hunyuan.cloud.tencent.com": ("hunyuan", "Tencent Hunyuan (API)"),
+    "api.moonshot.cn": ("moonshot", "Moonshot Kimi (API)"),
+    "open.bigmodel.cn": ("zhipu", "Zhipu GLM (API)"),
+}
+MODEL_CATALOG = Path(__file__).resolve().parents[1] / "geoforge_api_runtime" / "desktop_api_models.json"
+
+
+def _load_model_catalog(path: Path = MODEL_CATALOG) -> None:
+    """Add the OpenAI-compatible models of the API-agent model catalog. A model on an endpoint
+    Desktop already knows joins that provider; the others form one provider per service (Bailian
+    carries Qwen, Kimi, GLM and DeepSeek V4 under one key). A missing catalog changes nothing."""
+    try:
+        models = json.loads(path.read_text(encoding="utf-8")).get("models") or {}
+    except (OSError, ValueError, AttributeError):
+        return
+    for entry, spec in models.items():
+        try:
+            url, wire_model, env_key = str(spec["base_url"]), str(spec["model"]), str(spec["env_key"])
+        except (KeyError, TypeError):
+            continue
+        prov = next((p for p in PROVIDERS.values() if p.base_url == url), None)
+        if prov is None:
+            host = (urllib.parse.urlsplit(url).hostname or "").lower()
+            if not host:
+                continue
+            name, label = _CATALOG_HOSTS.get(host, (re.sub(r"[^a-z0-9]+", "-", host).strip("-"), host))
+            if name in PROVIDERS:                    # a different endpoint under a known name
+                continue
+            prov = PROVIDERS[name] = ApiProvider(
+                name=name, label=label, wire="openai", base_url=url, env_key=env_key,
+                signup=str(spec.get("key_url") or ""))
+        key = next((k for k, v in prov.models.items() if v == wire_model), None)
+        if key is None:
+            key = entry[:-len(prov.name) - 1] if entry.endswith("-" + prov.name) else entry
+            prov.models[key] = wire_model
+            prov.default_model = prov.default_model or key
+        CATALOG_MODELS[(prov.name, key)] = dict(spec)
+
+
+_load_model_catalog()
+
+
 def available() -> list[ApiProvider]:
     return [p for p in PROVIDERS.values() if p.available()]
 
@@ -270,6 +322,35 @@ def tool_schemas(ki, *, setup_mode: bool = False,
             },
         },
         {
+            "name": "search_files",
+            "description": (
+                "Search inside text files for a word or regular expression (case is ignored). "
+                "Answers with the matching lines and their line numbers, grouped by file. "
+                "where='ki' searches this KI package (default)"
+                + ("; 'project' this chat's project files" if project_mode else "")
+                + ("; 'work' the setup workspace" if setup_mode else "") + ". "
+                "Then read a matched file with start_line near the line number to see more."
+            ),
+            "input_schema": {
+                "type": "object",
+                "properties": {
+                    "pattern": {"type": "string",
+                                "description": "text or regular expression, e.g. 'TIME_STEP' or 'def (run|main)'"},
+                    "where": {"type": "string",
+                              "enum": ["ki"] + (["project"] if project_mode else []) + (["work"] if setup_mode else []),
+                              "description": "which files: ki (default)"
+                                             + (", project" if project_mode else "") + (", work" if setup_mode else "")},
+                    "path": {"type": "string",
+                             "description": "folder or file to search in, relative to that root; default: all"},
+                    "include": {"type": "string",
+                                "description": "one file-name filter, e.g. '*.yaml' or '*.{py,txt}'"},
+                    "ki": {"type": "string",
+                           "description": "which selected KI to search (multi-model chats)"},
+                },
+                "required": ["pattern"],
+            },
+        },
+        {
             "name": "run_preflight",
             "description": (
                 "Run GeoForge's complete software verification: saved runtime and KI projection, "
@@ -324,11 +405,15 @@ def tool_schemas(ki, *, setup_mode: bool = False,
                 "name": "list_project_files",
                 "description": (
                     "List files already present in this chat's local project. "
-                    "Inspect these before asking the user to supply data."
+                    "Inspect these before asking the user to supply data. With `pattern`, "
+                    "only files whose name or path matches, e.g. 'weather', '*.csv', 'inputs/**/*.txt'."
                 ),
                 "input_schema": {"type": "object", "properties": {
                     "subdir": {"type": "string",
                                "description": "relative project directory, normally inputs"},
+                    "pattern": {"type": "string",
+                                "description": ("plain words: the name contains them; with * ? or /: a "
+                                                "path pattern (** crosses folders); case is ignored")},
                 }},
             },
             {
@@ -337,10 +422,16 @@ def tool_schemas(ki, *, setup_mode: bool = False,
                     "Preview up to 120000 characters from a text file in this chat's local "
                     "project, including large CSV files. A truncated preview does not establish "
                     "full-file coverage or record counts. Use a format-aware KI reader for "
-                    "binary files or complete dataset analysis."
+                    "binary files or complete dataset analysis. With start_line/line_count it "
+                    "returns that page of complete lines instead, reporting its range, EOF and "
+                    "next_start_line. To find text inside files, use search_files."
                 ),
                 "input_schema": {"type": "object", "properties": {
                     "path": {"type": "string"},
+                    "start_line": {"type": "integer", "minimum": 1,
+                                   "description": "first line of a page (1 = the start)"},
+                    "line_count": {"type": "integer", "minimum": 1, "maximum": 2000,
+                                   "description": "lines in the page; default 1000"},
                 }, "required": ["path"]},
             },
             {
@@ -355,6 +446,24 @@ def tool_schemas(ki, *, setup_mode: bool = False,
                              "description": "relative path under inputs, runs, outputs, artifacts, or references"},
                     "content": {"type": "string"},
                 }, "required": ["path", "content"]},
+            },
+            {
+                "name": "edit_project_file",
+                "description": (
+                    "Change part of a text file in the chat project: replace old_string with "
+                    "new_string. Read the file with read_project_file first. old_string must be "
+                    "copied exactly from the file and match once; add nearby lines to make it "
+                    "unique, or set replace_all. Use this instead of rewriting a whole file with "
+                    "write_project_file."
+                ),
+                "input_schema": {"type": "object", "properties": {
+                    "path": {"type": "string",
+                             "description": "relative path under inputs, runs, outputs, artifacts, or references"},
+                    "old_string": {"type": "string", "description": "the exact text to replace"},
+                    "new_string": {"type": "string", "description": "the new text (empty = delete it)"},
+                    "replace_all": {"type": "boolean",
+                                    "description": "replace every match; default false (must match once)"},
+                }, "required": ["path", "old_string", "new_string"]},
             },
             {
                 "name": "run_ki_tool",
@@ -705,9 +814,12 @@ def tool_schemas(ki, *, setup_mode: bool = False,
             },
             {
                 "name": "list_work_files",
-                "description": "List files in the writable model setup workspace.",
+                "description": ("List files in the writable model setup workspace. With `pattern`, "
+                                "only files whose name or path matches."),
                 "input_schema": {"type": "object", "properties": {
                     "subdir": {"type": "string", "description": "relative workspace path"},
+                    "pattern": {"type": "string",
+                                "description": "plain words, or a path pattern with * ? / (** crosses folders)"},
                 }},
             },
             {
@@ -2370,6 +2482,39 @@ def _guard_installation_only_command(argv: list[str], cwd: Path,
         )
 
 
+def _name_filter(raw, base_rel: str):
+    """None (no pattern) or a test on a root-relative path, with list_ki_files' pattern rules:
+    plain words must all be in the file name; with * ? or / a path glob (** crosses folders),
+    read from ``base_rel`` when it does not already start there (web file tools, 2026-11-17)."""
+    if raw is None or not str(raw).strip():
+        return None
+    pat, words, by_name, plain_path = _ki_clean_pattern(str(raw))
+    pre = "" if base_rel in ("", ".") else base_rel.rstrip("/") + "/"
+    if words:
+        return lambda rel: all(_ki_word_in(w, rel.rsplit("/", 1)[-1].lower()) for w in words)
+    if by_name:
+        rx = _ki_glob_regex(pat)
+        return lambda rel: bool(rx.match(rel.rsplit("/", 1)[-1]))
+    if pre and not pat.lower().startswith(pre.lower()):
+        pat = pre + pat
+    if plain_path:
+        rx_dir, rx_start = _ki_glob_regex(pat.rstrip("/") + "/**"), _ki_glob_regex(pat + "**")
+        return lambda rel: bool(rx_dir.match(rel) or rx_start.match(rel))
+    rx = _ki_glob_regex(pat)
+    return lambda rel: bool(rx.match(rel))
+
+
+def _capped_list(names: list[str], cap: int) -> str:
+    out = "\n".join(names[:cap])
+    if len(names) > cap:
+        out += f"\n(showing {cap} of {len(names)} files: use pattern=... or subdir=... to narrow it)"
+    return out
+
+
+#: files the host keeps from the agent, by name, for search_files (see _user_only_file)
+_USER_ONLY_GLOBS = ("setup-request*.json", "manual-download-details.json")
+
+
 def _user_only_file(path: Path, project_root: Path) -> bool:
     """Request cards (current and archived) carry Baidu links and extraction codes for the
     user's eyes only; agents never read them."""
@@ -2402,6 +2547,7 @@ def _has_waiting_setup_request(workroot: Path) -> bool:
 _KI_INSPECTION_TOOLS = frozenset({
     "read_ki_file", "list_ki_files", "search_diagnostics", "list_skills", "read_skill",
     "list_project_files", "read_project_file", "list_work_files", "read_work_file",
+    "search_files",
 })
 
 
@@ -2555,6 +2701,18 @@ def _execute_tool(name: str, args: dict, ki, cfg, *, setup_mode: bool = False,
         p = (project_root / rel).resolve()
         if p != project_root and project_root not in p.parents:
             raise ToolError(f"path escapes the chat project: {rel}")
+        return p
+
+    spill = (setup_context or {}).get("_spill")
+
+    def _spilled(rel) -> Path | None:
+        """"_tool_output/<name>": this turn's saved long output (filetools.Spill), never the project."""
+        r = str(rel or "").replace("\\", "/").strip().strip("/")
+        if spill is None or (r != _ft.SPILL_DIR and not r.startswith(_ft.SPILL_DIR + "/")):
+            return None
+        p = spill.resolve(r)
+        if p is None or not p.exists():
+            raise ToolError(f"no saved output {rel}; saved outputs last only for the turn that made them")
         return p
 
     def _ki_scoped(rel: str) -> tuple[Path, Path]:
@@ -2740,9 +2898,12 @@ def _execute_tool(name: str, args: dict, ki, cfg, *, setup_mode: bool = False,
         base = _inside_project(args.get("subdir") or ".")
         if not base.is_dir():
             raise ToolError(f"no such project directory: {args.get('subdir')}")
+        keep = _name_filter(args.get("pattern"), base.relative_to(project_root).as_posix())
         names = []
         for f in sorted(base.rglob("*")):
             if not f.is_file() or "memory" in f.relative_to(project_root).parts or _user_only_file(f, project_root):
+                continue
+            if keep is not None and not keep(f.relative_to(project_root).as_posix()):
                 continue
             try:
                 names.append(
@@ -2750,15 +2911,29 @@ def _execute_tool(name: str, args: dict, ki, cfg, *, setup_mode: bool = False,
                     f"({f.stat().st_size} bytes)")
             except OSError:
                 continue
-        return "\n".join(names[:1000]) or "(no project files yet)"
+        if keep is not None and not names:
+            return f"no project files match {str(args.get('pattern')).strip()!r}"
+        return _capped_list(names, 1000) or "(no project files yet)"
 
     if project_mode and name == "read_project_file":
+        saved = _spilled(args.get("path"))
+        if saved is not None:
+            start, count = _read_page_arguments(args)
+            return _read_text_page(saved, start, count,
+                                   relative_path=str(args.get("path")).replace("\\", "/").strip("/"))
+        paged = "start_line" in args or "line_count" in args
+        if paged:
+            start, count = _read_page_arguments(args)
         p = _inside_project(args.get("path") or "")
         if not p.is_file():
             raise ToolError(f"no such project file: {args.get('path')}")
         if _user_only_file(p, project_root):
             raise ToolError("that file is a request card for the user (it may hold a private download "
                             "link or code); its answer reaches you through the conversation")
+        if paged:
+            out = _read_text_page(p, start, count, relative_path=p.relative_to(project_root).as_posix())
+            _ft.stamp(p)                         # edit_project_file needs a read first
+            return out
         preview_limit = 120000
         with p.open("r", encoding="utf-8", errors="replace") as stream:
             preview = stream.read(preview_limit + 1)
@@ -2766,6 +2941,7 @@ def _execute_tool(name: str, args: dict, ki, cfg, *, setup_mode: bool = False,
             raise ToolError("this is a binary project file, not a text preview; "
                             "use a format-aware KI reader, or author a reviewed project-local reader with "
                             "write_project_data_tool during planning/replan if no suitable reader exists")
+        _ft.stamp(p)                             # edit_project_file needs a read first
         if len(preview) > preview_limit:
             return preview[:preview_limit] + (
                 "\n\n[TRUNCATED PREVIEW: first 120000 characters only. This does not "
@@ -2798,10 +2974,85 @@ def _execute_tool(name: str, args: dict, ki, cfg, *, setup_mode: bool = False,
                             f"{flow.state.value} (protected or outside the writable subtrees)")
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(content, encoding="utf-8")
+        _ft.stamp(p)
         # Tool results are consumed by agents on every host. Keep project paths
         # in the API's portable slash form instead of leaking Windows `\\`
         # separators that are frequently copied into later JSON/tool calls.
         return f"wrote {rel.as_posix()} ({len(content.encode('utf-8'))} bytes)"
+
+    if project_mode and name == "edit_project_file":
+        p = _inside_project(args.get("path") or "")
+        from . import ki_guard
+        ki_guard.reject_write(root, p)
+        rel = p.relative_to(project_root)
+        old, new = args.get("old_string"), args.get("new_string")
+        if not isinstance(old, str) or not isinstance(new, str):
+            raise ToolError("old_string and new_string must be text")
+        if not p.is_file():
+            raise ToolError(f"no such project file: {args.get('path')} (create files with write_project_file)")
+        writable = {"inputs", "runs", "outputs", "artifacts", "references"}
+        calibration_write = (len(rel.parts) >= 2 and rel.parts[0] == "calibration"
+                             and rel.parts[1] in {"cases", "kis"})
+        if not rel.parts or (rel.parts[0] not in writable and not calibration_write):
+            raise ToolError(
+                "project writes must stay under inputs, runs, outputs, artifacts, "
+                "references, calibration/cases, or calibration/kis")
+        if flow is not None and not flow.write_allowed(p):
+            raise ToolError(f"writing {rel.as_posix()} is not allowed in state "
+                            f"{flow.state.value} (protected or outside the writable subtrees)")
+        if _user_only_file(p, project_root):
+            raise ToolError("that file is a request card for the user; it cannot be edited")
+        if p.stat().st_size > 1_000_000:
+            raise ToolError(f"{rel.as_posix()} is over 1 MB; edit_project_file is for small text files")
+        try:
+            _ft.check_seen(p, rel.as_posix())
+            raw = p.read_bytes()
+            if b"\0" in raw[:8192]:
+                raise _ft.FileToolError(f"{rel.as_posix()} is not a text file")
+            content = raw.decode("utf-8")
+            updated, n, firsts = _ft.apply_edit(content, old, new, bool(args.get("replace_all")),
+                                                rel.as_posix())
+        except UnicodeDecodeError:
+            raise ToolError(f"{rel.as_posix()} is not UTF-8 text; rewrite it with write_project_file") from None
+        except _ft.FileToolError as e:
+            raise ToolError(str(e)) from None
+        if len(updated.encode("utf-8")) > 1_000_000:
+            raise ToolError("the edited file would be over 1 MB; use a KI tool")
+        p.write_text(updated, encoding="utf-8", newline="")
+        _ft.stamp(p)
+        what = f"{n} places" if n > 1 else f"line {firsts[0]}"
+        return (f"edited {rel.as_posix()} ({what}). Now:\n"
+                + _ft.edit_snippet(updated, firsts[0], new))
+
+    if name == "search_files":
+        where = str(args.get("where") or "ki").strip().lower()
+        sub = str(args.get("path") or "").replace("\\", "/").strip().strip("/") or "."
+        saved = _spilled(sub)
+        skip_globs: tuple[str, ...] = ()
+        if saved is not None:
+            base, s_root, skip = saved, saved.parent.parent, ()
+        elif where == "ki":
+            base, s_root = _ki_scoped(sub)
+            skip = ()
+        elif where == "project" and project_mode:
+            base, s_root, skip, skip_globs = _inside_project(sub), project_root, ("memory",), _USER_ONLY_GLOBS
+            if base != project_root and "memory" in base.relative_to(project_root).parts:
+                raise ToolError(f"no such folder or file: {sub}")   # hidden like list_project_files
+        elif where == "work" and setup_mode:
+            base, s_root, skip, skip_globs = _inside_work(sub), workroot, (), _USER_ONLY_GLOBS
+        else:
+            raise ToolError("where must be " + " or ".join(
+                ["'ki'"] + (["'project'"] if project_mode else []) + (["'work'"] if setup_mode else [])))
+        if not base.exists():
+            raise ToolError(f"no such folder or file: {sub}")
+        if base.is_file() and _user_only_file(base, project_root):
+            raise ToolError("that file contains private user-only request details")
+        try:
+            return _ft.search(str(args.get("pattern") or ""), base, s_root,
+                              include=str(args.get("include") or ""), skip_names=skip,
+                              skip_globs=skip_globs)
+        except _ft.FileToolError as e:
+            raise ToolError(str(e)) from None
 
     if project_mode and name == "write_project_data_tool":
         from . import project_data_tools
@@ -3392,13 +3643,21 @@ def _execute_tool(name: str, args: dict, ki, cfg, *, setup_mode: bool = False,
         base = _inside_work(args.get("subdir") or ".")
         if not base.is_dir():
             raise ToolError(f"no such workspace directory: {args.get('subdir')}")
+        keep = _name_filter(args.get("pattern"), base.relative_to(workroot).as_posix())
         names = _safe_relative_file_listing(
             base, workroot, 800,
-            exclude=lambda f: _user_only_file(f, project_root))
+            exclude=lambda f: _user_only_file(f, project_root) or (
+                keep is not None and not keep(f.relative_to(workroot).as_posix())))
+        if keep is not None and not names:
+            return f"no workspace files match {str(args.get('pattern')).strip()!r}"
         return "\n".join(names) or "(empty)"
 
     if setup_mode and name == "read_work_file":
         start, count = _read_page_arguments(args)
+        saved = _spilled(args.get("path"))
+        if saved is not None:
+            return _read_text_page(saved, start, count,
+                                   relative_path=str(args.get("path")).replace("\\", "/").strip("/"))
         p = _inside_work(args.get("path") or "")
         if not p.is_file():
             raise ToolError(f"no such workspace file: {args.get('path')}")
@@ -3868,14 +4127,89 @@ def provider_failure(label: str, error: str) -> str:
     return f"{label} could not continue ({said[:300]}). {advice}"
 
 
-def _open(url: str, headers: dict, payload: dict, *, provider: str):
-    """Open the provider request with the connection-level retries only."""
+#: Idle keep-alive connections per provider host. A turn makes one provider call per step; reusing the
+#: connection saves a TCP + TLS handshake (often 100-400 ms, more through a slow link) on every step.
+_KEEPALIVE_LOCK = threading.Lock()
+_KEEPALIVE_POOL: dict[tuple, list] = {}
+_KEEPALIVE_MAX = 4
+
+
+def _checkout_conn(scheme: str, host: str, port: int, timeout: float):
+    """An idle connection to this host (reused=True) or a new one (reused=False)."""
+    key = (scheme, host, port, os.getpid())
+    with _KEEPALIVE_LOCK:
+        idle = _KEEPALIVE_POOL.get(key) or []
+        conn = idle.pop() if idle else None
+    if conn is not None:
+        conn.timeout = timeout
+        try:
+            if conn.sock is not None:
+                conn.sock.settimeout(timeout)
+            return conn, True
+        except OSError:
+            conn.close()
+    if scheme == "https":
+        return http.client.HTTPSConnection(host, port, context=tls.context(), timeout=timeout), False
+    return http.client.HTTPConnection(host, port, timeout=timeout), False
+
+
+def _return_conn(key: tuple, conn) -> None:
+    with _KEEPALIVE_LOCK:
+        idle = _KEEPALIVE_POOL.setdefault((*key, os.getpid()), [])
+        if len(idle) < _KEEPALIVE_MAX:
+            idle.append(conn)
+            return
+    conn.close()
+
+
+class _PooledResponse:
+    """An http.client response that gives its connection back for reuse once it was read to the
+    end. read / readline / iteration / close / ``with`` behave like urllib's response, which is all
+    _post, _sse_events and TurnHandle use. ``close`` from another thread (Stop) drops the connection."""
+
+    def __init__(self, conn, response, key: tuple):
+        self._conn, self._response, self._key = conn, response, key
+        self.status = response.status
+        self.headers = response.headers
+
+    def __iter__(self):
+        return iter(self._response)
+
+    def read(self, *args):
+        return self._response.read(*args)
+
+    def readline(self, *args):
+        return self._response.readline(*args)
+
+    def close(self) -> None:
+        conn, self._conn = self._conn, None
+        if conn is None:
+            return
+        r = self._response
+        # the whole body was read (readline leaves a fully read Content-Length body "open")
+        done = r.isclosed() or (not r.chunked and r.length == 0)
+        try:
+            self._response.close()
+        except Exception:  # noqa: BLE001 - closing is best-effort
+            pass
+        if done and not self._response.will_close:
+            _return_conn(self._key, conn)
+        else:
+            conn.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc) -> None:
+        self.close()
+
+
+def _open_urllib(url: str, headers: dict, body: bytes, proxy: str | None, timeout: float):
+    """One request through urllib (a proxy, or an unusual URL): a fresh connection each time."""
     req = urllib.request.Request(
-        url, data=json.dumps(payload).encode(), method="POST",
+        url, data=body, method="POST",
         headers={"Content-Type": "application/json", **headers},
     )
-    from .settings import proxy_url_for
-    proxy = proxy_url_for(provider)
     # Only retry the provider response, before any returned tool is executed.
     # A transient disconnect must not discard a whole installation repair loop.
     for attempt in range(3):
@@ -3885,15 +4219,15 @@ def _open(url: str, headers: dict, payload: dict, *, provider: str):
                     {"http": proxy, "https": proxy} if proxy else {}),
                 urllib.request.HTTPSHandler(context=tls.context()),
             ]
-            return urllib.request.build_opener(*handlers).open(req, timeout=TIMEOUT)
+            return urllib.request.build_opener(*handlers).open(req, timeout=timeout)
         except urllib.error.HTTPError as e:
-            body = e.read().decode("utf-8", "replace")[:800]
+            err_body = e.read().decode("utf-8", "replace")[:800]
             if e.code not in {429, 502, 503, 504} or attempt == 2:
-                raise ToolError(f"HTTP {e.code} from {url}: {body}") from None
+                raise ToolError(f"HTTP {e.code} from {url}: {err_body}") from None
         except urllib.error.URLError as e:
             if isinstance(e.reason, TimeoutError):
                 raise ToolError(
-                    f"no response from {url} within {TIMEOUT}s; the model was still generating "
+                    f"no response from {url} within {timeout}s; the model was still generating "
                     "(not retried: a retry restarts the generation)") from None
             if isinstance(e.reason, ssl.SSLCertVerificationError) or attempt == 2:
                 raise ToolError(f"cannot reach {url}: {e.reason}") from None
@@ -3905,31 +4239,113 @@ def _open(url: str, headers: dict, payload: dict, *, provider: str):
     raise ToolError(f"cannot reach {url}")  # unreachable; keeps the type checker honest
 
 
+def _open(url: str, headers: dict, payload: dict, *, provider: str, timeout: float | None = None):
+    """Open the provider request with the connection-level retries only.
+
+    Without a proxy the connection is kept alive and reused by the next call of the turn (see
+    _checkout_conn); through a proxy urllib opens a fresh one, as before. ``timeout`` overrides
+    TIMEOUT (a model catalog entry's timeout_s)."""
+    timeout = timeout or TIMEOUT
+    body = json.dumps(payload).encode()
+    from .settings import proxy_url_for
+    proxy = proxy_url_for(provider)
+    parts = urllib.parse.urlsplit(url)
+    scheme = (parts.scheme or "").lower()
+    if proxy or scheme not in {"http", "https"} or not parts.hostname:
+        return _open_urllib(url, headers, body, proxy, timeout)
+    host = parts.hostname
+    port = parts.port or (443 if scheme == "https" else 80)
+    target = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
+    req_headers = {"Content-Type": "application/json", "Connection": "keep-alive", **headers}
+    for attempt in range(3):
+        fresh_retry = True
+        error = ""
+        while True:
+            conn, reused = _checkout_conn(scheme, host, port, timeout)
+            try:
+                conn.request("POST", target, body=body, headers=req_headers)
+                response = conn.getresponse()
+                break
+            except ssl.SSLCertVerificationError as e:
+                conn.close()
+                raise ToolError(f"cannot reach {url}: {e}") from None
+            except (http.client.RemoteDisconnected, http.client.BadStatusLine,
+                    ConnectionError) as e:
+                conn.close()
+                if reused and fresh_retry:
+                    fresh_retry = False      # the server closed an idle connection: once more, new
+                    continue
+                response, error = None, f"provider connection interrupted: {type(e).__name__}"
+                break
+            except TimeoutError:
+                conn.close()
+                raise ToolError(
+                    f"no response from {url} within {timeout}s; the model was still generating "
+                    "(not retried: a retry restarts the generation)") from None
+            except OSError as e:
+                conn.close()
+                response, error = None, f"cannot reach {url}: {e.strerror or e}"
+                break
+        if response is None:
+            if attempt == 2:
+                raise ToolError(error)
+            time.sleep(2 ** attempt)
+            continue
+        if response.status >= 400:
+            try:
+                err_body = response.read().decode("utf-8", "replace")[:800]
+            except (OSError, http.client.HTTPException):
+                err_body = ""
+            conn.close()
+            if response.status not in {429, 502, 503, 504} or attempt == 2:
+                raise ToolError(f"HTTP {response.status} from {url}: {err_body}")
+            time.sleep(2 ** attempt)
+            continue
+        return _PooledResponse(conn, response, (scheme, host, port))
+    raise ToolError(f"cannot reach {url}")  # unreachable; keeps the type checker honest
+
+
 def _post(url: str, headers: dict, payload: dict, *, provider: str,
-          wire: str | None = None, handle: TurnHandle | None = None) -> dict:
+          wire: str | None = None, handle: TurnHandle | None = None,
+          timeout: float | None = None, sink=None) -> dict:
     """POST to a provider and return the complete response document.
 
     With ``wire`` set the request streams and the chunks are reassembled into
     the same document shape the non-streaming API returns.  Streaming keeps
     the socket busy during a long generation (the read timeout then bounds
     silence between chunks, not the whole answer) and gives ``handle`` a
-    response it can close to stop the turn.
+    response it can close to stop the turn.  ``sink(kind, text, has_tool_calls)``
+    receives the answer text ("content"), reasoning ("thinking") and each tool
+    call's name ("tool_preparing") as they arrive.  An OpenAI stream asks for
+    ``usage`` in its last chunk (stream_options), which memory policies log.
     """
+    timeout = timeout or TIMEOUT
     if wire is None:
         try:
-            with _open(url, headers, payload, provider=provider) as r:
+            with _open(url, headers, payload, provider=provider, timeout=timeout) as r:
                 return json.loads(r.read())
         except TimeoutError:
             raise ToolError(
-                f"no response from {url} within {TIMEOUT}s; the model was still generating "
+                f"no response from {url} within {timeout}s; the model was still generating "
                 "(not retried: a retry restarts the generation)") from None
-    response = _open(url, headers, {**payload, "stream": True}, provider=provider)
+    body = {**payload, "stream": True}
+    if wire == "openai" and "stream_options" not in body:
+        body["stream_options"] = {"include_usage": True}
+    try:
+        response = _open(url, headers, body, provider=provider, timeout=timeout)
+    except ToolError as e:
+        # A few OpenAI-compatible endpoints refuse stream_options: ask once more without it.
+        if not (str(e).startswith("HTTP 400") and "stream_options" in str(e)
+                and "stream_options" not in payload):
+            raise
+        body.pop("stream_options", None)
+        response = _open(url, headers, body, provider=provider, timeout=timeout)
     if handle is not None:
         handle.attach(response)
     try:
         events = _sse_events(response, handle)
-        return (_assemble_anthropic(events) if wire == "anthropic"
-                else _assemble_openai(events))
+        return (_assemble_anthropic(events, sink) if wire == "anthropic"
+                else _assemble_openai(events, sink))
     except AttributeError:
         # Stop closes HTTPResponse from another thread. urllib/http.client can
         # then dereference its cleared stream (for example None.peek) while
@@ -3978,47 +4394,71 @@ def _sse_events(response, handle: TurnHandle | None) -> Iterator[dict]:
             yield obj
 
 
-def _assemble_openai(events: Iterator[dict]) -> dict:
-    """Rebuild ``{"choices":[{"message": …}]}`` from OpenAI-style deltas."""
+def _assemble_openai(events: Iterator[dict], sink=None) -> dict:
+    """Rebuild ``{"choices":[{"message": …}], "usage": …}`` from OpenAI-style deltas, handing
+    each piece to ``sink`` as it arrives (see _post)."""
     text: list[str] = []
     calls: dict[int, dict] = {}
+    announced: set[int] = set()
+    usage: dict = {}
     finish = None
     for obj in events:
+        if isinstance(obj.get("usage"), dict) and obj["usage"]:
+            usage = obj["usage"]                       # the stream_options include_usage chunk
         choice = (obj.get("choices") or [{}])[0]
         delta = choice.get("delta") or {}
-        if delta.get("content"):
-            text.append(str(delta["content"]))
+        if sink is not None:
+            for key in ("reasoning_content", "reasoning"):
+                if isinstance(delta.get(key), str) and delta[key]:
+                    sink("thinking", delta[key], bool(calls))
+                    break
         for tc in delta.get("tool_calls") or []:
-            slot = calls.setdefault(int(tc.get("index") or 0), {
+            index = int(tc.get("index") or 0)
+            slot = calls.setdefault(index, {
                 "id": "", "type": "function", "function": {"name": "", "arguments": ""}})
             if tc.get("id"):
                 slot["id"] = tc["id"]
             fn = tc.get("function") or {}
             if fn.get("name"):
                 slot["function"]["name"] += fn["name"]
+                if sink is not None and index not in announced:
+                    announced.add(index)
+                    sink("tool_preparing", slot["function"]["name"], True)
             if fn.get("arguments"):
                 slot["function"]["arguments"] += fn["arguments"]
+        if delta.get("content"):
+            text.append(str(delta["content"]))
+            if sink is not None:
+                sink("content", str(delta["content"]), bool(calls))
         finish = choice.get("finish_reason") or finish
     # reasoning_content (DeepSeek) is deliberately dropped: the vendor rejects
     # it when echoed back in the next request.
     message: dict = {"role": "assistant", "content": "".join(text)}
     if calls:
         message["tool_calls"] = [calls[i] for i in sorted(calls)]
-    return {"choices": [{"message": message, "finish_reason": finish}]}
+    return {"choices": [{"message": message, "finish_reason": finish}], "usage": usage}
 
 
-def _assemble_anthropic(events: Iterator[dict]) -> dict:
-    """Rebuild ``{"content": [...]}`` from Anthropic content-block events."""
+def _assemble_anthropic(events: Iterator[dict], sink=None) -> dict:
+    """Rebuild ``{"content": [...]}`` from Anthropic content-block events (``sink``: see _post)."""
     blocks: dict[int, dict] = {}
     partial: dict[int, list[str]] = {}
     stop_reason = None
+    usage: dict = {}
+    tools_seen = False
     for obj in events:
         kind = obj.get("type")
+        if kind == "message_start":
+            usage.update((obj.get("message") or {}).get("usage") or {})
         if kind == "content_block_start":
             index = int(obj.get("index") or 0)
             block = dict(obj.get("content_block") or {})
             if block.get("type") == "text":
                 block["text"] = block.get("text") or ""
+            if block.get("type") == "tool_use":
+                tools_seen = True
+                if sink is not None:
+                    sink("tool_preparing", str(block.get("name") or ""), True)
             blocks[index] = block
             partial[index] = []
         elif kind == "content_block_delta":
@@ -4027,10 +4467,15 @@ def _assemble_anthropic(events: Iterator[dict]) -> dict:
             block = blocks.setdefault(index, {"type": "text", "text": ""})
             if delta.get("type") == "text_delta":
                 block["text"] = block.get("text", "") + str(delta.get("text") or "")
+                if sink is not None and delta.get("text"):
+                    sink("content", str(delta.get("text")), tools_seen)
+            elif delta.get("type") == "thinking_delta" and sink is not None and delta.get("thinking"):
+                sink("thinking", str(delta.get("thinking")), tools_seen)
             elif delta.get("type") == "input_json_delta":
                 partial.setdefault(index, []).append(str(delta.get("partial_json") or ""))
         elif kind == "message_delta":
             stop_reason = (obj.get("delta") or {}).get("stop_reason") or stop_reason
+            usage.update(obj.get("usage") or {})
         elif kind == "error":
             err = obj.get("error") or {}
             raise ToolError(f"provider error: {err.get('message', err)}")
@@ -4042,7 +4487,7 @@ def _assemble_anthropic(events: Iterator[dict]) -> dict:
             except json.JSONDecodeError:
                 block["input"] = {"_vendor_argument_error": "invalid JSON arguments",
                                   "_raw_arguments": raw[:2000]}
-    return {"content": [blocks[i] for i in sorted(blocks)], "stop_reason": stop_reason}
+    return {"content": [blocks[i] for i in sorted(blocks)], "stop_reason": stop_reason, "usage": usage}
 
 
 def _cacheable_system(system: str) -> list[dict]:
@@ -4081,14 +4526,21 @@ def _cached_messages(messages: list[dict]) -> list[dict]:
     return [*messages[:-1], {**messages[-1], "content": blocks}]
 
 
-def _anthropic_turn(prov, model, system, messages, tools, key, handle=None):
-    data = _post(prov.base_url,
+def _wire_extras(timeout, sink) -> dict:
+    """Only the options that are set, so a replaced _post (a test double, an older hook) that does
+    not take them keeps working."""
+    return {k: v for k, v in (("timeout", timeout), ("sink", sink)) if v is not None}
+
+
+def _anthropic_turn(prov, model, system, messages, tools, key, handle=None, *,
+                    post=None, timeout=None, sink=None):
+    data = (post or _post)(prov.base_url,
                  {"x-api-key": key, "anthropic-version": "2023-06-01"},
                  {"model": model, "max_tokens": MAX_OUTPUT_TOKENS,
                   "system": _cacheable_system(system),
                   "messages": _cached_messages(messages), "tools": tools},
                  provider=f"api:{getattr(prov, 'name', 'anthropic')}",
-                 wire="anthropic", handle=handle)
+                 wire="anthropic", handle=handle, **_wire_extras(timeout, sink))
     if handle is not None:
         handle.response_metadata = {"finish_reason": data.get("stop_reason")}
     text = "".join(b.get("text", "") for b in data.get("content", [])
@@ -4098,16 +4550,17 @@ def _anthropic_turn(prov, model, system, messages, tools, key, handle=None):
     return text, calls, data.get("content", [])
 
 
-def _openai_turn(prov, model, system, messages, tools, key, handle=None):
+def _openai_turn(prov, model, system, messages, tools, key, handle=None, *,
+                 post=None, timeout=None, sink=None):
     oai_tools = [{"type": "function",
                   "function": {"name": t["name"], "description": t["description"],
                                "parameters": t["input_schema"]}} for t in tools]
     msgs = [{"role": "system", "content": system}, *messages]
-    data = _post(prov.base_url, {"Authorization": f"Bearer {key}"},
+    data = (post or _post)(prov.base_url, {"Authorization": f"Bearer {key}"},
                  {"model": model, "messages": msgs, "tools": oai_tools,
                   "max_tokens": MAX_OUTPUT_TOKENS},
                  provider=f"api:{getattr(prov, 'name', 'openai')}",
-                 wire="openai", handle=handle)
+                 wire="openai", handle=handle, **_wire_extras(timeout, sink))
     if handle is not None:
         handle.response_metadata = {"finish_reason": (data.get("choices") or [{}])[0].get("finish_reason")}
     choice = (data.get("choices") or [{}])[0].get("message", {})
@@ -4199,15 +4652,89 @@ def _handoff_made(name: str, args: dict, out: str) -> bool:
     return False
 
 
-def run(prov: ApiProvider, ki, cfg, system: str, task: str,
-        *, model: str | None = None, max_steps: int | None = None,
-        history: list[dict] | None = None,
-        approve: Callable[[str, dict], bool] | None = None,
-        setup_mode: bool = False,
-        setup_context: dict | None = None,
-        project_mode: bool = False,
-        presentation: str = "chat",
-        flow=None, handle: TurnHandle | None = None) -> Iterator[str]:
+class _LiveText:
+    """Which streamed answer text may be shown while the provider is still writing.
+
+    A reply that also calls tools is scratch narration the chat does not show ("Let me look at
+    ..."), and it is only known to be one when the first tool call arrives. So nothing is shown
+    until the text is longer than such narration usually is (HOLD characters), nothing once a tool
+    call or printed tool markup appears, and a possible start of markup at the end is held back."""
+
+    HOLD = 300
+    MARKS = ("[[geof_tool:", "<invoke", "```hc_")
+
+    def __init__(self, emit: Callable[[str], None]):
+        self.emit = emit
+        self.buf = ""
+        self.flushed = 0
+        self.closed = False
+
+    def __call__(self, kind: str, piece: str, has_tool_calls: bool) -> None:
+        if kind == "tool_preparing" or has_tool_calls:
+            self.closed = True
+        if self.closed or kind != "content" or not piece:
+            return
+        self.buf += piece
+        if not self.flushed and len(self.buf) < self.HOLD:
+            return
+        if any(mark in self.buf.lower() for mark in self.MARKS):
+            self.closed = True
+            return
+        pending = self.buf[self.flushed:]
+        safe = len(pending)
+        tail = pending[-12:]
+        for ch in ("`", "[", "<"):
+            i = tail.find(ch)
+            if i != -1:
+                safe = min(safe, len(pending) - len(tail) + i)
+        if safe > 0:
+            self.flushed += safe
+            self.emit(pending[:safe])
+
+
+#: read-only tools whose calls in one provider reply may run at the same time (all are KI
+#: inspection tools: no KI drift check, no writes, no receipts)
+_PARALLEL_READ_TOOLS = frozenset({
+    "read_ki_file", "list_ki_files", "search_diagnostics", "list_skills", "read_skill",
+    "list_project_files", "read_project_file", "list_work_files", "read_work_file", "search_files",
+})
+
+#: kiss_cli.api.run takes ``turn_hooks`` (per-turn replacements for _openai_turn / _post /
+#: execute_tool and a timeout), so a memory session never has to patch this module's globals.
+TURN_HOOKS = True
+
+
+def run(prov: ApiProvider, ki, cfg, system: str, task: str, **kw) -> Iterator[str]:
+    """Drive one task to completion (see ``_run``). A tool result longer than
+    ``filetools.SPILL_OVER`` characters is saved to a private folder for this turn (read back as
+    ``_tool_output/<name>`` with the turn's read tool) and the model sees its start and end."""
+    offered = {s["name"] for s in tool_schemas(
+        ki, setup_mode=kw.get("setup_mode", False), project_mode=kw.get("project_mode", False),
+        flow=kw.get("flow"))}
+    page = "start_line, line_count"
+    if kw.get("project_mode") and "read_project_file" in offered:
+        spill = _ft.Spill("read_project_file", "project", search="search_files" in offered, page_args=page)
+    elif kw.get("setup_mode") and "read_work_file" in offered:
+        spill = _ft.Spill("read_work_file", "work", search="search_files" in offered, page_args=page)
+    else:
+        spill = _ft.Spill(None)               # no read tool to page it: results stay as they are
+    try:
+        yield from _run(prov, ki, cfg, system, task, spill=spill, **kw)
+    finally:
+        spill.close()
+
+
+def _run(prov: ApiProvider, ki, cfg, system: str, task: str,
+         *, model: str | None = None, max_steps: int | None = None,
+         history: list[dict] | None = None,
+         approve: Callable[[str, dict], bool] | None = None,
+         setup_mode: bool = False,
+         setup_context: dict | None = None,
+         project_mode: bool = False,
+         presentation: str = "chat",
+         flow=None, handle: TurnHandle | None = None,
+         spill: "_ft.Spill | None" = None,
+         turn_hooks: dict | None = None) -> Iterator[str]:
     """Drive one task to completion, yielding text as it is produced.
 
     ``approve`` is the seam the CLI driver cannot offer: it is called before
@@ -4247,6 +4774,13 @@ def run(prov: ApiProvider, ki, cfg, system: str, task: str,
         tool_context["installation_only"] = True
     tool_context.setdefault("provider_id", f"api:{prov.name}")
     tool_context["_handle"] = handle
+    if spill is not None:
+        tool_context["_spill"] = spill
+    hooks = turn_hooks or {}
+    openai_turn = hooks.get("openai_turn") or _openai_turn
+    anthropic_turn = hooks.get("anthropic_turn") or _anthropic_turn
+    execute = hooks.get("execute_tool") or execute_tool
+    wire_kw = {k: hooks[k] for k in ("post", "timeout") if hooks.get(k)}
     if "_turn_id" not in tool_context:
         from . import execution
         project = tool_context.get("project_root") or getattr(cfg, "root", None)
@@ -4293,14 +4827,44 @@ def run(prov: ApiProvider, ki, cfg, system: str, task: str,
             diagnostic('turn_end', reason='user_stopped', step=step)
             yield f"\n[{prov.label} stopped by the user]"
             return
+        streamed = ""
         try:
             handle.response_metadata = {}
-            if prov.wire == "anthropic":
-                text, calls, raw = _anthropic_turn(prov, model_id, system, messages, tools, key,
-                                                   handle=handle)
-            else:
-                text, calls, raw = _openai_turn(prov, model_id, system, messages, tools, key,
-                                                handle=handle)
+            turn_fn = anthropic_turn if prov.wire == "anthropic" else openai_turn
+            # The provider call runs in a worker thread so the answer reaches the chat while it is
+            # being written (see _LiveText); Stop still closes the response through ``handle``.
+            chunks: queue.Queue = queue.Queue()
+            box: dict = {}
+            live = _LiveText(chunks.put)
+
+            def _provider_call(turn_fn=turn_fn, live=live, chunks=chunks, box=box):
+                try:
+                    box["turn"] = turn_fn(prov, model_id, system, messages, tools, key,
+                                          handle=handle, sink=live, **wire_kw)
+                except BaseException as exc:  # noqa: BLE001 - re-raised in this generator
+                    box["error"] = exc
+                finally:
+                    chunks.put(None)
+
+            worker = threading.Thread(target=contextvars.copy_context().run, args=(_provider_call,),
+                                      name="geoforge-provider-call", daemon=True)
+            worker.start()
+            shown: list[str] = []
+            try:
+                while True:
+                    piece = chunks.get()
+                    if piece is None:
+                        break
+                    shown.append(piece)
+                    yield piece
+            except GeneratorExit:
+                handle.stop()                       # nobody reads the turn any more
+                raise
+            worker.join()
+            streamed = "".join(shown)
+            if "error" in box:
+                raise box["error"]
+            text, calls, raw = box["turn"]
         except ToolError as e:
             diagnostic('provider_error', error=str(e), step=step)
             if handle is not None and handle.stopped.is_set():
@@ -4319,10 +4883,15 @@ def run(prov: ApiProvider, ki, cfg, system: str, task: str,
         finish_reason = handle.response_metadata.get('finish_reason')
         diagnostic('provider_response', finish_reason=finish_reason, call_count=len(calls),
                    text_chars=len(text), step=step)
+        def _unshown(t: str) -> str:
+            """The part of ``t`` the live stream has not shown yet."""
+            return t[len(streamed):] if streamed and t.startswith(streamed) else t
+        if streamed and calls and presentation != "log":
+            yield "\n\n"                           # narration was shown live: keep the next step apart
         if not calls and finish_reason in {'length', 'max_tokens'}:
             diagnostic('turn_end', reason='output_limit', step=step)
-            if text:
-                yield text
+            if _unshown(text):
+                yield _unshown(text)
             yield f"\n[{prov.label}: response reached its output limit; completion is not confirmed.]\n"
             return
 
@@ -4354,8 +4923,8 @@ def run(prov: ApiProvider, ki, cfg, system: str, task: str,
         # ("Let me inspect...", "Now I will..."). Keep it in the provider's
         # internal history, but reserve the visible answer for the final
         # no-tool response. Forensic setup pages can still request log mode.
-        if text and (not calls or presentation == "log"):
-            yield text
+        if _unshown(text) and (not calls or presentation == "log"):
+            yield _unshown(text)
         if not calls:
             state_name = getattr(getattr(flow, "state", None), "value", "")
             if (flow is not None and not getattr(flow, "readonly", False)
@@ -4377,26 +4946,49 @@ def run(prov: ApiProvider, ki, cfg, system: str, task: str,
             return
 
         results = []
-        for call_id, name, args in calls:
-            read_metadata = {}
-            if handle is not None and handle.stopped.is_set():
-                yield f"\n[{prov.label} stopped by the user before {name}]"
-                return
+
+        def _call(name, args):
+            try:
+                out = execute(name, args, ki, cfg, setup_mode=setup_mode,
+                              setup_context=tool_context,
+                              project_mode=project_mode, flow=flow)
+                return out, getattr(out, "read_metadata", {})
+            except ToolError as e:
+                return f"ERROR: {e}", getattr(e, "read_metadata", {})
+
+        def _marker(name, args):
             if presentation == "log":
-                yield f"\n`> {name}({', '.join(f'{k}={v!r}' for k, v in args.items())[:80]})`\n"
+                return f"\n`> {name}({', '.join(f'{k}={v!r}' for k, v in args.items())[:80]})`\n"
+            return activity_marker(name)
+
+        # Several read-only calls in one reply run at the same time (at most 4), in call order.
+        prefetched: dict[int, tuple] = {}
+        if (len(calls) > 1 and approve is None
+                and all(name in _PARALLEL_READ_TOOLS and isinstance(args, dict)
+                        and "_vendor_argument_error" not in args for _, name, args in calls)):
+            if handle is not None and handle.stopped.is_set():
+                yield f"\n[{prov.label} stopped by the user before {calls[0][1]}]"
+                return
+            for _, name, args in calls:
+                yield _marker(name, args)
+            with concurrent.futures.ThreadPoolExecutor(max_workers=min(4, len(calls)),
+                                                       thread_name_prefix="geoforge-read") as pool:
+                futures = [pool.submit(contextvars.copy_context().run, _call, name, args)
+                           for _, name, args in calls]
+                prefetched = {i: f.result() for i, f in enumerate(futures)}
+        for index, (call_id, name, args) in enumerate(calls):
+            if index in prefetched:
+                out, read_metadata = prefetched[index]
             else:
-                yield activity_marker(name)
-            if approve is not None and not approve(name, args):
-                out = "DENIED by the user. Do not retry; explain what you needed it for."
-            else:
-                try:
-                    out = execute_tool(name, args, ki, cfg, setup_mode=setup_mode,
-                                       setup_context=tool_context,
-                                       project_mode=project_mode, flow=flow)
-                    read_metadata = getattr(out, "read_metadata", {})
-                except ToolError as e:
-                    read_metadata = getattr(e, "read_metadata", {})
-                    out = f"ERROR: {e}"
+                read_metadata = {}
+                if handle is not None and handle.stopped.is_set():
+                    yield f"\n[{prov.label} stopped by the user before {name}]"
+                    return
+                yield _marker(name, args)
+                if approve is not None and not approve(name, args):
+                    out = "DENIED by the user. Do not retry; explain what you needed it for."
+                else:
+                    out, read_metadata = _call(name, args)
             handoff = handoff or _handoff_made(name, args, str(out))
             from . import execution_continuation
             blocker = execution_continuation.tool_result_blocker(name, str(out))
@@ -4407,7 +4999,7 @@ def run(prov: ApiProvider, ki, cfg, system: str, task: str,
                        blocked=bool(blocker), malformed_arguments='_vendor_argument_error' in args,
                        error=str(out) if str(out).startswith(('ERROR:', 'DENIED', 'FAIL', 'PLAN NOT WRITTEN')) else None,
                        step=step, **read_metadata)
-            results.append((call_id, out))
+            results.append((call_id, spill.shorten(name, out) if spill is not None else out))
             if (setup_mode and flow is None
                     and not str(out).startswith(("ERROR:", "DENIED", "FAIL"))
                     and (name == "request_user_action"

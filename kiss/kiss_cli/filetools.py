@@ -131,6 +131,28 @@ def ripgrep() -> str | None:
     return None
 
 
+#: ripgrep is a console program: without this a windowed Desktop flashes a console per search
+_NO_WINDOW: dict = ({"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)}
+                    if os.name == "nt" else {})
+
+
+def warm_ripgrep() -> None:
+    """Start ripgrep once, off the request path (Desktop calls this in a thread at start-up).
+    Some security tools hold a newly installed program on its first start until a reputation
+    check answers (360 Total Security: about 40 s, every executable at a new path); paid here it
+    stays out of the agent's first search_files call, which would otherwise run into its time
+    limit and come back cut short."""
+    rg = ripgrep()
+    if rg is None:
+        return
+    try:
+        subprocess.run([rg, "--version"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, timeout=300,
+                       env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")}, **_NO_WINDOW)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
 def check_include(include: str) -> str:
     """One positive glob (DSH validateInclude): no "!x", no "a,b" list outside {..}."""
     include = (include or "").strip()
@@ -178,7 +200,8 @@ def search(pattern: str, base: Path, root: Path, *, include: str = "",
         argv[-1] = base.relative_to(root).as_posix()
     try:
         proc = subprocess.Popen(argv, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                stdin=subprocess.DEVNULL, env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")})
+                                stdin=subprocess.DEVNULL, env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")},
+                                **_NO_WINDOW)
     except OSError as e:
         raise FileToolError(f"text search could not start: {e.strerror or e}") from None
     out = bytearray()

@@ -116,6 +116,30 @@ The from-source numbers are cProfile runs (`validation/ship-locks-20261128/profi
 `-03`); the frozen numbers come from the fixture smoke test's request log. A test suite was
 running alongside the earlier runs, so the absolute times are higher than on an idle machine.
 
+## Search delay (fixed 2026-12-13)
+
+In build 51 the agent's first `search_files` call took about 41 s in every frozen run, while
+the same search from source took 0.3 s. The code was not the cause. The test machine runs 360
+Total Security beside Defender, and 360 holds the first start of any executable at a new path
+for about 40 s, then remembers it. Even a copied, signed `where.exe` took 40 s on its first
+start and 0.007 s on the next; other program starts are not queued behind a held one. Each
+fresh bundle copy therefore met the hold on its first search: `rg.exe` waited, the search ran
+into its 20 s limit, and the cut-short answer came back after about 41 s.
+
+`filetools.warm_ripgrep` now starts the bundled ripgrep once (`rg --version`) in a background
+thread when `gui.serve` starts, so the hold falls inside start-up, not the first chat turn.
+The search, and the warm-up, now also start ripgrep with `CREATE_NO_WINDOW`, so the windowed
+app no longer risks a console window flashing on each search.
+
+| Frozen smoke test | Build 51 | Build 52 |
+|---|---|---|
+| `search_files` (step log) | 40.6 to 41.3 s | 0.35 s |
+| Turn 1 answer arrives | about 48 s | 7.9 s |
+| Later turns, time to first model request | 0.83 to 0.86 s | 0.80 s |
+
+The same hold applies on that machine to any newly installed engine or environment executable
+on its first run.
+
 ## Packaging
 
 * `GeoForgeDesktopWindows.spec` ships `geoforge_api_runtime` as source (its modules import each
@@ -140,9 +164,20 @@ running alongside the earlier runs, so the absolute times are higher than on an 
     retried.
 * Full suite (before the speed work): 8,817 passed, 25 failed. 22 of the failures fail the same
   way on a clean checkout of 7da66d2c (KI manifests, SWAT+ preflight, Stop and venv tests); one
-  was flaky under load; the timeout test was the only regression and is fixed. A full run with
-  the speed work was stopped at 20% and has not been repeated. The targeted files pass, apart from
-  the 2 manifest failures that already happen on 7da66d2c.
+  was flaky under load; the timeout test was the only regression and is fixed.
+* Full suite on d2a3225e (the speed work): 8,822 passed, 27 failed, 74 skipped. The timeout
+  test now passes. Three failures were new against the earlier run, all Stop and process-tree
+  timing tests (`test_preflight_scratch`, `test_windows_process_tree`). Nothing in d2a3225e touches
+  that code. Windows `tasklist` took about 20 s on the machine at the time. Two of the three
+  fail the same way on the parent commit, and the third (a 2 s Stop limit, measured at 2.2 s)
+  passed once in three runs alone.
+* `test_filetools.py` has 2 new tests: the ripgrep warm-up starts `rg --version` once, without
+  a window, and never raises; the search starts ripgrep without a console window.
+* Frozen Desktop 52 (`frozen-52`): the ripgrep warm-up. Its smoke test now also records the
+  search tool's own time and fails at 10 s or more. The first run timed out after 60 s on the
+  `/api/providers` request before turn 1. That route starts each installed agent CLI with an
+  8 s limit; a held program start does not delay other starts, so this was put down to the slow
+  machine, not proven. The second run passed every check (search 0.35 s).
 * Frozen Desktop 49 and 50 (`validation/ship-locks-20261128/frozen-49`, `frozen-50`,
   `build-result.json`): the runtime, catalog and 463 KIMem profiles are shipped, and the
   bundled `rg.exe` reports 15.2.0. Build 50 adds the memory-location, labelling and flow-object
@@ -160,20 +195,11 @@ running alongside the earlier runs, so the absolute times are higher than on an 
 
 ## Open
 
-* In the frozen app, a `search_files` call over the whole library takes about 41 s in every run
-  (40.9 to 41.8 s in six runs, also on an idle machine). From source the same search takes 0.3 s,
-  and the bundled `rg.exe` alone takes 0.14 s. Ruled out:
-  * ripgrep itself, with any environment or console setting;
-  * Windows Defender: a performance recording shows no scans by `rg.exe`;
-  * the hard-linked bundle copy;
-  * the memory layer, since the search is slow with memory off too.
-
-  With a timing wrapper around `rg.exe`, nothing was read from its output for 20 s, until the
-  search's own time limit stopped it. The regular 41 s points to waits adding up, but a stack
-  trace from the frozen app is still needed (a debug build with faulthandler).
-* Start-up of a fresh profile takes 60 to 70 s. Most of it is the KI guard writing its backup
-  copies (about 6,100 files), which Defender scans as they are written (4.7 ms per file for the
-  unsigned Desktop exe, against 1.3 ms for python.exe).
+* Start-up of a fresh profile takes 60 to 70 s. Two causes:
+  * The KI guard writes its backup copies (about 6,100 files), which Defender scans as they are
+    written (4.7 ms per file for the unsigned Desktop exe, against 1.3 ms for python.exe).
+  * On the test machine, 360 Total Security holds the first start of the new `GeoForge
+    Desktop.exe` for about 40 s (see "Search delay" below). A user pays this once per install.
 * Turn 1 is still 5 to 6 s in the frozen app: the first full hash and the first metadata read of
   each KI. Warming the status in the background after start-up would remove it.
 * `_sse_events` ignores `data: [DONE]` and reads until the body ends. That is fine for real

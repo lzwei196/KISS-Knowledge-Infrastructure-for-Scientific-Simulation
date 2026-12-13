@@ -47,6 +47,7 @@ from .catalog import Catalog, KI, bundled_data_dir
 from .manifest import Manifest, document as manifest_document
 from . import software_verification, ki_investigation, ki_review_agents, setup_jobs, setup_discovery, runtime_data, artifact_archive
 from . import install_verdict, ki_lock, ki_platform_lint, lock_author, lock_install
+from . import filetools
 
 from .installer import (_installation_config_after_setup, _runtime_binding_check, _setup_projection_check,  # noqa: E402
                         _place_selected_existing_install, _start_runtime_verification, _setup_job_cleanup)
@@ -7599,6 +7600,9 @@ def serve(models_dir: Path | None, port: int = 8765, open_browser: bool = True,
                 pass
             time.sleep(obs_access.CATALOGUE_STORE_TTL)
     threading.Thread(target=_catalogue_refresh_loop, daemon=True).start()
+    # a first start of the bundled ripgrep can be held ~40 s by security software; pay it now,
+    # not in the agent's first search_files call
+    threading.Thread(target=filetools.warm_ripgrep, name="geoforge-warm-rg", daemon=True).start()
     atexit.register(_stop_everything)
     if runtime_context.identity()["kind"] == "wsl" and threading.current_thread() is threading.main_thread():
         import signal

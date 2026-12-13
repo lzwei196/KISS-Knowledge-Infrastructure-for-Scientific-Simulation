@@ -223,3 +223,49 @@ def test_blank_old_string_skips_the_quote_pass():                            # f
 
 def test_crlf_old_string_in_an_lf_file_writes_lf():                           # f2 opus #2
     assert ft.apply_edit("a\nb\nc\n", "a\r\nb", "X\r\nY", False, "f")[0] == "X\nY\nc\n"
+
+
+# ------------------------------------------------------------------ ripgrep start
+
+def test_warm_ripgrep_starts_it_once_without_a_window_and_never_raises(monkeypatch):
+    import os
+    import subprocess
+    calls = []
+
+    def fake_run(argv, **kw):
+        calls.append((argv, kw))
+        raise subprocess.TimeoutExpired(argv, kw.get("timeout"))
+
+    monkeypatch.setattr(ft, "ripgrep", lambda: "rg-here")
+    monkeypatch.setattr(ft.subprocess, "run", fake_run)
+    ft.warm_ripgrep()                                   # a held or failed start is not an error
+    assert [c[0] for c in calls] == [["rg-here", "--version"]]
+    kw = calls[0][1]
+    assert kw["stdout"] is subprocess.DEVNULL and kw["stdin"] is subprocess.DEVNULL
+    if os.name == "nt":
+        assert kw["creationflags"] & 0x08000000           # CREATE_NO_WINDOW
+    monkeypatch.setattr(ft, "ripgrep", lambda: None)
+    calls.clear()
+    ft.warm_ripgrep()
+    assert calls == []
+
+
+def test_search_starts_ripgrep_without_a_console_window(tmp_path, monkeypatch):
+    import os
+    seen = {}
+
+    class Stop(Exception):
+        pass
+
+    def fake_popen(argv, **kw):
+        seen.update(kw)
+        raise Stop
+
+    monkeypatch.setattr(ft, "ripgrep", lambda: "rg-here")
+    monkeypatch.setattr(ft.subprocess, "Popen", fake_popen)
+    with pytest.raises(Stop):
+        ft.search("x", tmp_path, tmp_path)
+    if os.name == "nt":
+        assert seen["creationflags"] & 0x08000000
+    else:
+        assert "creationflags" not in seen

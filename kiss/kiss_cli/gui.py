@@ -7492,12 +7492,33 @@ class GeoForgeHTTPServer(ThreadingHTTPServer):
         self.server_name, self.server_port = self.server_address[:2]
 
 
+def _warm_status_reads(catalog) -> None:
+    """Read every KI's software status once, off the request path (serve starts this in a
+    thread). The first chat turn reads the status of the whole catalogue: the first integrity
+    hash of each KI and the first read of its catalog, manifest and lock files took 5 to 8 s
+    of a cold turn. Those results are kept across requests (ki_guard's status reuse, cached
+    metadata), so done here they make turn 1 as fast as later turns. Read-only, as every
+    status poll is; a KI whose read fails is left for the request that needs it."""
+    handler = object.__new__(Handler)
+    handler._install_location_index = None
+    handler._default_status_files = None
+    for ki in list(catalog):
+        try:
+            handler._status_for(ki)
+        except Exception:  # noqa: BLE001 - a warm-up never fails start-up
+            pass
+
+
 def serve(models_dir: Path | None, port: int = 8765, open_browser: bool = True,
           workroot: Path | None = None, host: str = "127.0.0.1",
           auto_update: bool = False, on_ready=None,
           stop_event: threading.Event | None = None) -> int:
     if stop_event is not None and stop_event.is_set():
         return 0
+    # a first start of the bundled ripgrep can be held ~40 s by security software (360 Total
+    # Security holds every executable at a new path): start it now, before the catalogue
+    # enrollment below, so the hold is over before the agent's first search_files call
+    threading.Thread(target=filetools.warm_ripgrep, name="geoforge-warm-rg", daemon=True).start()
     from . import runtime_context
     runtime_context.identity()  # validate and freeze the supervisor's binding at startup
     from . import runtime_provenance
@@ -7600,9 +7621,9 @@ def serve(models_dir: Path | None, port: int = 8765, open_browser: bool = True,
                 pass
             time.sleep(obs_access.CATALOGUE_STORE_TTL)
     threading.Thread(target=_catalogue_refresh_loop, daemon=True).start()
-    # a first start of the bundled ripgrep can be held ~40 s by security software; pay it now,
-    # not in the agent's first search_files call
-    threading.Thread(target=filetools.warm_ripgrep, name="geoforge-warm-rg", daemon=True).start()
+    # the first chat turn reads every KI's status; read them now so turn 1 is not the cold one
+    threading.Thread(target=_warm_status_reads, args=(Handler.catalog,),
+                     name="geoforge-warm-status", daemon=True).start()
     atexit.register(_stop_everything)
     if runtime_context.identity()["kind"] == "wsl" and threading.current_thread() is threading.main_thread():
         import signal

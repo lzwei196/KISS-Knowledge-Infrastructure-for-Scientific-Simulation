@@ -107,14 +107,26 @@ Time from a chat message to the first model request:
 
 | | Before | After |
 |---|---|---|
-| From source, turn 1 | 23.2 s | 8.3 s |
+| From source, turn 1 | 23.2 s | 8.3 s, then 1.24 s with the status warm-up |
 | From source, later turns | 7.4 s | 1.05 s |
-| Frozen build, turn 1 | 9.5 s (build 50) | 4.9 to 6.0 s (build 51) |
-| Frozen build, later turns | 4.4 s (build 50) | 0.82 to 0.86 s (build 51) |
+| Frozen build, turn 1 | 9.5 s (build 50) | 4.9 to 6.0 s (build 51), then 0.92 to 1.31 s (build 54) |
+| Frozen build, later turns | 4.4 s (build 50) | 0.80 to 0.86 s (builds 51 to 54) |
 
 The from-source numbers are cProfile runs (`validation/ship-locks-20261128/profile-turn-01` to
-`-03`); the frozen numbers come from the fixture smoke test's request log. A test suite was
+`-06`); the frozen numbers come from the fixture smoke test's request log. A test suite was
 running alongside the earlier runs, so the absolute times are higher than on an idle machine.
+
+### Turn 1 warm-up (2026-12-13)
+
+Turn 1 stayed slow because it was the first status read of every KI: from source, 5.7 s of
+its 8.1 s was the first integrity hash of the 129 KIs, and most of the rest the first read of
+their catalog, manifest and lock YAML. All of it is kept across requests afterwards.
+`gui._warm_status_reads` now makes that same read-only status read for every KI in a
+background thread, started by `serve` once the catalogue is enrolled (a request-less
+`Handler`, as the tests build one; a KI whose read fails is skipped). From source the warm-up
+takes about 6 s. A turn sent while it still runs waits only for the KIs not yet read: 2.7 s
+when sent 3.9 s after the warm-up started (`profile-turn-05`), 1.24 s once it had finished
+(`profile-turn-06`, turn 2: 1.07 s).
 
 ## Search delay (fixed 2026-12-13)
 
@@ -127,15 +139,23 @@ fresh bundle copy therefore met the hold on its first search: `rg.exe` waited, t
 into its 20 s limit, and the cut-short answer came back after about 41 s.
 
 `filetools.warm_ripgrep` now starts the bundled ripgrep once (`rg --version`) in a background
-thread when `gui.serve` starts, so the hold falls inside start-up, not the first chat turn.
-The search, and the warm-up, now also start ripgrep with `CREATE_NO_WINDOW`, so the windowed
-app no longer risks a console window flashing on each search.
+thread as the first step of `gui.serve`, so the hold falls inside start-up, not the first chat
+turn. The search, and the warm-up, now also start ripgrep with `CREATE_NO_WINDOW`, so the
+windowed app no longer risks a console window flashing on each search.
 
-| Frozen smoke test | Build 51 | Build 52 |
-|---|---|---|
-| `search_files` (step log) | 40.6 to 41.3 s | 0.35 s |
-| Turn 1 answer arrives | about 48 s | 7.9 s |
-| Later turns, time to first model request | 0.83 to 0.86 s | 0.80 s |
+Builds 52 and 53 started the warm-up only after the catalogue enrollment, just before the
+server answered. That was too late: in build 53 both smoke runs searched within about 10 to
+25 s of it and waited 40 s again. Build 52's one passing run had a slow provider check before
+turn 1 (the other run timed out on it), which gave the warm-up the time it needed. Build 54
+starts it before the enrollment (35 to 60 s on a fresh profile).
+
+| Frozen smoke test | Build 51 | Build 53 | Build 54 |
+|---|---|---|---|
+| `search_files` (step log) | 40.6 to 41.3 s | 40.4 to 40.6 s | 0.32 to 0.36 s |
+| Turn 1, time to first model request | 4.9 to 6.0 s | 0.92 to 1.08 s | 0.92 to 1.31 s |
+| Later turns, time to first model request | 0.82 to 0.86 s | 0.81 to 0.87 s | 0.80 to 0.86 s |
+
+Builds 53 and 54 each ran the smoke test twice: turn 1 sent at once, and after a 15 s pause.
 
 The same hold applies on that machine to any newly installed engine or environment executable
 on its first run.
@@ -177,7 +197,19 @@ on its first run.
   search tool's own time and fails at 10 s or more. The first run timed out after 60 s on the
   `/api/providers` request before turn 1. That route starts each installed agent CLI with an
   8 s limit; a held program start does not delay other starts, so this was put down to the slow
-  machine, not proven. The second run passed every check (search 0.35 s).
+  machine, not proven. The second run passed every check (search 0.35 s), but see build 53.
+* `test_status_warmup.py` (2 tests): the status warm-up reads every KI on a request-less
+  `Handler` and keeps going past a failed read; `serve` starts both warm-ups. The 44 test files
+  that touch the status read, the chat turn or `serve` give 1,347 passed and 9 failed, all 9
+  already failing in the full suite: the 2 manifest tests in `test_runtime.py`, the 6
+  `test_setup_existing_placement.py` cases, and the load-flaky `SessionProjectTests` workspace
+  test.
+* Frozen Desktop 53 (`frozen-53`): the status warm-up. Turn 1 fell to 0.92 to 1.08 s, but both
+  smoke runs failed the search check (40.4 and 40.6 s): the ripgrep warm-up still started too
+  late. The smoke script gained `SMOKE_PAUSE_S` (seconds before turn 1) and `SMOKE_TAG`.
+* Frozen Desktop 54 (`frozen-54`): the ripgrep warm-up moved to the start of `serve`. Both
+  smoke runs (turn 1 at once, and after 15 s) pass every check: search 0.32 and 0.36 s, turn 1
+  1.31 and 0.92 s.
 * Frozen Desktop 49 and 50 (`validation/ship-locks-20261128/frozen-49`, `frozen-50`,
   `build-result.json`): the runtime, catalog and 463 KIMem profiles are shipped, and the
   bundled `rg.exe` reports 15.2.0. Build 50 adds the memory-location, labelling and flow-object
@@ -199,9 +231,9 @@ on its first run.
   * The KI guard writes its backup copies (about 6,100 files), which Defender scans as they are
     written (4.7 ms per file for the unsigned Desktop exe, against 1.3 ms for python.exe).
   * On the test machine, 360 Total Security holds the first start of the new `GeoForge
-    Desktop.exe` for about 40 s (see "Search delay" below). A user pays this once per install.
-* Turn 1 is still 5 to 6 s in the frozen app: the first full hash and the first metadata read of
-  each KI. Warming the status in the background after start-up would remove it.
+    Desktop.exe` for about 40 s (see "Search delay" above). A user pays this once per install.
+* The status warm-up adds about 6 s of background work at start-up. A first message sent
+  within those seconds still waits for the KIs not yet read.
 * `_sse_events` ignores `data: [DONE]` and reads until the body ends. That is fine for real
   providers, which end a chunked body after it; a server that kept the body open would run into
   the timeout.

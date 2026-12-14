@@ -14,12 +14,23 @@ def link_target(entry) -> Path:
     return Path(os.path.relpath(entry.target, Path(entry.relative).parent))
 
 
-def copytree(source: Path, target: Path, *, dirs_exist_ok: bool = False) -> Path:
+def copytree(source: Path, target: Path, *, dirs_exist_ok: bool = False,
+             known_digest: str | None = None, check_copy: str = "bytes") -> Path:
     """Copy into a fresh (or explicitly empty) destination and prove equivalence.
 
     This does not grant trust or adopt the copy. Callers still apply the exact
     authoring/publication and integrity gates appropriate to their boundary.
+    ``known_digest``: the source digest the caller has just computed. It replaces the first
+    hash only; the source is still hashed after the copy and must still equal it, and so must
+    the copy, so a change between the caller's hash and the copy is refused as before.
+    ``check_copy``: "bytes" (default) hashes the copy; "listing" checks only that the copy has
+    every entry with the same kind, size and link target, opening no file. For the KI guard's
+    start-up backups: the first read of thousands of just-written files is when antivirus
+    scans them (about 8 times a normal read), and a backup's bytes are checked when it is used.
+    The source is hashed after the copy either way.
     """
+    if check_copy not in {"bytes", "listing"}:
+        raise ValueError("check_copy must be 'bytes' or 'listing'")
     from .ki_guard import _io
 
     # Keep logical paths for callers/native model arguments. The host's physical
@@ -28,7 +39,7 @@ def copytree(source: Path, target: Path, *, dirs_exist_ok: bool = False) -> Path
     logical_target = Path(target)
     source, target = _io(Path(source)), _io(logical_target)
     inventory = ki_tree.scan(source)
-    before = ki_tree.digest(source)
+    before = known_digest or ki_tree.digest(source)
     if not before:
         raise ValueError("Cannot establish the KI tree before copying")
     try:
@@ -60,6 +71,16 @@ def copytree(source: Path, target: Path, *, dirs_exist_ok: bool = False) -> Path
         destination = target / entry.relative
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.symlink_to(link_target(entry), target_is_directory=(target / entry.target).is_dir())
-    if ki_tree.digest(source) != before or ki_tree.digest(target) != before:
+    if ki_tree.digest(source) != before:
         raise ValueError("KI changed while copying; nothing was accepted")
+    if check_copy == "bytes":
+        if ki_tree.digest(target) != before:
+            raise ValueError("KI changed while copying; nothing was accepted")
+    elif _listing(ki_tree.scan(target).entries) != _listing(inventory.entries):
+        raise ValueError("KI changed while copying; nothing was accepted (the copy's files differ)")
     return logical_target
+
+
+def _listing(entries) -> list[tuple]:
+    """Relative path, kind, size (files) and link target of every entry; no file is opened."""
+    return [(e.relative, e.kind, e.size if e.kind == "file" else None, e.target) for e in entries]

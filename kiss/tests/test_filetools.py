@@ -269,3 +269,42 @@ def test_search_starts_ripgrep_without_a_console_window(tmp_path, monkeypatch):
         assert seen["creationflags"] & 0x08000000
     else:
         assert "creationflags" not in seen
+
+
+def test_a_search_waits_for_a_held_first_ripgrep_start(tmp_path, monkeypatch):
+    import threading
+    import time
+    started = {}
+
+    class Stop(Exception):
+        pass
+
+    def fake_popen(argv, **kw):
+        started["at"] = time.monotonic()
+        raise Stop
+
+    monkeypatch.setattr(ft, "ripgrep", lambda: "rg-here")
+    monkeypatch.setattr(ft.subprocess, "Popen", fake_popen)
+    ft._WARMING.set()                                   # the warm-up's rg is still held
+    released = time.monotonic() + 0.5
+    threading.Timer(0.5, ft._WARMING.clear).start()
+    try:
+        with pytest.raises(Stop):
+            ft.search("x", tmp_path, tmp_path)
+    finally:
+        ft._WARMING.clear()
+    assert started["at"] >= released - 0.05            # no second held copy was started meanwhile
+
+
+def test_the_warm_up_flag_is_cleared_even_when_the_start_fails(monkeypatch):
+    import subprocess
+    seen = []
+
+    def failing_run(argv, **kw):
+        seen.append(ft._WARMING.is_set())
+        raise OSError("blocked")
+
+    monkeypatch.setattr(ft, "ripgrep", lambda: "rg-here")
+    monkeypatch.setattr(ft.subprocess, "run", failing_run)
+    ft.warm_ripgrep()
+    assert seen == [True] and not ft._WARMING.is_set()

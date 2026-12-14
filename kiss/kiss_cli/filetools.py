@@ -23,6 +23,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 READ_LIMIT = 2000            # default and largest `limit` (lines) of one read
@@ -136,21 +137,37 @@ _NO_WINDOW: dict = ({"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0x
                     if os.name == "nt" else {})
 
 
+#: set while warm_ripgrep's first start is still running; a search waits for it (see search)
+_WARMING = threading.Event()
+WARM_WAIT = 120              # seconds a search waits for that first start at most
+
+
 def warm_ripgrep() -> None:
     """Start ripgrep once, off the request path (Desktop calls this in a thread at start-up).
     Some security tools hold a newly installed program on its first start until a reputation
     check answers (360 Total Security: about 40 s, every executable at a new path); paid here it
     stays out of the agent's first search_files call, which would otherwise run into its time
-    limit and come back cut short."""
+    limit and come back cut short. A search made while this start is still held waits for it
+    rather than starting a second held copy."""
     rg = ripgrep()
     if rg is None:
         return
+    _WARMING.set()
     try:
         subprocess.run([rg, "--version"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                        stderr=subprocess.DEVNULL, timeout=300,
                        env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")}, **_NO_WINDOW)
     except (OSError, subprocess.SubprocessError):
         pass
+    finally:
+        _WARMING.clear()
+
+
+def _wait_for_warm_up() -> None:
+    """Let a held first start finish before the search's own time limit starts counting."""
+    deadline = time.monotonic() + WARM_WAIT
+    while _WARMING.is_set() and time.monotonic() < deadline:
+        time.sleep(0.1)
 
 
 def check_include(include: str) -> str:
@@ -198,6 +215,7 @@ def search(pattern: str, base: Path, root: Path, *, include: str = "",
     argv += [f"--regexp={pattern}", "--", "."]
     if base != root:
         argv[-1] = base.relative_to(root).as_posix()
+    _wait_for_warm_up()
     try:
         proc = subprocess.Popen(argv, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                 stdin=subprocess.DEVNULL, env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")},

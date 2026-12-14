@@ -148,14 +148,29 @@ def _digest(root: Path) -> str:
     return value
 
 
-def _copy(source: Path, target: Path) -> None:
+def _copy(source: Path, target: Path, *, digest: str | None = None,
+          check: str = "bytes") -> str:
+    """Copy a KI tree and return the source digest the copy was made from.
+
+    ``digest``: the source digest the caller has just taken (enrollment), so the source is
+    not hashed again before copying. ki_copy.copytree hashes the source again after the copy
+    and refuses unless it still equals it, and checks the copy: by its bytes, or with
+    ``check="listing"`` (start-up baseline backups only, the user's choice 2026-12-13) by every
+    entry's kind, size and link target. A backup's bytes are checked when it is used
+    (recover_drift). A fresh start-up hashed every KI ten times before, now twice."""
     # Preserve exact bytes, including pre-existing caches. Hosted Python calls
     # suppress new bytecode; no source filename is silently excluded.
     from . import ki_copy
-    _digest(source)
-    ki_copy.copytree(_io(source), _io(target))
-    if _digest(source) != _digest(target):
-        raise KIIntegrityError("KI changed while copying; nothing was activated")
+    known = digest or _digest(source)
+    try:
+        ki_copy.copytree(_io(source), _io(target), known_digest=known, check_copy=check)
+    except KIIntegrityError:
+        raise
+    except ValueError as error:
+        if "changed while copying" in str(error):
+            raise KIIntegrityError("KI changed while copying; nothing was activated") from error
+        raise
+    return known
 
 
 def _read(root: Path) -> dict | None:
@@ -369,7 +384,7 @@ def enroll_catalogue(catalog) -> dict:
                 if release:
                     _adopt_release(root, digest)
                 else:
-                    enroll(root)
+                    enroll(root, digest=digest)
                 result["enrolled"].append(ki.name)
             except (OSError, ValueError, RuntimeError) as exc:
                 result["errors"][ki.name] = str(exc)
@@ -402,29 +417,42 @@ def _adopt_release(root: Path, digest: str) -> dict:
         backup = entry / digest[:12]
         _io(entry).mkdir(parents=True, exist_ok=True)
         if not _io(backup).exists():
-            _copy(root, backup)
-        if _digest(backup) != digest:
+            # the root is rehashed after copying; the backup's listing is checked, its bytes
+            # when it is used (recover_drift)
+            _copy(root, backup, digest=digest, check="listing")
+        elif _digest(backup) != digest:
             raise KIIntegrityError("KI bytes differ from the release build record")
         return _save(root, digest, origin="bundled_release")
 
 
-def enroll(root: Path) -> dict:
-    """Host creation/explicit legacy migration only; never called on agent exit."""
+def enroll(root: Path, *, digest: str | None = None) -> dict:
+    """Host creation/explicit legacy migration only; never called on agent exit.
+
+    ``digest``: the root's digest the caller (enroll_catalogue) has just taken, so the root is
+    not hashed again: a new backup copy is still checked against it, and so is the root after
+    copying; an existing baseline must equal it, as require_intact would check."""
     root = Path(root).absolute()
     if root.is_symlink():
         raise KIIntegrityError("Cannot enroll a linked KI root")
     if _home() == root or root in _home().parents:
         raise KIIntegrityError("KI baseline records must stay outside the KI")
     with operation(root), _LOCK:
-        if _read(root) is not None:
-            return require_intact(root)
-        digest = _digest(root)
+        doc = _read(root)
+        if doc is not None:
+            if digest is None:
+                return require_intact(root)
+            if not os.path.lexists(_io(root)) or root.is_symlink() or digest != doc["digest"]:
+                return require_intact(root)          # the same refusal and message as before
+            return doc
+        digest = digest or _digest(root)
         entry = _entry(root)
         backup = entry / digest[:12]
         _io(entry).mkdir(parents=True, exist_ok=True)
         if not _io(backup).exists():
-            _copy(root, backup)
-        if _digest(backup) != digest:
+            # the root is rehashed after copying; the backup's listing is checked, its bytes
+            # when it is used (recover_drift)
+            _copy(root, backup, digest=digest, check="listing")
+        elif _digest(backup) != digest:
             raise KIIntegrityError("Saved KI baseline content is inconsistent")
         return _save(root, digest, origin="existing_host_baseline")
 

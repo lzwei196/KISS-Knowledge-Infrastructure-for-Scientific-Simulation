@@ -160,6 +160,45 @@ Builds 53 and 54 each ran the smoke test twice: turn 1 sent at once, and after a
 The same hold applies on that machine to any newly installed engine or environment executable
 on its first run.
 
+Once start-up got faster (next section), the ripgrep warm-up could again still be held when
+the agent searched: a fresh start-up now takes 14 s, the hold 40 s. A search no longer starts
+a second held copy: it waits for the warm-up's first start (`filetools._wait_for_warm_up`, up
+to 120 s) and only then starts ripgrep under its 20 s limit. On a first launch on such a
+machine, a search made in the first ~40 s waits out the rest of the hold and returns a
+complete answer (build 56: 20.3 s, where build 55 took 40.9 and 41.3 s and was cut at the
+limit). On later launches ripgrep is already known and the search takes 0.37 s.
+
+## Start-up (2026-12-13)
+
+A fresh profile took 60 to 70 s to start. From source, 73.1 s, of which 69 s was hashing:
+enrolling the catalogue hashed every KI ten times (the KI five times, its new backup copy
+three times, through `enroll_catalogue`, `enroll`, `_copy` and `ki_copy.copytree`, each
+repeating the others' checks). Copying the 6,055 files took 2.3 s.
+
+* Enrollment now hashes a KI twice: once in `enroll_catalogue`, and once more after the copy
+  to catch a change made during it. `enroll` and `_adopt_release` take the catalogue's digest
+  (`ki_copy.copytree(known_digest=...)`), and `_copy` no longer repeats `copytree`'s checks.
+  An already enrolled KI is hashed once per start, not twice. Source start-up: 44.9 s.
+* Hashing a copy just written is about 8 times slower than a normal read: on this machine the
+  antivirus scans each new file on its first read (all KIs: source 3.3 s, the new copy 26.7 s
+  on first read, 3.2 s on the second). The user chose (2026-12-13) to check a start-up backup
+  by its listing: every entry's path, kind, size and link target (`check_copy="listing"`), with
+  no file opened. A missing, quarantined or cut-short file is still refused at once, and no
+  baseline is saved without a good backup. A backup's bytes are checked when it is used
+  (`recover_drift` refuses one that differs). Every other copy keeps the full byte check.
+  Source start-up: 16.4 s.
+
+| Fresh start-up | Before | After |
+|---|---|---|
+| From source (`startup-01` to `-03`) | 73.1 s | 16.4 s |
+| Frozen, to first answer (build 54, then builds 55 and 56) | 32.3 to 32.9 s | 14.1 to 14.2 s |
+
+The frozen times leave out 360's hold on the new `GeoForge Desktop.exe` (40.4 to 41.5 s, once
+per install), which the smoke script now pays first on `GeoForge Desktop.exe --help`
+(`exe_first_start_s`, then `app_ready_s`). The first smoke run right after each build was
+slower (43.1 s on build 55, 38.9 s on build 56), most likely while the antivirus was still
+scanning the newly built files.
+
 ## Packaging
 
 * `GeoForgeDesktopWindows.spec` ships `geoforge_api_runtime` as source (its modules import each
@@ -210,6 +249,22 @@ on its first run.
 * Frozen Desktop 54 (`frozen-54`): the ripgrep warm-up moved to the start of `serve`. Both
   smoke runs (turn 1 at once, and after 15 s) pass every check: search 0.32 and 0.36 s, turn 1
   1.31 and 0.92 s.
+* `test_ki_guard.py` has 6 more tests: a fresh enrollment hashes the KI twice and never reads
+  its backup (plain and bundled-release paths); an enrolled catalogue is hashed once per start;
+  a backup with a missing or cut-short file is refused and leaves no baseline; a backup damaged
+  with the same size is refused when used. `test_filetools.py` has 2 more: a search waits for a
+  held warm-up start, and the warm-up flag clears when the start fails. The 110 test files that
+  use the guard or the KI copy: 3,245 passed, 18 failed, all 18 already failing in the full
+  suite (manifests, existing placement, Stop and the load-flaky workspace test).
+* Frozen Desktop 55 (`frozen-55`): the enrollment cuts; ready in 14.1 and 14.2 s (and 43.1 s
+  right after the build), against 32.3 and 32.9 s for build 54 timed the same way
+  (`frozen-54/smoke_startup.py`). Its search took about 41 s in two runs: the start-up was now
+  shorter than the ripgrep hold.
+* Frozen Desktop 56 (`frozen-56`): the search waits for the warm-up. Later-launch run
+  (`SMOKE_PREWARM_RG=1`): every check passes, ready 14.2 s, search 0.37 s, turn 1 1.81 s.
+  First-launch runs: 38.9 s ready right after the build (search 0.34 s, every check passes),
+  and 14.2 s ready with the search waiting 20.3 s for the hold (complete answer; the smoke
+  test's 10 s search check fails, by design of that run).
 * Frozen Desktop 49 and 50 (`validation/ship-locks-20261128/frozen-49`, `frozen-50`,
   `build-result.json`): the runtime, catalog and 463 KIMem profiles are shipped, and the
   bundled `rg.exe` reports 15.2.0. Build 50 adds the memory-location, labelling and flow-object
@@ -227,11 +282,10 @@ on its first run.
 
 ## Open
 
-* Start-up of a fresh profile takes 60 to 70 s. Two causes:
-  * The KI guard writes its backup copies (about 6,100 files), which Defender scans as they are
-    written (4.7 ms per file for the unsigned Desktop exe, against 1.3 ms for python.exe).
-  * On the test machine, 360 Total Security holds the first start of the new `GeoForge
-    Desktop.exe` for about 40 s (see "Search delay" above). A user pays this once per install.
+* On machines running 360 Total Security, the first launch after install still waits about
+  40 s before GeoForge runs at all (the new `GeoForge Desktop.exe`), and a search in the first
+  ~40 s after that launch waits for ripgrep's hold. The installer could start both programs once
+  at install time; not done.
 * The status warm-up adds about 6 s of background work at start-up. A first message sent
   within those seconds still waits for the KIs not yet read.
 * `_sse_events` ignores `data: [DONE]` and reads until the body ends. That is fine for real

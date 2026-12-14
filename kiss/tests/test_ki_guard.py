@@ -636,3 +636,84 @@ def test_status_does_not_keep_a_failed_check(active, monkeypatch):
         ki_guard.require_intact_for_status(active)
     assert len(calls) == 1                                   # refused again by a fresh hash
 
+
+def _count_tree_hashes(monkeypatch, guard_home):
+    """Every full-tree hash, split into the KI's own trees and the guard's backup copies."""
+    from kiss_cli import ki_tree
+    seen = {"ki": 0, "backup": 0}
+    real = ki_tree.digest
+    home = os.path.normcase(str(Path(guard_home).resolve()))
+
+    def counted(root, **kw):
+        where = os.path.normcase(str(root)).replace("\\\\?\\", "")
+        seen["backup" if where.startswith(home) else "ki"] += 1
+        return real(root, **kw)
+
+    monkeypatch.setattr(ki_tree, "digest", counted)
+    return seen
+
+
+def test_fresh_enrollment_hashes_a_ki_twice_and_never_reads_its_backup(active, monkeypatch, tmp_path):
+    # before 2026-12-13 a fresh start-up hashed every KI ten times, the new backup three times
+    root = active.parent / "second"
+    root.mkdir()
+    (root / "SKILL.md").write_text("second instructions", encoding="utf-8")
+    (root / "data").mkdir()
+    (root / "data" / "table.csv").write_bytes(b"a,b\n1,2\n")
+    seen = _count_tree_hashes(monkeypatch, tmp_path / "guard")
+    doc = ki_guard.enroll(root)
+    assert seen == {"ki": 2, "backup": 0}         # before and after the copy; backup by listing
+    backup = ki_guard._entry(root) / doc["digest"][:12]
+    assert (backup / "SKILL.md").read_bytes() == (root / "SKILL.md").read_bytes()
+    assert (backup / "data" / "table.csv").read_bytes() == b"a,b\n1,2\n"
+
+
+def test_fresh_release_enrollment_never_reads_its_backup(active, monkeypatch, tmp_path):
+    package = _shipped(active.parent.parent / "release")
+    _release(monkeypatch, package)
+    seen = _count_tree_hashes(monkeypatch, tmp_path / "guard")
+    assert not ki_guard.enroll_catalogue(Catalog(package.parent))["errors"]
+    assert seen == {"ki": 2, "backup": 0}
+    assert ki_guard.require_intact(package)["origin"] == "bundled_release"
+
+
+def test_an_enrolled_catalogue_is_hashed_once_per_start(active, monkeypatch, tmp_path):
+    ki_guard.enroll_catalogue(Catalog(active.parent))
+    seen = _count_tree_hashes(monkeypatch, tmp_path / "guard")
+    assert not ki_guard.enroll_catalogue(Catalog(active.parent))["errors"]
+    assert seen == {"ki": 1, "backup": 0}         # enroll reuses the catalogue's hash
+
+
+@pytest.mark.parametrize("damage", ["cut short", "missing"])
+def test_a_backup_with_a_missing_or_cut_short_file_is_refused(active, monkeypatch, damage):
+    from kiss_cli import ki_copy
+    root = active.parent / "third"
+    root.mkdir()
+    (root / "SKILL.md").write_text("third instructions", encoding="utf-8")
+    (root / "run.py").write_text("print('run')\n", encoding="utf-8")
+    real = ki_copy.shutil.copy2
+
+    def damaged(src, dst, *a, **kw):
+        out = real(src, dst, *a, **kw)
+        if Path(str(dst)).name == "run.py":
+            if damage == "missing":
+                Path(dst).unlink()                # e.g. a scanner quarantined it
+            else:
+                Path(dst).write_bytes(b"pr")
+        return out
+
+    monkeypatch.setattr(ki_copy.shutil, "copy2", damaged)
+    with pytest.raises(ki_guard.KIIntegrityError, match="changed while copying"):
+        ki_guard.enroll(root)
+    assert not ki_guard.is_managed(root)          # no baseline without a good backup
+
+
+def test_a_backup_damaged_with_the_same_size_is_refused_when_used(active):
+    doc = ki_guard.require_intact(active)
+    backup = ki_guard._entry(active) / doc["digest"][:12]
+    skill = backup / "SKILL.md"
+    skill.write_text("X" + skill.read_text(encoding="utf-8")[1:], encoding="utf-8")
+    (active / "SKILL.md").write_text("draft bytes", encoding="utf-8")
+    with pytest.raises(ki_guard.KIIntegrityError, match="backup failed its content check"):
+        ki_guard.recover_drift(active, quiescent=True)
+    assert (active / "SKILL.md").read_text(encoding="utf-8") == "draft bytes"

@@ -7499,10 +7499,14 @@ def _warm_status_reads(catalog) -> None:
     of a cold turn. Those results are kept across requests (ki_guard's status reuse, cached
     metadata), so done here they make turn 1 as fast as later turns. Read-only, as every
     status poll is; a KI whose read fails is left for the request that needs it."""
-    handler = object.__new__(Handler)
-    handler._install_location_index = None
-    handler._default_status_files = None
-    for ki in list(catalog):
+    try:
+        handler = object.__new__(Handler)
+        handler._install_location_index = None
+        handler._default_status_files = None
+        kis = list(catalog)
+    except Exception:  # noqa: BLE001 - a warm-up never fails start-up
+        return
+    for ki in kis:
         try:
             handler._status_for(ki)
         except Exception:  # noqa: BLE001 - a warm-up never fails start-up

@@ -98,7 +98,44 @@
              "name": "run_preflight",
              "description": (
                  "Run this KI's preflight_check.py and return its output. This is "
-@@ -199,18 +250,28 @@
+@@ -192,6 +243,36 @@
+                 "required": ["keyword"],
+             },
+         },
++        *([{
++            "name": "delegate_scout",
++            "description": (
++                "Delegate a read-only exploration, KI/skill survey, or dataset/file search task to an "
++                "isolated fast scout subagent so multi-file exploratory reads do not fill your main "
++                "context window. The scout can only run read-only tools (read_ki_file, list_ki_files, "
++                "search_files, search_diagnostics, list_skills, read_skill, list_project_files, "
++                "read_project_file, inspect_data_file) and returns a concise structured summary."
++            ),
++            "input_schema": {
++                "type": "object",
++                "properties": {
++                    "task": {
++                        "type": "string",
++                        "description": "Specific read-only research question and exact facts/paths/units to return",
++                    },
++                    "ki": {
++                        "type": "string",
++                        "description": "Optional KI name to focus on (multi-model chats; defaults to current KI)",
++                    },
++                    "max_steps": {
++                        "type": "integer",
++                        "minimum": 1,
++                        "maximum": 12,
++                        "description": "Maximum read-only tool turns for the scout (default 6)",
++                    },
++                },
++                "required": ["task"],
++            },
++        }] if not in_subagent() else []),
+     ]
+     if project_mode:
+         tools += [
+@@ -199,18 +280,28 @@
                  "name": "list_project_files",
                  "description": (
                      "List files already present in this chat's local project. "
@@ -129,7 +166,7 @@
                  }, "required": ["path"]},
              },
              {
-@@ -227,6 +288,24 @@
+@@ -227,6 +318,24 @@
                  }, "required": ["path", "content"]},
              },
              {
@@ -154,7 +191,7 @@
                  "name": "run_ki_tool",
                  "description": (
                      "Run one Python preparation tool shipped inside the selected KI. "
-@@ -423,16 +502,24 @@
+@@ -423,16 +532,24 @@
              },
              {
                  "name": "list_work_files",
@@ -181,7 +218,7 @@
                  }, "required": ["path"]},
              },
              {
-@@ -563,6 +650,438 @@
+@@ -563,6 +680,438 @@
      pass
  
  
@@ -620,7 +657,7 @@
  _INSTALL_ONLY_PROBE_FLAGS = {"--version", "-version", "-V", "-v", "--help", "-h"}
  _INSTALL_ONLY_BUILD_NAMES = (
      "build", "compile", "configure", "setup", "install", "bootstrap",
-@@ -694,6 +1213,7 @@
+@@ -694,6 +1243,7 @@
      against the project's flow state before it runs (the schema filter is not trusted on
      its own), writes obey ``flow.write_allowed``, model/tool runs and downloads write
      signed receipts, and agent progress reports cannot move the stage."""
@@ -628,7 +665,7 @@
      if flow is not None:
          from .flowgate import FlowDenied
          try:
-@@ -723,6 +1243,24 @@
+@@ -723,6 +1273,24 @@
          binary_root = Path(binary_role).expanduser().resolve()
          if binary_root not in project_argument_roots:
              project_argument_roots.append(binary_root)
@@ -653,7 +690,7 @@
  
      def _inside(rel: str) -> Path:
          if Path(rel).is_absolute():
-@@ -770,16 +1308,30 @@
+@@ -770,16 +1338,30 @@
          return p, ki_root
  
      if name == "read_ki_file":
@@ -692,7 +729,22 @@
  
      if name == "run_preflight":
          if bool((setup_context or {}).get("installation_only")):
-@@ -817,24 +1369,35 @@
+@@ -801,6 +1383,14 @@
+                     hits.append(f"{f.relative_to(root)}:{i}: {line.strip()[:200]}")
+         return "\n".join(hits[:40]) or f"no diagnostics mention {kw!r}"
+ 
++    if name == "delegate_scout":
++        if in_subagent():
++            raise ToolError("delegate_scout cannot be called recursively from inside a scout subagent")
++        runner = (setup_context or {}).get("_scout_runner")
++        if not callable(runner):
++            raise ToolError("delegate_scout is only available inside an active agent turn")
++        return runner(args)
++
+     if name in ("list_skills", "read_skill"):
+         if name == "list_skills":
+             q = (args.get("query") or "").lower()
+@@ -817,24 +1407,35 @@
      if project_mode and name == "list_project_files":
          base = _inside_project(args.get("subdir") or ".")
          if not base.is_dir():
@@ -733,7 +785,7 @@
  
      if project_mode and name == "write_project_file":
          p = _inside_project(args.get("path") or "")
-@@ -858,7 +1421,76 @@
+@@ -858,7 +1459,76 @@
                              f"{flow.state.value} (protected or outside the writable subtrees)")
          p.parent.mkdir(parents=True, exist_ok=True)
          p.write_text(content, encoding="utf-8")
@@ -811,7 +863,7 @@
  
      if project_mode and name == "run_ki_tool":
          tool_ki_name, tool_root = getattr(ki, "name", root.name), root
-@@ -949,7 +1581,7 @@
+@@ -949,7 +1619,7 @@
                      tail += f"\n[receipt not written: {exc}]"
              return f"TIMEOUT after {timeout}s\n{tail}"
          finished = time.time()
@@ -820,7 +872,7 @@
          if flow is None:
              return f"exit_code={proc.returncode}\n{output}"
          from .flowgate import FlowDenied
-@@ -1137,14 +1769,23 @@
+@@ -1137,14 +1807,23 @@
          base = _inside_work(args.get("subdir") or ".")
          if not base.is_dir():
              raise ToolError(f"no such workspace directory: {args.get('subdir')}")
@@ -847,7 +899,7 @@
  
      if setup_mode and name == "write_work_file":
          p = _inside_work(args.get("path") or "")
-@@ -1329,7 +1970,8 @@
+@@ -1329,7 +2008,8 @@
              # choose another invocation (usually ``python3 script.py``)
              # instead of aborting the entire API turn.
              return f"FAILED_TO_START: {type(e).__name__}: {e}"
@@ -857,7 +909,7 @@
          if isolate_probe:
              output = "Startup probe used an empty workspace directory (no bundled case inputs).\n" + output
          return f"exit_code={proc.returncode}\n{output}"
-@@ -1407,36 +2049,346 @@
+@@ -1407,36 +2087,383 @@
  
  # --- wire formats -----------------------------------------------------------
  
@@ -865,13 +917,42 @@
 +#: for Desktop GUI / CLI callers that iterate directly over api.run()).
 +#: _STREAM_SINK(kind, text, has_tool_calls) receives "thinking", "tool_preparing", or "content".
 +#: _TOOL_EVENT_SINK(call_id, name, args) receives structured tool metadata right before each marker.
++#: _TOOL_PROGRESS_SINK(call_id, name, live_tail) receives incremental stdout/stderr while a tool runs.
++#: _TOOL_RESULT_SINK(call_id, name, output, is_error) receives completion output right after a tool ends.
++#: _SUBAGENT_EVENT_SINK(parent_call_id, kind, detail) surfaces isolated scout activity without polluting chat text.
 +_STREAM_SINK: Callable[[str, str, bool], None] | None = None
 +_TOOL_EVENT_SINK: Callable[[str, str, dict], None] | None = None
++_TOOL_PROGRESS_SINK: Callable[[str, str, str], None] | None = None
++_TOOL_RESULT_SINK: Callable[[str, str, str, bool], None] | None = None
++_SUBAGENT_EVENT_SINK: Callable[[str, str, str], None] | None = None
++_COMPAT: dict = {}
 +_LOCAL_STREAM = threading.local()
++_ACTIVE_TOOL = threading.local()
++
++
++def in_subagent() -> bool:
++    return bool(getattr(_ACTIVE_TOOL, "in_subagent", False))
 +
 +
 +def _current_stream_sink() -> Callable[[str, str, bool], None] | None:
++    if in_subagent():
++        return None
 +    return getattr(_LOCAL_STREAM, "sink", None) or _STREAM_SINK
++
++
++def _current_compat() -> dict:
++    local_c = getattr(_LOCAL_STREAM, "compat", None)
++    return local_c if isinstance(local_c, dict) else _COMPAT
++
++
++def emit_tool_progress(live_tail: str) -> None:
++    """Called by subprocess runners (e.g. gate._run_in_own_group) to stream incremental stdout/stderr."""
++    if in_subagent() or _TOOL_PROGRESS_SINK is None or not live_tail:
++        return
++    cid = getattr(_ACTIVE_TOOL, "call_id", "")
++    tname = getattr(_ACTIVE_TOOL, "name", "")
++    if cid:
++        _TOOL_PROGRESS_SINK(cid, tname or "tool", live_tail)
 +
 +_KEEPALIVE_LOCK = threading.Lock()
 +_KEEPALIVE_POOL: dict[tuple[str, str, int, int], http.client.HTTPConnection] = {}
@@ -1064,9 +1145,17 @@
 -        headers={"Content-Type": "application/json", **headers},
 -    )
 +    sink = _current_stream_sink()
++    compat = _current_compat()
++    if (
++        isinstance(payload, dict)
++        and compat.get("maxTokensField") == "max_completion_tokens"
++        and "max_tokens" in payload
++        and "max_completion_tokens" not in payload
++    ):
++        payload = {("max_completion_tokens" if k == "max_tokens" else k): v for k, v in payload.items()}
 +    want_sse = (sink is not None and isinstance(payload, dict)
 +                and "tools" in payload and "system" not in payload and "stream" not in payload)
-+    include_stream_usage = True
++    include_stream_usage = bool(compat.get("supportsUsageInStreaming", True))
      from .settings import proxy_url_for
      proxy = proxy_url_for(provider)
 -    # Only retry the provider response, before any returned tool is executed.
@@ -1227,9 +1316,19 @@
  
  
  def _cacheable_system(system: str) -> list[dict]:
-@@ -1497,30 +2449,49 @@
+@@ -1492,35 +2519,57 @@
+ def _openai_turn(prov, model, system, messages, tools, key):
+     oai_tools = [{"type": "function",
+                   "function": {"name": t["name"], "description": t["description"],
+-                               "parameters": t["input_schema"]}} for t in tools]
++                               "parameters": t["input_schema"]}} for t in (tools or [])]
+     msgs = [{"role": "system", "content": system}, *messages]
++    req_body: dict = {"model": model, "messages": msgs}
++    if oai_tools:
++        req_body["tools"] = oai_tools
      data = _post(prov.base_url, {"Authorization": f"Bearer {key}"},
-                  {"model": model, "messages": msgs, "tools": oai_tools},
+-                 {"model": model, "messages": msgs, "tools": oai_tools},
++                 req_body,
                   provider=f"api:{getattr(prov, 'name', 'openai')}")
 -    choice = (data.get("choices") or [{}])[0].get("message", {})
 +    choices = data.get("choices") if isinstance(data, dict) else None
@@ -1290,7 +1389,7 @@
          calls.append((call_id, name, args))
      return text, calls, choice
  
-@@ -1542,15 +2513,34 @@
+@@ -1542,15 +2591,172 @@
      return bool(_TEXT_TOOL_REQUEST.search(str(text or "")))
  
  
@@ -1322,6 +1421,140 @@
 +        spill.close()
 +
 +
++_SCOUT_READ_ONLY_TOOLS = frozenset({
++    "read_ki_file", "list_ki_files", "search_diagnostics",
++    "list_skills", "read_skill", "list_project_files",
++    "read_project_file", "inspect_data_file", "search_files",
++})
++
++_SCOUT_SYSTEM = """You are GeoForge's fast read-only Scout subagent.
++Your ONLY job is to inspect KI packages, skills, project files, or data headers using the provided read-only tools and return a concise, factual summary (file paths, units, schemas, traps, or exact snippets) to the main simulation agent.
++Rules:
++- Batch multiple read/search calls in a single turn whenever possible.
++- Never guess numbers, paths, or units you did not read from a tool output.
++- Stop as soon as you have the requested facts and reply with a compact, structured markdown/YAML digest (under 600 words)."""
++
++
++def _run_scout_subagent(
++    args: dict,
++    *,
++    prov: ApiProvider,
++    main_model_id: str,
++    scout_model_override: str | None,
++    key: str,
++    ki,
++    cfg,
++    setup_mode: bool,
++    project_mode: bool,
++    flow,
++    tool_context: dict,
++    spill: "_ft.Spill | None",
++    abort_event: "threading.Event | None" = None,
++) -> str:
++    from .catalog import KI as _CatalogKI
++    task = str((args or {}).get("task") or "").strip()
++    if not task:
++        raise ToolError("delegate_scout requires a non-empty 'task'")
++    max_steps = max(1, min(int((args or {}).get("max_steps") or 6), 12))
++
++    scout_ki = ki
++    req_ki = str((args or {}).get("ki") or "").strip()
++    if req_ki and flow is not None and hasattr(flow, "ki_root_for"):
++        from .flowgate import FlowDenied
++        try:
++            kname, kroot = flow.ki_root_for(req_ki, getattr(ki, "path", Path(".")))
++            scout_ki = _CatalogKI(kname, Path(kroot).resolve())
++        except FlowDenied as e:
++            raise ToolError(str(e)) from None
++
++    env_scout = os.environ.get("GEOFORGE_API_AGENT_SCOUT_MODEL", "").strip()
++    if scout_model_override:
++        scout_model = scout_model_override
++    elif env_scout:
++        scout_model = env_scout
++    elif main_model_id == "deepseek-reasoner" and getattr(prov, "base_url", "") == "https://api.deepseek.com/chat/completions":
++        scout_model = "deepseek-chat"
++    else:
++        scout_model = main_model_id
++
++    parent_cid = getattr(_ACTIVE_TOOL, "call_id", "")
++    prev_sub = getattr(_ACTIVE_TOOL, "in_subagent", False)
++    _ACTIVE_TOOL.in_subagent = True
++    try:
++        scout_tools = [
++            t for t in tool_schemas(scout_ki, setup_mode=setup_mode, project_mode=project_mode, flow=flow)
++            if t["name"] in _SCOUT_READ_ONLY_TOOLS
++        ]
++        scout_ctx = {k: v for k, v in tool_context.items() if k != "_scout_runner"}
++        msgs: list[dict] = [{"role": "user", "content": task}]
++        req_tool_name = bool(_current_compat().get("requiresToolResultName"))
++
++        for _step in range(max_steps):
++            if abort_event is not None and abort_event.is_set():
++                raise KeyboardInterrupt()
++            if prov.wire == "anthropic":
++                text, calls, raw = _anthropic_turn(prov, scout_model, _SCOUT_SYSTEM, msgs, scout_tools, key)
++            else:
++                text, calls, raw = _openai_turn(prov, scout_model, _SCOUT_SYSTEM, msgs, scout_tools, key)
++            if not calls:
++                if _SUBAGENT_EVENT_SINK is not None and parent_cid and text.strip():
++                    _SUBAGENT_EVENT_SINK(parent_cid, "text", text.strip()[:240])
++                return (text.strip() or "(scout returned no findings)")[:12000]
++
++            for _cid, tname, _targs in calls:
++                if _SUBAGENT_EVENT_SINK is not None and parent_cid:
++                    _SUBAGENT_EVENT_SINK(parent_cid, "tool", tname)
++
++            def _exec_scout_call(item: tuple[str, str, dict]) -> tuple[str, str, str]:
++                cid, tname, targs = item
++                if tname not in _SCOUT_READ_ONLY_TOOLS:
++                    return cid, tname, f"ERROR: scout subagent is strictly read-only; '{tname}' is not permitted"
++                try:
++                    out_s = execute_tool(
++                        tname, targs if isinstance(targs, dict) else {}, scout_ki, cfg,
++                        setup_mode=setup_mode, setup_context=scout_ctx,
++                        project_mode=project_mode, flow=flow,
++                    )
++                except ToolError as e:
++                    out_s = f"ERROR: {e}"
++                if spill is not None:
++                    out_s = spill.shorten(tname, out_s)
++                return cid, tname, out_s
++
++            if len(calls) > 1:
++                with concurrent.futures.ThreadPoolExecutor(max_workers=min(4, len(calls))) as pool:
++                    call_results = list(pool.map(_exec_scout_call, calls))
++            else:
++                call_results = [_exec_scout_call(c) for c in calls]
++
++            if prov.wire == "anthropic":
++                msgs.append({"role": "assistant", "content": raw})
++                msgs.append({"role": "user", "content": [
++                    {"type": "tool_result", "tool_use_id": cid, "content": out}
++                    for cid, _tn, out in call_results
++                ]})
++            else:
++                msgs.append(raw)
++                for cid, tname, out in call_results:
++                    tmsg = {"role": "tool", "tool_call_id": cid, "content": out}
++                    if req_tool_name:
++                        tmsg["name"] = tname
++                    msgs.append(tmsg)
++
++        # Max steps reached: ask for a final concise synthesis with no tools
++        msgs.append({
++            "role": "user",
++            "content": "You have reached the scout step budget. Summarize all verified facts, paths, and caveats gathered so far concisely.",
++        })
++        if prov.wire == "anthropic":
++            text, _, _ = _anthropic_turn(prov, scout_model, _SCOUT_SYSTEM, msgs, [], key)
++        else:
++            text, _, _ = _openai_turn(prov, scout_model, _SCOUT_SYSTEM, msgs, [], key)
++        return (text.strip() or "(scout reached max_steps with no summary)")[:12000]
++    finally:
++        _ACTIVE_TOOL.in_subagent = prev_sub
++
++
 +def _run(prov: ApiProvider, ki, cfg, system: str, task: str,
 +         *, model: str | None = None, max_steps: int | None = None,
 +         history: list[dict] | None = None,
@@ -1330,22 +1563,44 @@
 +         setup_context: dict | None = None,
 +         project_mode: bool = False,
 +         presentation: str = "chat",
-+         flow=None, spill: "_ft.Spill | None" = None) -> Iterator[str]:
++         flow=None, spill: "_ft.Spill | None" = None,
++         steer_queue: "queue.Queue[str] | None" = None,
++         follow_up_queue: "queue.Queue[str] | None" = None,
++         abort_event: "threading.Event | None" = None,
++         scout_model: str | None = None) -> Iterator[str]:
      """Drive one task to completion, yielding text as it is produced.
  
      ``approve`` is the seam the CLI driver cannot offer: it is called before
-@@ -1572,6 +2562,8 @@
+@@ -1572,6 +2778,23 @@
      model_id = prov.models.get(want, want)
      tool_context = dict(setup_context or {})
      tool_context.setdefault("provider_id", f"api:{prov.name}")
 +    if spill is not None:
 +        tool_context["_spill"] = spill
++    tool_context["_scout_runner"] = lambda s_args: _run_scout_subagent(
++        s_args,
++        prov=prov,
++        main_model_id=model_id,
++        scout_model_override=scout_model,
++        key=key,
++        ki=ki,
++        cfg=cfg,
++        setup_mode=setup_mode,
++        project_mode=project_mode,
++        flow=flow,
++        tool_context=tool_context,
++        spill=spill,
++        abort_event=abort_event,
++    )
      tools = tool_schemas(ki, setup_mode=setup_mode, project_mode=project_mode, flow=flow)
      # Prior turns travel as REAL messages, not flattened into one user blob
      # with USER:/YOU: markers — the vendor's own multi-turn handling is the
-@@ -1596,11 +2588,75 @@
+@@ -1595,12 +2818,78 @@
+     # build.  ``None`` is therefore the normal contract.  ``max_steps`` remains
      # available only for small, explicitly bounded probes and unit tests.
      while max_steps is None or step < max_steps:
++        if abort_event is not None and abort_event.is_set():
++            raise KeyboardInterrupt()
          step += 1
 +        streamed_prefix = ""
          try:
@@ -1420,7 +1675,7 @@
          except ToolError as e:
              yield f"\n[{prov.label} failed: {e}]"
              return
-@@ -1633,27 +2689,62 @@
+@@ -1633,38 +2922,124 @@
          # internal history, but reserve the visible answer for the final
          # no-tool response. Forensic setup pages can still request log mode.
          if text and (not calls or presentation == "log"):
@@ -1432,6 +1687,22 @@
 +            else:
 +                yield text
          if not calls:
++            if follow_up_queue is not None:
++                follow_msgs: list[str] = []
++                while True:
++                    try:
++                        fm = follow_up_queue.get_nowait()
++                        if isinstance(fm, str) and fm.strip():
++                            follow_msgs.append(fm.strip())
++                    except queue.Empty:
++                        break
++                if follow_msgs:
++                    if prov.wire == "anthropic":
++                        messages.append({"role": "assistant", "content": raw})
++                    else:
++                        messages.append(raw)
++                    messages.append({"role": "user", "content": "\n\n".join(follow_msgs)})
++                    continue
              if flow is not None:
                  flow.provider_succeeded = True
              return
@@ -1445,7 +1716,7 @@
 +                    "read_ki_file", "list_ki_files", "search_diagnostics",
 +                    "list_skills", "read_skill", "list_project_files",
 +                    "read_project_file", "read_conversation",
-+                    "inspect_data_file", "search_files",
++                    "inspect_data_file", "search_files", "delegate_scout",
 +                }
 +                and isinstance(args, dict)
 +                and "_vendor_argument_error" not in args
@@ -1465,29 +1736,79 @@
 -                try:
 -                    out = execute_tool(name, args, ki, cfg, setup_mode=setup_mode,
 +
-+        def _exec_one(item: tuple[str, str, dict]) -> tuple[str, str, str]:
++        def _exec_one(item: tuple[str, str, dict]) -> tuple[str, str, str, bool]:
 +            cid, tname, targs = item
++            if abort_event is not None and abort_event.is_set():
++                raise KeyboardInterrupt()
 +            if approve is not None and not approve(tname, targs):
-+                return cid, tname, "DENIED by the user. Do not retry; explain what you needed it for."
++                return cid, tname, "DENIED by the user. Do not retry; explain what you needed it for.", True
++            prev_cid = getattr(_ACTIVE_TOOL, "call_id", "")
++            prev_name = getattr(_ACTIVE_TOOL, "name", "")
++            _ACTIVE_TOOL.call_id = cid
++            _ACTIVE_TOOL.name = tname
++            is_err = False
 +            try:
 +                out_str = execute_tool(tname, targs, ki, cfg, setup_mode=setup_mode,
                                         setup_context=tool_context,
                                         project_mode=project_mode, flow=flow)
 -                except ToolError as e:
 -                    out = f"ERROR: {e}"
+-            results.append((call_id, out))
++                m_ec = re.match(r"^exit_code=(-?\d+)(?:\n|$)", out_str or "")
++                if m_ec and int(m_ec.group(1)) != 0:
++                    is_err = True
++                elif (out_str or "").startswith("TIMEOUT after "):
++                    is_err = True
 +            except ToolError as e:
 +                out_str = f"ERROR: {e}"
-+            return cid, tname, out_str
++                is_err = True
++            finally:
++                _ACTIVE_TOOL.call_id = prev_cid
++                _ACTIVE_TOOL.name = prev_name
++            return cid, tname, out_str, is_err
 +
 +        if can_parallel:
 +            with concurrent.futures.ThreadPoolExecutor(max_workers=min(4, len(calls))) as pool:
 +                raw_results = list(pool.map(_exec_one, calls))
 +        else:
 +            raw_results = [_exec_one(c) for c in calls]
-+
-+        for call_id, name, out in raw_results:
+ 
++        for call_id, name, out, is_err in raw_results:
++            if not in_subagent() and _TOOL_RESULT_SINK is not None:
++                _TOOL_RESULT_SINK(call_id, name, out, is_err)
 +            if spill is not None:
 +                out = spill.shorten(name, out)
-             results.append((call_id, out))
- 
++            results.append((call_id, name, out))
++
++        req_tool_name = bool(_current_compat().get("requiresToolResultName"))
          if prov.wire == "anthropic":
+             messages.append({"role": "assistant", "content": raw})
+             messages.append({"role": "user", "content": [
+                 {"type": "tool_result", "tool_use_id": cid, "content": out}
+-                for cid, out in results]})
++                for cid, _tname, out in results]})
+         else:
+             messages.append(raw)
+-            for cid, out in results:
+-                messages.append({"role": "tool", "tool_call_id": cid, "content": out})
++            for cid, tname, out in results:
++                tmsg: dict = {"role": "tool", "tool_call_id": cid, "content": out}
++                if req_tool_name:
++                    tmsg["name"] = tname
++                messages.append(tmsg)
++
++        if steer_queue is not None:
++            steers: list[str] = []
++            while True:
++                try:
++                    sm = steer_queue.get_nowait()
++                    if isinstance(sm, str) and sm.strip():
++                        steers.append(sm.strip())
++                except queue.Empty:
++                    break
++            if steers:
++                joined_steer = "\n\n".join(steers)
++                messages.append({"role": "user", "content": f"[User mid-turn steering]: {joined_steer}"})
+ 
+     if max_steps is not None:
+         yield f"\n[stopped after {max_steps} steps without finishing]"

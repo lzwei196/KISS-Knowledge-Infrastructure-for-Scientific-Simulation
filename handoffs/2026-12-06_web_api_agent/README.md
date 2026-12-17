@@ -83,6 +83,7 @@ with DesktopAgentSession(
     saved_session_id = sess.session_id
 ```
 
-### Task D — Expose Model & Memory Selectors in Desktop AI Settings / Chat Header
-- Call `list_desktop_models()` to populate the API model dropdown (DeepSeek, Qwen 3.8 27B/Flash/Max/Plus on Bailian, Kimi K3.1 Pro, GLM-5.3, Doubao, Hunyuan).
+### Task D — Expose Model, Thinking Effort & Memory Selectors in Desktop AI Settings / Chat Header
+- Call `list_desktop_models()` to populate the API model dropdown (DeepSeek, Qwen 3.8 27B/Flash/Max/Plus on Bailian, Kimi K3.1 Pro, GLM-5.3, Doubao, Hunyuan) and optional `thinking_levels` (`off`/`low`/`medium`/`high` passed as `thinking_level=` to `resolve_desktop_provider`).
+- Port `delegate_scout`, `_COMPAT`, `_TOOL_PROGRESS_SINK` / `_TOOL_RESULT_SINK`, and `steer_queue` / `abort_event` from `patches/web_api_py_nov25_to_dec06_streaming_and_parallel.patch` so `DesktopAgentSession.steer()` / `.abort()` and isolated fast `scout_model` subagents work natively in Desktop GUI.
 - Offer Memory choices: **`StateMem (default)`** (`statemem`), **`KIMem 0.3.2`** (`kimem_v_three`), and **`Engine default (light)`** (`engine_default`).

@@ -53,3 +53,12 @@ each patch; the originals' hashes are in kiss_cli.SHA256.orig).
    control/event fences until `finish_reason == "stop"`, `tool_use` events include bounded tool
    inputs via `_TOOL_EVENT_SINK`, and pure read-only multi-tool steps run concurrently (up to 4
    workers) while preserving deterministic result order.
+
+6. Pi-inspired provider `compat`, live tool progress, `delegate_scout` subagent, and RPC steering
+   (2026-12-17): `_COMPAT` / `_current_compat()` adds per-provider wire flags (`supportsUsageInStreaming`,
+   `requiresReasoningContentOnAssistantMessages`, `requiresToolResultName`, `maxTokensField`);
+   `_TOOL_PROGRESS_SINK` and `_TOOL_RESULT_SINK` stream incremental subprocess stdout/stderr
+   (`tool_execution_update`) and tool completion (`function_call_output`); `delegate_scout` runs an
+   isolated fast read-only child subagent without polluting main-session history or memory policies;
+   and `_run` accepts `steer_queue`, `follow_up_queue`, and `abort_event` for persistent `--mode rpc`
+   workers and Desktop GUI sessions.

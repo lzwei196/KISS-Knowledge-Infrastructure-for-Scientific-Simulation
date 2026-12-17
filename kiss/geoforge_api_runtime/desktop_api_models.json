@@ -1,5 +1,5 @@
 {
-  "_about": "Portable OpenAI-compatible model catalog for GeoForge Desktop & standalone API agents. Resolves API keys from user settings first, then standard environment variables (env_key). No server-specific file paths.",
+  "_about": "Portable OpenAI-compatible model catalog for GeoForge Desktop & standalone API agents. Resolves API keys from user settings first, then standard environment variables (env_key). Supports Pi-style thinking_level_map / default_thinking_level, provider compat flags, and fast scout_model subagents. No server-specific file paths.",
   "models": {
     "deepseek-chat": {
       "label": "DeepSeek Chat (Official)",
@@ -19,16 +19,28 @@
       "key_url": "https://platform.deepseek.com/api_keys",
       "extra_body": {},
       "helper_extra_body": {},
+      "compat": {
+        "requiresReasoningContentOnAssistantMessages": true
+      },
+      "scout_model": "deepseek-chat",
       "timeout_s": 900
     },
     "qwen3.8-27b": {
-      "label": "Qwen3.8 27B (Bailian, thinking on)",
+      "label": "Qwen3.8 27B (Bailian)",
       "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
       "model": "qwen3.8-27b",
       "env_key": "DASHSCOPE_API_KEY",
       "key_url": "https://bailian.console.aliyun.com/?apiKey=1",
       "extra_body": {"enable_thinking": true},
       "helper_extra_body": {"enable_thinking": false},
+      "default_thinking_level": "high",
+      "thinking_level_map": {
+        "off": {"enable_thinking": false},
+        "low": {"enable_thinking": true, "thinking_budget": 2048},
+        "medium": {"enable_thinking": true, "thinking_budget": 8192},
+        "high": {"enable_thinking": true}
+      },
+      "scout_model": "qwen3.8-flash",
       "timeout_s": 900
     },
     "qwen3.8-flash": {
@@ -39,16 +51,31 @@
       "key_url": "https://bailian.console.aliyun.com/?apiKey=1",
       "extra_body": {"enable_thinking": false},
       "helper_extra_body": {"enable_thinking": false},
+      "default_thinking_level": "off",
+      "thinking_level_map": {
+        "off": {"enable_thinking": false},
+        "low": {"enable_thinking": true, "thinking_budget": 2048},
+        "medium": {"enable_thinking": true, "thinking_budget": 8192},
+        "high": {"enable_thinking": true}
+      },
       "timeout_s": 900
     },
     "qwen3.8-max": {
-      "label": "Qwen3.8 Max (Bailian, thinking on)",
+      "label": "Qwen3.8 Max (Bailian)",
       "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
       "model": "qwen3.8-max",
       "env_key": "DASHSCOPE_API_KEY",
       "key_url": "https://bailian.console.aliyun.com/?apiKey=1",
       "extra_body": {"enable_thinking": true},
       "helper_extra_body": {"enable_thinking": false},
+      "default_thinking_level": "high",
+      "thinking_level_map": {
+        "off": {"enable_thinking": false},
+        "low": {"enable_thinking": true, "thinking_budget": 2048},
+        "medium": {"enable_thinking": true, "thinking_budget": 8192},
+        "high": {"enable_thinking": true}
+      },
+      "scout_model": "qwen3.8-flash",
       "timeout_s": 900
     },
     "qwen3.7-plus": {
@@ -59,6 +86,14 @@
       "key_url": "https://bailian.console.aliyun.com/?apiKey=1",
       "extra_body": {"enable_thinking": false},
       "helper_extra_body": {"enable_thinking": false},
+      "default_thinking_level": "off",
+      "thinking_level_map": {
+        "off": {"enable_thinking": false},
+        "low": {"enable_thinking": true, "thinking_budget": 2048},
+        "medium": {"enable_thinking": true, "thinking_budget": 8192},
+        "high": {"enable_thinking": true}
+      },
+      "scout_model": "qwen3.8-flash",
       "timeout_s": 900
     },
     "kimi-k3.1-pro": {
@@ -69,6 +104,7 @@
       "key_url": "https://bailian.console.aliyun.com/?apiKey=1",
       "extra_body": {},
       "helper_extra_body": {},
+      "scout_model": "qwen3.8-flash",
       "timeout_s": 900
     },
     "glm-5.3": {
@@ -78,7 +114,13 @@
       "env_key": "DASHSCOPE_API_KEY",
       "key_url": "https://bailian.console.aliyun.com/?apiKey=1",
       "extra_body": {},
-      "helper_extra_body": {},
+      "helper_extra_body": {"enable_thinking": false},
+      "default_thinking_level": "high",
+      "thinking_level_map": {
+        "off": {"enable_thinking": false},
+        "high": {"enable_thinking": true}
+      },
+      "scout_model": "qwen3.8-flash",
       "timeout_s": 900
     },
     "deepseek-v4-pro": {
@@ -88,7 +130,13 @@
       "env_key": "DASHSCOPE_API_KEY",
       "key_url": "https://bailian.console.aliyun.com/?apiKey=1",
       "extra_body": {},
-      "helper_extra_body": {},
+      "helper_extra_body": {"enable_thinking": false},
+      "default_thinking_level": "high",
+      "thinking_level_map": {
+        "off": {"enable_thinking": false},
+        "high": {"enable_thinking": true}
+      },
+      "scout_model": "qwen3.8-flash",
       "timeout_s": 900
     },
     "doubao-seed-2.1-pro": {
@@ -98,7 +146,14 @@
       "env_key": "ARK_API_KEY",
       "key_url": "https://console.volcengine.com/ark/region:ark+cn-beijing/apiKey",
       "extra_body": {},
-      "helper_extra_body": {},
+      "helper_extra_body": {"thinking": {"type": "disabled"}},
+      "default_thinking_level": "medium",
+      "thinking_level_map": {
+        "off": {"thinking": {"type": "disabled"}},
+        "low": {"reasoning_effort": "low"},
+        "medium": {"reasoning_effort": "medium"},
+        "high": {"reasoning_effort": "high"}
+      },
       "timeout_s": 900
     },
     "hunyuan-turbos": {
@@ -109,6 +164,9 @@
       "key_url": "https://console.cloud.tencent.com/hunyuan/api-key",
       "extra_body": {},
       "helper_extra_body": {},
+      "compat": {
+        "supportsUsageInStreaming": true
+      },
       "timeout_s": 900
     },
     "kimi-k3.1-pro-moonshot": {
@@ -119,6 +177,9 @@
       "key_url": "https://platform.moonshot.cn/console/api-keys",
       "extra_body": {},
       "helper_extra_body": {},
+      "compat": {
+        "requiresReasoningContentOnAssistantMessages": true
+      },
       "timeout_s": 900
     },
     "glm-5.3-zhipu": {
@@ -128,7 +189,12 @@
       "env_key": "ZHIPUAI_API_KEY",
       "key_url": "https://bigmodel.cn/usercenter/proj-mgmt/apikeys",
       "extra_body": {},
-      "helper_extra_body": {},
+      "helper_extra_body": {"thinking": {"type": "disabled"}},
+      "default_thinking_level": "high",
+      "thinking_level_map": {
+        "off": {"thinking": {"type": "disabled"}},
+        "high": {"thinking": {"type": "enabled"}}
+      },
       "timeout_s": 900
     }
   }

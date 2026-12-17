@@ -137,6 +137,14 @@ _REFUSAL_MARKS = ("blocked by the server", "is not allowed in state", "cannot be
                   "download exceeds", "download took longer than")
 
 
+def _in_subagent() -> bool:
+    try:
+        from kiss_cli import api as _api
+        return _api.in_subagent()
+    except Exception:
+        return False
+
+
 class Recorder:
     """Applies the policy to each model call and writes the per-call / per-step logs."""
 
@@ -214,6 +222,31 @@ class Recorder:
     # --- wraps api._openai_turn
     def openai_turn(self, original):
         def turn(prov, model, system, messages, tools, key, *extra_a, **extra_kw):
+            if _in_subagent():
+                started = time.time()
+                ok = False
+                err_txt = ""
+                try:
+                    res = original(prov, model, system, messages, tools, key, *extra_a, **extra_kw)
+                    ok = True
+                    return res
+                except Exception as e:
+                    err_txt = f"{type(e).__name__}: {e}"[:500]
+                    raise
+                finally:
+                    srow = {
+                        "turn": self.turn_id,
+                        "subagent": "delegate_scout",
+                        "policy": self.policy.name,
+                        "model": model,
+                        "messages_sent": len(messages) + 1,
+                        "chars_sent": _chars(messages) + len(system or ""),
+                        "ok": ok,
+                        "seconds": round(time.time() - started, 3),
+                    }
+                    if err_txt:
+                        srow["error"] = err_txt
+                    self._write("calls.jsonl", srow)
             self._provider = (prov, model, key)
             self.call_no += 1
             self.last_current = messages
@@ -266,7 +299,7 @@ class Recorder:
         self._post_original = original
         def post(url, headers, payload, *, provider, **extra_kw):
             data = original(url, headers, payload, provider=provider, **extra_kw)
-            if self._pending and isinstance(data, dict):     # only inside an agent model call
+            if not _in_subagent() and self._pending and isinstance(data, dict):     # only inside an agent model call
                 usage = data.get("usage") or {}
                 self._pending["usage"] = usage
                 choices = data.get("choices")
@@ -297,6 +330,8 @@ class Recorder:
             started = time.time()
             row = {"turn": self.turn_id, "step": step_no, "after_call": call_no,
                    "tool": name, "args": args}
+            if _in_subagent():
+                row["subagent"] = "delegate_scout"
             try:
                 out = original(name, args, *a, **kw)
                 row.update(ok=True, output=out)

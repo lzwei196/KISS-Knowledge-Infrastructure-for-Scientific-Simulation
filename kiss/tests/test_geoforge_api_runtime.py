@@ -81,8 +81,12 @@ class LocalOpenAIServer:
 
 def test_desktop_model_catalog_is_portable():
     entries = list_desktop_models()
-    names = {e["name"] for e in entries}
-    assert {"deepseek-chat", "deepseek-reasoner", "qwen3.8-27b", "qwen3.8-flash", "kimi-k3.1-pro", "glm-5.3"} <= names
+    by_name = {e["name"]: e for e in entries}
+    assert {"deepseek-chat", "deepseek-reasoner", "qwen3.8-27b", "qwen3.8-flash", "kimi-k3.1-pro", "glm-5.3"} <= set(by_name)
+    assert by_name["qwen3.8-27b"]["thinking_levels"] == ["off", "low", "medium", "high"]
+    assert by_name["qwen3.8-27b"]["scout_model"] == "qwen3.8-flash"
+    _p, _m, extra_low, _h, _t = resolve_desktop_provider(api, "qwen3.8-27b", user_key="sk-test-0123456789abcdef", thinking_level="low")
+    assert extra_low == {"enable_thinking": True, "thinking_budget": 2048}
 
 
 def test_spill_shortens_and_resolves_within_turn(tmp_path):
